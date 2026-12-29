@@ -1,0 +1,73 @@
+<!-- Claves para fusionar en ios/App/App/Info.plist (Paso 4B-F, H8-03, H9-03).
+     Siempre LSHandlerRank=Alternate (opción elegible, nunca Owner). -->
+<dict>
+  <key>UIFileSharingEnabled</key>
+  <true/>
+  <key>LSSupportsOpeningDocumentsInPlace</key>
+  <true/>
+
+  <!-- H9-03: Audio en segundo plano -->
+  <key>UIBackgroundModes</key>
+  <array>
+    <string>audio</string>
+  </array>
+
+  <!-- Tipos de documentos para los 21 visores (UTIs oficiales, rol Viewer, rango Alternate) -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Imágenes</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.image</string>
+        <string>public.svg-image</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Documentos, PDF y Oficina</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.adobe.pdf</string>
+        <string>public.plain-text</string>
+        <string>net.daringfireball.markdown</string>
+        <string>public.json</string>
+        <string>public.comma-separated-values-text</string>
+        <string>public.html</string>
+        <string>org.openxmlformats.spreadsheetml.sheet</string>
+        <string>org.openxmlformats.wordprocessingml.document</string>
+        <string>org.openxmlformats.presentationml.presentation</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Audio, Video, Libros y Archivos</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.audio</string>
+        <string>public.movie</string>
+        <string>public.zip-archive</string>
+        <string>org.idpf.epub-container</string>
+        <string>com.apple.mail.email</string>
+        <string>public.vcard</string>
+        <string>com.apple.ical.ics</string>
+        <string>public.font</string>
+        <string>com.topografix.gpx</string>
+        <string>public.data</string>
+      </array>
+    </dict>
+  </array>
+</dict>

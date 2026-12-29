@@ -1,0 +1,10 @@
+# Ensure Go files always have LF line endings across all platforms (required for gofmt)
+*.go text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+
+# Preserve exact bytes of vendored offline libraries and factory-bundled packs so SHA-256 & Ed25519 signatures match on every OS
+ui/app/frontend/vendor/* binary
+mobile/www/shared/vendor/* binary
+packs/** binary
+

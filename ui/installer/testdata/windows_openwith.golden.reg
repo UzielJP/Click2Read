@@ -1,0 +1,33 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Software\Classes\.cb7\OpenWithProgids]
+"Click2Read.File"=""
+
+[HKEY_CURRENT_USER\Software\Classes\.cbr\OpenWithProgids]
+"Click2Read.File"=""
+
+[HKEY_CURRENT_USER\Software\Classes\.cbz\OpenWithProgids]
+"Click2Read.File"=""
+
+[HKEY_CURRENT_USER\Software\Classes\.epub\OpenWithProgids]
+"Click2Read.File"=""
+
+[HKEY_CURRENT_USER\Software\Classes\Click2Read.File]
+@="Archivo abierto con Click2Read"
+
+[HKEY_CURRENT_USER\Software\Classes\Click2Read.File\shell\open\command]
+@="\"C:\\Users\\Demo\\AppData\\Local\\Click2Read\\click2read-ui.exe\" \"%1\""
+
+[HKEY_CURRENT_USER\Software\Click2Read\Capabilities]
+"ApplicationDescription"="Explorador y visor universal de archivos local (sin anuncios ni IA)"
+"ApplicationName"="Click2Read"
+
+[HKEY_CURRENT_USER\Software\Click2Read\Capabilities\FileAssociations]
+".cb7"="Click2Read.File"
+".cbr"="Click2Read.File"
+".cbz"="Click2Read.File"
+".epub"="Click2Read.File"
+
+[HKEY_CURRENT_USER\Software\RegisteredApplications]
+"Click2Read"="Software\\Click2Read\\Capabilities"
+

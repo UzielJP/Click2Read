@@ -1,0 +1,141 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: click2read
+
+release:
+  github:
+    owner: UzielJP
+    name: Click2Read
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: click2read
+    main: ./cmd/click2read
+    binary: click2read
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X click2read/internal/cli.Version={{.Version}} -X click2read/internal/daemon.Version={{.Version}}
+
+  - id: fischglas-legacy
+    main: ./cmd/fischglas
+    binary: fischglas
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X click2read/internal/cli.Version={{.Version}} -X click2read/internal/daemon.Version={{.Version}}
+
+  - id: suiso-legacy
+    main: ./cmd/suiso
+    binary: suiso
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X click2read/internal/cli.Version={{.Version}} -X click2read/internal/daemon.Version={{.Version}}
+
+  - id: click2read-ui
+    dir: ui
+    main: ./cmd/click2read-ui
+    binary: click2read-ui
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X click2read-ui/app.Version={{.Version}}
+
+  - id: click2read-ui-windows
+    dir: ui
+    main: ./cmd/click2read-ui
+    binary: click2read-ui
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -H=windowsgui -X click2read-ui/app.Version={{.Version}}
+
+archives:
+  - id: cli
+    builds:
+      - click2read
+      - fischglas-legacy
+      - suiso-legacy
+    format: tar.gz
+    format_overrides:
+      - goos: windows
+        format: zip
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - NOTICE
+      - ACCEPTABLE_USE.md
+      - PRIVACY.md
+      - SECURITY.md
+      - README.md
+      - README.es.md
+
+  - id: desktop-app
+    builds:
+      - click2read
+      - fischglas-legacy
+      - suiso-legacy
+      - click2read-ui
+      - click2read-ui-windows
+    format: tar.gz
+    format_overrides:
+      - goos: windows
+        format: zip
+    name_template: "{{ .ProjectName }}-app_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - NOTICE
+      - ACCEPTABLE_USE.md
+      - PRIVACY.md
+      - SECURITY.md
+      - README.md
+      - README.es.md
+      - packs/**/*
+
+checksum:
+  name_template: "checksums.txt"
+  algorithm: sha256
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"

@@ -1,0 +1,191 @@
+Click2Read
+Copyright 2026 Uziel Juarez Piñeiro (https://github.com/UzielJP)
+
+Derived from Click2Site (commit 9f40dd60fe2e6dd69e7ec07ec93ab0831655b229)
+and originally developed under prompt2site / Click2Site:
+https://github.com/UzielJP/Click2Site
+https://github.com/UzielJP/Click2Read
+
+This product includes software originally developed by Uziel Juarez Piñeiro
+and contributors, licensed under the Apache License, Version 2.0 (see the
+LICENSE file in this distribution).
+
+Pursuant to Section 4(d) of the Apache License, Version 2.0, any derivative
+works or redistributions of this software (in source or binary form) must
+retain and display this attribution notice.
+
+---------------------------------------------------------------------------
+
+This product is built with the Go programming language standard library
+(https://go.dev/), governed by the following BSD-style license:
+
+Copyright (c) 2009 The Go Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google Inc. nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+---------------------------------------------------------------------------
+
+Bundled Offline Frontend Viewer Libraries (zero CDN, lazy-loaded on demand
+from ui/app/frontend/vendor/ and mobile/www/shared/vendor/; verified with
+SHA-256 in ui/app/frontend/vendor/MANIFEST.json; core Go motor remains
+100% Go standard library):
+
+1. pdfjs-dist (PDF.js, pinned version 3.11.174)
+   License: Apache License 2.0
+   Attribution: Copyright Mozilla Foundation and PDF.js contributors
+   https://github.com/mozilla/pdf.js
+
+2. JSZip (pinned version 3.10.1)
+   License: MIT License (dual-licensed MIT or GPLv3; used under MIT)
+   Attribution: Copyright (c) 2009-2016 Stuart Knightley, David Duponchel,
+   Franz Buchinger, António Afonso
+   https://github.com/Stuk/jszip
+
+3. docx-preview (pinned version 0.3.3)
+   License: Apache License 2.0
+   Attribution: Copyright Volodymyr Baydalka and docx-preview contributors
+   https://github.com/VolodymyrBaydalka/docxjs
+
+4. SheetJS Community Edition / xlsx (pinned version 0.20.3)
+   License: Apache License 2.0
+   Attribution: Copyright (C) 2012-present SheetJS LLC
+   https://sheetjs.com/
+
+5. sql.js (pinned version 1.12.0)
+   License: MIT License (includes SQLite public domain WebAssembly build)
+   Attribution: Copyright (c) 2012-2024 Alon Zakai, Ophir Lojkine and sql.js contributors
+   https://github.com/sql-js/sql.js
+
+6. Chart.js (pinned version 4.6.3)
+   License: MIT License
+   Attribution: Copyright (c) 2014-2026 Chart.js Contributors
+   https://github.com/chartjs/Chart.js
+
+7. PptxViewJS (pinned version 1.2.0)
+   License: MIT License
+   Attribution: Copyright (c) 2025 gptsci.com / PptxViewJS contributors
+   https://www.npmjs.com/package/pptxviewjs
+   (Modified to remove the unused cdnjs.cloudflare.com JSZip fallback for strict offline/zero-CDN operation.)
+
+8. libarchive.js (pinned version 2.0.2, bundling libarchive WebAssembly)
+   License: MIT License (JS wrapper) / BSD-2-Clause License (libarchive) / Apache-2.0 (Comlink)
+   Attribution: Copyright (c) 2018 Nika Begiashvili and libarchive.js contributors; libarchive contributors; Google LLC (Comlink)
+   https://github.com/nika-begiashvili/libarchivejs
+
+9. pdf-lib (pinned version 1.17.1)
+   License: MIT License
+   Attribution: Copyright (c) 2019 Andrew Dillon and pdf-lib contributors
+   https://github.com/Hopding/pdf-lib
+
+10. epub.js / epubjs (pinned version 0.3.93)
+    License: BSD-2-Clause License
+    Attribution: Copyright (c) 2013 FuturePress and epub.js contributors
+    https://github.com/futurepress/epub.js
+
+11. Three.js (pinned version 0.147.0, including OrbitControls, GLTFLoader, STLLoader, OBJLoader)
+    License: MIT License
+    Attribution: Copyright (c) 2010-2026 three.js authors
+    https://github.com/mrdoob/three.js
+
+12. heic2any (pinned version 0.0.4)
+    License: MIT License
+    Attribution: Copyright (c) 2020 Alex Corvi and heic2any contributors
+    https://github.com/alexcorvi/heic2any
+
+13. pako (pinned version 2.1.0, inflate build used by utif2 for Deflate TIFF decoding)
+    License: MIT AND Zlib License
+    Attribution: Copyright (c) 2014-2022 Vitaly Puzrin, Andrei Tuputcyn and pako contributors
+    https://github.com/nodeca/pako
+
+14. utif2 / UTIF.js (pinned version 4.1.0)
+    License: MIT License
+    Attribution: Copyright (c) 2017 Photopea / UTIF.js contributors
+    https://github.com/photopea/UTIF.js
+
+15. ag-psd (pinned version 34.2.8)
+    License: MIT License
+    Attribution: Copyright (c) 2016 Agamnentzar and ag-psd contributors
+    https://github.com/Agamnentzar/ag-psd
+
+---------------------------------------------------------------------------
+
+Factory-Bundled Opt-In Third-Party Packs (PL-13 / Step 9 & Stage 3 — stored
+outside the core Go binary in packs/<id>@<version>/, DISABLED by default for
+zero startup RAM, zero CDN, authenticated locally via Ed25519 signature
+against packs/factory-pubkey.txt + exact SHA-256 of every file):
+
+1. ocr-studio — Tesseract.js (pinned version 5.1.1) + tesseract.js-core (5.1.1)
+   + @tesseract.js-data/spa (1.0.0, 4.0.0_best_int) + @tesseract.js-data/eng (1.0.0, 4.0.0_best_int)
+   License: Apache License 2.0 (Tesseract.js & core) / MIT (@tesseract.js-data packages; traineddata Apache-2.0)
+   Attribution: Copyright Tesseract.js & Tesseract OCR contributors
+   https://github.com/naptha/tesseract.js
+   (Modified to remove default cdn.jsdelivr.net fallback URLs for strict offline/zero-CDN operation.)
+
+2. media-studio — @ffmpeg/ffmpeg (pinned version 0.12.10) + @ffmpeg/util (0.12.1)
+   + @ffmpeg/core (0.12.6, single-threaded WebAssembly build)
+   License: MIT (JS wrapper & util) AND LGPL-2.1 / GPL-2.0 (FFmpeg WebAssembly
+   core components in @ffmpeg/core@0.12.6, strictly external optional pack in
+   packs/ — never linked into the Apache-2.0 Go binary)
+   Attribution: Copyright ffmpeg.wasm & FFmpeg contributors
+   https://github.com/ffmpegwasm/ffmpeg.wasm
+   (Bundled for offline browser execution with default unpkg.com CDN fallback removed.)
+
+3. audio-studio — wavesurfer.js (pinned version 7.8.11, core + Regions plugin)
+   License: BSD-3-Clause
+   Attribution: Copyright katspaugh and wavesurfer.js contributors
+   https://github.com/katspaugh/wavesurfer.js
+
+4. code-studio — CodeMirror 6 (pinned codemirror@6.0.1 + @codemirror/view,
+   @codemirror/state, @codemirror/commands, @codemirror/search, @codemirror/language,
+   @codemirror/lang-javascript, @codemirror/lang-html, @codemirror/lang-css,
+   @codemirror/lang-json, @codemirror/lang-markdown, @codemirror/lang-python,
+   @codemirror/lang-sql, @codemirror/lang-xml, @codemirror/lang-cpp,
+   @codemirror/lang-go@6.0.1, @codemirror/theme-one-dark)
+   License: MIT License
+   Attribution: Copyright Marijn Haverbeke and CodeMirror contributors
+   https://github.com/codemirror/dev
+
+5. diagram-studio — Mermaid (11.4.1) + Fabric.js (6.5.4) + Rough.js (4.6.6)
+   License: MIT License
+   Attribution: Copyright Mermaid, Fabric.js and Preet Shihn (Rough.js) contributors
+   https://github.com/mermaid-js/mermaid
+   https://github.com/fabricjs/fabric.js
+   https://github.com/rough-stuff/rough
+   (Uses Rough.js 4.6.6 MIT as the lightweight hand-drawn rendering engine with .excalidraw JSON import/export compatibility instead of @excalidraw/excalidraw + React 18.)
+
+6. collab-yjs — Yjs (pinned version 13.6.20)
+   License: MIT License
+   Attribution: Copyright Kevin Jahns and Yjs contributors
+   https://github.com/yjs/yjs
+
+7. office-wasm — zetajs (pinned version 1.1.0, MIT) + LibreOffice WebAssembly /
+   ZetaOffice runtime (soffice.js, soffice.wasm.br, soffice.data.br, soffice.data.js.metadata)
+   License: Mozilla Public License 2.0 (MPL-2.0 for LibreOffice WASM, strictly
+   external optional pack — never linked into the Apache-2.0 binary) and MIT (zetajs)
+   Attribution: Copyright allotropia software GmbH & The Document Foundation contributors
+   https://github.com/allotropia/zetajs
+   https://zetaoffice.net/

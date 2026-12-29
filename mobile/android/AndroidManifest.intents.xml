@@ -1,0 +1,105 @@
+<!-- Fragmento para fusionar en android/app/src/main/AndroidManifest.xml (Paso 4B-E, H6-02..H6-04, H9-03).
+     Abre archivos vía content:// en ViewerActivity dedicada (Opción B) con ContentResolver
+     y permiso persistente opcional, SIN requerir MANAGE_EXTERNAL_STORAGE. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+  <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+  <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
+  <application>
+    <activity android:name=".ViewerActivity" android:exported="true" android:documentLaunchMode="intoExisting">
+      <!-- Paso 4B-E: ACTION_VIEW cubriendo todos los visores (opción elegible, sin duplicados) -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="content" />
+        <data android:scheme="file" />
+        <!-- Imágenes, audio, video, texto y web aislada -->
+        <data android:mimeType="image/*" />
+        <data android:mimeType="audio/*" />
+        <data android:mimeType="video/*" />
+        <data android:mimeType="text/*" />
+        <!-- PDF, JSON, XML, RTF, Markdown/código con MIME application/* y genérico -->
+        <data android:mimeType="application/pdf" />
+        <data android:mimeType="application/json" />
+        <data android:mimeType="application/xml" />
+        <data android:mimeType="application/rtf" />
+        <data android:mimeType="application/x-markdown" />
+        <data android:mimeType="application/javascript" />
+        <data android:mimeType="application/x-javascript" />
+        <data android:mimeType="application/typescript" />
+        <data android:mimeType="application/x-yaml" />
+        <data android:mimeType="application/yaml" />
+        <data android:mimeType="application/toml" />
+        <data android:mimeType="application/x-sh" />
+        <data android:mimeType="application/sql" />
+        <data android:mimeType="application/x-ipynb+json" />
+        <data android:mimeType="application/csv" />
+        <data android:mimeType="application/x-httpd-php" />
+        <data android:mimeType="application/x-python-code" />
+        <data android:mimeType="application/x-tex" />
+        <data android:mimeType="application/octet-stream" />
+        <!-- Comprimidos, PSD y APK -->
+        <data android:mimeType="application/zip" />
+        <data android:mimeType="application/x-tar" />
+        <data android:mimeType="application/gzip" />
+        <data android:mimeType="application/vnd.rar" />
+        <data android:mimeType="application/x-rar-compressed" />
+        <data android:mimeType="application/x-7z-compressed" />
+        <data android:mimeType="application/x-xz" />
+        <data android:mimeType="application/photoshop" />
+        <data android:mimeType="application/x-photoshop" />
+        <data android:mimeType="application/vnd.android.package-archive" />
+        <!-- Libros y cómics -->
+        <data android:mimeType="application/epub+zip" />
+        <data android:mimeType="application/vnd.comicbook+zip" />
+        <data android:mimeType="application/vnd.comicbook-rar" />
+        <data android:mimeType="application/vnd.comicbook+7z" />
+        <data android:mimeType="application/x-cbz" />
+        <data android:mimeType="application/x-cbr" />
+        <data android:mimeType="application/x-cb7" />
+        <!-- Oficina OOXML, legado y OpenDocument -->
+        <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+        <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+        <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
+        <data android:mimeType="application/vnd.ms-excel" />
+        <data android:mimeType="application/msword" />
+        <data android:mimeType="application/vnd.ms-powerpoint" />
+        <data android:mimeType="application/x-mspublisher" />
+        <data android:mimeType="application/vnd.ms-publisher" />
+        <data android:mimeType="application/vnd.oasis.opendocument.text" />
+        <data android:mimeType="application/vnd.oasis.opendocument.spreadsheet" />
+        <data android:mimeType="application/vnd.oasis.opendocument.presentation" />
+        <!-- Bases de datos y modelos 3D -->
+        <data android:mimeType="application/vnd.sqlite3" />
+        <data android:mimeType="application/x-sqlite3" />
+        <data android:mimeType="model/gltf-binary" />
+        <data android:mimeType="model/gltf+json" />
+        <data android:mimeType="model/stl" />
+        <!-- Especializados: correos (.eml), fuentes y GPX -->
+        <data android:mimeType="message/rfc822" />
+        <data android:mimeType="font/ttf" />
+        <data android:mimeType="font/otf" />
+        <data android:mimeType="font/woff" />
+        <data android:mimeType="font/woff2" />
+        <data android:mimeType="application/gpx+xml" />
+      </intent-filter>
+
+      <!-- H6-04 / Paso 4B-E: "Compartir con Suiso" (uno o varios archivos) -->
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="*/*" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND_MULTIPLE" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="*/*" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

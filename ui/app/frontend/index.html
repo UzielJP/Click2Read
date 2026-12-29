@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Click2Read — Explorador y lector universal offline</title>
+  <link rel="icon" type="image/x-icon" href="/icon.ico">
+  <link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/suiso.css">
+  <link rel="stylesheet" href="/viewers.css">
+</head>
+<body>
+  <a href="#workspace" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="bubble" style="width:36px;height:36px;left:10%;top:17%" aria-hidden="true"></div>
+  <div class="bubble" style="width:19px;height:19px;left:24%;top:8%" aria-hidden="true"></div>
+  <div class="bubble" style="width:27px;height:27px;right:13%;bottom:18%" aria-hidden="true"></div>
+
+  <div class="app-shell" id="appShell" role="application" aria-label="Click2Read · Explorador y lector">
+    <header class="titlebar">
+      <div class="brand" id="brand-home-btn" role="button" tabindex="0" title="Ir a Esta PC">
+        <img class="brand-logo" src="/icon-256.png" width="32" height="32" alt="">
+        <span class="brand-name">Click2Read</span>
+        <span class="beta">AERO 2007</span>
+        <span class="title-caption" id="titleCaption">— Tus archivos, en un clic</span>
+      </div>
+      <div class="bar-right">
+        <span id="home-engine-badge" class="privacy-chip" role="button" tabindex="0" title="Motor local en 127.0.0.1">● Tus archivos siguen privados</span>
+        <button id="suiso-win-close" class="btn small exit-pill" type="button" aria-label="Salir de Click2Read" title="Salir de Click2Read">⏻ Salir</button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside class="sidebar" aria-label="Navegación principal" id="sidebar">
+        <div class="side-top">
+          <div class="device-label">
+            <img class="device-logo" src="/icon-256.png" width="28" height="28" alt="">
+            <div><b>Mi lectura</b><span>Este dispositivo</span></div>
+          </div>
+        </div>
+
+        <div class="side-heading">Favoritos</div>
+        <button class="nav-item" type="button" data-nav="recent" title="Archivos abiertos recientemente"><span class="nav-tile" data-tile="O:clock"></span><span class="nav-label">Recientes</span></button>
+        <button class="nav-item" type="button" data-location="desktop" title="Abrir carpeta Escritorio"><span class="nav-tile" data-tile="B:monitor"></span><span class="nav-label">Escritorio</span></button>
+        <button class="nav-item" type="button" data-location="downloads" title="Abrir carpeta Descargas"><span class="nav-tile" data-tile="G:down"></span><span class="nav-label">Descargas</span></button>
+        <button class="nav-item" type="button" data-location="documents" title="Abrir carpeta Documentos"><span class="nav-tile" data-tile="P:doc"></span><span class="nav-label">Documentos</span></button>
+
+        <div class="side-heading">Este equipo</div>
+        <button class="nav-item active" type="button" data-location="home" title="Abrir carpeta de usuario"><span class="nav-tile" data-tile="B:home"></span><span class="nav-label">Mi usuario</span></button>
+        <button class="nav-item" type="button" data-location="root" title="Ver unidades y ubicaciones"><span class="nav-tile" data-tile="S:monitor"></span><span class="nav-label">Esta PC</span></button>
+        <button class="nav-item" type="button" data-location="music" title="Abrir Música"><span class="nav-tile" data-tile="O:music"></span><span class="nav-label">Música</span></button>
+        <button class="nav-item" type="button" data-location="pictures" title="Abrir Imágenes"><span class="nav-tile" data-tile="Y:photo"></span><span class="nav-label">Imágenes</span></button>
+        <button class="nav-item" type="button" data-location="videos" title="Abrir Videos"><span class="nav-tile" data-tile="R:play"></span><span class="nav-label">Videos</span></button>
+
+        <div class="side-heading">Click2Read</div>
+        <button class="nav-item" type="button" data-nav="share" title="Compartir una carpeta con QR"><span class="nav-tile" data-tile="B:link"></span><span class="nav-label">Salas y QR</span></button>
+        <button class="nav-item" type="button" data-nav="tools" title="Utilidades locales offline"><span class="nav-tile" data-tile="O:wrench"></span><span class="nav-label">Herramientas</span></button>
+        <button class="nav-item" type="button" data-nav="packs" title="Habilitar o deshabilitar suites extra"><span class="nav-tile" data-tile="G:box"></span><span class="nav-label">Centro de Packs</span></button>
+        <button class="nav-item" type="button" data-nav="activity" title="Actividad de la sesión"><span class="nav-tile" data-tile="S:clock"></span><span class="nav-label">Actividad</span></button>
+
+        <div class="side-heading">Preferencias</div>
+        <button class="nav-item" type="button" data-nav="settings" title="Apariencia y motor local"><span class="nav-tile" data-tile="S:gear"></span><span class="nav-label">Ajustes</span></button>
+        <button class="nav-item" type="button" data-nav="help" title="Ayuda"><span class="nav-tile" data-tile="B:help"></span><span class="nav-label">Ayuda</span></button>
+
+        <div class="side-tip">
+          <b><span class="tip-check">✓</span>Silencioso y privado</b>
+          Abrís, leés y entendés tus archivos sin subirlos a ningún servidor.
+        </div>
+      </aside>
+
+      <main class="main" id="main-content">
+        <div class="main-toolbar" id="mainToolbar">
+          <div class="history">
+            <button class="circle-btn" id="suiso-back-btn" type="button" aria-label="Volver" title="Volver" disabled>‹</button>
+            <button class="circle-btn" id="suiso-forward-btn" type="button" aria-label="Avanzar" title="Avanzar" disabled>›</button>
+            <button class="circle-btn" id="suiso-up-btn" type="button" aria-label="Subir una carpeta" title="Subir una carpeta" disabled>↑</button>
+          </div>
+          <div class="crumbs" id="ex-breadcrumbs" aria-label="Ubicación">
+            <span class="crumb current">Esta PC</span>
+          </div>
+          <div class="searchbox" id="suiso-searchbox" role="search">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg>
+            <input id="ex-search-input" type="search" placeholder="Buscar en Esta PC…" aria-label="Buscar archivos" autocomplete="off" spellcheck="false">
+            <button id="ex-search-clear" class="search-clear" type="button" aria-label="Borrar búsqueda" title="Borrar búsqueda">×</button>
+          </div>
+          <button class="circle-btn menu-btn" id="suiso-menu-btn" type="button" aria-label="Herramientas y opciones" aria-haspopup="menu" aria-expanded="false" title="Herramientas, archivos y modos">
+            <svg width="16" height="13" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h14M2 7h14M2 12h14"/></svg>
+          </button>
+        </div>
+
+        <div class="toolbar-actions" id="fileActions">
+          <button class="btn primary" id="ex-btn-pick" type="button">＋ Abrir carpeta</button>
+          <button class="btn" id="ex-btn-mkdir" type="button">＋ Nueva carpeta</button>
+          <span class="tool-spacer"></span>
+          <div class="view-switch" role="group" aria-label="Modo de vista">
+            <button id="suiso-view-list" class="active" type="button" data-view="list" aria-pressed="true">☷ Lista</button>
+            <button id="suiso-view-grid" type="button" data-view="grid" aria-pressed="false">▦ Iconos</button>
+          </div>
+          <button id="ex-btn-view-mode" type="button" class="hidden" aria-hidden="true">Vista grilla</button>
+        </div>
+
+        <div class="workspace" id="workspace" tabindex="-1">
+          <section id="view-explorer" class="screen" aria-label="Explorador universal de archivos">
+            <div class="welcome-strip" id="suiso-welcome-strip">
+              <span class="welcome-icon">i</span>
+              <span><b>Bienvenido a Click2Read.</b> Tus archivos se quedan en tu dispositivo. Abrí cualquiera de los 29 formatos sin depender de la nube.</span>
+              <button class="welcome-close" id="suiso-welcome-close" type="button" aria-label="Ocultar aviso" title="Ocultar aviso">×</button>
+            </div>
+            <div class="page-heading">
+              <div>
+                <h1 id="suiso-page-title">Esta PC</h1>
+                <p id="suiso-page-sub">Explorá y leé con calma, sin fricción ni telemetría.</p>
+              </div>
+              <span class="page-meta" id="suiso-page-meta">🔒 Privado · 0 elementos</span>
+            </div>
+            <div id="ex-mode-panel" class="ex-mode-panel hidden"></div>
+            <div class="explorer-layout" id="suiso-explorer-layout">
+              <section class="pane" aria-label="Contenido de la carpeta">
+                <div class="pane-head">
+                  <strong id="suiso-pane-title">Carpetas y ubicaciones</strong>
+                  <div class="pane-head-right">
+                    <span id="ex-list-meta" class="hidden"></span>
+                    <label>Ordenar
+                      <select id="ex-sort-select" aria-label="Ordenar por">
+                        <option value="name">Nombre</option>
+                        <option value="date">Fecha</option>
+                        <option value="size">Tamaño</option>
+                        <option value="type">Tipo</option>
+                      </select>
+                    </label>
+                    <button id="ex-sort-dir" class="pane-sort-dir" type="button" title="Invertir orden">↑</button>
+                  </div>
+                </div>
+                <div id="ex-file-list" class="file-list"></div>
+                <div style="padding:8px 12px" id="ex-load-more-wrap" class="hidden">
+                  <button id="ex-btn-load-more" class="btn small full" type="button">Cargar más archivos</button>
+                </div>
+              </section>
+              <aside class="detail-pane" id="suiso-detail-pane" aria-label="Detalles de la selección"></aside>
+            </div>
+          </section>
+
+          <section id="view-activity" class="screen hidden" aria-label="Actividad de la sesión"></section>
+          <section id="view-tools" class="screen hidden" aria-label="Herramientas locales"></section>
+          <section id="view-packs" class="screen hidden" aria-label="Centro de Packs"></section>
+
+          <section id="view-settings" class="screen hidden" aria-label="Ajustes de Click2Read">
+            <div class="section-intro"><div><h1>Ajustes</h1><p>Apariencia, comportamiento del explorador y motor local en 127.0.0.1.</p></div></div>
+            <div class="settings-grid">
+              <section class="setting-card">
+                <h3>Explorador</h3>
+                <div class="setting-row"><span>Mostrar extensiones<small>Por ejemplo: libro.epub</small></span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="extensions"></button></div>
+                <div class="setting-row"><span>Mostrar archivos ocultos</span><button class="toggle" type="button" role="switch" aria-checked="false" data-setting="showHidden"></button></div>
+                <div class="setting-row"><span>Vista previa automática</span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="autoPreview"></button></div>
+                <div class="setting-row"><span>Preguntar antes de compartir salas</span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="confirm"></button></div>
+              </section>
+              <section class="setting-card">
+                <h3>Aspecto (Aero 2007)</h3>
+                <div class="setting-row"><span>Animaciones suaves</span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="animations"></button></div>
+                <div class="setting-row"><span>Tema</span>
+                  <select id="ex-theme-select" class="aero-select sm"><option value="aero">Aero 2007</option><option value="mint">Menta</option><option value="graphite">Grafito</option><option value="night">Noche</option></select>
+                </div>
+                <div class="setting-row"><span>Densidad</span>
+                  <select id="ex-density-select" class="aero-select sm"><option value="normal">Cómoda</option><option value="compact">Compacta</option></select>
+                </div>
+              </section>
+              <section class="setting-card">
+                <h3>Motor local</h3>
+                <div class="setting-row">
+                  <span><strong id="daemon-status-heading">Motor local: comprobando…</strong><small id="daemon-status-desc">Solo escucha en 127.0.0.1.</small></span>
+                  <button id="daemon-toggle-btn" class="btn small" type="button">Detener</button>
+                </div>
+                <div class="setting-row"><span>Al salir</span>
+                  <select id="suiso-exit-behavior" class="aero-select sm"><option value="ask">Preguntar siempre</option><option value="background">Mantener en segundo plano</option><option value="close">Cerrar todo</option></select>
+                </div>
+                <div class="setting-row"><span>Actualizaciones manuales</span><button id="c2r-btn-updates" class="btn small" type="button">↻ Buscar actualizaciones</button></div>
+              </section>
+            </div>
+          </section>
+
+          <section id="view-help" class="screen hidden" aria-label="Ayuda de Click2Read">
+            <div class="section-intro"><div><h1>Ayuda — Click2Read</h1><p>Abrí lo que sea. Se queda en tu dispositivo. Se entiende.</p></div></div>
+            <div class="settings-grid">
+              <section class="setting-card">
+                <h3>Formatos integrados (29 visores)</h3>
+                <p>Imágenes (PNG/JPG/WebP/HEIC/TIFF/PSD), PDF, Word (.docx), Excel/Calc (.xlsx/.ods), PowerPoint (.pptx), LibreOffice (.odt/.odp/.rtf), Office legado (.pub/.doc/.ppt), EPUB, cómics (.cbz/.cbr/.cb7), archivos (.zip/.tar/.rar/.7z/.apk), audio/ID3, video/subtítulos, Markdown, JSON/CSV, SQLite, modelos 3D, fuentes, GPX y HTML/SVG en sandbox aislado.</p>
+              </section>
+              <section class="setting-card">
+                <h3>Privacidad</h3>
+                <p>Todo corre en <code>127.0.0.1</code> sin telemetría ni CDN. Tu papelera, historial y etiquetas se guardan fuera de tus carpetas.</p>
+              </section>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="aero-toast hidden" role="status" aria-live="polite"></div>
+  <div id="suiso-pop-bd" class="suiso-pbd hidden" aria-hidden="true"></div>
+  <div id="suiso-pop" class="suiso-pop hidden" role="menu" aria-label="Acciones y modos"></div>
+
+  <div class="dialog-backdrop" id="suiso-dialog-backdrop" role="presentation">
+    <section class="dialog" id="suiso-dialog" role="dialog" aria-modal="true" aria-labelledby="suiso-dialog-title">
+      <header class="dialog-head">
+        <h2 id="suiso-dialog-title">Opciones</h2>
+        <button class="dialog-close" id="suiso-dialog-close" type="button" aria-label="Cerrar">×</button>
+      </header>
+      <div class="dialog-body" id="suiso-dialog-body"></div>
+      <footer class="dialog-foot" id="suiso-dialog-foot"></footer>
+    </section>
+  </div>
+
+  <div id="modal-backdrop" class="aero-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-dialog" class="aero-modal">
+      <h2 id="modal-title">Confirmación</h2>
+      <div id="modal-body" class="aero-modal-body"></div>
+      <div id="modal-actions" class="aero-modal-actions">
+        <button id="modal-cancel" class="pill-btn silver" type="button">Cancelar</button>
+        <button id="modal-confirm" class="pill-btn blue" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ex-viewer-drawer" class="ex-viewer-overlay hidden" data-vtheme="dark" role="dialog" aria-modal="true" aria-labelledby="ex-viewer-title">
+    <section class="ex-viewer-modal">
+      <header class="ex-viewer-topbar">
+        <div class="ex-viewer-meta">
+          <button id="ex-viewer-back-icon" class="ex-vicon-btn" type="button" aria-label="Volver" title="Volver (Esc)">‹</button>
+          <strong id="ex-viewer-title" class="ex-viewer-title">Visor</strong>
+        </div>
+        <div id="ex-viewer-file-nav" class="ex-viewer-file-nav" role="group" aria-label="Navegar archivos">
+          <button id="ex-viewer-prev-file" class="ex-vicon-btn" type="button" aria-label="Archivo anterior">‹</button>
+          <span id="ex-viewer-file-counter" class="ex-vfile-counter">1 / 1</span>
+          <button id="ex-viewer-next-file" class="ex-vicon-btn" type="button" aria-label="Archivo siguiente">›</button>
+        </div>
+        <div class="ex-viewer-controls">
+          <button id="ex-viewer-menu-btn" class="ex-vicon-btn" type="button" aria-expanded="false" aria-controls="ex-viewer-tools-drawer" title="Herramientas del archivo">
+            <span aria-hidden="true">☰</span>
+            <span id="ex-viewer-tools-count" class="ex-vtools-badge hidden">0</span>
+          </button>
+          <button id="ex-viewer-gear-btn" class="ex-vicon-btn" type="button" aria-expanded="false" aria-controls="ex-viewer-gear-menu" title="Opciones">⚙</button>
+          <button id="ex-viewer-close" class="ex-vicon-btn ex-vicon-close" type="button" aria-label="Cerrar visor">✕</button>
+        </div>
+      </header>
+      <button id="ex-viewer-edge-prev" class="ex-vedge-btn left" type="button" aria-label="Archivo anterior">‹</button>
+      <button id="ex-viewer-edge-next" class="ex-vedge-btn right" type="button" aria-label="Archivo siguiente">›</button>
+      <div id="ex-viewer-reveal-bar" class="ex-viewer-reveal-pill hidden"><button id="ex-viewer-reveal-btn" class="ex-vicon-btn" type="button">☰</button></div>
+      <div id="ex-viewer-gear-menu" class="ex-viewer-gear-menu hidden" role="menu">
+        <button id="ex-gear-fullscreen" type="button" role="menuitem">⛶ Pantalla completa</button>
+        <button id="ex-gear-immersive" type="button" role="menuitem">⤢ Ocultar barra superior</button>
+        <button id="ex-gear-bg-toggle" type="button" role="menuitem">◑ Fondo: Automático</button>
+      </div>
+      <div id="ex-viewer-tools-bd" class="ex-viewer-tools-bd hidden" aria-hidden="true"></div>
+      <aside id="ex-viewer-tools-drawer" class="ex-viewer-tools-drawer hidden" aria-label="Herramientas del archivo">
+        <div class="ex-viewer-tools-head"><strong>Herramientas</strong><button id="ex-viewer-tools-close" class="ex-vicon-btn" type="button" aria-label="Cerrar">×</button></div>
+        <div id="ex-viewer-tools-meta" class="ex-viewer-tools-meta">
+          <div id="ex-viewer-sub" class="ex-viewer-sub">Sin internet · solo lectura</div>
+          <div id="ex-viewer-standalone-note" class="ex-viewer-standalone-note hidden"></div>
+        </div>
+        <label class="ex-vswitch-row">
+          <span><b>Visualizar todos los tipos</b><small id="ex-viewer-nav-mode-hint">Solo archivos del mismo tipo</small></span>
+          <input id="ex-viewer-all-types-toggle" type="checkbox">
+        </label>
+        <div class="ex-viewer-quick-actions">
+          <button id="ex-viewer-sendto" class="btn small hidden" type="button">↗ Enviar a…</button>
+          <button id="ex-viewer-go-explorer" class="btn small hidden" type="button">📁 Explorador</button>
+          <button id="ex-viewer-fullscreen" class="btn small" type="button">⛶ Pantalla completa</button>
+        </div>
+        <div id="ex-viewer-tools-slot" class="ex-viewer-tools-slot"></div>
+      </aside>
+      <div id="ex-viewer-body" class="ex-viewer-body"></div>
+    </section>
+  </div>
+
+  <div id="fg-music-bar" class="fg-music-bar hidden" role="region" aria-label="Reproductor de música">
+    <img id="fg-music-cover" class="hidden" alt="" style="width:36px;height:36px;border-radius:6px;object-fit:cover;border:1px solid #9bc0dc">
+    <strong id="fg-music-title" class="fg-music-title">Música</strong>
+    <div class="fg-music-ctrls">
+      <button id="fg-music-prev" class="pill-btn silver sm" type="button">⏮</button>
+      <button id="fg-music-next" class="pill-btn silver sm" type="button">⏭</button>
+      <button id="fg-music-shuffle" class="pill-btn silver sm" type="button">🔀</button>
+      <button id="fg-music-repeat" class="pill-btn silver sm" type="button">🔁</button>
+    </div>
+    <audio id="fg-music-audio" controls class="fg-music-audio"></audio>
+    <button id="fg-music-close" class="pill-btn silver sm" type="button">✕</button>
+  </div>
+
+  <script src="/storage-keys.js"></script>
+  <script src="/ui-kit.js"></script>
+  <script src="/icons.js"></script>
+  <script src="/formats-generated.js"></script>
+  <script src="/explorer-core.js"></script>
+  <script src="/file-adapter-contract.js"></script>
+  <script src="/file-adapter.js"></script>
+  <script src="/vendor-loader.js"></script>
+  <script src="/viewers.js"></script>
+  <script src="/viewers-pdf.js"></script>
+  <script src="/viewers-media.js"></script>
+  <script src="/viewers-docs.js"></script>
+  <script src="/viewers-extra.js"></script>
+  <script src="/share-live.js"></script>
+  <script src="/tools/tool-common.js"></script>
+  <script src="/tools/tool-batch-rename.js"></script>
+  <script src="/tools/tool-duplicates.js"></script>
+  <script src="/tools/tool-crypto.js"></script>
+  <script src="/tools/tool-redact.js"></script>
+  <script src="/tools/tool-subtitles.js"></script>
+  <script src="/tools/tool-recorder.js"></script>
+  <script src="/tools/tool-tags.js"></script>
+  <script src="/tools/tool-devtools.js"></script>
+  <script src="/tools-suite.js"></script>
+  <script src="/packs/packs-client.js"></script>
+  <script src="/packs/packs-center.js"></script>
+  <script src="/packs-ui.js"></script>
+  <script src="/explorer-viewer-bar.js"></script>
+  <script src="/explorer.js"></script>
+  <script src="/explorer-modes.js"></script>
+  <script src="/suiso-shell.js"></script>
+  <script src="/read-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+/* Tokens visuales compartidos Click2Read — Aero Zafiro de lectura (PC + Android).
+ * Sincronizado hacia mobile/www/shared/tokens.css por sync-shared-web.js.
+ */
+:root {
+  color-scheme: light;
+  --navy: #102e52;
+  --navy-deep: #0a2240;
+  --text: #22354a;
+  --ink: #173b59;
+  --muted: #4c687f;
+  --soft: #648299;
+  --blue: #1b63b8;
+  --blue-dark: #134a8e;
+  --line: #b8d1e3;
+  --line-soft: #dce9f2;
+  --line-strong: #9bb8d6;
+  --white: #ffffff;
+  --glass: rgba(255, 255, 255, 0.78);
+  --panel: rgba(252, 254, 255, 0.96);
+  --aqua: linear-gradient(180deg, #fff 0%, #dff5ff 48%, #a9e4ff 50%, #e7f8ff 100%);
+  --blue-btn: linear-gradient(180deg, #8bd0ff 0%, #3c98e7 48%, #1671c6 50%, #48adf2 100%);
+  --green-btn: linear-gradient(180deg, #b4ed9a 0%, #65c94d 48%, #349e2a 50%, #79d45c 100%);
+  --red-btn: linear-gradient(180deg, #ffb4a9 0%, #eb6259 48%, #c93d37 50%, #ec746b 100%);
+  --orange-btn: linear-gradient(180deg, #ffe2a4 0%, #ffb038 48%, #e47d0d 50%, #ffc660 100%);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-soft: 0 4px 14px rgba(14, 52, 84, 0.14);
+  --shadow: 0 18px 55px rgba(8, 48, 91, 0.32), 0 3px 10px rgba(8, 48, 91, 0.15);
+  --soft-shadow: 0 3px 12px rgba(28, 83, 126, 0.12);
+  --radius: 16px;
+  --shadow-panel: 0 12px 32px rgba(8, 30, 60, 0.22);
+  --font-ui: "Segoe UI", Tahoma, "Trebuchet MS", system-ui, sans-serif;
+  --font-display: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html[data-fg-theme="night"] {
+  color-scheme: dark;
+  --ink: #e4f2ff;
+  --text: #e4f2ff;
+  --muted: #a7c5e2;
+  --soft: #8fb0d0;
+  --line: #2f517c;
+  --line-soft: #254368;
+  --panel: rgba(23, 43, 71, 0.94);
+  --glass: rgba(16, 33, 56, 0.85);
+}

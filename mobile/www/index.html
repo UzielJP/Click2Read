@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1688d8">
+  <title>Click2Read Móvil · Explorador</title>
+  <link rel="stylesheet" href="./shared/tokens.css">
+  <link rel="stylesheet" href="./mobile.css">
+  <link rel="stylesheet" href="./shared/viewers.css">
+</head>
+<body>
+  <div class="m-shell">
+    <!-- Franja 1: Marca Click2Read + AERO 2007 -->
+    <header class="m-titlebar">
+      <div class="m-brand">
+        <img class="m-brand-logo" src="./icon-256.png" width="30" height="30" alt="">
+        <span class="m-brand-name">Click2Read</span>
+        <span class="m-beta">AERO 2007</span>
+      </div>
+      <span class="m-priv-pill">🔒 Privado</span>
+    </header>
+
+    <!-- Franja 2: Historial + Ubicación + Búsqueda -->
+    <div class="m-toolbar" id="m-toolbar">
+      <div class="m-history">
+        <button id="m-back" class="m-circle" type="button" aria-label="Volver" title="Volver">‹</button>
+        <button id="m-up" class="m-circle" type="button" aria-label="Subir carpeta" title="Subir carpeta">↑</button>
+      </div>
+      <div class="m-crumbs" id="m-crumbs">Mi dispositivo</div>
+      <label class="m-searchbox">
+        <span aria-hidden="true">⌕</span>
+        <input id="m-search" type="search" placeholder="Buscar…" aria-label="Buscar archivo o extensión">
+      </label>
+    </div>
+
+    <!-- Franja 3: Acciones + Lista/Iconos -->
+    <div class="m-actions-bar" id="m-actions-bar">
+      <button id="m-perm-btn" class="m-btn primary" type="button">＋ Carpeta</button>
+      <button id="m-mkdir-btn" class="m-btn" type="button">＋ Nueva carpeta</button>
+      <div class="m-view-switch" role="group" aria-label="Modo de vista">
+        <button id="m-view-list" class="active" type="button" aria-pressed="true">☷ Lista</button>
+        <button id="m-view-grid" type="button" aria-pressed="false">▦ Iconos</button>
+      </div>
+    </div>
+
+    <main class="m-main">
+      <!-- Banner de estado (modo reducido, archivo suelto o motor no conectado) -->
+      <div id="m-banner" class="m-banner" hidden></div>
+
+      <!-- Pantalla previa explicando el permiso de almacenamiento antes de pedirlo (Paso 7.3) -->
+      <section id="m-perm-explainer" class="m-card" hidden>
+        <h3>Acceso a carpetas del teléfono</h3>
+        <p>Click2Read necesita permiso de almacenamiento solo para listar, buscar y abrir tus carpetas locales en el explorador, sin subir nada ni usar internet.</p>
+        <p>Si preferís no conceder acceso global, podés usar el <strong>modo reducido</strong> (solo carpetas elegidas) o abrir archivos individuales con «Abrir con Click2Read».</p>
+        <div class="m-card-actions">
+          <button id="m-perm-grant" class="m-btn primary" type="button">Conceder acceso al explorador</button>
+          <button id="m-perm-reduced" class="m-btn" type="button">Usar modo reducido</button>
+        </div>
+      </section>
+
+      <!-- Panel explícito de Compartir en Android (solo Invitado, Paso 7.5) -->
+      <section id="m-guest-panel" class="m-card" hidden>
+        <h3>Unirse a una sala compartida (Invitado)</h3>
+        <p><strong>Las salas compartidas se crean desde PC.</strong> Desde el teléfono podés explorar tus archivos locales o unirte como invitado a una sala creada en una computadora.</p>
+        <div style="display:grid;gap:8px">
+          <input id="m-guest-url" class="m-input" type="url" placeholder="Pegá el enlace https://... o http://127.0.0.1:... de la sala">
+          <div class="m-card-actions">
+            <button id="m-guest-open" class="m-btn primary" type="button">Entrar a la sala</button>
+            <button id="m-guest-close" class="m-btn" type="button">Volver a Archivos</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel de Herramientas móviles (Música, Fotos, Lectura, Video, Pizarra, Papelera) -->
+      <section id="m-tools-panel" class="m-card" hidden>
+        <h3>Herramientas locales</h3>
+        <p>Todos los visores y utilidades corren directo sobre tu motor local en 127.0.0.1, sin internet.</p>
+        <div class="m-card-actions" id="m-tools-grid">
+          <button class="m-btn primary" type="button" data-mtool="audio">🎵 Música</button>
+          <button class="m-btn" type="button" data-mtool="image">🖼️ Fotos</button>
+          <button class="m-btn" type="button" data-mtool="pdf">📚 Lectura</button>
+          <button class="m-btn" type="button" data-mtool="video">🎬 Video</button>
+          <button class="m-btn" type="button" data-mtool="trash">🗑️ Papelera</button>
+          <button class="m-btn" type="button" data-mtool="suite">🧰 Utilidades</button>
+          <button class="m-btn" type="button" data-mtool="packs">📦 Packs</button>
+        </div>
+        <div id="m-tools-results" style="margin-top:12px"></div>
+      </section>
+
+      <!-- Encabezado de carpeta -->
+      <div class="m-heading" id="m-heading">
+        <div>
+          <h1 id="m-title">Mi dispositivo</h1>
+          <p id="m-subtitle">Tus carpetas, organizadas en un solo lugar.</p>
+        </div>
+        <span class="m-heading-meta" id="m-meta">🔒 Privado · 0 elementos</span>
+      </div>
+
+      <!-- Lista / Grilla de carpetas y archivos -->
+      <section class="m-pane" id="m-list-pane">
+        <div class="m-pane-head">
+          <strong id="m-pane-title">Carpetas y ubicaciones</strong>
+          <label>Ordenar
+            <select id="m-sort" aria-label="Ordenar por">
+              <option value="name">Nombre</option>
+              <option value="date">Fecha</option>
+              <option value="size">Tamaño</option>
+              <option value="type">Tipo</option>
+            </select>
+          </label>
+        </div>
+        <div id="m-list-view"></div>
+        <div id="m-load-more-wrap" style="text-align:center;padding:10px" hidden>
+          <button id="m-load-more" class="m-btn" type="button">Cargar más archivos</button>
+        </div>
+      </section>
+
+      <!-- Información del espacio desplegable (fiel a click2read-mobile-preview.png) -->
+      <details class="m-space-info" id="m-space-info">
+        <summary>
+          <span>ⓘ Información del espacio</span>
+          <small id="m-space-summary">0 elementos · privado</small>
+        </summary>
+        <div class="m-space-body">
+          <div><b id="m-stat-dirs">0</b><span>Carpetas</span></div>
+          <div><b id="m-stat-files">0</b><span>Archivos</span></div>
+          <div><b>Privado</b><span>Nada se comparte sin confirmación</span></div>
+        </div>
+      </details>
+    </main>
+
+    <!-- Navegación inferior Click2Read (5 accesos) -->
+    <nav class="m-bottom-nav" aria-label="Navegación principal móvil">
+      <button class="active" type="button" data-mtab="files"><span class="mi">▣</span>Archivos</button>
+      <button type="button" data-mtab="recent"><span class="mi">◷</span>Recientes</button>
+      <button type="button" data-mtab="guest"><span class="mi">◉</span>Salas</button>
+      <button type="button" data-mtab="tools"><span class="mi">✧</span>Herramientas</button>
+      <button type="button" data-mtab="more"><span class="mi">•••</span>Más</button>
+    </nav>
+  </div>
+
+  <!-- Pop-up Visor Pantalla Completa Móvil (estilo Fotos/Videos: limpio, sin bordes sobre el archivo) -->
+  <section id="m-viewer-view" class="m-viewer-overlay" data-vtheme="dark" role="dialog" aria-modal="true" aria-labelledby="m-viewer-title" hidden>
+    <header class="m-viewer-topbar">
+      <button id="m-viewer-close" class="m-vicon-btn" type="button" aria-label="Cerrar visor" title="Volver">‹</button>
+      <div class="m-viewer-titles">
+        <strong id="m-viewer-title">Archivo</strong>
+      </div>
+      <div id="m-viewer-file-nav" class="m-vfile-nav" role="group" aria-label="Navegar archivos">
+        <button id="m-viewer-prev-file" class="m-vicon-btn" type="button" aria-label="Archivo anterior">‹</button>
+        <span id="m-viewer-file-counter" class="m-vfile-counter">1/1</span>
+        <button id="m-viewer-next-file" class="m-vicon-btn" type="button" aria-label="Archivo siguiente">›</button>
+      </div>
+      <button id="m-viewer-menu-btn" class="m-vicon-btn" type="button" aria-expanded="false" aria-controls="m-viewer-tools-drawer" aria-label="Herramientas del archivo" title="Herramientas">
+        <span aria-hidden="true">☰</span>
+        <span id="m-viewer-tools-count" class="m-vtools-badge hidden">0</span>
+      </button>
+      <button id="m-viewer-gear-btn" class="m-vicon-btn" type="button" aria-expanded="false" aria-controls="m-viewer-gear-menu" aria-label="Opciones del visor" title="Opciones">⚙</button>
+    </header>
+
+    <div id="m-viewer-reveal-bar" class="m-viewer-reveal-pill hidden">
+      <button id="m-viewer-reveal-btn" class="m-vicon-btn" type="button" aria-label="Mostrar barra superior">☰</button>
+    </div>
+
+    <div id="m-viewer-gear-menu" class="m-viewer-gear-menu hidden" role="menu" aria-label="Opciones del visor">
+      <button id="m-gear-immersive" type="button" role="menuitem">⤢ Ocultar barra superior</button>
+      <button id="m-gear-bg" type="button" role="menuitem">◑ Fondo: Automático</button>
+    </div>
+
+    <div id="m-viewer-tools-bd" class="m-viewer-tools-bd hidden" aria-hidden="true"></div>
+    <aside id="m-viewer-tools-drawer" class="m-viewer-tools-drawer hidden" aria-label="Herramientas del archivo">
+      <div class="m-viewer-tools-head">
+        <strong>Herramientas</strong>
+        <button id="m-viewer-tools-close" class="m-vicon-btn" type="button" aria-label="Cerrar herramientas">×</button>
+      </div>
+      <div id="m-viewer-head" class="m-viewer-sub"></div>
+      <label class="m-vswitch-row">
+        <span><b>Visualizar todos los tipos</b><small id="m-viewer-nav-mode-hint">Solo archivos del mismo tipo</small></span>
+        <input id="m-viewer-all-types-toggle" type="checkbox">
+      </label>
+      <div class="m-viewer-quick-actions">
+        <button id="m-viewer-sendto" class="m-btn" type="button" hidden title="Enviar a otra herramienta local">↗ Enviar a…</button>
+        <a id="m-viewer-dl" class="m-btn primary m-viewer-dl" hidden>↓ Guardar / abrir</a>
+      </div>
+      <div id="m-viewer-tools-slot" class="m-viewer-tools-slot"></div>
+    </aside>
+
+    <div id="m-viewer-body" class="m-viewer-body"></div>
+  </section>
+
+  <!-- Modal de confirmación al salir de la app -->
+  <div id="m-exit-modal-bd" class="m-exit-modal-bd" hidden role="dialog" aria-modal="true" aria-labelledby="m-exit-title">
+    <section class="m-exit-modal">
+      <h2 id="m-exit-title">¿Salir de Click2Read?</h2>
+      <p>Estás saliendo de la app. ¿Deseás mantenerla abierta en segundo plano?</p>
+      <label id="m-exit-bg-wrap" class="m-exit-check" hidden>
+        <input id="m-exit-bg-auth" type="checkbox">
+        <span>Autorizar aviso discreto del motor local (<code>127.0.0.1</code>) solo mientras Click2Read quede en segundo plano o reproduzca audio.</span>
+      </label>
+      <label class="m-exit-check">
+        <input id="m-exit-remember" type="checkbox">
+        <span>Conservar decisión y no volver a preguntar</span>
+      </label>
+      <span class="m-exit-note">Podés cambiarlo cuando quieras en <b>Más › Configuración</b>.</span>
+      <div class="m-exit-actions">
+        <button id="m-exit-yes" class="m-btn primary" type="button">Sí, mantener en segundo plano</button>
+        <button id="m-exit-no" class="m-btn" type="button">No, cerrar</button>
+        <button id="m-exit-cancel" class="m-btn" type="button">Cancelar</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Hoja inferior (Opciones de carpeta / Más) -->
+  <div id="m-sheet-backdrop" class="m-sheet-backdrop" role="presentation">
+    <section class="m-sheet" role="dialog" aria-modal="true" aria-labelledby="m-sheet-title">
+      <header class="m-sheet-head">
+        <h2 id="m-sheet-title">Opciones</h2>
+        <button id="m-sheet-close" class="m-sheet-close" type="button" aria-label="Cerrar">×</button>
+      </header>
+      <div id="m-sheet-body" class="m-sheet-body"></div>
+      <footer class="m-sheet-foot">
+        <button id="m-sheet-cancel" class="m-btn" type="button">Cancelar</button>
+      </footer>
+    </section>
+  </div>
+
+  <div id="m-toast" class="m-toast" hidden></div>
+
+  <!-- Mismos módulos compartidos que PC (sincronizados por sync-shared-web.js) -->
+  <script src="./shared/storage-keys.js"></script>
+  <script src="./shared/ui-kit.js"></script>
+  <script src="./shared/formats-generated.js"></script>
+  <script src="./shared/explorer-core.js"></script>
+  <script src="./shared/file-adapter-contract.js"></script>
+  <script src="./shared/file-adapter.js"></script>
+  <script src="./shared/vendor-loader.js"></script>
+  <script src="./shared/viewers.js"></script>
+  <script src="./shared/viewers-pdf.js"></script>
+  <script src="./shared/viewers-media.js"></script>
+  <script src="./shared/viewers-docs.js"></script>
+  <script src="./shared/viewers-extra.js"></script>
+  <script src="./shared/share-live.js"></script>
+  <script src="./shared/tools/tool-common.js"></script>
+  <script src="./shared/tools/tool-batch-rename.js"></script>
+  <script src="./shared/tools/tool-duplicates.js"></script>
+  <script src="./shared/tools/tool-crypto.js"></script>
+  <script src="./shared/tools/tool-redact.js"></script>
+  <script src="./shared/tools/tool-subtitles.js"></script>
+  <script src="./shared/tools/tool-recorder.js"></script>
+  <script src="./shared/tools/tool-tags.js"></script>
+  <script src="./shared/tools/tool-devtools.js"></script>
+  <script src="./shared/tools-suite.js"></script>
+  <script src="./shared/packs/packs-client.js"></script>
+  <script src="./shared/packs/packs-center.js"></script>
+  <script src="./shared/packs-ui.js"></script>
+  <script src="./mobile-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & publish binaries (GoReleaser)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+
+      - name: Run engine tests
+        run: go test -count=1 ./...
+
+      - name: Run UI tests
+        working-directory: ui
+        run: go test -count=1 ./...
+
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: '~> v2'
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  release-installers-and-apk:
+    name: Attach Windows, Linux, macOS & Android APK installers
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Build desktop visual installers (Windows, Linux, macOS)
+        run: go run scripts/build-packages.go -version "${GITHUB_REF_NAME#v}"
+
+      - name: Build Android APK installer (arm64-v8a)
+        run: bash scripts/build-android-apk.sh
+
+      - name: Upload installers to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp dist/checksums.txt dist/Click2Read-installers-checksums.txt
+          gh release upload "$GITHUB_REF_NAME" \
+            dist/Click2Read-setup-windows-amd64.exe \
+            dist/Click2Read-setup-linux-amd64 \
+            dist/Click2Read-app_windows_amd64.zip \
+            dist/Click2Read-app_linux_amd64.tar.gz \
+            dist/Click2Read-app_macos_arm64.tar.gz \
+            dist/Click2Read-android-arm64-debug.apk \
+            dist/Click2Read-installers-checksums.txt \
+            dist/android-checksums.txt \
+            --clobber

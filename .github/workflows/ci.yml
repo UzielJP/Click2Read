@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: build + tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: false
+
+      - name: Build (engine)
+        run: go build ./...
+
+      - name: Vet (engine)
+        run: go vet ./...
+
+      - name: Build & Vet (ui)
+        working-directory: ui
+        run: |
+          go build ./...
+          go vet ./...
+
+      - name: Format check
+        shell: bash
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then
+            echo "gofmt: archivos sin formatear:" >&2
+            echo "$out" >&2
+            exit 1
+          fi
+
+      - name: Test (engine)
+        run: go test -count=1 ./...
+
+      - name: Test (ui)
+        working-directory: ui
+        run: go test -count=1 ./...
+
+      - name: JS unit tests, format catalog check, static lint & mobile sync check
+        run: |
+          node scripts/gen-formats.mjs --check
+          node mobile/scripts/sync-shared-web.js --check
+          node scripts/lint-js.mjs
+          node --test ui/app/frontend/*.test.js mobile/android/*.test.js
+
+      - name: Race detector (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          go test -race -count=1 ./...
+          (cd ui && go test -race -count=1 ./...)
+
+  android-debug-apk:
+    name: Android engine cross-compile + debug APK (Linux NDK/SDK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Sync shared web assets
+        run: node mobile/scripts/sync-shared-web.js --check
+
+      - name: Cross-compile Go engine for Android arm64 (libclick2read.so)
+        shell: bash
+        run: |
+          NDK_DIR="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          if [ -z "$NDK_DIR" ] && [ -d "${ANDROID_HOME:-}/ndk" ]; then
+            NDK_DIR="$(ls -d "${ANDROID_HOME}"/ndk/* | sort -V | tail -n 1)"
+          fi
+          CC_BIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+          if [ ! -x "$CC_BIN" ]; then
+            echo "Android NDK clang no disponible en el runner; omitiendo build nativo." >&2
+            exit 0
+          fi
+          mkdir -p mobile/android-app/app/src/main/jniLibs/arm64-v8a
+          GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$CC_BIN" \
+            go build -trimpath -ldflags="-s -w -extldflags=-Wl,-z,max-page-size=16384" \
+            -o mobile/android-app/app/src/main/jniLibs/arm64-v8a/libclick2read.so ./cmd/click2read
+          ls -lh mobile/android-app/app/src/main/jniLibs/arm64-v8a/libclick2read.so
+
+      - name: Build Android debug APK (if gradle installed)
+        shell: bash
+        working-directory: mobile/android-app
+        run: |
+          if [ ! -f app/src/main/jniLibs/arm64-v8a/libclick2read.so ]; then
+            echo "libclick2read.so no generado; omitiendo APK."
+            exit 0
+          fi
+          if command -v gradle >/dev/null 2>&1; then
+            gradle assembleDebug --no-daemon
+            mkdir -p ../../dist-android
+            cp app/build/outputs/apk/debug/app-debug.apk ../../dist-android/Click2Read-android-arm64-debug.apk
+            (cd ../../dist-android && sha256sum Click2Read-android-arm64-debug.apk > android-checksums.txt)
+            ls -lh ../../dist-android/Click2Read-android-arm64-debug.apk
+            cat ../../dist-android/android-checksums.txt
+          else
+            echo "gradle no instalado en el runner; libclick2read.so compilado correctamente."
+          fi
+
+      - name: Upload Android APK installer artifact
+        if: hashFiles('dist-android/Click2Read-android-arm64-debug.apk') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Click2Read-android-apk
+          path: dist-android/
+
+  desktop-installers:
+    name: Build visual installers (Windows, Linux, macOS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: false
+
+      - name: Build Windows, Linux and macOS installers
+        run: go run scripts/build-packages.go -version 1.0.0
+
+      - name: Upload desktop installers artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Click2Read-desktop-installers
+          path: |
+            dist/Click2Read-setup-windows-amd64.exe
+            dist/Click2Read-setup-linux-amd64
+            dist/Click2Read-app_windows_amd64.zip
+            dist/Click2Read-app_linux_amd64.tar.gz
+            dist/Click2Read-app_macos_arm64.tar.gz
+            dist/checksums.txt
