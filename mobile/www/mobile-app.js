@@ -1,20 +1,20 @@
   (function () {
-    const kit = window.SuisoKit || (window.Suiso && window.Suiso.kit);
-    const KEYS = (window.Suiso && window.Suiso.keys) || window.SuisoStorageKeys || {};
-    const STATE_KEY = KEYS.mobileState || 'fg_mobile_ui_state_v3';
+    const kit = window.Click2ReadKit || (window.Click2Read && window.Click2Read.kit);
+    const KEYS = (window.Click2Read && window.Click2Read.keys) || window.Click2ReadStorageKeys || {};
+    const STATE_KEY = KEYS.mobileState || 'click2read_mobile_ui_state_v3';
     const PAGE_LIMIT = 200;
     const $ = kit ? kit.$ : (id) => document.getElementById(id);
     const esc = kit ? kit.esc : (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const core = window.FischglasCore;
-    const ad = window.FischglasAdapter;
-    const nativeBridge = window.FischglasNative || null;
+    const core = window.Click2ReadCore;
+    const ad = window.Click2ReadAdapter;
+    const nativeBridge = window.Click2ReadNative || null;
 
     function loadSavedState() {
       try { return JSON.parse(sessionStorage.getItem(STATE_KEY) || '{}'); } catch { return {}; }
     }
     const saved = loadSavedState();
     const state = {
-      root: (window.__FG_ENGINE__ && window.__FG_ENGINE__.defaultRoot) || saved.root || '',
+      root: (window.__CLICK2READ_ENGINE__ && window.__CLICK2READ_ENGINE__.defaultRoot) || saved.root || '',
       dir: saved.dir || '',
       tab: 'files', // 'files' | 'recent' | 'guest' | 'tools'
       viewMode: saved.viewMode || 'list',
@@ -26,21 +26,21 @@
       standalone: false,
       reducedMode: !!saved.reducedMode,
       entries: [],
-      recent: (() => { try { const r = JSON.parse(localStorage.getItem('suiso_mobile_recent_v1') || '[]'); return Array.isArray(r) ? r.slice(0, 15) : []; } catch { return []; } })(),
+      recent: (() => { try { const r = JSON.parse(localStorage.getItem('click2read_mobile_recent_v1') || '[]'); return Array.isArray(r) ? r.slice(0, 15) : []; } catch { return []; } })(),
       navStack: [],
       activeHandle: null,
       toolbarDock: null,
       viewerThemeOverride: 'auto',
       viewerAutoTheme: 'dark',
       viewerImmersive: false,
-      viewerAllTypes: (() => { try { return localStorage.getItem('suiso_viewer_all_types') === '1'; } catch { return false; } })(),
+      viewerAllTypes: (() => { try { return localStorage.getItem('click2read_viewer_all_types') === '1'; } catch { return false; } })(),
       viewerQueue: [],
       viewerQueueIdx: -1,
       viewerSourceEntries: [],
       viewerActiveEntry: null,
       appearance: (() => {
         try {
-          const ap = JSON.parse(localStorage.getItem('fg_mobile_appearance_v1') || '{}');
+          const ap = JSON.parse(localStorage.getItem('click2read_mobile_appearance_v1') || '{}');
           return {
             theme: ['aero', 'mint', 'graphite', 'night'].includes(ap.theme) ? ap.theme : 'aero',
             density: ap.density === 'compact' ? 'compact' : 'normal',
@@ -58,11 +58,11 @@
 
     function applyMobileAppearance() {
       const ap = state.appearance;
-      document.documentElement.setAttribute('data-fg-theme', ap.theme || 'aero');
-      document.documentElement.setAttribute('data-fg-density', ap.density || 'normal');
+      document.documentElement.setAttribute('data-click2read-theme', ap.theme || 'aero');
+      document.documentElement.setAttribute('data-click2read-density', ap.density || 'normal');
     }
     function saveMobileAppearance() {
-      try { localStorage.setItem('fg_mobile_appearance_v1', JSON.stringify(state.appearance)); } catch {}
+      try { localStorage.setItem('click2read_mobile_appearance_v1', JSON.stringify(state.appearance)); } catch {}
       applyMobileAppearance();
     }
     applyMobileAppearance();
@@ -73,7 +73,7 @@
       const q = (core && typeof core.buildViewerQueue === 'function')
         ? core.buildViewerQueue(pool, currentEntry && currentEntry.relPath, {
             allTypes: !!state.viewerAllTypes,
-            classifyFn: (x) => (window.FischglasViewers ? window.FischglasViewers.findForEntry(x).id : 'unsupported')
+            classifyFn: (x) => (window.Click2ReadViewers ? window.Click2ReadViewers.findForEntry(x).id : 'unsupported')
           })
         : { items: currentEntry ? [currentEntry] : [], index: currentEntry ? 0 : -1, total: currentEntry ? 1 : 0, prev: null, next: null };
       state.viewerQueue = q.items || [];
@@ -114,7 +114,7 @@
       if (!cfg || !cfg.baseURL || !cfg.token) return;
       fetch(cfg.baseURL + '/explorer/media-cookie', {
         method: 'POST',
-        headers: { 'X-Suiso-Token': cfg.token },
+        headers: { 'X-Click2Read-Token': cfg.token },
         credentials: 'same-origin'
       }).catch(() => {});
     }
@@ -131,7 +131,7 @@
         }
       } catch {}
       try {
-        const savedPrefs = JSON.parse(localStorage.getItem('suiso_mobile_prefs_v1') || '{}');
+        const savedPrefs = JSON.parse(localStorage.getItem('click2read_mobile_prefs_v1') || '{}');
         return {
           exitBehavior: savedPrefs.exitBehavior || 'ask',
           bgLoopAuthorized: !!savedPrefs.bgLoopAuthorized,
@@ -143,8 +143,8 @@
 
     function saveLocalPrefsFallback(patch) {
       try {
-        const cur = JSON.parse(localStorage.getItem('suiso_mobile_prefs_v1') || '{}');
-        localStorage.setItem('suiso_mobile_prefs_v1', JSON.stringify(Object.assign({}, cur, patch)));
+        const cur = JSON.parse(localStorage.getItem('click2read_mobile_prefs_v1') || '{}');
+        localStorage.setItem('click2read_mobile_prefs_v1', JSON.stringify(Object.assign({}, cur, patch)));
       } catch {}
     }
 
@@ -251,7 +251,7 @@
               const raw = nativeBridge.ensureEngine();
               const parsed = raw ? JSON.parse(raw) : null;
               if (parsed && parsed.baseURL && parsed.token) {
-                window.__FG_UPDATE_ENGINE__(parsed);
+                window.__CLICK2READ_UPDATE_ENGINE__(parsed);
                 return;
               }
             } catch {}
@@ -348,7 +348,7 @@
         try {
           navigator.mediaSession.metadata = new MediaMetadata({
             title: title || 'Audio local',
-            artist: artist || 'Suiso'
+            artist: artist || 'Click2Read'
           });
         } catch {}
       }
@@ -541,18 +541,18 @@
       $('m-subtitle').textContent = state.dir ? 'Tocá un archivo para abrirlo con el visor integrado.' : 'Tus carpetas, organizadas en un solo lugar.';
       $('m-pane-title').textContent = state.dir ? 'Elementos' : 'Carpetas y ubicaciones';
 
-      if (!window.__FG_ENGINE__ || !window.__FG_ENGINE__.baseURL) {
+      if (!window.__CLICK2READ_ENGINE__ || !window.__CLICK2READ_ENGINE__.baseURL) {
         if (nativeBridge && typeof nativeBridge.getEngineConfig === 'function') {
           try {
             const raw = nativeBridge.getEngineConfig();
             const parsed = raw ? JSON.parse(raw) : null;
             if (parsed && parsed.baseURL && parsed.token) {
-              window.__FG_ENGINE__ = Object.assign({}, window.__FG_ENGINE__ || {}, parsed);
+              window.__CLICK2READ_ENGINE__ = Object.assign({}, window.__CLICK2READ_ENGINE__ || {}, parsed);
             }
           } catch {}
         }
       }
-      if (!window.__FG_ENGINE__ || !window.__FG_ENGINE__.baseURL) {
+      if (!window.__CLICK2READ_ENGINE__ || !window.__CLICK2READ_ENGINE__.baseURL) {
         showBanner('Motor Go local iniciando en 127.0.0.1…', true);
         $('m-load-more-wrap').hidden = true;
         renderVirtualizedRows($('m-list-view'), []);
@@ -614,14 +614,14 @@
       state.standalone = !!isStandalone;
       if (!isStandalone) {
         state.recent = [e].concat(state.recent.filter((x) => x.relPath !== e.relPath)).slice(0, 15);
-        try { localStorage.setItem('suiso_mobile_recent_v1', JSON.stringify(state.recent)); } catch {}
+        try { localStorage.setItem('click2read_mobile_recent_v1', JSON.stringify(state.recent)); } catch {}
       }
       $('m-perm-explainer').hidden = true;
       $('m-viewer-view').hidden = false;
       $('m-viewer-title').textContent = e.name || 'Archivo';
-      const mod = window.FischglasViewers.findForEntry(e);
+      const mod = window.Click2ReadViewers.findForEntry(e);
       state.viewerActiveEntry = e;
-      applyViewerTheme(window.FischglasViewers.viewerSurfaceTheme ? window.FischglasViewers.viewerSurfaceTheme(mod.id) : 'dark');
+      applyViewerTheme(window.Click2ReadViewers.viewerSurfaceTheme ? window.Click2ReadViewers.viewerSurfaceTheme(mod.id) : 'dark');
       syncMobileViewerQueue(e, isStandalone ? [e] : (state.tab === 'recent' ? state.recent : state.entries));
       $('m-viewer-head').textContent = (isStandalone ? 'Solo lectura · ' : '') +
         (core ? core.fmtSize(e.size || 0) : ((e.size || 0) + ' B')) + ' · ' + mod.nombre;
@@ -635,11 +635,11 @@
       }
       const sendBtn = $('m-viewer-sendto');
       if (sendBtn) {
-        if (window.SuisoSendTo && typeof window.SuisoSendTo.openMenu === 'function' && rootToUse) {
+        if (window.Click2ReadSendTo && typeof window.Click2ReadSendTo.openMenu === 'function' && rootToUse) {
           sendBtn.hidden = false;
           sendBtn.onclick = () => {
             closeViewerToolsDrawer();
-            window.SuisoSendTo.openMenu({
+            window.Click2ReadSendTo.openMenu({
               root: rootToUse,
               relPath: e.relPath,
               name: e.name,
@@ -655,15 +655,15 @@
 
       const body = $('m-viewer-body');
       body.textContent = '';
-      if (window.FischglasViewers && typeof window.FischglasViewers.dockViewerToolbars === 'function') {
-        state.toolbarDock = window.FischglasViewers.dockViewerToolbars(
+      if (window.Click2ReadViewers && typeof window.Click2ReadViewers.dockViewerToolbars === 'function') {
+        state.toolbarDock = window.Click2ReadViewers.dockViewerToolbars(
           body,
           $('m-viewer-tools-slot'),
           updateViewerToolsBadge,
           closeViewerToolsDrawer
         );
       }
-      if (e.category === 'audio') updateMediaSession(e.name, 'Suiso');
+      if (e.category === 'audio') updateMediaSession(e.name, 'Click2Read');
       try {
         state.activeHandle = await mod.abrir(
           body,
@@ -674,7 +674,7 @@
             puedeGuardar: !isStandalone && !!e.editable,
             notificar: toast,
             onRefresh: () => renderList(false),
-            onPlayAudio: (a) => updateMediaSession(a && a.name, 'Suiso')
+            onPlayAudio: (a) => updateMediaSession(a && a.name, 'Click2Read')
           }
         );
         if (state.toolbarDock) state.toolbarDock.sync();
@@ -703,7 +703,7 @@
       if (bd) bd.hidden = true;
     }
 
-    window.__FG_SHOW_EXIT_PROMPT__ = function () {
+    window.__CLICK2READ_SHOW_EXIT_PROMPT__ = function () {
       const prefs = getLocalPrefs();
       const bd = $('m-exit-modal-bd');
       const bgWrap = $('m-exit-bg-wrap');
@@ -721,7 +721,7 @@
 
     function openSettingsSheet() {
       const prefs = getLocalPrefs();
-      openSheet('Configuración · Suiso',
+      openSheet('Configuración · Click2Read',
         '<div class="m-settings-row">' +
           '<strong>Al salir de la app</strong>' +
           '<small>Evitá que se acumulen instancias al cerrar o volver atrás desde la raíz.</small>' +
@@ -733,7 +733,7 @@
         '</div>' +
         '<div class="m-settings-row">' +
           '<strong>Aviso del motor local (127.0.0.1)</strong>' +
-          '<small>Solo se muestra cuando dejás Suiso en segundo plano o escuchás audio con la pantalla apagada; nunca aparece mientras navegás.</small>' +
+          '<small>Solo se muestra cuando dejás Click2Read en segundo plano o escuchás audio con la pantalla apagada; nunca aparece mientras navegás.</small>' +
           '<label class="m-exit-check" style="margin-top:4px">' +
             '<input id="m-set-bg-auth" type="checkbox">' +
             '<span>Autorizar notificación en segundo plano</span>' +
@@ -797,7 +797,7 @@
     }
 
     // Invocado por MainActivity.kt si recibe un intent directamente.
-    window.__FG_OPEN_STANDALONE__ = function (cacheDir, fileName, sizeBytes) {
+    window.__CLICK2READ_OPEN_STANDALONE__ = function (cacheDir, fileName, sizeBytes) {
       const ext = fileName.includes('.') ? fileName.slice(fileName.lastIndexOf('.')).toLowerCase() : '';
       const viewerId = core ? core.classifyViewerExtension(fileName) : 'unsupported';
       openEntry({
@@ -842,16 +842,16 @@
       }
       return false;
     }
-    window.__FG_ON_BACK__ = goBack;
+    window.__CLICK2READ_ON_BACK__ = goBack;
 
     // Actualización en vivo del puerto/token cuando Android reinicia el motor Go.
-    window.__FG_UPDATE_ENGINE__ = function (cfg) {
+    window.__CLICK2READ_UPDATE_ENGINE__ = function (cfg) {
       if (!cfg || !cfg.baseURL || !cfg.token) return;
-      const hadEngine = !!(window.__FG_ENGINE__ && window.__FG_ENGINE__.baseURL);
-      window.__FG_ENGINE__ = Object.assign({}, window.__FG_ENGINE__ || {}, cfg);
-      ensureMediaCookie(window.__FG_ENGINE__);
-      if (window.SuisoPacksUI && typeof window.SuisoPacksUI.createPacksClient === 'function') {
-        window.SuisoPacksUI.createPacksClient().fetchCatalog().catch(() => {});
+      const hadEngine = !!(window.__CLICK2READ_ENGINE__ && window.__CLICK2READ_ENGINE__.baseURL);
+      window.__CLICK2READ_ENGINE__ = Object.assign({}, window.__CLICK2READ_ENGINE__ || {}, cfg);
+      ensureMediaCookie(window.__CLICK2READ_ENGINE__);
+      if (window.Click2ReadPacksUI && typeof window.Click2ReadPacksUI.createPacksClient === 'function') {
+        window.Click2ReadPacksUI.createPacksClient().fetchCatalog().catch(() => {});
       }
       if (!state.root && cfg.defaultRoot) {
         state.root = cfg.defaultRoot;
@@ -863,7 +863,7 @@
     };
 
     // Notificación de permiso concedido / modo reducido desde MainActivity.kt.
-    window.__FG_SET_ROOT__ = function (rootPath, isReduced) {
+    window.__CLICK2READ_SET_ROOT__ = function (rootPath, isReduced) {
       const nextRoot = rootPath || '';
       const changed = nextRoot !== state.root || !!isReduced !== state.reducedMode;
       state.root = nextRoot;
@@ -879,20 +879,20 @@
     if ($('m-viewer-prev-file')) $('m-viewer-prev-file').onclick = () => stepMobileViewerFile(-1);
     if ($('m-viewer-next-file')) $('m-viewer-next-file').onclick = () => stepMobileViewerFile(1);
     const mViewerBodyEl = $('m-viewer-body');
-    if (mViewerBodyEl && window.FischglasViewers && typeof window.FischglasViewers.attachSwipe === 'function') {
+    if (mViewerBodyEl && window.Click2ReadViewers && typeof window.Click2ReadViewers.attachSwipe === 'function') {
       const pagedIds = new Set(['pdf', 'pptx', 'odp', 'cbz', 'epub', 'model3d']);
-      mViewerBodyEl.addEventListener('suiso-viewer-swipe', (ev) => {
+      mViewerBodyEl.addEventListener('click2read-viewer-swipe', (ev) => {
         const dir = ev && ev.detail && Number(ev.detail.dir);
         if (dir === 1 || dir === -1) stepMobileViewerFile(dir);
       });
-      window.FischglasViewers.attachSwipe(
+      window.Click2ReadViewers.attachSwipe(
         mViewerBodyEl,
         () => {
-          const curMod = state.viewerActiveEntry ? window.FischglasViewers.findForEntry(state.viewerActiveEntry) : null;
+          const curMod = state.viewerActiveEntry ? window.Click2ReadViewers.findForEntry(state.viewerActiveEntry) : null;
           if (!curMod || !pagedIds.has(curMod.id)) stepMobileViewerFile(1);
         },
         () => {
-          const curMod = state.viewerActiveEntry ? window.FischglasViewers.findForEntry(state.viewerActiveEntry) : null;
+          const curMod = state.viewerActiveEntry ? window.Click2ReadViewers.findForEntry(state.viewerActiveEntry) : null;
           if (!curMod || !pagedIds.has(curMod.id)) stepMobileViewerFile(-1);
         },
         { chainBoundary: false }
@@ -902,7 +902,7 @@
       $('m-viewer-all-types-toggle').checked = !!state.viewerAllTypes;
       $('m-viewer-all-types-toggle').onchange = (ev) => {
         state.viewerAllTypes = !!ev.target.checked;
-        try { localStorage.setItem('suiso_viewer_all_types', state.viewerAllTypes ? '1' : '0'); } catch {}
+        try { localStorage.setItem('click2read_viewer_all_types', state.viewerAllTypes ? '1' : '0'); } catch {}
         if (state.viewerActiveEntry) syncMobileViewerQueue(state.viewerActiveEntry, state.viewerSourceEntries);
         toast(state.viewerAllTypes ? 'Ahora las flechas recorren todos los tipos.' : 'Ahora las flechas recorren solo el mismo tipo.');
       };
@@ -931,7 +931,7 @@
           remember ? { exitBehavior: 'background' } : {},
           authBg ? { bgLoopAuthorized: true } : {}
         ));
-        toast('Suiso quedará en segundo plano.');
+        toast('Click2Read quedará en segundo plano.');
       }
     };
     if ($('m-exit-no')) $('m-exit-no').onclick = () => {
@@ -941,7 +941,7 @@
         nativeBridge.performExit('close', remember, false);
       } else {
         if (remember) saveLocalPrefsFallback({ exitBehavior: 'close' });
-        toast('Suiso se cerrará completamente.');
+        toast('Click2Read se cerrará completamente.');
       }
     };
     $('m-up').onclick = () => {
@@ -1019,8 +1019,8 @@
         const out = $('m-tools-results');
         if (kind === 'packs') {
           out.textContent = '';
-          if (window.SuisoPacksUI && typeof window.SuisoPacksUI.renderPackCenter === 'function') {
-            await window.SuisoPacksUI.renderPackCenter(out, {
+          if (window.Click2ReadPacksUI && typeof window.Click2ReadPacksUI.renderPackCenter === 'function') {
+            await window.Click2ReadPacksUI.renderPackCenter(out, {
               root: state.root,
               toast,
               confirm: (msg) => confirmSheet('Confirmar paquete opcional', msg, 'Confirmar')
@@ -1031,8 +1031,8 @@
           return;
         }
         if (kind === 'suite') {
-          if (window.SuisoToolsSuite && typeof window.SuisoToolsSuite.openHub === 'function') {
-            window.SuisoToolsSuite.openHub({ root: state.root, dir: state.dir });
+          if (window.Click2ReadToolsSuite && typeof window.Click2ReadToolsSuite.openHub === 'function') {
+            window.Click2ReadToolsSuite.openHub({ root: state.root, dir: state.dir });
           } else {
             out.textContent = 'Utilidades locales no disponibles.';
           }
@@ -1077,11 +1077,11 @@
       btn.onclick = () => {
         const t = btn.getAttribute('data-mtab');
         if (t === 'more') {
-          openSheet('Más opciones · Suiso',
+          openSheet('Más opciones · Click2Read',
             '<button class="m-choice" type="button" data-mm-settings><span class="m-choice-ico">⚙</span><span><b>Configuración</b><small>Qué hacer al salir y autorización del aviso 127.0.0.1.</small></span><span>›</span></button>' +
             '<button class="m-choice" type="button" data-mm-perm><span class="m-choice-ico">🔐</span><span><b>Permisos de almacenamiento</b><small>Cambiar entre acceso completo y modo reducido.</small></span><span>›</span></button>' +
             '<button class="m-choice green" type="button" data-mm-guest><span class="m-choice-ico">🔗</span><span><b>Unirse a sala de PC (Invitado)</b><small>Las salas se crean desde PC; acá te unís con enlace.</small></span><span>›</span></button>' +
-            '<div class="m-privacy-box"><span>✓</span><div><b>Suiso Móvil · Motor Go en 127.0.0.1</b><small>Cero telemetría, cero CDN. Verificá siempre el SHA-256 al instalar actualizaciones del APK.</small></div></div>'
+            '<div class="m-privacy-box"><span>✓</span><div><b>Click2Read Móvil · Motor Go en 127.0.0.1</b><small>Cero telemetría, cero CDN. Verificá siempre el SHA-256 al instalar actualizaciones del APK.</small></div></div>'
           );
           $('m-sheet-body').querySelector('[data-mm-settings]').onclick = () => { closeSheet(); openSettingsSheet(); };
           $('m-sheet-body').querySelector('[data-mm-perm]').onclick = () => { closeSheet(); $('m-perm-explainer').hidden = false; };
@@ -1151,8 +1151,8 @@
     window.addEventListener('resize', onMobileResize);
     window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistState(); });
 
-    if (window.__FG_ENGINE__ && window.__FG_ENGINE__.baseURL) {
-      ensureMediaCookie(window.__FG_ENGINE__);
+    if (window.__CLICK2READ_ENGINE__ && window.__CLICK2READ_ENGINE__.baseURL) {
+      ensureMediaCookie(window.__CLICK2READ_ENGINE__);
     }
     renderList(false);
   })();

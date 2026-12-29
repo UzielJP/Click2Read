@@ -57,7 +57,7 @@ var standaloneViewerMap = map[string]string{
 	".nix": "text", ".zig": "text", ".nim": "text", ".ex": "text", ".exs": "text", ".erl": "text", ".hrl": "text",
 	".hs": "text", ".lhs": "text", ".ml": "text", ".mli": "text", ".fs": "text", ".fsx": "text", ".fsi": "text",
 	".clj": "text", ".cljs": "text", ".cljc": "text", ".edn": "text", ".scala": "text", ".sc": "text", ".groovy": "text",
-	".r": "text", ".rmd": "text", ".jl": "text", ".m": "text", ".mm": "text", ".pl": "text", ".pm": "text",
+	".r": "text", ".jl": "text", ".m": "text", ".mm": "text", ".pl": "text", ".pm": "text",
 	".pas": "text", ".pp": "text", ".f90": "text", ".f95": "text", ".f03": "text", ".asm": "text", ".s": "text", ".nasm": "text",
 	".wat": "text", ".v": "text", ".sv": "text", ".vhd": "text", ".vhdl": "text", ".sol": "text",
 	".wgsl": "text", ".glsl": "text", ".vert": "text", ".frag": "text", ".hlsl": "text", ".metal": "text",
@@ -71,7 +71,8 @@ var standaloneViewerMap = map[string]string{
 	".mmd": "diagram", ".mermaid": "diagram", ".excalidraw": "diagram",
 	".diff": "diff", ".patch": "diff",
 	".ipynb": "notebook",
-	".md":    "markdown", ".markdown": "markdown", ".mdx": "markdown", ".mdown": "markdown", ".mkd": "markdown",
+	".md":    "markdown", ".markdown": "markdown", ".mdx": "markdown", ".mdown": "markdown", ".mkd": "markdown", ".rmd": "markdown", ".qmd": "markdown",
+	".xps": "xps", ".oxps": "xps",
 	".json": "json", ".jsonl": "json",
 	".csv": "csv", ".tsv": "csv",
 	".pdf": "pdf",
@@ -311,7 +312,7 @@ func (s *Server) registerStandaloneRoutes(mux, apiMux *http.ServeMux) {
 	apiMux.HandleFunc("/api/standalone/file", s.handleStandaloneFile)
 	apiMux.HandleFunc("/api/standalone/confirm-edit", s.handleStandaloneConfirmEdit)
 	// Ruta de lectura multimedia con token por cabecera o query (?t=), análoga a /explorer-file,
-	// para que <img>, <video>, <audio>, <iframe> y <object> funcionen al usar "Abrir con Suiso" en PC.
+	// para que <img>, <video>, <audio>, <iframe> y <object> funcionen al usar "Abrir con Click2Read" en PC.
 	mux.HandleFunc("/standalone-file", func(w http.ResponseWriter, r *http.Request) {
 		tok := r.Header.Get("X-UI-Token")
 		if tok == "" {
@@ -470,7 +471,7 @@ func (s *Server) handleStandaloneConfirmEdit(w http.ResponseWriter, r *http.Requ
 	writeJSON(w, http.StatusOK, updated)
 }
 
-// ForwardStandaloneToInstance reenvía archivos a una instancia activa de click2site-ui
+// ForwardStandaloneToInstance reenvía archivos a una instancia activa de click2read-ui
 // en 127.0.0.1 autenticada por token para mantener instancia única (Paso 4B-A).
 func ForwardStandaloneToInstance(baseURL, token string, files []string) error {
 	_, _, err := ForwardStandaloneToInstanceDetail(baseURL, token, files)

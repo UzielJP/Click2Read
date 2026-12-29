@@ -1,4 +1,4 @@
-// prompt2site-ui lanza la aplicación gráfica local de prompt2site en 127.0.0.1
+// click2read-ui lanza la aplicación gráfica local de click2read en 127.0.0.1
 // sin terminal para el usuario, evitando instancias duplicadas, instalando el
 // motor en una ruta estable si viene junto al ejecutable y comprobando
 // compatibilidad antes de abrir la ventana (AP-1).
@@ -80,12 +80,12 @@ func main() {
 	}
 
 	// Si el motor viene junto al ejecutable de la app, intentar instalarlo en la
-	// ruta estable (<estado>/bin/click2site). Si el archivo destino está en uso
+	// ruta estable (<estado>/bin/click2read). Si el archivo destino está en uso
 	// en Windows por un demonio previo, usar directamente el binario adjunto para
 	// que el motor pueda reemplazar limpiamente al demonio viejo.
 	if engineBin == "" {
 		if exe, err := os.Executable(); err == nil {
-			candidates := []string{"click2read", "fischglas", "suiso"}
+			candidates := []string{"click2read", "click2read", "click2read"}
 			for _, base := range candidates {
 				name := base
 				if runtime.GOOS == "windows" {

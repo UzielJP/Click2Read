@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "description": "Catálogo canónico único de visores y extensiones clave de Suiso (validado por TestFormatsCatalogParity).",
+  "description": "Catálogo canónico único de visores y extensiones clave de Click2Read (validado por TestFormatsCatalogParity).",
   "viewers": [
     { "id": "image", "extensions": [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".ico", ".avif", ".heic", ".heif", ".tif", ".tiff", ".psd"], "androidMime": "image/*" },
     { "id": "text", "extensions": [".txt", ".log", ".js", ".ts", ".tsx", ".jsx", ".go", ".py", ".rs", ".java", ".kt", ".c", ".cpp", ".h", ".cs", ".rb", ".php", ".swift", ".dart", ".lua", ".sql", ".css", ".scss", ".yaml", ".yml", ".toml", ".ini", ".zig", ".tf", ".sol", ".wgsl"], "androidMime": "text/*" },
-    { "id": "markdown", "extensions": [".md", ".markdown", ".mdx", ".mdown", ".mkd"], "androidMime": "text/*" },
+    { "id": "markdown", "extensions": [".md", ".markdown", ".mdx", ".mdown", ".mkd", ".rmd", ".qmd"], "androidMime": "text/*" },
     { "id": "json", "extensions": [".json", ".jsonl"], "androidMime": "application/json" },
     { "id": "csv", "extensions": [".csv", ".tsv"], "androidMime": "text/*" },
     { "id": "pdf", "extensions": [".pdf"], "androidMime": "application/pdf" },
@@ -30,6 +30,7 @@
     { "id": "gpx", "extensions": [".gpx"], "androidMime": "application/gpx+xml" },
     { "id": "diff", "extensions": [".diff", ".patch"], "androidMime": "text/*" },
     { "id": "notebook", "extensions": [".ipynb"], "androidMime": "application/x-ipynb+json" },
-    { "id": "diagram", "extensions": [".mmd", ".mermaid", ".excalidraw"], "androidMime": "text/*" }
+    { "id": "diagram", "extensions": [".mmd", ".mermaid", ".excalidraw"], "androidMime": "text/*" },
+    { "id": "xps", "extensions": [".xps", ".oxps"], "androidMime": "application/vnd.ms-xpsdocument" }
   ]
 }

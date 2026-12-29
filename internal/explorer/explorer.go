@@ -187,7 +187,7 @@ func Open(opts Options) (*Store, error) {
 	metaDir := strings.TrimSpace(opts.MetaDir)
 	if metaDir == "" {
 		sum := sha256.Sum256([]byte(resolved))
-		metaDir = filepath.Join(os.TempDir(), "click2site-explorer-meta", hex.EncodeToString(sum[:8]))
+		metaDir = filepath.Join(os.TempDir(), "click2read-explorer-meta", hex.EncodeToString(sum[:8]))
 	} else {
 		metaDir, err = filepath.Abs(metaDir)
 		if err != nil {
@@ -399,11 +399,11 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 		return "web", "isolated-web", true, true, true, "text/html; charset=utf-8"
 	case ".pdf":
 		return "pdf", "pdf", true, false, false, "application/pdf"
-	case ".md", ".markdown", ".mdx", ".mdown", ".mkd":
+	case ".md", ".markdown", ".mdx", ".mdown", ".mkd", ".rmd", ".qmd":
 		return "markdown", "markdown", true, true, false, "text/markdown; charset=utf-8"
 	case ".mmd", ".mermaid", ".excalidraw":
 		return "text", "diagram", true, true, false, "text/plain; charset=utf-8"
-	case ".json", ".jsonl":
+	case ".json", ".jsonl", ".ndjson":
 		return "data", "json", true, true, false, "application/json; charset=utf-8"
 	case ".csv", ".tsv":
 		return "data", "csv", true, true, false, "text/csv; charset=utf-8"
@@ -422,11 +422,11 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 		".sql", ".srt", ".vtt", ".ass", ".ssa", ".lrc", ".m3u", ".m3u8", ".nfo",
 		".graphql", ".gql", ".proto", ".properties",
 		".rst", ".adoc", ".asciidoc", ".tex", ".bib", ".org",
-		".jsonc", ".json5", ".ndjson",
+		".jsonc", ".json5",
 		".tf", ".tfvars", ".hcl", ".nix",
 		".zig", ".nim", ".ex", ".exs", ".erl", ".hrl", ".hs", ".lhs",
 		".ml", ".mli", ".fs", ".fsx", ".fsi", ".clj", ".cljs", ".cljc", ".edn",
-		".scala", ".sc", ".groovy", ".r", ".rmd", ".jl", ".m", ".mm", ".pl", ".pm",
+		".scala", ".sc", ".groovy", ".r", ".jl", ".m", ".mm", ".pl", ".pm",
 		".pas", ".pp", ".f90", ".f95", ".f03", ".asm", ".s", ".nasm", ".wat",
 		".v", ".sv", ".vhd", ".vhdl", ".sol",
 		".wgsl", ".glsl", ".vert", ".frag", ".hlsl", ".metal", ".cu", ".cuh", ".ino",
@@ -483,6 +483,8 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 		return "office", "odp", true, false, false, "application/vnd.oasis.opendocument.presentation"
 	case ".rtf":
 		return "office", "rtf", true, false, false, "application/rtf"
+	case ".xps", ".oxps":
+		return "office", "xps", true, false, false, "application/vnd.ms-xpsdocument"
 	case ".pub", ".doc", ".ppt":
 		return "office", "legacy-office", true, false, false, "application/octet-stream"
 	case ".glb", ".gltf", ".stl", ".obj":
@@ -634,7 +636,7 @@ func IsPassiveInlineExt(name string) bool {
 		".mp3", ".wav", ".ogg", ".oga", ".m4a", ".flac", ".aac", ".opus",
 		".mp4", ".webm", ".ogv", ".mov", ".mkv",
 		".pdf", ".ttf", ".otf", ".woff", ".woff2",
-		".txt", ".log", ".md", ".markdown", ".mdx", ".mdown", ".mkd", ".json", ".jsonl", ".csv", ".tsv":
+		".txt", ".log", ".md", ".markdown", ".mdx", ".mdown", ".mkd", ".rmd", ".qmd", ".json", ".jsonl", ".csv", ".tsv":
 		return true
 	}
 	return false

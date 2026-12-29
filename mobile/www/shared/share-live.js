@@ -1,4 +1,4 @@
-/* Suiso Etapa 2A — Paneles del dueño para Ventana Compartida en Vivo
+/* Click2Read Etapa 2A — Paneles del dueño para Ventana Compartida en Vivo
  * (PEC-803 Láser, PEC-804 Control Remoto QR, PEC-806 Sala de Cine,
  * PEC-805 Buzón Aislado, Encuestas en Vivo, Relay Yjs) y Seguridad Nivel 4
  * (PEC-404 Multiusuario por sitio + TOTP 2FA + audit.jsonl).
@@ -158,10 +158,10 @@
     const fetchImpl = o.fetch || (typeof global.fetch === 'function' ? global.fetch.bind(global) : null);
 
     function resolveCfg() {
-      const eng = o.engine || global.__FG_ENGINE__ || null;
+      const eng = o.engine || global.__CLICK2READ_ENGINE__ || null;
       const baseURL = o.baseURL !== undefined ? o.baseURL : (eng && eng.baseURL ? eng.baseURL : '');
-      const token = o.token !== undefined ? o.token : ((eng && eng.token) || global.__P2S_UI_TOKEN__ || '');
-      const tokenHeader = o.tokenHeader || (eng && eng.tokenHeader) || (baseURL ? 'X-Suiso-Token' : 'X-UI-Token');
+      const token = o.token !== undefined ? o.token : ((eng && eng.token) || global.__CLICK2READ_UI_TOKEN__ || '');
+      const tokenHeader = o.tokenHeader || (eng && eng.tokenHeader) || (baseURL ? 'X-Click2Read-Token' : 'X-UI-Token');
       return { baseURL: String(baseURL || '').replace(/\/+$/, ''), token, tokenHeader };
     }
 
@@ -303,7 +303,7 @@
   function renderRemoteQRPanel(container, roomId, client, docArg) {
     const doc = docArg || global.document;
     container.textContent = '';
-    const card = el(doc, 'section', 'v-subpanel suiso-live-card');
+    const card = el(doc, 'section', 'v-subpanel click2read-live-card');
     card.appendChild(el(doc, 'h4', '', 'Control remoto desde teléfono (QR)'));
     card.appendChild(el(doc, 'p', 'muted-note', 'Genera un token acotado a esta sala para pasar diapositivas, páginas y mover el láser desde el celular.'));
 
@@ -316,7 +316,7 @@
     actions.appendChild(btnRevoke);
 
     const status = el(doc, 'div', 'muted-note', '');
-    const qrBox = el(doc, 'div', 'suiso-qr-slot');
+    const qrBox = el(doc, 'div', 'click2read-qr-slot');
 
     btnGen.onclick = async () => {
       try {
@@ -357,7 +357,7 @@
   function renderLaserCinemaPanel(container, roomId, client, docArg) {
     const doc = docArg || global.document;
     container.textContent = '';
-    const card = el(doc, 'section', 'v-subpanel suiso-live-card');
+    const card = el(doc, 'section', 'v-subpanel click2read-live-card');
     card.appendChild(el(doc, 'h4', '', 'Láser efímero y Sala de cine sincronizada'));
 
     const laserRow = el(doc, 'div', 'v-toolbar');
@@ -450,10 +450,10 @@
   async function renderInboxPanel(container, roomId, client, docArg) {
     const doc = docArg || global.document;
     container.textContent = '';
-    const card = el(doc, 'section', 'v-subpanel suiso-live-card');
+    const card = el(doc, 'section', 'v-subpanel click2read-live-card');
     card.appendChild(el(doc, 'h4', '', 'Buzón de entrega aislado (Aprobar / Rechazar)'));
     const status = el(doc, 'div', 'muted-note', 'Los envíos permanecen fuera de la carpeta compartida hasta tu aprobación explícita.');
-    const listHost = el(doc, 'div', 'suiso-inbox-list');
+    const listHost = el(doc, 'div', 'click2read-inbox-list');
 
     async function refresh() {
       listHost.textContent = '';
@@ -465,7 +465,7 @@
           return;
         }
         items.forEach((item) => {
-          const row = el(doc, 'div', 'suiso-inbox-row');
+          const row = el(doc, 'div', 'click2read-inbox-row');
           const info = el(doc, 'div', '', item.relTarget + ' · ' + item.size + ' B · por ' + item.author + (item.note ? (' (' + item.note + ')') : ''));
           const btns = el(doc, 'div', 'v-toolbar');
           const btnApprove = el(doc, 'button', 'pill-btn green sm', 'Aprobar');
@@ -481,8 +481,8 @@
             } catch (err) {
               if (err.status === 409) {
                 status.textContent = 'Conflicto: ya existe ' + item.relTarget + '. Elegí sobrescribir o renombrar copia.';
-                if (!btns.querySelector('.suiso-inbox-overwrite')) {
-                  const bOw = el(doc, 'button', 'pill-btn red sm suiso-inbox-overwrite', 'Sobrescribir');
+                if (!btns.querySelector('.click2read-inbox-overwrite')) {
+                  const bOw = el(doc, 'button', 'pill-btn red sm click2read-inbox-overwrite', 'Sobrescribir');
                   bOw.type = 'button';
                   bOw.onclick = async () => {
                     try {
@@ -491,7 +491,7 @@
                       await refresh();
                     } catch (e2) { status.textContent = e2.message; }
                   };
-                  const bRen = el(doc, 'button', 'pill-btn blue sm suiso-inbox-rename', 'Renombrar copia');
+                  const bRen = el(doc, 'button', 'pill-btn blue sm click2read-inbox-rename', 'Renombrar copia');
                   bRen.type = 'button';
                   bRen.onclick = async () => {
                     const dot = item.relTarget.lastIndexOf('.');
@@ -542,7 +542,7 @@
   async function renderPollsPanel(container, roomId, client, docArg) {
     const doc = docArg || global.document;
     container.textContent = '';
-    const card = el(doc, 'section', 'v-subpanel suiso-live-card');
+    const card = el(doc, 'section', 'v-subpanel click2read-live-card');
     card.appendChild(el(doc, 'h4', '', 'Encuestas en vivo'));
 
     const qInput = el(doc, 'input', 'aero-input sm');
@@ -552,7 +552,7 @@
     const btnCreate = el(doc, 'button', 'pill-btn green sm', 'Lanzar encuesta');
     btnCreate.type = 'button';
     const status = el(doc, 'div', 'muted-note', '');
-    const listHost = el(doc, 'div', 'suiso-polls-list');
+    const listHost = el(doc, 'div', 'click2read-polls-list');
 
     async function refresh() {
       listHost.textContent = '';
@@ -564,7 +564,7 @@
           return;
         }
         polls.forEach((p) => {
-          const box = el(doc, 'div', 'suiso-poll-item');
+          const box = el(doc, 'div', 'click2read-poll-item');
           const res = formatPollResults(p);
           box.appendChild(el(doc, 'strong', '', p.question + ' (' + res.totalVotes + ' votos)'));
           res.options.forEach((o) => {
@@ -613,7 +613,7 @@
   async function renderSiteUsersPanel(container, siteName, client, docArg) {
     const doc = docArg || global.document;
     container.textContent = '';
-    const card = el(doc, 'section', 'v-subpanel suiso-live-card');
+    const card = el(doc, 'section', 'v-subpanel click2read-live-card');
     card.appendChild(el(doc, 'h4', '', 'Seguridad Nivel 4 · Usuarios y TOTP 2FA (' + siteName + ')'));
 
     const uInput = el(doc, 'input', 'aero-input sm');
@@ -635,9 +635,9 @@
     const btnAdd = el(doc, 'button', 'pill-btn green sm', 'Crear usuario');
     btnAdd.type = 'button';
     const status = el(doc, 'div', 'muted-note', '');
-    const enrollBox = el(doc, 'div', 'suiso-totp-enroll');
-    const usersHost = el(doc, 'div', 'suiso-users-list');
-    const auditHost = el(doc, 'div', 'suiso-audit-list');
+    const enrollBox = el(doc, 'div', 'click2read-totp-enroll');
+    const usersHost = el(doc, 'div', 'click2read-users-list');
+    const auditHost = el(doc, 'div', 'click2read-audit-list');
 
     function showEnrollment(username, secret, uri, qrSvg) {
       enrollBox.textContent = '';
@@ -668,7 +668,7 @@
           usersHost.appendChild(el(doc, 'p', 'muted-note', 'Sin cuentas multiusuario todavía (el sitio usa su modo actual o contraseña única).'));
         } else {
           users.forEach((u) => {
-            const row = el(doc, 'div', 'suiso-user-row');
+            const row = el(doc, 'div', 'click2read-user-row');
             row.appendChild(el(doc, 'span', '', u.username + ' · ' + u.role + (u.totpEnabled ? ' · 2FA ON' : ' · 2FA OFF') + (u.revoked ? ' · REVOCADO' : '')));
             const btns = el(doc, 'div', 'v-toolbar');
             const btnRev = el(doc, 'button', 'pill-btn silver sm', u.revoked ? 'Reactivar' : 'Revocar');
@@ -749,9 +749,9 @@
     const client = o.client || createOwnerClient(o);
     container.textContent = '';
 
-    const wrap = el(doc, 'div', 'suiso-share-live-dashboard');
+    const wrap = el(doc, 'div', 'click2read-share-live-dashboard');
     const tabs = el(doc, 'div', 'v-toolbar');
-    const stage = el(doc, 'div', 'suiso-share-live-stage');
+    const stage = el(doc, 'div', 'click2read-share-live-stage');
 
     const panels = [
       { id: 'remote', label: 'Control QR', render: () => renderRemoteQRPanel(stage, o.roomId || '', client, doc) },
@@ -796,7 +796,7 @@
     renderOwnerDashboard
   };
 
-  global.SuisoShareLive = api;
+  global.Click2ReadShareLive = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }

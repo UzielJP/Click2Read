@@ -444,7 +444,7 @@ func (s *Store) CreateZip(relPaths []string, destRelZip string, overwrite bool) 
 		return Entry{}, err
 	}
 
-	tmp, err := os.CreateTemp(filepath.Dir(dstAbs), ".fischglas-zip-*.zip")
+	tmp, err := os.CreateTemp(filepath.Dir(dstAbs), ".click2read-zip-*.zip")
 	if err != nil {
 		return Entry{}, err
 	}

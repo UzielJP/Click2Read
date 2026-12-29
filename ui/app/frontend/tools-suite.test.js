@@ -3,15 +3,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
-const { SuisoToolsSuite: T, SuisoSendTo } = require('./tools-suite.js');
+const { Click2ReadToolsSuite: T, Click2ReadSendTo } = require('./tools-suite.js');
 
-// ---- 1. Cifrado / Descifrado AES-256-GCM (PBKDF2-SHA256 600k + SUISOENC\x01) ----
+// ---- 1. Cifrado / Descifrado AES-256-GCM (PBKDF2-SHA256 600k + C2RENC01\x01) ----
 
-test('AES-256-GCM encryptBytes/decryptBytes roundtrip con cabecera SUISOENC\\x01, salt/IV aleatorios y metadatos', async () => {
-  assert.equal(T.constants.SUISOENC_PBKDF2_ITERATIONS, 600000);
-  assert.equal(T.constants.SUISOENC_SALT_LEN, 16);
-  assert.equal(T.constants.SUISOENC_IV_LEN, 12);
-  assert.equal(T.constants.SUISOENC_HEADER_LEN, 37);
+test('AES-256-GCM encryptBytes/decryptBytes roundtrip con cabecera CLICK2READENC\\x01, salt/IV aleatorios y metadatos', async () => {
+  assert.equal(T.constants.CLICK2READENC_PBKDF2_ITERATIONS, 600000);
+  assert.equal(T.constants.CLICK2READENC_SALT_LEN, 16);
+  assert.equal(T.constants.CLICK2READENC_IV_LEN, 12);
+  assert.equal(T.constants.CLICK2READENC_HEADER_LEN, 37);
 
   const plain = new TextEncoder().encode('Contrato confidencial — áéíóú ñ € 🔒 12345');
   const enc1 = await T.encryptBytes(plain, 'clave-ultra-segura-2026', {
@@ -23,13 +23,13 @@ test('AES-256-GCM encryptBytes/decryptBytes roundtrip con cabecera SUISOENC\\x01
     mime: 'application/pdf'
   });
 
-  // Verificar cabecera mágica exacta SUISOENC\x01.
+  // Verificar cabecera mágica exacta C2RENC01\x01.
   const magicText = new TextDecoder('latin1').decode(enc1.slice(0, 9));
-  assert.equal(magicText, 'SUISOENC\x01');
+  assert.equal(magicText, 'C2RENC01\x01');
 
   // Dos cifrados con la misma clave y texto DEBEN usar salt e IV distintos (nunca determinista).
-  const h1 = T.parseSuisoEncHeader(enc1);
-  const h2 = T.parseSuisoEncHeader(enc2);
+  const h1 = T.parseClick2ReadEncHeader(enc1);
+  const h2 = T.parseClick2ReadEncHeader(enc2);
   assert.equal(h1.version, 1);
   assert.equal(h1.salt.length, 16);
   assert.equal(h1.iv.length, 12);
@@ -66,17 +66,17 @@ test('AES-256-GCM encryptBytes/decryptBytes roundtrip con cabecera SUISOENC\\x01
   );
 
   // Nombres de copia nunca sobrescriben originales ni archivos existentes.
-  assert.equal(T.buildEncryptedCopyName('docs/plan.pdf', []), 'docs/plan.pdf.suisoenc');
+  assert.equal(T.buildEncryptedCopyName('docs/plan.pdf', []), 'docs/plan.pdf.c2renc');
   assert.equal(
-    T.buildEncryptedCopyName('docs/plan.pdf', ['docs/plan.pdf.suisoenc']),
-    'docs/plan.pdf-copia-1.suisoenc'
+    T.buildEncryptedCopyName('docs/plan.pdf', ['docs/plan.pdf.c2renc']),
+    'docs/plan.pdf-copia-1.c2renc'
   );
   assert.equal(
-    T.buildDecryptedCopyName('plan.pdf', 'docs/plan.pdf.suisoenc', ['docs/plan.pdf']),
+    T.buildDecryptedCopyName('plan.pdf', 'docs/plan.pdf.c2renc', ['docs/plan.pdf']),
     'docs/plan-descifrado.pdf'
   );
   assert.equal(
-    T.buildDecryptedCopyName('../../malicioso.txt', 'docs/a.suisoenc', []),
+    T.buildDecryptedCopyName('../../malicioso.txt', 'docs/a.c2renc', []),
     'docs/malicioso.txt'
   );
 });
@@ -225,7 +225,7 @@ test('decodeJWT decodifica header/payload UTF-8 offline y detecta expiración si
 // ---- 6. Base64 UTF-8, Regex Tester, UUID v4 ----
 
 test('Base64 UTF-8, Regex Tester y UUID v4 funcionan 100% offline', () => {
-  const text = '¡Hola Suiso 2007! 🌊🐟 áéíóúñ';
+  const text = '¡Hola Click2Read 2007! 🌊🐟 áéíóúñ';
   const b64 = T.encodeBase64UTF8(text);
   assert.equal(T.decodeBase64UTF8(b64), text);
   assert.throws(() => T.base64ToBytes('***invalido***'), /inválida/i);
@@ -300,39 +300,39 @@ test('WCAG contrast checker, paleta de colores y generador PNG Favicon (sin EXIF
   assert.equal(inflated.length, 32 * (1 + 32 * 4));
 });
 
-// ---- 8. Bus "Enviar a..." (PEC-801 — window.SuisoSendTo) ----
+// ---- 8. Bus "Enviar a..." (PEC-801 — window.Click2ReadSendTo) ----
 
-test('SuisoSendTo filtra destinos por tipo y enruta payloads sin descargar/subir', async () => {
-  const imgTargets = SuisoSendTo.listTargets({ name: 'foto.png', mime: 'image/png' }).map((x) => x.id);
+test('Click2ReadSendTo filtra destinos por tipo y enruta payloads sin descargar/subir', async () => {
+  const imgTargets = Click2ReadSendTo.listTargets({ name: 'foto.png', mime: 'image/png' }).map((x) => x.id);
   assert.ok(imgTargets.includes('redactor'));
   assert.ok(imgTargets.includes('encrypt'));
   assert.ok(imgTargets.includes('pdf'));
   assert.ok(imgTargets.includes('save-copy'));
   assert.ok(imgTargets.includes('share'));
 
-  const srtTargets = SuisoSendTo.listTargets({ name: 'peli.srt', mime: 'text/plain' }).map((x) => x.id);
+  const srtTargets = Click2ReadSendTo.listTargets({ name: 'peli.srt', mime: 'text/plain' }).map((x) => x.id);
   assert.ok(srtTargets.includes('subtitles'));
   assert.ok(!srtTargets.includes('redactor'));
 
   // Registrar un destino custom temporal y verificar pipeline + evento 'sent'
   let seenEvent = null;
-  const unsub = SuisoSendTo.on('sent', (ev) => { seenEvent = ev; });
-  SuisoSendTo.registerTarget({
+  const unsub = Click2ReadSendTo.on('sent', (ev) => { seenEvent = ev; });
+  Click2ReadSendTo.registerTarget({
     id: 'test-pipe',
     label: 'Destino de prueba',
     accepts: (p) => p.mime === 'text/plain',
     handler: async (payload) => {
-      const txt = await SuisoSendTo.ensureText(payload);
+      const txt = await Click2ReadSendTo.ensureText(payload);
       return txt.toUpperCase();
     }
   });
   try {
-    const out = await SuisoSendTo.send('test-pipe', { text: 'hola bus', name: 'nota.txt', mime: 'text/plain' });
+    const out = await Click2ReadSendTo.send('test-pipe', { text: 'hola bus', name: 'nota.txt', mime: 'text/plain' });
     assert.equal(out, 'HOLA BUS');
     assert.ok(seenEvent && seenEvent.targetId === 'test-pipe' && seenEvent.result === 'HOLA BUS');
   } finally {
     unsub();
-    SuisoSendTo.unregisterTarget('test-pipe');
+    Click2ReadSendTo.unregisterTarget('test-pipe');
   }
 
   // Fallback limpio de MediaRecorder en entorno sin navegador

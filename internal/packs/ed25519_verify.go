@@ -24,7 +24,7 @@ const (
 var (
 	ErrMissingPublicKey   = errors.New("packs: falta clave pública Ed25519 de confianza (fail-closed)")
 	ErrInvalidSignature   = errors.New("packs: firma Ed25519 inválida o archivo alterado")
-	ErrEngineIncompatible = errors.New("packs: versión del motor Suiso incompatible con minEngine")
+	ErrEngineIncompatible = errors.New("packs: versión del motor Click2Read incompatible con minEngine")
 	ErrPackRevoked        = errors.New("packs: versión del paquete revocada por seguridad")
 	ErrConfirmRequired    = errors.New("packs: la descarga requiere confirmación explícita del usuario (confirm=true)")
 	ErrNoRollbackVersion  = errors.New("packs: no hay versión anterior verificada para restaurar")

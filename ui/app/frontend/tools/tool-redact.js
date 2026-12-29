@@ -1,5 +1,5 @@
 'use strict';
-/* Módulo de herramienta local Suiso: redact */
+/* Módulo de herramienta local Click2Read: redact */
 (function (global) {
   'use strict';
 
@@ -8,7 +8,7 @@
     const joinRelPath = C.joinRelPath;
     const dirOfRel = C.dirOfRel;
     const splitStemExt = C.splitStemExt;
-    const SuisoSendTo = C.SuisoSendTo;
+    const Click2ReadSendTo = C.Click2ReadSendTo;
     const ToolsAPI = C.ToolsAPI;
     const showToast = C.showToast;
     const triggerDownloadBlob = C.triggerDownloadBlob;
@@ -235,14 +235,14 @@
     btnSend.onclick = async () => {
       try {
         const exp = await exportFlatPNG();
-        SuisoSendTo.openMenu(Object.assign(exp, { root, source: 'redactor' }), sendHost);
+        Click2ReadSendTo.openMenu(Object.assign(exp, { root, source: 'redactor' }), sendHost);
       } catch (err) {
         showToast(err.message);
       }
     };
 
     if (o.payload) {
-      SuisoSendTo.ensureBlob(o.payload)
+      Click2ReadSendTo.ensureBlob(o.payload)
         .then((blob) => loadImageFromBlob(blob, o.payload.name || 'imagen.png', o.payload.relPath || ''))
         .catch((err) => { status.textContent = err.message; });
     } else {
@@ -257,7 +257,7 @@
     };
   }
 
-  global.__SuisoToolFactories = global.__SuisoToolFactories || {};
-  global.__SuisoToolFactories['redact'] = init;
+  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
+  global.__Click2ReadToolFactories['redact'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

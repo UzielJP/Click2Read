@@ -90,8 +90,8 @@ func (d *Daemon) handleExplorerMediaCookie(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
-		Name:     "suiso_media_tok",
-		Value:    d.scopedToken("suiso-media-v1"),
+		Name:     "click2read_media_tok",
+		Value:    d.scopedToken("click2read-media-v1"),
 		Path:     "/explorer/",
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,

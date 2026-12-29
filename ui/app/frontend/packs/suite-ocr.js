@@ -55,7 +55,7 @@
       className: 'info-note',
       textContent: 'Tesseract.js offline listo (sin internet). Elegí una imagen o página PDF y tocá "Reconocer texto".'
     });
-    const previewImg = el(doc, 'img', { className: 'suiso-ocr-preview hidden', alt: 'Vista previa para OCR' });
+    const previewImg = el(doc, 'img', { className: 'click2read-ocr-preview hidden', alt: 'Vista previa para OCR' });
     const output = el(doc, 'textarea', {
       className: 'aero-input',
       rows: '10',
@@ -65,10 +65,10 @@
 
     if (opts.imageDataUrl) {
       previewImg.src = opts.imageDataUrl;
-      previewImg.className = 'suiso-ocr-preview';
+      previewImg.className = 'click2read-ocr-preview';
     } else if (opts.fileUrl && !/\.pdf(\?|$)/i.test(opts.relPath || opts.fileName || '')) {
       previewImg.src = opts.fileUrl;
-      previewImg.className = 'suiso-ocr-preview';
+      previewImg.className = 'click2read-ocr-preview';
     }
 
     async function resolveInputImageSource() {
@@ -80,7 +80,7 @@
         if (previewObjUrl) { try { URL.revokeObjectURL(previewObjUrl); } catch (_) {} }
         previewObjUrl = URL.createObjectURL(localFile);
         previewImg.src = previewObjUrl;
-        previewImg.className = 'suiso-ocr-preview';
+        previewImg.className = 'click2read-ocr-preview';
         return localFile;
       }
       if (opts.imageDataUrl && (!folderSel.value || folderSel.value === opts.relPath)) {
@@ -107,16 +107,16 @@
       if (previewObjUrl) { try { URL.revokeObjectURL(previewObjUrl); } catch (_) {} }
       previewObjUrl = URL.createObjectURL(blob);
       previewImg.src = previewObjUrl;
-      previewImg.className = 'suiso-ocr-preview';
+      previewImg.className = 'click2read-ocr-preview';
       return blob;
     }
 
     async function renderPdfPageToCanvas(arrayBuffer, pageNum) {
-      if (!global.SuisoVendor || typeof global.SuisoVendor.loadPDFJS !== 'function') {
+      if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadPDFJS !== 'function') {
         throw new Error('PDF.js local no disponible para rasterizar la página PDF.');
       }
       status.textContent = 'Renderizando página ' + pageNum + ' del PDF para OCR…';
-      const pdfjsLib = await global.SuisoVendor.loadPDFJS();
+      const pdfjsLib = await global.Click2ReadVendor.loadPDFJS();
       const pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer), useSystemFonts: true }).promise;
       try {
         const clamped = Math.max(1, Math.min(pdfDoc.numPages, Number(pageNum) || 1));
@@ -129,7 +129,7 @@
         await page.render({ canvasContext: c2d, viewport: vp }).promise;
         try {
           previewImg.src = cv.toDataURL('image/png');
-          previewImg.className = 'suiso-ocr-preview';
+          previewImg.className = 'click2read-ocr-preview';
         } catch (_) {}
         return cv;
       } finally {
@@ -281,8 +281,8 @@
     return mountOCRStudio;
   }
 
-  global.__SuisoPacksSuiteFactories = global.__SuisoPacksSuiteFactories || {};
-  global.__SuisoPacksSuiteFactories['ocr-studio'] = createSuite;
+  global.__Click2ReadPacksSuiteFactories = global.__Click2ReadPacksSuiteFactories || {};
+  global.__Click2ReadPacksSuiteFactories['ocr-studio'] = createSuite;
   if (typeof module === 'object' && module.exports) {
     module.exports = createSuite;
   }

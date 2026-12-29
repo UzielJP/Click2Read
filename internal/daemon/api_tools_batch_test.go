@@ -41,7 +41,7 @@ func TestDaemonToolsBatchSecurityAuthOriginHostAndMethod(t *testing.T) {
 
 		t.Run("token_invalido_"+ep.method+"_"+ep.path, func(t *testing.T) {
 			req := httptest.NewRequest(ep.method, "http://127.0.0.1:43210"+ep.path, strings.NewReader("{}"))
-			req.Header.Set("X-Suiso-Token", "invalido")
+			req.Header.Set("X-Click2Read-Token", "invalido")
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
 			if rec.Code != http.StatusUnauthorized {
@@ -52,7 +52,7 @@ func TestDaemonToolsBatchSecurityAuthOriginHostAndMethod(t *testing.T) {
 		t.Run("csrf_origin_ajeno_"+ep.method+"_"+ep.path, func(t *testing.T) {
 			for _, badOrigin := range []string{"https://evil.example", "http://atacante.local:9000", "null", "file://"} {
 				req := httptest.NewRequest(ep.method, "http://127.0.0.1:43210"+ep.path, strings.NewReader("{}"))
-				req.Header.Set("X-Suiso-Token", d.token)
+				req.Header.Set("X-Click2Read-Token", d.token)
 				req.Header.Set("Origin", badOrigin)
 				rec := httptest.NewRecorder()
 				h.ServeHTTP(rec, req)
@@ -66,7 +66,7 @@ func TestDaemonToolsBatchSecurityAuthOriginHostAndMethod(t *testing.T) {
 			for _, badHost := range []string{"evil.example:43210", "0.0.0.0:43210", "192.168.0.5:43210"} {
 				req := httptest.NewRequest(ep.method, "http://127.0.0.1:43210"+ep.path, strings.NewReader("{}"))
 				req.Host = badHost
-				req.Header.Set("X-Suiso-Token", d.token)
+				req.Header.Set("X-Click2Read-Token", d.token)
 				rec := httptest.NewRecorder()
 				h.ServeHTTP(rec, req)
 				if rec.Code != http.StatusForbidden {
@@ -77,7 +77,7 @@ func TestDaemonToolsBatchSecurityAuthOriginHostAndMethod(t *testing.T) {
 
 		t.Run("metodo_invalido_"+ep.wrongMethod+"_"+ep.path, func(t *testing.T) {
 			req := httptest.NewRequest(ep.wrongMethod, "http://127.0.0.1:43210"+ep.path, strings.NewReader("{}"))
-			req.Header.Set("X-Suiso-Token", d.token)
+			req.Header.Set("X-Click2Read-Token", d.token)
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
 			if rec.Code != http.StatusMethodNotAllowed {
@@ -106,7 +106,7 @@ func TestDaemonToolsBatchEndToEnd(t *testing.T) {
 			rBody = bytes.NewReader(nil)
 		}
 		req := httptest.NewRequest(method, "http://127.0.0.1:43210"+target, rBody)
-		req.Header.Set("X-Suiso-Token", d.token)
+		req.Header.Set("X-Click2Read-Token", d.token)
 		req.Header.Set("Origin", "http://127.0.0.1:51234")
 		if body != nil {
 			req.Header.Set("Content-Type", "application/json")

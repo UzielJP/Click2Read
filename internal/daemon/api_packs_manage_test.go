@@ -92,7 +92,7 @@ func TestDaemonPacksManageAuthOriginHostProtection(t *testing.T) {
 
 		// 2. Origin ajeno (CSRF) -> 403.
 		reqBadOrigin := httptest.NewRequest(rt.method, "http://127.0.0.1:43210"+rt.path, nil)
-		reqBadOrigin.Header.Set("X-Suiso-Token", d.token)
+		reqBadOrigin.Header.Set("X-Click2Read-Token", d.token)
 		reqBadOrigin.Header.Set("Origin", "https://evil.example.com")
 		recBadOrigin := httptest.NewRecorder()
 		h.ServeHTTP(recBadOrigin, reqBadOrigin)
@@ -103,7 +103,7 @@ func TestDaemonPacksManageAuthOriginHostProtection(t *testing.T) {
 		// 3. Host ajeno (DNS rebinding) -> 403.
 		reqBadHost := httptest.NewRequest(rt.method, "http://evil.example.com:43210"+rt.path, nil)
 		reqBadHost.Host = "evil.example.com:43210"
-		reqBadHost.Header.Set("X-Suiso-Token", d.token)
+		reqBadHost.Header.Set("X-Click2Read-Token", d.token)
 		recBadHost := httptest.NewRecorder()
 		h.ServeHTTP(recBadHost, reqBadHost)
 		if recBadHost.Code != http.StatusForbidden {
@@ -126,7 +126,7 @@ func TestDaemonPacksManageFullLifecycleServeAndFFmpegEndpoints(t *testing.T) {
 
 	doReq := func(method, path string, body []byte, contentType string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, "http://127.0.0.1:43210"+path, bytes.NewReader(body))
-		req.Header.Set("X-Suiso-Token", d.token)
+		req.Header.Set("X-Click2Read-Token", d.token)
 		if contentType != "" {
 			req.Header.Set("Content-Type", contentType)
 		}
@@ -381,7 +381,7 @@ func TestDaemonFactoryBundledPacksToggleQueryCookieAndBrotli(t *testing.T) {
 
 	// 1. GET /packs/catalog muestra office-wasm bundled=true, installed=true, verified=true, enabled=false.
 	reqCat := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210/packs/catalog", nil)
-	reqCat.Header.Set("X-Suiso-Token", d.token)
+	reqCat.Header.Set("X-Click2Read-Token", d.token)
 	recCat := httptest.NewRecorder()
 	h.ServeHTTP(recCat, reqCat)
 	if recCat.Code != http.StatusOK {
@@ -410,7 +410,7 @@ func TestDaemonFactoryBundledPacksToggleQueryCookieAndBrotli(t *testing.T) {
 	// 2. Habilitar con POST /packs/toggle.
 	togOn, _ := json.Marshal(map[string]any{"id": "office-wasm", "enabled": true})
 	reqOn := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:43210/packs/toggle", bytes.NewReader(togOn))
-	reqOn.Header.Set("X-Suiso-Token", d.token)
+	reqOn.Header.Set("X-Click2Read-Token", d.token)
 	recOn := httptest.NewRecorder()
 	h.ServeHTTP(recOn, reqOn)
 	if recOn.Code != http.StatusOK {
@@ -427,12 +427,12 @@ func TestDaemonFactoryBundledPacksToggleQueryCookieAndBrotli(t *testing.T) {
 	cookies := recHost.Result().Cookies()
 	var packCookie *http.Cookie
 	for _, c := range cookies {
-		if c.Name == "suiso_pack_tok" {
+		if c.Name == "click2read_pack_tok" {
 			packCookie = c
 		}
 	}
 	if packCookie == nil || !packCookie.HttpOnly || packCookie.SameSite != http.SameSiteStrictMode || packCookie.Path != "/packs/serve/" {
-		t.Fatalf("cookie suiso_pack_tok faltante o insegura: %+v", packCookie)
+		t.Fatalf("cookie click2read_pack_tok faltante o insegura: %+v", packCookie)
 	}
 
 	// 4. Sub-recurso hermano (soffice.wasm -> soffice.wasm.br) autentica por cookie y preserva Brotli + COOP/COEP.
@@ -458,7 +458,7 @@ func TestDaemonFactoryBundledPacksToggleQueryCookieAndBrotli(t *testing.T) {
 	// 5. Deshabilitar y alterar 1 byte -> POST /packs/toggle on devuelve 403 tampered_file.
 	togOff, _ := json.Marshal(map[string]any{"id": "office-wasm", "enabled": false})
 	reqOff := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:43210/packs/toggle", bytes.NewReader(togOff))
-	reqOff.Header.Set("X-Suiso-Token", d.token)
+	reqOff.Header.Set("X-Click2Read-Token", d.token)
 	recOff := httptest.NewRecorder()
 	h.ServeHTTP(recOff, reqOff)
 	if recOff.Code != http.StatusOK {
@@ -468,7 +468,7 @@ func TestDaemonFactoryBundledPacksToggleQueryCookieAndBrotli(t *testing.T) {
 		t.Fatal(err)
 	}
 	reqTamperOn := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:43210/packs/toggle", bytes.NewReader(togOn))
-	reqTamperOn.Header.Set("X-Suiso-Token", d.token)
+	reqTamperOn.Header.Set("X-Click2Read-Token", d.token)
 	recTamperOn := httptest.NewRecorder()
 	h.ServeHTTP(recTamperOn, reqTamperOn)
 	if recTamperOn.Code != http.StatusForbidden || !strings.Contains(recTamperOn.Body.String(), "tampered_file") {

@@ -72,8 +72,8 @@ test('Paso 7: mobile-adapter.js (SAF) fue eliminado y mobile/www/index.html usa 
   assert.ok(html.includes('./mobile-app.js'), 'index.html móvil debe cargar ./mobile-app.js');
   assert.ok(combined.includes('Las salas compartidas se crean desde PC'), 'index.html móvil debe explicar el rol invitado');
   assert.ok(combined.includes('modo reducido'), 'index.html móvil debe ofrecer modo reducido si se niega permiso');
-  assert.ok(combined.includes('__FG_OPEN_STANDALONE__'), 'mobile-app.js debe manejar content:// suelto');
-  assert.ok(combined.includes('__FG_ON_BACK__'), 'mobile-app.js debe manejar botón atrás');
+  assert.ok(combined.includes('__CLICK2READ_OPEN_STANDALONE__'), 'mobile-app.js debe manejar content:// suelto');
+  assert.ok(combined.includes('__CLICK2READ_ON_BACK__'), 'mobile-app.js debe manejar botón atrás');
 });
 
 test('Paso 7: mobile/android-app AndroidManifest.xml, build.gradle.kts y network_security_config.xml cumplen seguridad y 21 visores', () => {
@@ -88,7 +88,7 @@ test('Paso 7: mobile/android-app AndroidManifest.xml, build.gradle.kts y network
   assert.ok(!gradleKts.includes('kotlinOptions'), 'no usar kotlinOptions obsoleto; usar compilerOptions');
 
   assert.match(xml, /android:theme="@style\/Theme\.AppCompat\./);
-  assert.match(xml, /android:name="\.FischglasEngineService"[\s\S]*?android:exported="false"/);
+  assert.match(xml, /android:name="\.Click2ReadEngineService"[\s\S]*?android:exported="false"/);
   assert.match(xml, /android:networkSecurityConfig="@xml\/network_security_config"/);
   assert.match(xml, /android:configChanges="[^"]*orientation[^"]*screenSize/);
 
@@ -111,7 +111,7 @@ test('Paso 7: mobile/android-app AndroidManifest.xml, build.gradle.kts y network
 });
 
 test('Regresión Kotlin: comentarios de bloque anidados (/* ... */) y llaves balanceadas en mobile/android-app', () => {
-  const ktDir = path.join(__dirname, '../android-app/app/src/main/java/app/fischglas/android');
+  const ktDir = path.join(__dirname, '../android-app/app/src/main/java/app/click2read/android');
   const files = fs.readdirSync(ktDir).filter((f) => f.endsWith('.kt'));
   assert.ok(files.length >= 5, 'se esperaban los archivos Kotlin en ' + ktDir);
 
@@ -157,49 +157,49 @@ test('Regresión Kotlin: comentarios de bloque anidados (/* ... */) y llaves bal
   }
 });
 
-test('Suiso Brand Kit: íconos multiplataforma (Windows/Linux/macOS/Android) y estética Aero 2007 presentes', () => {
+test('Click2Read Brand Kit: íconos multiplataforma (Windows/Linux/macOS/Android) y estética Aero 2007 presentes', () => {
   const root = path.join(__dirname, '../..');
   const requiredFiles = [
-    'assets/suiso/windows/suiso.ico',
-    'assets/suiso/windows/suiso-setup.ico',
-    'assets/suiso/windows/suiso-uninstall.ico',
-    'assets/suiso/windows/suiso-shortcut.ico',
-    'assets/suiso/macos/Suiso.icns',
-    'assets/suiso/linux/suiso.desktop',
+    'assets/click2read/windows/click2read.ico',
+    'assets/click2read/windows/click2read-setup.ico',
+    'assets/click2read/windows/click2read-uninstall.ico',
+    'assets/click2read/windows/click2read-shortcut.ico',
+    'assets/click2read/macos/Click2Read.icns',
+    'assets/click2read/linux/click2read.desktop',
     'mobile/android-app/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
     'mobile/android-app/app/src/main/res/mipmap-nodpi/ic_launcher_foreground.png',
     'mobile/android-app/app/src/main/res/mipmap-nodpi/ic_launcher_background.png',
     'mobile/android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
-    'ui/app/frontend/suiso.css',
-    'ui/app/frontend/suiso-shell.js',
+    'ui/app/frontend/click2read.css',
+    'ui/app/frontend/click2read-shell.js',
     'mobile/www/icon-256.png'
   ];
   for (const rel of requiredFiles) {
-    assert.ok(fs.existsSync(path.join(root, rel)), 'falta recurso Suiso: ' + rel);
+    assert.ok(fs.existsSync(path.join(root, rel)), 'falta recurso Click2Read: ' + rel);
   }
   const mHtml = fs.readFileSync(path.join(root, 'mobile/www/index.html'), 'utf8');
   assert.ok(mHtml.includes('Click2Read') && mHtml.includes('AERO 2007'), 'mobile/www/index.html debe usar la identidad Click2Read AERO 2007');
   const dHtml = fs.readFileSync(path.join(root, 'ui/app/frontend/index.html'), 'utf8');
-  assert.ok(dHtml.includes('Click2Read') && dHtml.includes('suiso.css') && dHtml.includes('suiso-shell.js'), 'ui/app/frontend/index.html debe cargar Click2Read AERO 2007');
+  assert.ok(dHtml.includes('Click2Read') && dHtml.includes('click2read.css') && dHtml.includes('click2read-shell.js'), 'ui/app/frontend/index.html debe cargar Click2Read AERO 2007');
 });
 
-test('Factory-Bundled Packs Android: build.gradle.kts, FischglasEngineService y LoopbackWebViewClient cableados', () => {
+test('Factory-Bundled Packs Android: build.gradle.kts, Click2ReadEngineService y LoopbackWebViewClient cableados', () => {
   const gradleKts = fs.readFileSync(path.join(__dirname, '../android-app/app/build.gradle.kts'), 'utf8');
   assert.match(gradleKts, /syncBundledPacksAssets/);
   assert.ok(gradleKts.includes('../../packs'), 'build.gradle.kts debe sincronizar ../../packs en assets del APK');
   assert.ok(gradleKts.includes('**/*.key'), 'build.gradle.kts debe excluir claves privadas .key del APK');
 
-  const engineKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/fischglas/android/FischglasEngineService.kt'), 'utf8');
-  assert.ok(engineKt.includes('SUISO_BUNDLED_PACKS_DIR'), 'FischglasEngineService debe pasar SUISO_BUNDLED_PACKS_DIR al motor Go');
-  assert.ok(engineKt.includes('bundled-packs'), 'FischglasEngineService debe sincronizar assets/packs hacia filesDir/bundled-packs');
+  const engineKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/click2read/android/Click2ReadEngineService.kt'), 'utf8');
+  assert.ok(engineKt.includes('CLICK2READ_BUNDLED_PACKS_DIR'), 'Click2ReadEngineService debe pasar CLICK2READ_BUNDLED_PACKS_DIR al motor Go');
+  assert.ok(engineKt.includes('bundled-packs'), 'Click2ReadEngineService debe sincronizar assets/packs hacia filesDir/bundled-packs');
 
-  const clientKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/fischglas/android/LoopbackWebViewClient.kt'), 'utf8');
+  const clientKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/click2read/android/LoopbackWebViewClient.kt'), 'utf8');
   assert.ok(clientKt.includes('/packs/serve/'), 'LoopbackWebViewClient debe manejar /packs/serve/');
   assert.ok(clientKt.includes('Cross-Origin-Embedder-Policy'), 'LoopbackWebViewClient debe preservar COEP');
 });
 
 test('Regresión Android: LoopbackWebViewClient intercepta TODOS los assets locales de mobile/www/index.html y viewer.html', () => {
-  const clientKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/fischglas/android/LoopbackWebViewClient.kt'), 'utf8');
+  const clientKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/click2read/android/LoopbackWebViewClient.kt'), 'utf8');
   assert.ok(clientKt.includes('"/mobile-app.js"'), 'LoopbackWebViewClient debe interceptar /mobile-app.js');
   assert.ok(clientKt.includes('"/index.html"'), 'LoopbackWebViewClient debe interceptar /index.html');
   assert.ok(clientKt.includes('path.startsWith("/shared/")'), 'LoopbackWebViewClient debe interceptar /shared/');

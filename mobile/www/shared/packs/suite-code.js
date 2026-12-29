@@ -24,9 +24,12 @@
       '.js': 'javascript', '.mjs': 'javascript', '.cjs': 'javascript', '.jsx': 'javascript',
       '.ts': 'typescript', '.tsx': 'typescript',
       '.go': 'go', '.py': 'python', '.html': 'html', '.htm': 'html', '.svg': 'xml', '.xml': 'xml',
-      '.css': 'css', '.scss': 'css', '.json': 'json', '.jsonl': 'json',
-      '.md': 'markdown', '.markdown': 'markdown', '.sql': 'sql',
-      '.c': 'cpp', '.h': 'cpp', '.cpp': 'cpp', '.hpp': 'cpp', '.cc': 'cpp'
+      '.xaml': 'xml', '.plist': 'xml', '.csproj': 'xml',
+      '.css': 'css', '.scss': 'css', '.less': 'css', '.json': 'json', '.jsonl': 'json', '.ndjson': 'json',
+      '.md': 'markdown', '.markdown': 'markdown', '.mdx': 'markdown', '.rmd': 'markdown', '.qmd': 'markdown',
+      '.sql': 'sql', '.c': 'cpp', '.h': 'cpp', '.cpp': 'cpp', '.hpp': 'cpp', '.cc': 'cpp',
+      '.rs': 'cpp', '.java': 'cpp', '.kt': 'cpp', '.cs': 'cpp', '.yml': 'text', '.yaml': 'text',
+      '.toml': 'text', '.ini': 'text', '.sh': 'text', '.ps1': 'text', '.bib': 'text', '.tex': 'text'
     };
     return map[ext] || 'javascript';
   }
@@ -38,6 +41,7 @@
     let currentRelPath = opts.relPath || '';
     let currentVersion = opts.version || '';
     let darkTheme = false;
+    let wrapOn = true;
     let codeValue = String(opts.initialCode || '');
 
     const initialLang = opts.language || guessCodeLanguage(currentRelPath || opts.fileName);
@@ -51,7 +55,7 @@
     ]);
     populateFolderFileSelect(doc, folderSel, opts, ['.js', '.ts', '.go', '.py', '.html', '.htm', '.css', '.json', '.md', '.sql', '.xml', '.cpp', '.c', '.h', '.txt', '.yml', '.yaml', '.sh', '.ps1']);
 
-    const cmMount = el(doc, 'div', { className: 'suiso-cm-host', 'data-codemirror-mount': entryUrl });
+    const cmMount = el(doc, 'div', { className: 'click2read-cm-host', 'data-codemirror-mount': entryUrl });
     const fallbackArea = el(doc, 'textarea', {
       className: 'aero-input',
       rows: '14',
@@ -84,7 +88,7 @@
     async function initCodeMirror() {
       try {
         await loadPackScript(client, 'code-studio', assets.script, doc, opts);
-        const CM = opts.codeMirror || global.SuisoCodeMirror;
+        const CM = opts.codeMirror || global.Click2ReadCodeMirror || global.SuisoCodeMirror;
         if (!CM || typeof CM.createEditor !== 'function') {
           status.textContent = 'CodeMirror 6 en espera de bundle (' + entryUrl + ').';
           return;
@@ -120,6 +124,26 @@
         if (cmEditor && typeof cmEditor.setTheme === 'function') cmEditor.setTheme(darkTheme ? 'dark' : 'light');
         else if (cmEditor && typeof cmEditor.setDark === 'function') cmEditor.setDark(darkTheme);
       }
+    });
+
+    const btnWrap = el(doc, 'button', {
+      type: 'button',
+      className: 'pill-btn silver sm',
+      textContent: 'Ajuste: Sí',
+      onclick: () => {
+        wrapOn = !wrapOn;
+        btnWrap.textContent = wrapOn ? 'Ajuste: Sí' : 'Ajuste: No';
+        cmMount.style.whiteSpace = wrapOn ? 'pre-wrap' : 'pre';
+        fallbackArea.style.whiteSpace = wrapOn ? 'pre-wrap' : 'pre';
+        if (cmEditor && typeof cmEditor.setLineWrapping === 'function') cmEditor.setLineWrapping(wrapOn);
+      }
+    });
+
+    const statsLbl = el(doc, 'span', {
+      className: 'muted-note',
+      textContent: codeValue.length > 1000000
+        ? ('Archivo grande (' + Math.round(codeValue.length / 1024) + ' KB)')
+        : (String(codeValue.split('\n').length) + ' líneas · ' + String(codeValue.length) + ' chars')
     });
 
     const btnSearch = el(doc, 'button', {
@@ -205,7 +229,7 @@
       }
     };
 
-    host.appendChild(el(doc, 'div', { className: 'v-toolbar' }, [folderSel, langSel, btnTheme, btnSearch, btnPreview, btnSave]));
+    host.appendChild(el(doc, 'div', { className: 'v-toolbar' }, [folderSel, langSel, btnTheme, btnWrap, btnSearch, btnPreview, btnSave, statsLbl]));
     host.appendChild(cmMount);
     host.appendChild(previewFrame);
     host.appendChild(status);
@@ -236,8 +260,8 @@
     return mountCodeStudio;
   }
 
-  global.__SuisoPacksSuiteFactories = global.__SuisoPacksSuiteFactories || {};
-  global.__SuisoPacksSuiteFactories['code-studio'] = createSuite;
+  global.__Click2ReadPacksSuiteFactories = global.__Click2ReadPacksSuiteFactories || {};
+  global.__Click2ReadPacksSuiteFactories['code-studio'] = createSuite;
   if (typeof module === 'object' && module.exports) {
     module.exports = createSuite;
   }

@@ -1,5 +1,5 @@
 // Package installer implementa el instalador y desinstalador visual multiplataforma
-// de prompt2site (IN-1 a IN-6), sin ventanas CMD, sin dependencias externas y con
+// de click2read (IN-1 a IN-6), sin ventanas CMD, sin dependencias externas y con
 // el diseño de 5 pasos + barra lateral azul del PDF de referencia.
 package installer
 

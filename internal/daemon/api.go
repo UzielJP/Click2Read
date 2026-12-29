@@ -75,7 +75,7 @@ func isBrowserUserAgent(ua string) bool {
 }
 
 // auth exige Host/Origin loopback y el token (X-Click2Read-Token, alias heredados o
-// Authorization: Bearer). Las cookies suiso_media_tok y suiso_pack_tok usan
+// Authorization: Bearer). Las cookies click2read_media_tok y click2read_pack_tok usan
 // sub-tokens HMAC acotados y nunca sirven para endpoints de escritura o administración.
 func (d *Daemon) auth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -92,7 +92,7 @@ func (d *Daemon) auth(next http.Handler) http.Handler {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Vary", "Origin")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "X-Click2Read-Token, X-Suiso-Token, X-Fischglas-Token, Authorization, Content-Type")
+			w.Header().Set("Access-Control-Allow-Headers", "X-Click2Read-Token, Authorization, Content-Type")
 			if r.Method == http.MethodOptions {
 				w.WriteHeader(http.StatusNoContent)
 				return
@@ -105,12 +105,6 @@ func (d *Daemon) auth(next http.Handler) http.Handler {
 		}
 		tok := r.Header.Get("X-Click2Read-Token")
 		if tok == "" {
-			tok = r.Header.Get("X-Suiso-Token")
-		}
-		if tok == "" {
-			tok = r.Header.Get("X-Fischglas-Token")
-		}
-		if tok == "" {
 			if ah := r.Header.Get("Authorization"); strings.HasPrefix(ah, "Bearer ") {
 				tok = strings.TrimPrefix(ah, "Bearer ")
 			}
@@ -119,8 +113,8 @@ func (d *Daemon) auth(next http.Handler) http.Handler {
 		isReadMethod := r.Method == http.MethodGet || r.Method == http.MethodHead
 		isPackServePath := strings.HasPrefix(r.URL.Path, "/packs/serve/")
 		isMediaPath := r.URL.Path == "/explorer/file" || r.URL.Path == "/explorer/ebook/cbz/page" || r.URL.Path == "/explorer/ebook/epub/resource"
-		packSubTok := d.scopedToken("suiso-pack-v1")
-		mediaSubTok := d.scopedToken("suiso-media-v1")
+		packSubTok := d.scopedToken("click2read-pack-v1")
+		mediaSubTok := d.scopedToken("click2read-media-v1")
 
 		if tok == "" && isReadMethod && isPackServePath {
 			if qTok := r.URL.Query().Get("t"); qTok != "" {
@@ -131,7 +125,7 @@ func (d *Daemon) auth(next http.Handler) http.Handler {
 					return
 				}
 				http.SetCookie(w, &http.Cookie{
-					Name:     "suiso_pack_tok",
+					Name:     "click2read_pack_tok",
 					Value:    packSubTok,
 					Path:     "/packs/serve/",
 					HttpOnly: true,
@@ -150,7 +144,7 @@ func (d *Daemon) auth(next http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
-			if c, err := r.Cookie("suiso_pack_tok"); err == nil && c.Value != "" {
+			if c, err := r.Cookie("click2read_pack_tok"); err == nil && c.Value != "" {
 				if origin != "" && !isAllowedOrigin(origin) {
 					writeJSON(w, http.StatusForbidden, map[string]any{"error": "origen no permitido"})
 					return
@@ -169,7 +163,7 @@ func (d *Daemon) auth(next http.Handler) http.Handler {
 			}
 		}
 		if tok == "" && isReadMethod && isMediaPath {
-			if c, err := r.Cookie("suiso_media_tok"); err == nil && c.Value != "" {
+			if c, err := r.Cookie("click2read_media_tok"); err == nil && c.Value != "" {
 				if origin != "" && !isAllowedOrigin(origin) {
 					writeJSON(w, http.StatusForbidden, map[string]any{"error": "origen no permitido"})
 					return

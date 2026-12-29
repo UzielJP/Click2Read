@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VIEWER_IDS = ["image","text","markdown","json","csv","pdf","audio","video","isolated-web","archive","apk","epub","cbz","xlsx","docx","pptx","odt","odp","rtf","legacy-office","model3d","sqlite","contact-cal","eml","font","gpx","diff","notebook","diagram"];
+  const VIEWER_IDS = ["image","text","markdown","json","csv","pdf","audio","video","isolated-web","archive","apk","epub","cbz","xlsx","docx","pptx","odt","odp","rtf","legacy-office","model3d","sqlite","contact-cal","eml","font","gpx","diff","notebook","diagram","xps"];
   const VIEWER_EXT_BASE_MAP = {
   ".png": "image",
   ".jpg": "image",
@@ -53,6 +53,8 @@
   ".mdx": "markdown",
   ".mdown": "markdown",
   ".mkd": "markdown",
+  ".rmd": "markdown",
+  ".qmd": "markdown",
   ".json": "json",
   ".jsonl": "json",
   ".csv": "csv",
@@ -120,7 +122,9 @@
   ".ipynb": "notebook",
   ".mmd": "diagram",
   ".mermaid": "diagram",
-  ".excalidraw": "diagram"
+  ".excalidraw": "diagram",
+  ".xps": "xps",
+  ".oxps": "xps"
 };
 
   const api = {
@@ -129,12 +133,12 @@
     VIEWER_EXT_BASE_MAP
   };
 
-  if (root.Suiso && typeof root.Suiso.register === 'function') {
-    root.Suiso.register('formatsCatalog', api, ['SuisoFormatsCatalog']);
+  if (root.Click2Read && typeof root.Click2Read.register === 'function') {
+    root.Click2Read.register('formatsCatalog', api, ['Click2ReadFormatsCatalog']);
   } else {
-    root.Suiso = root.Suiso || {};
-    root.Suiso.formatsCatalog = api;
-    root.SuisoFormatsCatalog = api;
+    root.Click2Read = root.Click2Read || {};
+    root.Click2Read.formatsCatalog = api;
+    root.Click2ReadFormatsCatalog = api;
   }
 
   if (typeof module === 'object' && module.exports) {

@@ -566,6 +566,20 @@ func (d *Daemon) handleExplorerReadRTF(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, doc)
 }
 
+func (d *Daemon) handleExplorerReadXPS(w http.ResponseWriter, r *http.Request) {
+	st, err := d.openExplorer(r.URL.Query().Get("root"))
+	if err != nil {
+		writeExplorerStatus(w, err)
+		return
+	}
+	doc, err := st.ReadXPS(r.URL.Query().Get("path"))
+	if err != nil {
+		writeExplorerStatus(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, doc)
+}
+
 func (d *Daemon) handleExplorerReadLegacyDoc(w http.ResponseWriter, r *http.Request) {
 	st, err := d.openExplorer(r.URL.Query().Get("root"))
 	if err != nil {

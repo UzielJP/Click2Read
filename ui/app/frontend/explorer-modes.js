@@ -4,7 +4,7 @@
  */
 (function (global) {
   'use strict';
-  function C() { return (global.FischglasExplorer && global.FischglasExplorer._ctx) || {}; }
+  function C() { return (global.Click2ReadExplorer && global.Click2ReadExplorer._ctx) || {}; }
   function $(id) { return C().$(id); }
   function adapter() { return C().adapter(); }
   function toast(m) { return C().toast(m); }
@@ -19,8 +19,8 @@
   }
 
   async function askConfirm(title, msg, okLbl, danger) {
-    if (global.SuisoShell && typeof global.SuisoShell.confirmDialog === 'function') {
-      return global.SuisoShell.confirmDialog(title, msg, okLbl, danger);
+    if (global.Click2ReadShell && typeof global.Click2ReadShell.confirmDialog === 'function') {
+      return global.Click2ReadShell.confirmDialog(title, msg, okLbl, danger);
     }
     return global.confirm(msg || title);
   }
@@ -35,7 +35,7 @@
     back.className = 'btn small';
     back.textContent = '✕ Cerrar modo';
     back.onclick = () => {
-      if (global.FischglasExplorer && global.FischglasExplorer.setMode) global.FischglasExplorer.setMode('files');
+      if (global.Click2ReadExplorer && global.Click2ReadExplorer.setMode) global.Click2ReadExplorer.setMode('files');
     };
     row.append(h, back);
     return row;
@@ -200,14 +200,14 @@
           toast('Sala cerrada.');
         };
         head.append(info, bSync, bTun, bClose);
-        if (global.SuisoPacksUI && typeof global.SuisoPacksUI.openSuiteOverlay === 'function') {
+        if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
           const bYjs = document.createElement('button');
           bYjs.type = 'button';
           bYjs.className = 'pill-btn silver sm';
           bYjs.setAttribute('data-pack-launch', 'collab-yjs');
           bYjs.textContent = 'Edición simultánea (Yjs)';
           bYjs.title = 'Abrir Markdown, Kanban y Pizarra colaborativos en vivo sobre el relé Yjs de esta sala';
-          bYjs.onclick = () => global.SuisoPacksUI.openSuiteOverlay('collab-yjs', {
+          bYjs.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('collab-yjs', {
             docId: 'room-' + rm.id,
             root: currentFolderPath(),
             toast
@@ -216,9 +216,9 @@
         }
         card.appendChild(head);
 
-        if (global.SuisoShareLive && typeof global.SuisoShareLive.renderOwnerDashboard === 'function') {
+        if (global.Click2ReadShareLive && typeof global.Click2ReadShareLive.renderOwnerDashboard === 'function') {
           const liveHost = document.createElement('div');
-          liveHost.className = 'suiso-room-live-host';
+          liveHost.className = 'click2read-room-live-host';
           liveHost.style.marginTop = '8px';
           const isExpanded = !getSt().activeRoomId || getSt().activeRoomId === rm.id;
           let mounted = false;
@@ -229,7 +229,7 @@
           const mountLive = () => {
             if (mounted) return;
             mounted = true;
-            global.SuisoShareLive.renderOwnerDashboard(liveHost, { roomId: rm.id });
+            global.Click2ReadShareLive.renderOwnerDashboard(liveHost, { roomId: rm.id });
           };
           bLive.onclick = () => {
             const hidden = liveHost.classList.toggle('hidden');
@@ -301,16 +301,16 @@
     if (!getSt().musicQueue.length) return;
     getSt().musicIdx = ((idx % getSt().musicQueue.length) + getSt().musicQueue.length) % getSt().musicQueue.length;
     const tr = getSt().musicQueue[getSt().musicIdx];
-    const bar = $('fg-music-bar');
-    const audio = $('fg-music-audio');
-    const lbl = $('fg-music-title');
+    const bar = $('click2read-music-bar');
+    const audio = $('click2read-music-audio');
+    const lbl = $('click2read-music-title');
     if (bar) bar.classList.remove('hidden');
     if (lbl) lbl.textContent = tr.name + ' (' + (getSt().musicIdx + 1) + '/' + getSt().musicQueue.length + ')';
     if (audio) {
       audio.src = adapter().fileURL(getSt().root, tr.relPath, false);
       audio.play().catch(() => {});
     }
-    const cov = $('fg-music-cover');
+    const cov = $('click2read-music-cover');
     if (cov) { cov.src = ''; cov.classList.add('hidden'); }
     if (adapter().audioMeta) {
       adapter().audioMeta(getSt().root, tr.relPath).then((m) => {
@@ -610,7 +610,7 @@
   }
 
 
-  global.FischglasExplorerModes = {
+  global.Click2ReadExplorerModes = {
     renderSharePanel,
     syncActiveRoomPresenter,
     startMusicFromEntry,

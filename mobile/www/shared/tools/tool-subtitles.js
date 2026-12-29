@@ -1,12 +1,12 @@
 'use strict';
-/* Módulo de herramienta local Suiso: subtitles */
+/* Módulo de herramienta local Click2Read: subtitles */
 (function (global) {
   'use strict';
 
   function init(C) {
     const joinRelPath = C.joinRelPath;
     const baseOfRel = C.baseOfRel;
-    const SuisoSendTo = C.SuisoSendTo;
+    const Click2ReadSendTo = C.Click2ReadSendTo;
     const ToolsAPI = C.ToolsAPI;
     const showToast = C.showToast;
     const triggerDownloadBlob = C.triggerDownloadBlob;
@@ -190,7 +190,7 @@
     host.textContent = '';
     host.appendChild(makeInfoNote(
       'Editor de subtítulos (.srt / .vtt):',
-      'Editá cada bloque inline, desplazá todos los tiempos en milisegundos, validá solapamientos y guardá con respaldo automático en el historial de Suiso.'
+      'Editá cada bloque inline, desplazá todos los tiempos en milisegundos, validá solapamientos y guardá con respaldo automático en el historial de Click2Read.'
     ));
 
     const bar = el('div', 'v-toolbar');
@@ -352,11 +352,11 @@
     btnSend.onclick = () => {
       const output = serializeSubtitles(state.cues, state.format);
       const name = baseOfRel(relPath) || ('subtitulos.' + state.format);
-      SuisoSendTo.openMenu({ text: output, name, mime: 'text/plain;charset=utf-8', root, relPath }, sendHost);
+      Click2ReadSendTo.openMenu({ text: output, name, mime: 'text/plain;charset=utf-8', root, relPath }, sendHost);
     };
 
     if (o.payload) {
-      SuisoSendTo.ensureText(o.payload)
+      Click2ReadSendTo.ensureText(o.payload)
         .then((txt) => {
           const hint = String(o.payload.name || relPath || '').toLowerCase().endsWith('.vtt') ? 'vtt' : 'srt';
           state = parseSubtitles(txt, hint);
@@ -381,7 +381,7 @@
     };
   }
 
-  global.__SuisoToolFactories = global.__SuisoToolFactories || {};
-  global.__SuisoToolFactories['subtitles'] = init;
+  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
+  global.__Click2ReadToolFactories['subtitles'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

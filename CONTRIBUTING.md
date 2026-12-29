@@ -1,6 +1,6 @@
-# Contribuir a prompt2site
+# Contribuir a click2read
 
-¡Gracias por tu interés en mejorar `prompt2site`!
+¡Gracias por tu interés en mejorar `click2read`!
 
 ## Reglas del proyecto
 

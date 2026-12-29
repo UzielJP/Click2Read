@@ -34,7 +34,7 @@
     return byExt || modules.find((m) => m.id === 'unsupported');
   }
 
-  const kit = global.SuisoKit || (global.Suiso && global.Suiso.kit);
+  const kit = global.Click2ReadKit || (global.Click2Read && global.Click2Read.kit);
   const el = kit ? kit.el : function el(tag, attrs, text) {
     const node = document.createElement(tag);
     if (attrs) {
@@ -58,13 +58,13 @@
   };
 
   function refreshAndroidEngineForFetch() {
-    const nb = global.FischglasNative;
+    const nb = global.Click2ReadNative;
     if (!nb || typeof nb.getEngineConfig !== 'function') return false;
     try {
       const raw = nb.getEngineConfig();
       const parsed = raw ? JSON.parse(raw) : null;
       if (parsed && parsed.baseURL && parsed.token) {
-        global.__FG_ENGINE__ = Object.assign({}, global.__FG_ENGINE__ || {}, parsed);
+        global.__CLICK2READ_ENGINE__ = Object.assign({}, global.__CLICK2READ_ENGINE__ || {}, parsed);
         return true;
       }
     } catch (_) {}
@@ -72,15 +72,15 @@
   }
 
   async function fetchFileBuffer(archivo, ctx) {
-    const maxAttempts = global.FischglasNative ? 2 : 1;
+    const maxAttempts = global.Click2ReadNative ? 2 : 1;
     let res;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const cfg = global.__FG_ENGINE__ || null;
+      const cfg = global.__CLICK2READ_ENGINE__ || null;
       const headers = {};
       if (cfg && cfg.token) {
-        headers[cfg.tokenHeader || 'X-Suiso-Token'] = cfg.token;
-      } else if (global.__P2S_UI_TOKEN__) {
-        headers['X-UI-Token'] = global.__P2S_UI_TOKEN__;
+        headers[cfg.tokenHeader || 'X-Click2Read-Token'] = cfg.token;
+      } else if (global.__CLICK2READ_UI_TOKEN__) {
+        headers['X-UI-Token'] = global.__CLICK2READ_UI_TOKEN__;
       }
       const target = (ctx && ctx.adapter && typeof ctx.adapter.fileURL === 'function' && ctx.root && archivo && archivo.relPath)
         ? ctx.adapter.fileURL(ctx.root, archivo.relPath, false)
@@ -88,14 +88,14 @@
       try {
         res = await fetch(target, { headers, cache: 'no-store' });
       } catch (err) {
-        if (attempt + 1 < maxAttempts && global.FischglasNative) {
+        if (attempt + 1 < maxAttempts && global.Click2ReadNative) {
           refreshAndroidEngineForFetch();
           await new Promise((r) => setTimeout(r, 250));
           continue;
         }
         throw err;
       }
-      if (res.status === 401 && global.FischglasNative && attempt + 1 < maxAttempts) {
+      if (res.status === 401 && global.Click2ReadNative && attempt + 1 < maxAttempts) {
         refreshAndroidEngineForFetch();
         continue;
       }
@@ -108,8 +108,8 @@
   function isTargetZoomed(evTarget, stopAt) {
     let cur = evTarget;
     while (cur && cur !== document.body) {
-      if (typeof cur.__suisoIsZoomed === 'function' && cur.__suisoIsZoomed()) return true;
-      if (cur.__suisoLastPinchTs && (Date.now() - cur.__suisoLastPinchTs) < 380) return true;
+      if (typeof cur.__click2readIsZoomed === 'function' && cur.__click2readIsZoomed()) return true;
+      if (cur.__click2readLastPinchTs && (Date.now() - cur.__click2readLastPinchTs) < 380) return true;
       if (cur === stopAt) break;
       cur = cur.parentElement;
     }
@@ -167,7 +167,7 @@
       }
       if (!active || !ev.changedTouches || !ev.changedTouches.length) return;
       active = false;
-      if (ev.__suisoSwipeHandled) return;
+      if (ev.__click2readSwipeHandled) return;
       if (isTargetZoomed(startTarget || ev.target, targetEl)) return;
       const dx = ev.changedTouches[0].clientX - startX;
       const dy = ev.changedTouches[0].clientY - startY;
@@ -182,18 +182,18 @@
       if (dx < 0) {
         const res = onNext ? onNext(ev) : false;
         if (res === false && o.chainBoundary !== false) {
-          ev.__suisoSwipeHandled = true;
-          targetEl.dispatchEvent(new CustomEvent('suiso-viewer-swipe', { bubbles: true, detail: { dir: 1 } }));
+          ev.__click2readSwipeHandled = true;
+          targetEl.dispatchEvent(new CustomEvent('click2read-viewer-swipe', { bubbles: true, detail: { dir: 1 } }));
         } else if (res !== false) {
-          ev.__suisoSwipeHandled = true;
+          ev.__click2readSwipeHandled = true;
         }
       } else {
         const res = onPrev ? onPrev(ev) : false;
         if (res === false && o.chainBoundary !== false) {
-          ev.__suisoSwipeHandled = true;
-          targetEl.dispatchEvent(new CustomEvent('suiso-viewer-swipe', { bubbles: true, detail: { dir: -1 } }));
+          ev.__click2readSwipeHandled = true;
+          targetEl.dispatchEvent(new CustomEvent('click2read-viewer-swipe', { bubbles: true, detail: { dir: -1 } }));
         } else if (res !== false) {
-          ev.__suisoSwipeHandled = true;
+          ev.__click2readSwipeHandled = true;
         }
       }
     };
@@ -261,13 +261,13 @@
       }
     }
 
-    stageEl.__suisoIsZoomed = () => curScale() > 1.05 || (pinching && liveScale > 1.05);
+    stageEl.__click2readIsZoomed = () => curScale() > 1.05 || (pinching && liveScale > 1.05);
 
     const onTouchStart = (ev) => {
       if (!ev.touches) return;
       if (ev.touches.length === 2) {
         pinching = true;
-        stageEl.__suisoLastPinchTs = Date.now();
+        stageEl.__click2readLastPinchTs = Date.now();
         const midX = (ev.touches[0].clientX + ev.touches[1].clientX) / 2;
         const midY = (ev.touches[0].clientY + ev.touches[1].clientY) / 2;
         const rect = stageEl.getBoundingClientRect();
@@ -294,7 +294,7 @@
           } else {
             commit(curScale() > 1.05 ? 1 : (o.doubleTapScale || 2));
           }
-          stageEl.__suisoLastPinchTs = Date.now();
+          stageEl.__click2readLastPinchTs = Date.now();
         } else {
           lastTapTs = now; lastTapX = tx; lastTapY = ty;
         }
@@ -304,7 +304,7 @@
     const onTouchMove = (ev) => {
       if (!pinching || !ev.touches || ev.touches.length !== 2 || pinchStartDist < 10) return;
       ev.preventDefault();
-      stageEl.__suisoLastPinchTs = Date.now();
+      stageEl.__click2readLastPinchTs = Date.now();
       const d = Math.hypot(
         ev.touches[0].clientX - ev.touches[1].clientX,
         ev.touches[0].clientY - ev.touches[1].clientY
@@ -327,7 +327,7 @@
       if (!pinching) return;
       if (ev.touches && ev.touches.length >= 2) return;
       pinching = false;
-      stageEl.__suisoLastPinchTs = Date.now();
+      stageEl.__click2readLastPinchTs = Date.now();
       const committedAnchor = pinchAnchor;
       pinchAnchor = null;
       commit(liveScale, { anchor: committedAnchor });
@@ -352,8 +352,8 @@
       getScale: curScale,
       isZoomed: () => curScale() > 1.05,
       destroy() {
-        delete stageEl.__suisoIsZoomed;
-        delete stageEl.__suisoLastPinchTs;
+        delete stageEl.__click2readIsZoomed;
+        delete stageEl.__click2readLastPinchTs;
         stageEl.removeEventListener('touchstart', onTouchStart);
         stageEl.removeEventListener('touchmove', onTouchMove);
         stageEl.removeEventListener('touchend', onTouchEnd);
@@ -364,8 +364,8 @@
   }
 
   function computeContainRect(availW, availH, aspectRatio) {
-    if (global.FischglasCore && typeof global.FischglasCore.computeContainRect === 'function') {
-      return global.FischglasCore.computeContainRect(availW, availH, aspectRatio);
+    if (global.Click2ReadCore && typeof global.Click2ReadCore.computeContainRect === 'function') {
+      return global.Click2ReadCore.computeContainRect(availW, availH, aspectRatio);
     }
     const aw = Math.max(0, Number(availW) || 0);
     const ah = Math.max(0, Number(availH) || 0);
@@ -379,8 +379,8 @@
   }
 
   function computeTableAutoFitScale(availW, tableW, minScale) {
-    if (global.FischglasCore && typeof global.FischglasCore.computeTableAutoFitScale === 'function') {
-      return global.FischglasCore.computeTableAutoFitScale(availW, tableW, minScale);
+    if (global.Click2ReadCore && typeof global.Click2ReadCore.computeTableAutoFitScale === 'function') {
+      return global.Click2ReadCore.computeTableAutoFitScale(availW, tableW, minScale);
     }
     const aw = Number(availW) || 0;
     const tw = Number(tableW) || 0;
@@ -390,8 +390,8 @@
   }
 
   function buildResponsiveIframeSrcdoc(rawHtml, opts) {
-    if (global.FischglasCore && typeof global.FischglasCore.buildResponsiveIframeSrcdoc === 'function') {
-      return global.FischglasCore.buildResponsiveIframeSrcdoc(rawHtml, opts);
+    if (global.Click2ReadCore && typeof global.Click2ReadCore.buildResponsiveIframeSrcdoc === 'function') {
+      return global.Click2ReadCore.buildResponsiveIframeSrcdoc(rawHtml, opts);
     }
     const o = opts || {};
     const stripped = String(rawHtml == null ? '' : rawHtml).replace(/<script\b[\s\S]*?<\/script>/gi, '');
@@ -649,10 +649,10 @@
       }
     }
     if (archivo && archivo.url) {
-      const cfg = global.__FG_ENGINE__ || null;
+      const cfg = global.__CLICK2READ_ENGINE__ || null;
       const headers = {};
-      if (cfg && cfg.token) headers[cfg.tokenHeader || 'X-Suiso-Token'] = cfg.token;
-      else if (global.__P2S_UI_TOKEN__) headers['X-UI-Token'] = global.__P2S_UI_TOKEN__;
+      if (cfg && cfg.token) headers[cfg.tokenHeader || 'X-Click2Read-Token'] = cfg.token;
+      else if (global.__CLICK2READ_UI_TOKEN__) headers['X-UI-Token'] = global.__CLICK2READ_UI_TOKEN__;
       const res = await fetch(archivo.url, { headers, cache: 'no-store' });
       if (res.ok) return res.text();
     }
@@ -662,33 +662,71 @@
     throw new Error('No se pudo leer el archivo de texto.');
   }
 
-  // 2. TEXTO / CÓDIGO / MARKDOWN / JSON / CSV (H2-01, H2-04, H7-07)
+  // 2. TEXTO / CÓDIGO / MARKDOWN / JSON / YAML / XML / BIBTEX / CSV (H2-01, H2-04, Sprint D)
   async function openTextBased(contenedor, archivo, ctx, kind, opts) {
     const o = opts || {};
+    const VC = global.Click2ReadViewerCommon || null;
+    const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+    const ext = String(archivo.ext || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
+    const isJSONL = ext === '.jsonl' || ext === '.ndjson';
+    const isYAML = ext === '.yml' || ext === '.yaml';
+    const isXML = ext === '.xml' || ext === '.xaml' || ext === '.plist' || ext === '.csproj' || ext === '.vbproj' || ext === '.fsproj';
+    const isBib = ext === '.bib';
+    const isRmd = ext === '.rmd' || ext === '.qmd';
+    const isCodeLike = kind === 'text' && CODE_HL_EXTS.has(ext);
+    const langLabel = (VC && typeof VC.formatLanguageLabel === 'function') ? VC.formatLanguageLabel(ext, archivo.name) : (ext ? ext.slice(1).toUpperCase() : 'Texto');
+
     contenedor.textContent = 'Cargando...';
-    const text = o.prefetchedText != null ? String(o.prefetchedText) : await readTextWithFallback(archivo, ctx);
+    const fullText = o.prefetchedText != null ? String(o.prefetchedText) : await readTextWithFallback(archivo, ctx);
     contenedor.textContent = '';
 
+    const LARGE_LIMIT = (isAndroid || (global.innerWidth && global.innerWidth <= 760)) ? 500000 : 1500000;
+    let showingTruncated = fullText.length > LARGE_LIMIT && kind !== 'csv' && !isJSONL;
+    let text = showingTruncated ? fullText.slice(0, LARGE_LIMIT) : fullText;
+
     const bar = el('div', { className: 'v-toolbar' });
+    const langBadge = el('span', { className: 'v-lang-badge' }, langLabel);
     const btnToggleEdit = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Editar');
     const btnSave = el('button', { className: 'pill-btn green sm hidden', type: 'button' }, 'Guardar (con respaldo)');
     const btnHistory = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Historial');
-    let userToggledWrap = false;
-    let wrapLines = !!(global.innerWidth && global.innerWidth <= 760);
-    const btnWrap = el('button', { className: 'pill-btn silver sm', type: 'button' }, wrapLines ? 'Ajuste: Sí' : 'Ajuste: No');
-    const info = el('span', { className: 'muted-note' }, (o.detectedNotice ? (o.detectedNotice + ' · ') : '') + fmtSize(archivo.size || text.length));
-    bar.append(btnToggleEdit, btnSave, btnHistory, btnWrap);
+    const btnSearchToggle = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Buscar en archivo (Ctrl+F)' }, 'Buscar');
 
+    let savedWrap = null;
+    try { savedWrap = localStorage.getItem('click2read_code_wrap_pref'); } catch {}
+    let userToggledWrap = savedWrap !== null;
+    let wrapLines = savedWrap !== null ? (savedWrap === '1') : !!(global.innerWidth && global.innerWidth <= 760);
+    const btnWrap = el('button', { className: 'pill-btn silver sm', type: 'button' }, wrapLines ? 'Ajuste: Sí' : 'Ajuste: No');
+
+    let showLineNums = isCodeLike && text.length <= 250000;
+    const btnLines = isCodeLike ? el('button', { className: 'pill-btn sm ' + (showLineNums ? 'blue' : 'silver'), type: 'button', title: 'Mostrar números de línea' }, 'Líneas') : null;
+
+    const info = el('span', { className: 'muted-note' }, (o.detectedNotice ? (o.detectedNotice + ' · ') : '') + fmtSize(archivo.size || fullText.length));
+    bar.append(langBadge, btnToggleEdit, btnSave, btnHistory, btnSearchToggle, btnWrap);
+    if (btnLines) bar.appendChild(btnLines);
+
+    let structuredMode = (kind === 'json' && fullText.length <= 2000000) || isYAML || isXML || isBib;
+    let btnStructToggle = null;
     let extraBtn = null;
     let btnTableFit = null;
+    let btnMdToc = null;
     let tableFitCtrls = [];
+
     if (kind === 'json') {
+      btnStructToggle = el('button', { className: 'pill-btn sm ' + (structuredMode ? 'blue' : 'silver'), type: 'button' }, structuredMode ? 'Vista: Árbol' : 'Vista: Código');
       extraBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Formatear JSON');
-      bar.appendChild(extraBtn);
+      bar.append(btnStructToggle, extraBtn);
+    } else if (isYAML || isXML || isBib) {
+      const sLbl = isBib ? 'Referencias' : 'Estructurada';
+      btnStructToggle = el('button', { className: 'pill-btn sm ' + (structuredMode ? 'blue' : 'silver'), type: 'button' }, structuredMode ? ('Vista: ' + sLbl) : 'Vista: Código');
+      bar.appendChild(btnStructToggle);
     } else if (kind === 'csv') {
       btnTableFit = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Ajustar tabla');
       bar.appendChild(btnTableFit);
+    } else if (kind === 'markdown') {
+      btnMdToc = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Índice');
+      bar.appendChild(btnMdToc);
     }
+
     function clearTableFits() {
       tableFitCtrls.forEach((c) => { try { c.destroy(); } catch {} });
       tableFitCtrls = [];
@@ -700,9 +738,9 @@
         tableFitCtrls.push(attachTableAutoFit(tw, { minScale: 0.58 }));
       });
     }
-    if (global.SuisoPacksUI && typeof global.SuisoPacksUI.openSuiteOverlay === 'function') {
+    if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
       const btnCM = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'code-studio', title: 'Abrir en Code Studio (CodeMirror 6)' }, 'CodeMirror');
-      btnCM.onclick = () => global.SuisoPacksUI.openSuiteOverlay('code-studio', {
+      btnCM.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('code-studio', {
         root: ctx.root,
         relPath: archivo.relPath,
         fileName: archivo.name,
@@ -716,42 +754,374 @@
     }
     bar.appendChild(info);
 
+    // Barra de búsqueda interna en lectura
+    const searchBar = el('div', { className: 'v-subpanel hidden' });
+    const searchRow = el('div', { className: 'v-toolbar', style: { border: '0', padding: '0', background: 'transparent' } });
+    const searchInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Buscar texto en el archivo…', style: { flex: '1', minWidth: '150px' } });
+    const searchCaseBtn = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Distinguir mayúsculas/minúsculas' }, 'Aa');
+    const searchPrevBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑');
+    const searchNextBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↓');
+    const searchStat = el('span', { className: 'muted-note' });
+    const searchCloseBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar búsqueda' }, '×');
+    searchRow.append(searchInp, searchCaseBtn, searchPrevBtn, searchNextBtn, searchStat, searchCloseBtn);
+    searchBar.appendChild(searchRow);
+    let searchCaseSensitive = false;
+    let searchHits = [];
+    let searchHitIdx = -1;
+
+    const largeWarn = showingTruncated ? el('div', { className: 'v-fallback-banner' }) : null;
+    if (largeWarn) {
+      const tw = el('div', { className: 'v-fallback-text' });
+      tw.append(
+        el('strong', { className: 'v-fallback-title' }, 'Archivo grande (' + fmtSize(fullText.length) + ')'),
+        el('span', { className: 'v-fallback-detail' }, 'Se muestran los primeros ' + fmtSize(LARGE_LIMIT) + ' para mantener fluidez en pantalla.')
+      );
+      const bLoadAll = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Cargar completo');
+      bLoadAll.onclick = () => {
+        showingTruncated = false;
+        text = fullText;
+        editArea.value = fullText;
+        largeWarn.remove();
+        renderPreview(fullText);
+      };
+      largeWarn.append(tw, bLoadAll);
+    }
+
+    const mdTocPanel = el('div', { className: 'v-subpanel hidden v-md-toc' });
     const viewPane = el('div', { className: 'v-text-pane' + (wrapLines ? ' v-wrap-on' : ' v-wrap-off') });
     const viewInner = el('div', { className: 'v-text-inner' });
     viewPane.appendChild(viewInner);
     const editArea = el('textarea', { className: 'v-code-editor hidden', spellcheck: 'false' });
-    editArea.value = text;
+    editArea.value = fullText;
     const histPane = el('div', { className: 'v-subpanel hidden' });
+
+    function renderCodeWithOptionalLines(raw) {
+      const shouldHighlight = isCodeLike && raw.length <= 250000;
+      if (!showLineNums) {
+        return shouldHighlight ? renderHighlightedCode(raw) : el('pre', { className: 'v-pre' }, raw);
+      }
+      const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
+      const wrap = el('div', { className: 'v-code-grid' });
+      const gutter = el('pre', { className: 'v-code-gutter', 'aria-hidden': 'true' });
+      const nums = [];
+      for (let i = 1; i <= lines.length; i++) nums.push(i);
+      gutter.textContent = nums.join('\n');
+      const body = shouldHighlight ? renderHighlightedCode(raw) : el('pre', { className: 'v-pre' }, raw);
+      wrap.append(gutter, body);
+      return wrap;
+    }
+
+    function renderJsonTree(container, data, pathPrefix, filterLower) {
+      let jsonPageFilter = filterLower || '';
+      function buildNode(val, keyLabel, jsonPath, depth) {
+        const isObj = val !== null && typeof val === 'object';
+        const isArr = Array.isArray(val);
+        const matchesFilter = !jsonPageFilter ||
+          String(keyLabel).toLowerCase().includes(jsonPageFilter) ||
+          (!isObj && String(val).toLowerCase().includes(jsonPageFilter));
+
+        if (!isObj) {
+          if (!matchesFilter) return null;
+          const row = el('div', { className: 'v-json-leaf' });
+          if (keyLabel !== null) row.appendChild(el('span', { className: 'v-json-key' }, keyLabel + ': '));
+          let cls = 'v-json-str';
+          let disp = JSON.stringify(val);
+          if (typeof val === 'number') { cls = 'v-json-num'; disp = String(val); }
+          else if (typeof val === 'boolean') { cls = 'v-json-bool'; disp = String(val); }
+          else if (val === null) { cls = 'v-json-null'; disp = 'null'; }
+          const vSpan = el('span', { className: cls }, disp);
+          vSpan.title = 'Clic para copiar ruta ' + jsonPath;
+          vSpan.style.cursor = 'pointer';
+          vSpan.onclick = () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(jsonPath + ' = ' + disp).catch(() => {});
+            }
+            if (ctx.notificar) ctx.notificar('Copiado: ' + jsonPath);
+          };
+          row.appendChild(vSpan);
+          return row;
+        }
+
+        const keys = Object.keys(val);
+        const childNodes = [];
+        for (let i = 0; i < Math.min(keys.length, 300); i++) {
+          const k = keys[i];
+          const childPath = isArr ? (jsonPath + '[' + k + ']') : (jsonPath + '.' + k);
+          const ch = buildNode(val[k], isArr ? ('[' + k + ']') : k, childPath, depth + 1);
+          if (ch) childNodes.push(ch);
+        }
+        if (jsonPageFilter && !matchesFilter && !childNodes.length) return null;
+        const det = el('details', { className: 'v-json-node' });
+        if (depth < 2 || jsonPageFilter) det.open = true;
+        const sum = el('summary', { className: 'v-json-summary' });
+        if (keyLabel !== null) sum.appendChild(el('span', { className: 'v-json-key' }, keyLabel + ': '));
+        sum.appendChild(el('span', { className: 'muted-note' }, (isArr ? '[ ' : '{ ') + keys.length + (isArr ? ' elem. ]' : ' claves }')));
+        det.appendChild(sum);
+        const box = el('div', { className: 'v-json-children' });
+        childNodes.forEach((cn) => box.appendChild(cn));
+        if (keys.length > 300) {
+          box.appendChild(el('div', { className: 'muted-note' }, '… ' + (keys.length - 300) + ' elementos adicionales omitidos en vista árbol (cambiá a Vista: Código para ver todo).'));
+        }
+        det.appendChild(box);
+        return det;
+      }
+      const rootNode = buildNode(data, null, pathPrefix || '$', 0);
+      if (rootNode) container.appendChild(rootNode);
+      else container.appendChild(el('p', { className: 'muted-note' }, 'Sin coincidencias para el filtro.'));
+    }
+
+    function renderStructuredJSONView(container, raw) {
+      const fInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Filtrar claves o valores…', style: { width: '100%', maxWidth: '300px', marginBottom: '8px' } });
+      const treeBox = el('div', { className: 'v-json-tree' });
+      if (isJSONL) {
+        const rawLines = String(raw || '').replace(/\r\n/g, '\n').split('\n').filter((l) => l.trim().length > 0);
+        const PAGE = 200;
+        let pg = 0;
+        const pager = el('div', { className: 'v-toolbar', style: { marginBottom: '8px' } });
+        function drawJSONL() {
+          treeBox.textContent = '';
+          pager.textContent = '';
+          const totalPages = Math.max(1, Math.ceil(rawLines.length / PAGE));
+          pg = Math.max(0, Math.min(totalPages - 1, pg));
+          const bP = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
+          const bN = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
+          bP.disabled = pg <= 0;
+          bN.disabled = pg >= totalPages - 1;
+          bP.onclick = () => { pg--; drawJSONL(); };
+          bN.onclick = () => { pg++; drawJSONL(); };
+          pager.append(bP, el('span', { className: 'muted-note' }, 'Registros ' + (pg * PAGE + 1) + '–' + Math.min(rawLines.length, (pg + 1) * PAGE) + ' de ' + rawLines.length), bN);
+          const fLow = fInp.value.trim().toLowerCase();
+          rawLines.slice(pg * PAGE, (pg + 1) * PAGE).forEach((ln, idx) => {
+            const recNum = pg * PAGE + idx + 1;
+            try {
+              const obj = JSON.parse(ln);
+              renderJsonTree(treeBox, obj, '$[' + recNum + ']', fLow);
+            } catch (_) {
+              treeBox.appendChild(el('div', { className: 'aero-callout-red' }, 'Línea ' + recNum + ' inválida: ' + ln.slice(0, 120)));
+            }
+          });
+        }
+        fInp.oninput = () => drawJSONL();
+        container.append(fInp, pager, treeBox);
+        drawJSONL();
+        info.textContent = 'JSONL · ' + rawLines.length + ' registros';
+        return;
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+        info.textContent = 'JSON válido · ' + fmtSize(raw.length);
+      } catch (e) {
+        container.appendChild(el('div', { className: 'aero-callout-red', style: { marginBottom: '8px' } }, 'JSON inválido: ' + e.message));
+        container.appendChild(el('pre', { className: 'v-pre' }, raw));
+        info.textContent = 'JSON con error';
+        return;
+      }
+      function draw() {
+        treeBox.textContent = '';
+        renderJsonTree(treeBox, parsed, '$', fInp.value.trim().toLowerCase());
+      }
+      fInp.oninput = () => draw();
+      container.append(fInp, treeBox);
+      draw();
+    }
+
+    function renderStructuredXMLView(container, raw) {
+      if (typeof DOMParser === 'undefined') {
+        container.appendChild(renderCodeWithOptionalLines(raw));
+        return;
+      }
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(raw, 'application/xml');
+      const parseErr = doc.querySelector('parsererror');
+      if (parseErr) {
+        container.appendChild(el('div', { className: 'aero-callout-red', style: { marginBottom: '8px' } }, 'Error XML: ' + (parseErr.textContent || '').slice(0, 240)));
+      }
+      function buildXmlNode(node, depth) {
+        if (node.nodeType === 3) {
+          const t = (node.nodeValue || '').trim();
+          return t ? el('div', { className: 'v-json-leaf v-json-str' }, t) : null;
+        }
+        if (node.nodeType !== 1) return null;
+        const det = el('details', { className: 'v-json-node' });
+        if (depth < 2) det.open = true;
+        const sum = el('summary', { className: 'v-json-summary' });
+        sum.appendChild(el('span', { className: 'v-json-key' }, '<' + node.tagName + '>'));
+        if (node.attributes && node.attributes.length) {
+          const attrs = [];
+          for (let i = 0; i < Math.min(node.attributes.length, 8); i++) {
+            const a = node.attributes[i];
+            attrs.push(a.name + '="' + a.value + '"');
+          }
+          sum.appendChild(el('span', { className: 'muted-note' }, ' ' + attrs.join(' ')));
+        }
+        det.appendChild(sum);
+        const body = el('div', { className: 'v-json-children' });
+        for (let i = 0; i < Math.min(node.childNodes.length, 250); i++) {
+          const ch = buildXmlNode(node.childNodes[i], depth + 1);
+          if (ch) body.appendChild(ch);
+        }
+        det.appendChild(body);
+        return det;
+      }
+      if (doc.documentElement) {
+        const tree = el('div', { className: 'v-json-tree' });
+        const root = buildXmlNode(doc.documentElement, 0);
+        if (root) tree.appendChild(root);
+        container.appendChild(tree);
+      }
+    }
+
+    function renderStructuredYAMLView(container, raw) {
+      const items = (VC && typeof VC.parseYAMLOutline === 'function') ? VC.parseYAMLOutline(raw) : [];
+      if (!items.length) {
+        container.appendChild(renderCodeWithOptionalLines(raw));
+        return;
+      }
+      const box = el('div', { className: 'v-json-tree' });
+      items.slice(0, 1500).forEach((it) => {
+        const row = el('div', { className: 'v-json-leaf', style: { paddingLeft: (it.level * 16 + 4) + 'px' } });
+        if (it.kind === 'section') {
+          row.appendChild(el('strong', { className: 'v-json-key' }, it.key + ':'));
+        } else if (it.kind === 'kv') {
+          row.append(el('span', { className: 'v-json-key' }, it.key + ': '), el('span', { className: 'v-json-str' }, it.value));
+        } else if (it.kind === 'item') {
+          row.appendChild(el('span', { className: 'v-json-num' }, '• ' + it.value));
+        } else {
+          row.appendChild(el('span', {}, it.value));
+        }
+        box.appendChild(row);
+      });
+      if (items.length > 1500) {
+        box.appendChild(el('p', { className: 'muted-note' }, '… ' + (items.length - 1500) + ' líneas adicionales (cambiá a Vista: Código).'));
+      }
+      container.appendChild(box);
+    }
+
+    function renderBibTeXCards(container, raw) {
+      const entries = (VC && typeof VC.parseBibTeX === 'function') ? VC.parseBibTeX(raw) : [];
+      if (!entries.length) {
+        container.appendChild(el('p', { className: 'muted-note' }, 'No se detectaron referencias BibTeX (@article, @book, etc.).'));
+        container.appendChild(renderCodeWithOptionalLines(raw));
+        return;
+      }
+      const list = el('div', { className: 'v-bib-list' });
+      entries.forEach((en) => {
+        const f = en.fields || {};
+        const card = el('div', { className: 'v-bib-card' });
+        const head = el('div', { className: 'v-bib-head' });
+        head.append(el('span', { className: 'v-lang-badge' }, en.type), el('strong', {}, en.key));
+        if (f.year) head.appendChild(el('span', { className: 'muted-note' }, f.year));
+        card.appendChild(head);
+        if (f.title) card.appendChild(el('div', { className: 'v-bib-title' }, f.title));
+        if (f.author) card.appendChild(el('div', { className: 'muted-note' }, f.author));
+        const venue = f.journal || f.booktitle || f.publisher || '';
+        if (venue) card.appendChild(el('div', { className: 'muted-note' }, venue));
+        const cite = (f.author ? f.author + ' ' : '') + (f.year ? '(' + f.year + '). ' : '') + (f.title || en.key) + (venue ? '. ' + venue : '') + '.';
+        const btnCopy = el('button', { className: 'pill-btn silver sm', type: 'button', style: { marginTop: '6px' } }, 'Copiar cita');
+        btnCopy.onclick = () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cite).catch(() => {});
+          if (ctx.notificar) ctx.notificar('Cita copiada.');
+        };
+        card.appendChild(btnCopy);
+        list.appendChild(card);
+      });
+      container.appendChild(list);
+    }
 
     function renderPreview(raw) {
       clearTableFits();
       viewInner.textContent = '';
+      mdTocPanel.textContent = '';
       if (kind === 'markdown') {
-        renderSafeMarkdown(viewInner, raw);
+        let mdBody = raw;
+        if (isRmd && VC && typeof VC.splitFrontmatter === 'function') {
+          const split = VC.splitFrontmatter(raw);
+          if (split.frontmatter) {
+            const fmCard = el('div', { className: 'v-subpanel', style: { marginBottom: '12px' } });
+            fmCard.append(el('strong', {}, 'Metadatos (' + langLabel + ')'), el('pre', { className: 'v-pre', style: { minHeight: '0', marginTop: '6px' } }, split.frontmatter));
+            viewInner.appendChild(fmCard);
+          }
+          mdBody = split.body;
+        }
+        renderSafeMarkdown(viewInner, mdBody);
         bindMarkdownTableFits();
+        // Construir TOC navegable desde h1..h4
+        const heads = Array.from(viewInner.querySelectorAll('h1, h2, h3, h4'));
+        if (!heads.length) {
+          mdTocPanel.appendChild(el('p', { className: 'muted-note' }, 'Sin encabezados para índice.'));
+        } else {
+          heads.forEach((h, i) => {
+            const lvl = Number(h.tagName.slice(1)) || 1;
+            const b = el('button', { className: 'v-side-item', type: 'button', style: { paddingLeft: ((lvl - 1) * 12 + 8) + 'px' } }, h.textContent || ('Sección ' + (i + 1)));
+            b.onclick = () => h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            mdTocPanel.appendChild(b);
+          });
+        }
       } else if (kind === 'csv') {
-        const csvWrap = renderCSVTable(viewInner, raw, String(archivo.ext || '').toLowerCase() === '.tsv' ? '\t' : ',', btnTableFit);
+        const autoSep = String(archivo.ext || '').toLowerCase() === '.tsv'
+          ? '\t'
+          : ((VC && typeof VC.detectCSVDelimiter === 'function') ? VC.detectCSVDelimiter(raw) : ',');
+        const csvWrap = renderCSVTable(viewInner, raw, autoSep, btnTableFit);
         if (csvWrap && csvWrap.fitCtrl) tableFitCtrls.push(csvWrap.fitCtrl);
       } else if (kind === 'json') {
-        const pre = el('pre', { className: 'v-pre' });
-        try {
-          pre.textContent = JSON.stringify(JSON.parse(raw), null, 2);
-          info.textContent = 'JSON válido · ' + fmtSize(raw.length);
-        } catch (e) {
-          pre.textContent = raw;
-          info.textContent = 'JSON con error: ' + e.message;
-        }
-        viewInner.appendChild(pre);
-      } else {
-        const ext = String(archivo.ext || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
-        const isCode = CODE_HL_EXTS.has(ext) && raw.length <= 250000;
-        if (isCode) {
-          viewInner.appendChild(renderHighlightedCode(raw));
+        if (structuredMode) {
+          renderStructuredJSONView(viewInner, raw);
         } else {
-          const pre = el('pre', { className: 'v-pre' }, raw);
+          const pre = el('pre', { className: 'v-pre' });
+          try {
+            pre.textContent = isJSONL ? raw : JSON.stringify(JSON.parse(raw), null, 2);
+            info.textContent = (isJSONL ? 'JSONL' : 'JSON válido') + ' · ' + fmtSize(raw.length);
+          } catch (e) {
+            pre.textContent = raw;
+            info.textContent = 'JSON con error: ' + e.message;
+          }
           viewInner.appendChild(pre);
         }
+      } else if (isXML && structuredMode) {
+        renderStructuredXMLView(viewInner, raw);
+      } else if (isYAML && structuredMode) {
+        renderStructuredYAMLView(viewInner, raw);
+      } else if (isBib && structuredMode) {
+        renderBibTeXCards(viewInner, raw);
+      } else {
+        viewInner.appendChild(renderCodeWithOptionalLines(raw));
       }
+    }
+
+    function runInFileSearch(dir) {
+      const q = searchInp.value;
+      if (!q) {
+        searchHits = [];
+        searchHitIdx = -1;
+        searchStat.textContent = '';
+        return;
+      }
+      const hay = searchCaseSensitive ? text : text.toLowerCase();
+      const needle = searchCaseSensitive ? q : q.toLowerCase();
+      if (!dir) {
+        searchHits = [];
+        let pos = 0;
+        while (searchHits.length < 500) {
+          const found = hay.indexOf(needle, pos);
+          if (found < 0) break;
+          const lineNum = text.slice(0, found).split('\n').length;
+          searchHits.push({ pos: found, line: lineNum });
+          pos = found + Math.max(1, needle.length);
+        }
+        searchHitIdx = searchHits.length ? 0 : -1;
+      } else if (searchHits.length) {
+        searchHitIdx = (searchHitIdx + dir + searchHits.length) % searchHits.length;
+      }
+      if (!searchHits.length) {
+        searchStat.textContent = '0 coincidencias';
+        return;
+      }
+      const hit = searchHits[searchHitIdx];
+      searchStat.textContent = (searchHitIdx + 1) + ' / ' + searchHits.length + ' (Lín. ' + hit.line + ')';
+      const totalLines = Math.max(1, text.split('\n').length);
+      const ratio = Math.max(0, Math.min(1, (hit.line - 2) / totalLines));
+      viewPane.scrollTop = Math.round(viewPane.scrollHeight * ratio);
     }
 
     function applyWrapState() {
@@ -763,8 +1133,56 @@
     btnWrap.onclick = () => {
       userToggledWrap = true;
       wrapLines = !wrapLines;
+      try { localStorage.setItem('click2read_code_wrap_pref', wrapLines ? '1' : '0'); } catch {}
       applyWrapState();
     };
+    if (btnLines) {
+      btnLines.onclick = () => {
+        showLineNums = !showLineNums;
+        btnLines.classList.toggle('blue', showLineNums);
+        btnLines.classList.toggle('silver', !showLineNums);
+        renderPreview(editing ? editArea.value : text);
+      };
+    }
+    if (btnStructToggle) {
+      btnStructToggle.onclick = () => {
+        structuredMode = !structuredMode;
+        const sLbl = isBib ? 'Referencias' : (kind === 'json' ? 'Árbol' : 'Estructurada');
+        btnStructToggle.textContent = structuredMode ? ('Vista: ' + sLbl) : 'Vista: Código';
+        btnStructToggle.classList.toggle('blue', structuredMode);
+        btnStructToggle.classList.toggle('silver', !structuredMode);
+        renderPreview(text);
+      };
+    }
+    if (btnMdToc) {
+      btnMdToc.onclick = () => { mdTocPanel.classList.toggle('hidden'); };
+    }
+    btnSearchToggle.onclick = () => {
+      searchBar.classList.toggle('hidden');
+      if (!searchBar.classList.contains('hidden')) searchInp.focus();
+    };
+    searchCloseBtn.onclick = () => { searchBar.classList.add('hidden'); searchStat.textContent = ''; };
+    searchCaseBtn.onclick = () => {
+      searchCaseSensitive = !searchCaseSensitive;
+      searchCaseBtn.classList.toggle('blue', searchCaseSensitive);
+      searchCaseBtn.classList.toggle('silver', !searchCaseSensitive);
+      runInFileSearch(0);
+    };
+    searchInp.oninput = () => runInFileSearch(0);
+    searchInp.onkeydown = (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); runInFileSearch(ev.shiftKey ? -1 : 1); }
+    };
+    searchPrevBtn.onclick = () => runInFileSearch(-1);
+    searchNextBtn.onclick = () => runInFileSearch(1);
+
+    const onViewerCtrlF = (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'f' && !editing) {
+        ev.preventDefault();
+        searchBar.classList.remove('hidden');
+        searchInp.focus();
+      }
+    };
+    document.addEventListener('keydown', onViewerCtrlF);
 
     const unbindTextFit = observeAutoFit(viewPane, ({ width }) => {
       if (!userToggledWrap) {
@@ -793,7 +1211,7 @@
     renderPreview(text);
     let editing = false;
     let currentVersion = archivo.version || '';
-    let lastSavedText = text;
+    let lastSavedText = fullText;
     const isDirty = () => editing && editArea.value !== lastSavedText;
     const onTextKeyDown = (ev) => {
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's' && editing) {
@@ -827,7 +1245,7 @@
         renderPreview(editArea.value);
       }
       if (typeof contenedor.dispatchEvent === 'function') {
-        contenedor.dispatchEvent(new CustomEvent('suiso-toolbar-sync'));
+        contenedor.dispatchEvent(new CustomEvent('click2read-toolbar-sync'));
       }
     };
 
@@ -897,7 +1315,7 @@
     };
 
     // Recordar scroll en Modo Lectura + reportar posición al presentador.
-    const scrollKey = 'fg_scroll_' + archivo.relPath;
+    const scrollKey = 'click2read_scroll_' + archivo.relPath;
     viewPane.onscroll = () => {
       const pct = viewPane.scrollHeight > viewPane.clientHeight
         ? Math.round((viewPane.scrollTop / (viewPane.scrollHeight - viewPane.clientHeight)) * 100)
@@ -906,7 +1324,9 @@
       if (ctx.informarPosicion) ctx.informarPosicion('scroll=' + pct);
     };
 
-    contenedor.append(bar, histPane, viewPane, editArea);
+    contenedor.append(bar, searchBar, mdTocPanel, histPane);
+    if (largeWarn) contenedor.appendChild(largeWarn);
+    contenedor.append(viewPane, editArea);
 
     try {
       const savedPct = Number(localStorage.getItem(scrollKey) || '0');
@@ -928,6 +1348,7 @@
         unbindTextFit();
         clearTableFits();
         pinchCtrl.destroy();
+        document.removeEventListener('keydown', onViewerCtrlF);
         editArea.removeEventListener('keydown', onTextKeyDown);
         window.removeEventListener('beforeunload', onBeforeUnload);
       }
@@ -935,8 +1356,8 @@
   }
 
   function appendSafeInline(node, rawText) {
-    const tokens = global.FischglasCore && global.FischglasCore.parseMarkdownInline
-      ? global.FischglasCore.parseMarkdownInline(rawText)
+    const tokens = global.Click2ReadCore && global.Click2ReadCore.parseMarkdownInline
+      ? global.Click2ReadCore.parseMarkdownInline(rawText)
       : [{ type: 'text', text: String(rawText == null ? '' : rawText) }];
     tokens.forEach((tk) => {
       if (tk.type === 'code') node.appendChild(el('code', { className: 'v-md-code-inline' }, tk.text));
@@ -954,8 +1375,8 @@
 
   function renderSafeMarkdown(container, raw) {
     const article = el('article', { className: 'v-md-doc' });
-    const blocks = global.FischglasCore && global.FischglasCore.parseMarkdownBlocks
-      ? global.FischglasCore.parseMarkdownBlocks(raw)
+    const blocks = global.Click2ReadCore && global.Click2ReadCore.parseMarkdownBlocks
+      ? global.Click2ReadCore.parseMarkdownBlocks(raw)
       : [{ type: 'p', text: raw }];
     blocks.forEach((b) => {
       if (b.type === 'code') {
@@ -1011,28 +1432,82 @@
   }
 
   function renderCSVTable(container, raw, sep, fitBtn) {
-    const filter = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Filtrar filas...', style: { width: '100%', maxWidth: '320px', marginBottom: '8px' } });
+    const VC = global.Click2ReadViewerCommon || null;
+    const filter = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Filtrar filas…', style: { width: '100%', maxWidth: '280px' } });
+    const statLbl = el('span', { className: 'muted-note' });
+    const topBar = el('div', { className: 'v-toolbar', style: { marginBottom: '8px' } });
+    topBar.append(filter, statLbl);
     const wrap = el('div', { className: 'v-table-wrap' });
-    const parsed = global.FischglasCore && global.FischglasCore.parseCSV
-      ? global.FischglasCore.parseCSV(raw, sep)
+    const pagerBar = el('div', { className: 'v-toolbar hidden', style: { marginTop: '8px' } });
+    const parsed = global.Click2ReadCore && global.Click2ReadCore.parseCSV
+      ? global.Click2ReadCore.parseCSV(raw, sep)
       : raw.replace(/\r\n/g, '\n').split('\n').filter(Boolean).map((r) => r.split(sep));
-    const rows = parsed.slice(0, 1000);
+    const header = parsed[0] || [];
+    const bodyRows = parsed.slice(1);
+    const PAGE = 250;
+    let pageIdx = 0;
+    let sortCol = -1;
+    let sortDir = 'asc';
     let fitCtrl = null;
+
     function draw(q) {
       wrap.textContent = '';
+      pagerBar.textContent = '';
+      pagerBar.classList.add('hidden');
+      const needle = (q || '').trim().toLowerCase();
+      let filtered = needle ? bodyRows.filter((cols) => cols.join(' ').toLowerCase().includes(needle)) : bodyRows.slice();
+      if (sortCol >= 0) {
+        const cmpFn = (VC && typeof VC.compareCellValues === 'function')
+          ? VC.compareCellValues
+          : (a, b, d) => d === 'desc' ? String(b).localeCompare(String(a)) : String(a).localeCompare(String(b));
+        filtered.sort((ra, rb) => cmpFn(ra[sortCol], rb[sortCol], sortDir));
+      }
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE));
+      pageIdx = Math.max(0, Math.min(totalPages - 1, pageIdx));
+      const start = pageIdx * PAGE;
+      const slice = filtered.slice(start, start + PAGE);
+
       const table = el('table', { className: 'v-table' });
-      const needle = (q || '').toLowerCase();
-      rows.forEach((cols, idx) => {
-        if (idx > 0 && needle && !cols.join(' ').toLowerCase().includes(needle)) return;
-        const tr = el('tr');
-        cols.forEach((c) => tr.appendChild(el(idx === 0 ? 'th' : 'td', {}, c)));
-        table.appendChild(tr);
+      const thead = document.createElement('thead');
+      const htr = el('tr');
+      header.forEach((hc, cIdx) => {
+        const arrow = sortCol === cIdx ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+        const th = el('th', { className: 'v-xlsx-colhdr', title: 'Clic para ordenar' }, String(hc) + arrow);
+        th.onclick = () => {
+          if (sortCol === cIdx) {
+            if (sortDir === 'asc') sortDir = 'desc';
+            else { sortCol = -1; sortDir = 'asc'; }
+          } else { sortCol = cIdx; sortDir = 'asc'; }
+          draw(filter.value);
+        };
+        htr.appendChild(th);
       });
+      thead.appendChild(htr);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      slice.forEach((cols) => {
+        const tr = el('tr');
+        cols.forEach((c) => tr.appendChild(el('td', {}, c)));
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
       wrap.appendChild(table);
+      statLbl.textContent = filtered.length + ' / ' + bodyRows.length + ' filas · ' + header.length + ' col. (sep: ' + (sep === '\t' ? 'TAB' : sep) + ')';
+      if (totalPages > 1) {
+        pagerBar.classList.remove('hidden');
+        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
+        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
+        bPrev.disabled = pageIdx <= 0;
+        bNext.disabled = pageIdx >= totalPages - 1;
+        bPrev.onclick = () => { pageIdx--; draw(filter.value); };
+        bNext.onclick = () => { pageIdx++; draw(filter.value); };
+        pagerBar.append(bPrev, el('span', { className: 'muted-note' }, 'Pág. ' + (pageIdx + 1) + ' / ' + totalPages), bNext);
+      }
       if (fitCtrl) fitCtrl.refit();
     }
-    filter.oninput = () => draw(filter.value);
-    container.append(filter, wrap);
+    filter.oninput = () => { pageIdx = 0; draw(filter.value); };
+    container.append(topBar, wrap, pagerBar);
     draw('');
     fitCtrl = attachTableAutoFit(wrap, {
       minScale: 0.56,
@@ -1107,8 +1582,8 @@
     puedeEditar: true,
     abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'text')
   });
-  register({ id: 'markdown', nombre: 'Markdown', extensiones: ['.md', '.markdown', '.mdx', '.mdown', '.mkd'], puedeEditar: true, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'markdown') });
-  register({ id: 'json', nombre: 'JSON', extensiones: ['.json', '.jsonl'], puedeEditar: true, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'json') });
+  register({ id: 'markdown', nombre: 'Markdown', extensiones: ['.md', '.markdown', '.mdx', '.mdown', '.mkd', '.rmd', '.qmd'], puedeEditar: true, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'markdown') });
+  register({ id: 'json', nombre: 'JSON', extensiones: ['.json', '.jsonl', '.ndjson'], puedeEditar: true, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'json') });
   register({ id: 'csv', nombre: 'CSV / TSV', extensiones: ['.csv', '.tsv'], puedeEditar: true, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'csv') });
 
 
@@ -1120,27 +1595,27 @@
   }
 
   function ensurePickerStyles() {
-    if (document.getElementById('suiso-picker-css')) return;
+    if (document.getElementById('click2read-picker-css')) return;
     const st = document.createElement('style');
-    st.id = 'suiso-picker-css';
+    st.id = 'click2read-picker-css';
     st.textContent =
-      '.suiso-picker-bd{position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,30,55,.55);backdrop-filter:blur(4px);}' +
-      '.suiso-picker-modal{width:min(520px,100%);max-height:82dvh;display:flex;flex-direction:column;border-radius:14px;border:1px solid #a8cde6;background:#fff;color:#173b59;box-shadow:0 18px 48px rgba(8,30,60,.36);overflow:hidden;}' +
-      'html[data-fg-theme="night"] .suiso-picker-modal{background:#172b47;color:#eef6ff;border-color:#355d8c;}' +
-      '.suiso-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid #d4e6f4;font-weight:700;font-size:14px;}' +
-      'html[data-fg-theme="night"] .suiso-picker-head{border-bottom-color:#2f517c;}' +
-      '.suiso-picker-nav{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#f2f8fd;border-bottom:1px solid #dcebf6;font-size:12px;}' +
-      'html[data-fg-theme="night"] .suiso-picker-nav{background:#11223a;border-bottom-color:#2b4a70;}' +
-      '.suiso-picker-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}' +
-      '.suiso-picker-list{flex:1;min-height:140px;max-height:320px;overflow:auto;padding:6px 8px;display:flex;flex-direction:column;gap:4px;}' +
-      '.suiso-picker-item{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:7px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer;font-size:13px;}' +
-      '.suiso-picker-item:hover,.suiso-picker-item:focus-visible{background:#e7f4ff;border-color:#9bc9ea;outline:none;}' +
-      'html[data-fg-theme="night"] .suiso-picker-item:hover{background:#213d64;border-color:#4476b0;}' +
-      '.suiso-picker-foot{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-top:1px solid #d4e6f4;background:#f8fcff;}' +
-      'html[data-fg-theme="night"] .suiso-picker-foot{background:#13253e;border-top-color:#2f517c;}' +
-      '.suiso-picker-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}' +
-      '.suiso-picker-input{flex:1;min-width:140px;min-height:38px;padding:6px 10px;border:1px solid #9ec0d9;border-radius:8px;background:#fff;color:#173b59;font:inherit;font-size:12.5px;}' +
-      'html[data-fg-theme="night"] .suiso-picker-input{background:#0f1d32;color:#eef6ff;border-color:#3a6290;}';
+      '.click2read-picker-bd{position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,30,55,.55);backdrop-filter:blur(4px);}' +
+      '.click2read-picker-modal{width:min(520px,100%);max-height:82dvh;display:flex;flex-direction:column;border-radius:14px;border:1px solid #a8cde6;background:#fff;color:#173b59;box-shadow:0 18px 48px rgba(8,30,60,.36);overflow:hidden;}' +
+      'html[data-click2read-theme="night"] .click2read-picker-modal{background:#172b47;color:#eef6ff;border-color:#355d8c;}' +
+      '.click2read-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid #d4e6f4;font-weight:700;font-size:14px;}' +
+      'html[data-click2read-theme="night"] .click2read-picker-head{border-bottom-color:#2f517c;}' +
+      '.click2read-picker-nav{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#f2f8fd;border-bottom:1px solid #dcebf6;font-size:12px;}' +
+      'html[data-click2read-theme="night"] .click2read-picker-nav{background:#11223a;border-bottom-color:#2b4a70;}' +
+      '.click2read-picker-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}' +
+      '.click2read-picker-list{flex:1;min-height:140px;max-height:320px;overflow:auto;padding:6px 8px;display:flex;flex-direction:column;gap:4px;}' +
+      '.click2read-picker-item{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:7px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer;font-size:13px;}' +
+      '.click2read-picker-item:hover,.click2read-picker-item:focus-visible{background:#e7f4ff;border-color:#9bc9ea;outline:none;}' +
+      'html[data-click2read-theme="night"] .click2read-picker-item:hover{background:#213d64;border-color:#4476b0;}' +
+      '.click2read-picker-foot{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-top:1px solid #d4e6f4;background:#f8fcff;}' +
+      'html[data-click2read-theme="night"] .click2read-picker-foot{background:#13253e;border-top-color:#2f517c;}' +
+      '.click2read-picker-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}' +
+      '.click2read-picker-input{flex:1;min-width:140px;min-height:38px;padding:6px 10px;border:1px solid #9ec0d9;border-radius:8px;background:#fff;color:#173b59;font:inherit;font-size:12.5px;}' +
+      'html[data-click2read-theme="night"] .click2read-picker-input{background:#0f1d32;color:#eef6ff;border-color:#3a6290;}';
     document.head.appendChild(st);
   }
 
@@ -1157,23 +1632,23 @@
     return new Promise((resolve) => {
       let curDir = o.startDir || '';
       let done = false;
-      const bd = el('div', { className: 'suiso-picker-bd', role: 'dialog', 'aria-modal': 'true' });
-      const modal = el('section', { className: 'suiso-picker-modal' });
-      const head = el('header', { className: 'suiso-picker-head' });
+      const bd = el('div', { className: 'click2read-picker-bd', role: 'dialog', 'aria-modal': 'true' });
+      const modal = el('section', { className: 'click2read-picker-modal' });
+      const head = el('header', { className: 'click2read-picker-head' });
       const titleEl = el('span', {}, o.title || 'Elegir archivo');
       const closeBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar' }, '×');
       head.append(titleEl, closeBtn);
 
-      const nav = el('div', { className: 'suiso-picker-nav' });
+      const nav = el('div', { className: 'click2read-picker-nav' });
       const upBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑ Subir');
-      const pathLbl = el('span', { className: 'suiso-picker-path' }, '/');
+      const pathLbl = el('span', { className: 'click2read-picker-path' }, '/');
       nav.append(upBtn, pathLbl);
 
-      const listEl = el('div', { className: 'suiso-picker-list' });
-      const foot = el('footer', { className: 'suiso-picker-foot' });
-      const manualRow = el('div', { className: 'suiso-picker-row' });
+      const listEl = el('div', { className: 'click2read-picker-list' });
+      const foot = el('footer', { className: 'click2read-picker-foot' });
+      const manualRow = el('div', { className: 'click2read-picker-row' });
       const manualInp = el('input', {
-        className: 'suiso-picker-input',
+        className: 'click2read-picker-input',
         type: 'text',
         placeholder: 'O escribir ruta relativa…',
         value: o.fallbackDefault || ''
@@ -1221,12 +1696,12 @@
           });
           listEl.textContent = '';
           dirs.forEach((d) => {
-            const b = el('button', { className: 'suiso-picker-item', type: 'button' }, '📁 ' + d.name);
+            const b = el('button', { className: 'click2read-picker-item', type: 'button' }, '📁 ' + d.name);
             b.onclick = () => { curDir = d.relPath; load(); };
             listEl.appendChild(b);
           });
           files.forEach((f) => {
-            const b = el('button', { className: 'suiso-picker-item', type: 'button' }, '📄 ' + f.name + '  (' + fmtSize(f.size || 0) + ')');
+            const b = el('button', { className: 'click2read-picker-item', type: 'button' }, '📄 ' + f.name + '  (' + fmtSize(f.size || 0) + ')');
             b.onclick = () => finish(f.relPath);
             listEl.appendChild(b);
           });
@@ -1257,24 +1732,24 @@
     return new Promise((resolve) => {
       let curDir = o.startDir || '';
       let done = false;
-      const bd = el('div', { className: 'suiso-picker-bd', role: 'dialog', 'aria-modal': 'true' });
-      const modal = el('section', { className: 'suiso-picker-modal' });
-      const head = el('header', { className: 'suiso-picker-head' });
+      const bd = el('div', { className: 'click2read-picker-bd', role: 'dialog', 'aria-modal': 'true' });
+      const modal = el('section', { className: 'click2read-picker-modal' });
+      const head = el('header', { className: 'click2read-picker-head' });
       head.append(el('span', {}, o.title || 'Elegir carpeta de destino'));
       const closeBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar' }, '×');
       head.appendChild(closeBtn);
 
-      const nav = el('div', { className: 'suiso-picker-nav' });
+      const nav = el('div', { className: 'click2read-picker-nav' });
       const upBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑ Subir');
-      const pathLbl = el('span', { className: 'suiso-picker-path' }, '/');
+      const pathLbl = el('span', { className: 'click2read-picker-path' }, '/');
       const newDirBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '＋ Carpeta');
       nav.append(upBtn, pathLbl, newDirBtn);
 
-      const listEl = el('div', { className: 'suiso-picker-list' });
-      const foot = el('footer', { className: 'suiso-picker-foot' });
-      const nameRow = el('div', { className: 'suiso-picker-row' });
+      const listEl = el('div', { className: 'click2read-picker-list' });
+      const foot = el('footer', { className: 'click2read-picker-foot' });
+      const nameRow = el('div', { className: 'click2read-picker-row' });
       const nameInp = el('input', {
-        className: 'suiso-picker-input',
+        className: 'click2read-picker-input',
         type: 'text',
         placeholder: 'Nombre final del archivo o carpeta',
         value: o.defaultFileName || ''
@@ -1314,7 +1789,7 @@
           const dirs = ((res && res.entries) || []).filter((e) => e.isDir);
           listEl.textContent = '';
           dirs.forEach((d) => {
-            const b = el('button', { className: 'suiso-picker-item', type: 'button' }, '📁 ' + d.name);
+            const b = el('button', { className: 'click2read-picker-item', type: 'button' }, '📁 ' + d.name);
             b.onclick = () => { curDir = d.relPath; load(); };
             listEl.appendChild(b);
           });
@@ -1333,8 +1808,8 @@
       };
 
       newDirBtn.onclick = async () => {
-        const nm = (global.SuisoShell && typeof global.SuisoShell.promptDialog === 'function')
-          ? await global.SuisoShell.promptDialog('Nueva carpeta', 'Nombre de la carpeta:', 'Nueva carpeta')
+        const nm = (global.Click2ReadShell && typeof global.Click2ReadShell.promptDialog === 'function')
+          ? await global.Click2ReadShell.promptDialog('Nueva carpeta', 'Nombre de la carpeta:', 'Nueva carpeta')
           : global.prompt('Nombre de la carpeta:', 'Nueva carpeta');
         if (!nm || !nm.trim()) return;
         try {
@@ -1343,7 +1818,7 @@
           curDir = rel;
           load();
         } catch (err) {
-          if (global.SuisoShell && global.SuisoShell.toast) global.SuisoShell.toast(err.message);
+          if (global.Click2ReadShell && global.Click2ReadShell.toast) global.Click2ReadShell.toast(err.message);
         }
       };
       upBtn.onclick = () => { if (curDir) { curDir = parentDir(curDir); load(); } };
@@ -1409,7 +1884,7 @@
       }
     };
     toolsSlotEl.addEventListener('click', onSlotClick);
-    bodyEl.addEventListener('suiso-toolbar-sync', sync);
+    bodyEl.addEventListener('click2read-toolbar-sync', sync);
 
     const observer = typeof MutationObserver === 'function'
       ? new MutationObserver(() => sync())
@@ -1422,7 +1897,7 @@
       disconnect() {
         if (observer) observer.disconnect();
         toolsSlotEl.removeEventListener('click', onSlotClick);
-        bodyEl.removeEventListener('suiso-toolbar-sync', sync);
+        bodyEl.removeEventListener('click2read-toolbar-sync', sync);
         clearDocked();
         notify();
       }
@@ -1451,6 +1926,8 @@
     saveNewBinaryCopy,
     readTextWithFallback,
     openTextBased,
+    renderSafeMarkdown,
+    renderHighlightedCode,
     renderPDFViewer: null,
     viewerSurfaceTheme,
     dockViewerToolbars,
@@ -1458,9 +1935,9 @@
     pickFolderInRoot,
     parentDir
   };
-  if (global.Suiso && typeof global.Suiso.register === 'function') {
-    global.Suiso.register('viewers', __viewersAPI, ['FischglasViewers']);
+  if (global.Click2Read && typeof global.Click2Read.register === 'function') {
+    global.Click2Read.register('viewers', __viewersAPI, ['Click2ReadViewers']);
   } else {
-    global.FischglasViewers = __viewersAPI;
+    global.Click2ReadViewers = __viewersAPI;
   }
 })(window);

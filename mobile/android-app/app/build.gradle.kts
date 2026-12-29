@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "app.fischglas.android"
+    namespace = "app.click2read.android"
     compileSdk = 35
 
     defaultConfig {
@@ -34,25 +34,25 @@ android {
     sourceSets {
         getByName("main") {
             // Reutiliza mobile/www (assets web offline) + packs/ sincronizados en build/ (una única fuente en repo).
-            assets.srcDirs("../../www", layout.buildDirectory.dir("generated/suisoPacksAssets"))
+            assets.srcDirs("../../www", layout.buildDirectory.dir("generated/click2readPacksAssets"))
         }
     }
 
     packaging {
         jniLibs {
-            // Necesario en Android 10+ para ejecutar libfischglas.so directamente desde nativeLibraryDir
+            // Necesario en Android 10+ para ejecutar libclick2read.so directamente desde nativeLibraryDir
             // (AGP inyecta automáticamente android:extractNativeLibs="true" en el manifest final).
             useLegacyPackaging = true
-            // libfischglas.so ya llega sin símbolos desde Go (-ldflags="-s -w").
+            // libclick2read.so ya llega sin símbolos desde Go (-ldflags="-s -w").
             keepDebugSymbols += "**/libclick2read.so"
-            keepDebugSymbols += "**/libfischglas.so"
+            keepDebugSymbols += "**/libclick2read.so"
         }
     }
 }
 
 val syncBundledPacksAssets by tasks.registering(Sync::class) {
     val repoPacksDir = rootProject.file("../../packs")
-    into(layout.buildDirectory.dir("generated/suisoPacksAssets/packs"))
+    into(layout.buildDirectory.dir("generated/click2readPacksAssets/packs"))
     if (repoPacksDir.isDirectory) {
         from(repoPacksDir) {
             exclude("**/node_modules/**", "**/.git/**", "**/.*", "**/*.key")

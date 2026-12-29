@@ -1,5 +1,5 @@
 'use strict';
-/* Módulo de herramienta local Suiso: tags */
+/* Módulo de herramienta local Click2Read: tags */
 (function (global) {
   'use strict';
 
@@ -134,7 +134,7 @@
     };
   }
 
-  global.__SuisoToolFactories = global.__SuisoToolFactories || {};
-  global.__SuisoToolFactories['tags'] = init;
+  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
+  global.__Click2ReadToolFactories['tags'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

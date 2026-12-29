@@ -6,11 +6,11 @@
  * - Bases de datos SQLite (.sqlite, .sqlite3, .db) con sql.js offline
  * - Jupyter Notebooks (.ipynb)
  * - Diffs / Patches (.diff, .patch)
- * Se registran sobre window.FischglasViewers compartiendo PC y Android.
+ * Se registran sobre window.Click2ReadViewers compartiendo PC y Android.
  */
 (function (global) {
   'use strict';
-  const V = global.FischglasViewers;
+  const V = global.Click2ReadViewers;
   if (!V) return;
   const { register, el, fmtSize } = V;
 
@@ -22,7 +22,7 @@
 
     if (ext === '.heic' || ext === '.heif') {
       ui.status.textContent = 'Decodificando HEIC/HEIF (heic2any offline)…';
-      const heic2any = await global.SuisoVendor.loadHeic2Any();
+      const heic2any = await global.Click2ReadVendor.loadHeic2Any();
       const srcBlob = new Blob([buf], { type: ext === '.heif' ? 'image/heif' : 'image/heic' });
       const converted = await heic2any({ blob: srcBlob, toType: 'image/png', quality: 0.92 });
       const outBlob = Array.isArray(converted) ? converted[0] : converted;
@@ -38,17 +38,39 @@
 
     if (ext === '.tif' || ext === '.tiff') {
       ui.status.textContent = 'Decodificando TIFF (UTIF2 offline)…';
-      const UTIF = await global.SuisoVendor.loadUTIF();
+      const UTIF = await global.Click2ReadVendor.loadUTIF();
       const ifds = UTIF.decode(buf);
       if (!ifds || !ifds.length) throw new Error('Archivo TIFF vacío o dañado.');
 
       let activePage = 0;
-      const pageUrls = new Map();
+      const VC = global.Click2ReadViewerCommon || null;
+      const pageCache = (VC && typeof VC.createLRUCache === 'function')
+        ? VC.createLRUCache(6, (_, entry) => { if (entry && entry.url) { try { URL.revokeObjectURL(entry.url); } catch {} } })
+        : new Map();
+      cleanups.push(() => {
+        if (typeof pageCache.clear === 'function') {
+          if (!VC) pageCache.forEach((v) => { if (v && v.url) { try { URL.revokeObjectURL(v.url); } catch {} } });
+          pageCache.clear();
+        }
+      });
 
-      function showTiffPage(idx) {
+      function canvasToObjectURL(cv) {
+        return new Promise((resolve) => {
+          if (cv && typeof cv.toBlob === 'function') {
+            cv.toBlob((blob) => {
+              if (blob) resolve(URL.createObjectURL(blob));
+              else resolve(cv.toDataURL('image/png'));
+            }, 'image/png');
+          } else {
+            resolve(cv && cv.toDataURL ? cv.toDataURL('image/png') : '');
+          }
+        });
+      }
+
+      async function showTiffPage(idx) {
         activePage = Math.max(0, Math.min(ifds.length - 1, idx));
         const ifd = ifds[activePage];
-        if (!pageUrls.has(activePage)) {
+        if (!pageCache.has(activePage)) {
           UTIF.decodeImage(buf, ifd);
           const rgba = UTIF.toRGBA8(ifd);
           const w = ifd.width || 1;
@@ -60,9 +82,11 @@
           const imgData = c2d.createImageData(w, h);
           imgData.data.set(rgba);
           c2d.putImageData(imgData, 0, 0);
-          pageUrls.set(activePage, { url: cv.toDataURL('image/png'), w, h });
+          const url = await canvasToObjectURL(cv);
+          cv.width = 0; cv.height = 0;
+          pageCache.set(activePage, { url, w, h });
         }
-        const rendered = pageUrls.get(activePage);
+        const rendered = pageCache.get(activePage);
         ui.img.src = rendered.url;
         ui.status.textContent = 'TIFF · ' + rendered.w + ' × ' + rendered.h + ' px' + (ifds.length > 1 ? (' · Pág. ' + (activePage + 1) + '/' + ifds.length) : '');
         if (ui.applyImgZoom) ui.applyImgZoom();
@@ -104,11 +128,28 @@
 
     if (ext === '.psd') {
       ui.status.textContent = 'Decodificando Photoshop PSD (ag-psd offline)…';
-      const agPsd = await global.SuisoVendor.loadAgPsd();
+      const agPsd = await global.Click2ReadVendor.loadAgPsd();
       const psd = agPsd.readPsd(buf, { skipLayerImageData: false, skipCompositeImageData: false });
 
+      const psdUrls = [];
+      cleanups.push(() => { psdUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch {} }); });
       function canvasToUrl(cv) {
-        return cv && typeof cv.toDataURL === 'function' ? cv.toDataURL('image/png') : '';
+        return new Promise((resolve) => {
+          if (!cv) { resolve(''); return; }
+          if (typeof cv.toBlob === 'function') {
+            cv.toBlob((blob) => {
+              if (blob) {
+                const u = URL.createObjectURL(blob);
+                psdUrls.push(u);
+                resolve(u);
+              } else {
+                resolve(typeof cv.toDataURL === 'function' ? cv.toDataURL('image/png') : '');
+              }
+            }, 'image/png');
+          } else {
+            resolve(typeof cv.toDataURL === 'function' ? cv.toDataURL('image/png') : '');
+          }
+        });
       }
 
       let compositeCanvas = psd.canvas || null;
@@ -133,7 +174,7 @@
         drawLayers(psd.children);
       }
 
-      const compUrl = canvasToUrl(compositeCanvas);
+      const compUrl = await canvasToUrl(compositeCanvas);
       if (!compUrl) throw new Error('El PSD no contiene imagen compuesta ni capas renderizables.');
       ui.img.src = compUrl;
       ui.status.textContent = 'PSD · ' + (psd.width || ui.img.naturalWidth) + ' × ' + (psd.height || ui.img.naturalHeight) + ' px';
@@ -161,14 +202,14 @@
           const vis = ly.hidden ? ' [oculta]' : '';
           selLayer.appendChild(el('option', { value: String(idx) }, prefix + (ly.name || ('Capa ' + (idx + 1))) + vis));
         });
-        selLayer.onchange = () => {
+        selLayer.onchange = async () => {
           const idx = Number(selLayer.value);
           if (idx < 0) {
             ui.img.src = compUrl;
             ui.status.textContent = 'PSD compuesto · ' + psd.width + ' × ' + psd.height + ' px';
           } else {
             const ly = flatLayers[idx] && flatLayers[idx].layer;
-            const u = ly && ly.canvas ? canvasToUrl(ly.canvas) : '';
+            const u = ly && ly.canvas ? await canvasToUrl(ly.canvas) : '';
             if (u) {
               ui.img.src = u;
               ui.status.textContent = 'Capa: ' + (ly.name || ('#' + (idx + 1))) + ' (' + ly.canvas.width + ' × ' + ly.canvas.height + ' px)';
@@ -196,7 +237,7 @@
   // "Vista sin formato / extraer texto"; si no está instalado (o en Android), usa el visor offline sin alertas.
   async function openWithNaturalLibreOffice(contenedor, archivo, ctx, renderOfflineFn) {
     let loAvailable = false;
-    const isAndroid = !!(global.__FG_ENGINE__ && global.__FG_ENGINE__.platform === 'android');
+    const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
     if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function' && typeof ctx.adapter.fetchOfficePdfBuffer === 'function') {
       try {
         const caps = await ctx.adapter.officeCapabilities();
@@ -213,22 +254,29 @@
       if (canSwitchBackToLO) {
         actionBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Vista fiel (LibreOffice)');
         actionBtn.onclick = () => { showLibreOffice(); };
-      } else if (global.SuisoPacksUI && typeof global.SuisoPacksUI.openSuiteOverlay === 'function') {
+      } else if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
         actionBtn = el('button', {
           className: 'pill-btn blue sm',
           type: 'button',
           'data-pack-launch': 'office-wasm',
-          title: 'Abrir con renderizado completo LibreOffice WebAssembly sin instalar LibreOffice en el equipo'
+          title: 'Abrir con renderizado completo LibreOffice WebAssembly (~384 MiB RAM)'
         }, 'Abrir con Office WASM');
-        actionBtn.onclick = () => global.SuisoPacksUI.openSuiteOverlay('office-wasm', {
-          root: ctx.root,
-          relPath: archivo.relPath,
-          fileName: archivo.name,
-          fileUrl: archivo.url,
-          adapter: ctx.adapter,
-          onRefresh: ctx.onRefresh,
-          toast: ctx.notificar
-        });
+        actionBtn.onclick = async () => {
+          const VC = global.Click2ReadViewerCommon || null;
+          const ok = (VC && typeof VC.confirmHeavyWasm === 'function')
+            ? await VC.confirmHeavyWasm({ isAndroid, ramMb: 384 })
+            : true;
+          if (!ok || closed) return;
+          global.Click2ReadPacksUI.openSuiteOverlay('office-wasm', {
+            root: ctx.root,
+            relPath: archivo.relPath,
+            fileName: archivo.name,
+            fileUrl: archivo.url,
+            adapter: ctx.adapter,
+            onRefresh: ctx.onRefresh,
+            toast: ctx.notificar
+          });
+        };
       }
       activeHandle = await renderOfflineFn(actionBtn);
     }
@@ -240,15 +288,21 @@
       activeHandle = await V.renderPDFViewer(contenedor, archivo, ctx, {
         loadingText: 'Preparando vista fiel con LibreOffice local…',
         badgeText: 'LibreOffice local',
-        memKey: 'fg_office_pdf_' + archivo.relPath,
+        memKey: 'click2read_office_pdf_' + archivo.relPath,
         extraButtons: [bRaw],
         enablePdfLibStudio: false,
         loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
         fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
-        onError: async () => {
-          // Degradación completamente natural al visor offline Go/JS sin popups de error.
+        onError: async (err) => {
           if (!closed) {
             await showOffline(false);
+            const VC = global.Click2ReadViewerCommon || null;
+            if (VC && typeof VC.showFallbackNotice === 'function') {
+              VC.showFallbackNotice(contenedor, {
+                title: 'LibreOffice local no pudo convertir el archivo',
+                detail: (err && err.message) || 'Se abrió en vista previa offline alternativa.'
+              });
+            }
           }
           return { irA() {}, cerrar() {} };
         }
@@ -286,10 +340,10 @@
       page.appendChild(el('p', { className: 'muted-note' }, 'No se encontró texto ni imágenes legibles en este documento.'));
     }
     blocks.forEach((b) => {
-      if (b.kind === 'h1' || b.kind === 'h2' || b.kind === 'h3') {
+      if (b.kind === 'h1' || b.kind === 'h2' || b.kind === 'h3' || b.kind === 'h4') {
         page.appendChild(el(b.kind, {}, b.text));
       } else if (b.kind === 'li') {
-        page.appendChild(el('div', { className: 'v-md-li' }, '• ' + b.text));
+        page.appendChild(el('div', { className: 'v-md-li', style: b.level ? { paddingLeft: (14 + Math.min(4, b.level) * 14) + 'px' } : undefined }, '• ' + b.text));
       } else {
         page.appendChild(el('p', {}, b.text));
       }
@@ -352,37 +406,81 @@
     }
   });
 
-  // 2. LIBREOFFICE IMPRESS (.odp) — natural PC bridge + pantalla completa offline
+  // 2. LIBREOFFICE IMPRESS (.odp) — natural PC bridge + modo presentación / notas / tablas offline
   register({
     id: 'odp',
     nombre: 'Presentación (.odp)',
     extensiones: ['.odp'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
+      const VC = global.Click2ReadViewerCommon || null;
       return openWithNaturalLibreOffice(contenedor, archivo, ctx, async (backBtn) => {
         contenedor.textContent = 'Leyendo presentación OpenDocument (.odp)…';
         const pres = await ctx.adapter.readODP(ctx.root, archivo.relPath);
         contenedor.textContent = '';
-        let idx = 0;
+        const slideCount = Math.max(0, (pres.slides || []).length);
+        const stateKey = 'click2read_odp_state_' + (archivo.relPath || archivo.name || '');
+        const saved = (VC && VC.ViewerState) ? VC.ViewerState.load(stateKey, {}) : {};
+        let idx = slideCount > 0 ? Math.max(0, Math.min(slideCount - 1, Number(saved.slideIndex) || 0)) : 0;
+        let showNotes = !!saved.showNotes;
+        const slideAR = (pres.aspectRatio && pres.aspectRatio > 0.35 && pres.aspectRatio < 3.5) ? pres.aspectRatio : (16 / 9);
 
         const bar = el('div', { className: 'v-toolbar' });
         const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
-        const lbl = el('strong');
+        const jumpInp = el('input', { className: 'aero-input v-pptx-slide-input', type: 'number', min: '1', max: String(Math.max(1, slideCount)), value: String(idx + 1), 'aria-label': 'Ir a diapositiva' });
+        const lbl = el('span', { className: 'muted-note' }, '/ ' + slideCount);
         const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
-        bar.append(bPrev, lbl, bNext);
+        const bNotes = el('button', { className: 'pill-btn sm ' + (showNotes ? 'blue' : 'silver'), type: 'button' }, 'Notas');
+        const bPresent = el('button', { className: 'pill-btn blue sm', type: 'button' }, '▶ Presentar');
+        bar.append(bPrev, jumpInp, lbl, bNext, bNotes, bPresent);
         if (backBtn) bar.appendChild(backBtn);
 
         const stageWrap = el('div', { className: 'v-pptx-wrap' });
         const stage = el('div', { className: 'v-pptx-stage' });
+        stage.style.aspectRatio = slideAR.toFixed(4);
         stageWrap.appendChild(stage);
         const floatPill = V.createFloatingIndicator ? V.createFloatingIndicator(contenedor) : { show() {}, destroy() {} };
+        const notesPanel = el('div', { className: 'v-pptx-notes' + (showNotes ? '' : ' hidden') });
+        const notesBody = el('div', { className: 'v-pptx-notes-body' });
+        notesPanel.append(el('strong', {}, 'Notas del presentador'), notesBody);
         const thumbs = el('div', { className: 'v-pptx-thumbs' });
-        contenedor.append(bar, stageWrap, thumbs);
+        contenedor.append(bar, stageWrap, notesPanel, thumbs);
+
+        let presCtrl = null;
+        function renderSlideInto(targetEl, slideObj, widthHint) {
+          targetEl.textContent = '';
+          if (!slideObj) return;
+          const scaleFactor = Math.max(0.45, Math.min(1.2, (widthHint || 960) / 960));
+          (slideObj.placedImages || []).forEach((im) => {
+            const img = el('img', { src: im.dataUri, alt: im.name, className: 'v-pptx-img' });
+            if (im.wPercent > 0 && im.hPercent > 0) {
+              Object.assign(img.style, { position: 'absolute', left: im.xPercent + '%', top: im.yPercent + '%', width: im.wPercent + '%', height: im.hPercent + '%' });
+            }
+            targetEl.appendChild(img);
+          });
+          (slideObj.boxes || []).forEach((bx) => {
+            const box = el('div', { className: 'v-pptx-box' }, bx.text);
+            if (bx.wPercent > 0) {
+              Object.assign(box.style, { position: 'absolute', left: bx.xPercent + '%', top: bx.yPercent + '%', width: bx.wPercent + '%', minHeight: bx.hPercent + '%' });
+            }
+            if (bx.fontPt) box.style.fontSize = Math.max(10, Math.round(bx.fontPt * 1.15 * scaleFactor)) + 'px';
+            targetEl.appendChild(box);
+          });
+          (slideObj.tables || []).forEach((tb) => {
+            const table = el('table', { className: 'v-table', style: { position: 'relative', zIndex: '2', margin: '12px auto', width: '90%', background: 'rgba(255,255,255,0.94)' } });
+            (tb.rows || []).forEach((r, rIdx) => {
+              const tr = el('tr');
+              r.forEach((c) => tr.appendChild(el(rIdx === 0 ? 'th' : 'td', {}, c)));
+              table.appendChild(tr);
+            });
+            targetEl.appendChild(table);
+          });
+        }
 
         function fitOdpStage() {
           const pad = (stageWrap.clientWidth || 0) <= 560 ? 0 : 12;
           const rect = V.computeContainRect
-            ? V.computeContainRect(Math.max(0, (stageWrap.clientWidth || 0) - pad), Math.max(0, (stageWrap.clientHeight || 0) - pad), 16 / 9)
+            ? V.computeContainRect(Math.max(0, (stageWrap.clientWidth || 0) - pad), Math.max(0, (stageWrap.clientHeight || 0) - pad), slideAR)
             : { width: 0, height: 0 };
           if (rect.width > 0 && rect.height > 0) {
             stage.style.width = rect.width + 'px';
@@ -393,73 +491,84 @@
         function draw() {
           fitOdpStage();
           const s = pres.slides[idx];
-          lbl.textContent = 'Diapositiva ' + (idx + 1) + ' / ' + pres.slides.length;
-          floatPill.show((idx + 1) + ' / ' + pres.slides.length);
+          jumpInp.value = String(idx + 1);
+          floatPill.show((idx + 1) + ' / ' + slideCount);
           bPrev.disabled = idx <= 0;
-          bNext.disabled = idx >= pres.slides.length - 1;
-          stage.textContent = '';
+          bNext.disabled = idx >= slideCount - 1;
+          const noteVal = (s && s.notes) || '';
+          bNotes.textContent = noteVal ? 'Notas ●' : 'Notas';
+          notesBody.textContent = noteVal || 'Esta diapositiva no tiene notas del presentador.';
           thumbs.textContent = '';
           (pres.slides || []).forEach((_, i) => {
             const b = el('button', { className: 'v-pptx-thumb' + (i === idx ? ' active' : ''), type: 'button' }, String(i + 1));
             b.onclick = () => { idx = i; draw(); };
             thumbs.appendChild(b);
           });
-          if (!s) return;
-          const stageW = parseFloat(stage.style.width) || stage.clientWidth || 960;
-          const scaleFactor = Math.max(0.45, Math.min(1.2, stageW / 960));
-          (s.placedImages || []).forEach((im) => {
-            const img = el('img', { src: im.dataUri, alt: im.name, className: 'v-pptx-img' });
-            if (im.wPercent > 0 && im.hPercent > 0) {
-              Object.assign(img.style, {
-                position: 'absolute',
-                left: im.xPercent + '%',
-                top: im.yPercent + '%',
-                width: im.wPercent + '%',
-                height: im.hPercent + '%'
-              });
+          renderSlideInto(stage, s, parseFloat(stage.style.width) || stage.clientWidth || 960);
+          if (presCtrl && presCtrl.isOpen()) {
+            const ps = presCtrl.getStage();
+            if (ps) {
+              ps.textContent = '';
+              const pSlide = el('div', { className: 'v-pptx-stage', style: { width: '92%', maxHeight: '92%', aspectRatio: slideAR.toFixed(4) } });
+              renderSlideInto(pSlide, s, ps.clientWidth || 1024);
+              ps.appendChild(pSlide);
             }
-            stage.appendChild(img);
-          });
-          (s.boxes || []).forEach((bx) => {
-            const box = el('div', { className: 'v-pptx-box' }, bx.text);
-            if (bx.wPercent > 0) {
-              Object.assign(box.style, {
-                position: 'absolute',
-                left: bx.xPercent + '%',
-                top: bx.yPercent + '%',
-                width: bx.wPercent + '%',
-                minHeight: bx.hPercent + '%'
-              });
-            }
-            if (bx.fontPt) box.style.fontSize = Math.max(10, Math.round(bx.fontPt * 1.15 * scaleFactor)) + 'px';
-            stage.appendChild(box);
-          });
+            presCtrl.update(idx, slideCount, noteVal);
+          }
+          if (VC && VC.ViewerState) VC.ViewerState.save(stateKey, { slideIndex: idx, showNotes });
         }
 
-        bPrev.onclick = () => { if (idx > 0) { idx--; draw(); } };
-        bNext.onclick = () => { if (idx < pres.slides.length - 1) { idx++; draw(); } };
-        const odpPinch = V.attachPinchZoom ? V.attachPinchZoom(stageWrap, stage, {
-          minScale: 1,
-          maxScale: 3.2,
-          doubleTapScale: 1.9
-        }) : { destroy() {} };
+        function goTo(n) {
+          if (!slideCount) return;
+          idx = Math.max(0, Math.min(slideCount - 1, n));
+          draw();
+        }
+
+        bPrev.onclick = () => goTo(idx - 1);
+        bNext.onclick = () => goTo(idx + 1);
+        jumpInp.onchange = () => goTo((parseInt(jumpInp.value, 10) || 1) - 1);
+        bNotes.onclick = () => {
+          showNotes = !showNotes;
+          notesPanel.classList.toggle('hidden', !showNotes);
+          bNotes.classList.toggle('blue', showNotes);
+          bNotes.classList.toggle('silver', !showNotes);
+          if (VC && VC.ViewerState) VC.ViewerState.save(stateKey, { slideIndex: idx, showNotes });
+        };
+        bPresent.onclick = () => {
+          if (!VC || typeof VC.createPresentationController !== 'function') return;
+          if (!presCtrl) {
+            presCtrl = VC.createPresentationController({
+              title: archivo.name || 'Presentación ODP',
+              onNavigate: (n) => goTo(n),
+              onClose: () => draw()
+            });
+          }
+          presCtrl.open(idx, slideCount, (pres.slides[idx] && pres.slides[idx].notes) || '');
+          draw();
+        };
+
+        const odpPinch = V.attachPinchZoom ? V.attachPinchZoom(stageWrap, stage, { minScale: 1, maxScale: 3.2, doubleTapScale: 1.9 }) : { destroy() {} };
         const unbindOdpFit = V.observeAutoFit ? V.observeAutoFit(stageWrap, () => draw()) : () => {};
         const unbindSwipe = V.attachSwipe ? V.attachSwipe(stageWrap, () => {
-          if (idx < pres.slides.length - 1) { idx++; draw(); return true; }
+          if (idx < slideCount - 1) { goTo(idx + 1); return true; }
           return false;
         }, () => {
-          if (idx > 0) { idx--; draw(); return true; }
+          if (idx > 0) { goTo(idx - 1); return true; }
           return false;
         }) : null;
         const keyHandler = (ev) => {
-          if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); bNext.click(); }
-          else if (ev.key === 'ArrowLeft') { ev.preventDefault(); bPrev.click(); }
+          if (presCtrl && presCtrl.isOpen()) return;
+          const tag = (ev.target && ev.target.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'textarea') return;
+          if (ev.key === 'ArrowRight' || ev.key === ' ') { ev.preventDefault(); goTo(idx + 1); }
+          else if (ev.key === 'ArrowLeft') { ev.preventDefault(); goTo(idx - 1); }
         };
         document.addEventListener('keydown', keyHandler);
         draw();
         return {
-          irA(pos) { if (String(pos).startsWith('slide=')) { idx = Math.max(0, Math.min(pres.slides.length - 1, Number(String(pos).slice(6)) || 0)); draw(); } },
+          irA(pos) { if (String(pos).startsWith('slide=')) goTo(Number(String(pos).slice(6)) || 0); },
           cerrar() {
+            if (presCtrl) { try { presCtrl.close(); } catch {} presCtrl = null; }
             odpPinch.destroy();
             floatPill.destroy();
             unbindOdpFit();
@@ -471,16 +580,37 @@
     }
   });
 
-  // 3. RICH TEXT FORMAT (.rtf)
+  // 3. RICH TEXT FORMAT (.rtf) — puente LibreOffice PC + parser Go enriquecido
   register({
     id: 'rtf',
     nombre: 'Documento RTF (.rtf)',
     extensiones: ['.rtf'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      contenedor.textContent = 'Leyendo archivo RTF…';
-      const doc = await ctx.adapter.readRTF(ctx.root, archivo.relPath);
-      return renderRichDocument(contenedor, doc);
+      return openWithNaturalLibreOffice(contenedor, archivo, ctx, async (backBtn) => {
+        contenedor.textContent = 'Leyendo archivo RTF…';
+        const doc = await ctx.adapter.readRTF(ctx.root, archivo.relPath);
+        return renderRichDocument(contenedor, doc, backBtn);
+      });
+    }
+  });
+
+  // 3b. XPS / OXPS (.xps, .oxps) — stdlib puro Go
+  register({
+    id: 'xps',
+    nombre: 'Documento XPS / OXPS',
+    extensiones: ['.xps', '.oxps'],
+    puedeEditar: false,
+    async abrir(contenedor, archivo, ctx) {
+      contenedor.textContent = 'Extrayendo contenido XPS/OXPS offline…';
+      const doc = await ctx.adapter.readXPS(ctx.root, archivo.relPath);
+      const VC = global.Click2ReadViewerCommon || null;
+      let extBtn = null;
+      if (VC && VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)) {
+        extBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Abrir externamente');
+        extBtn.onclick = () => VC.openExternalAction(ctx, archivo);
+      }
+      return renderRichDocument(contenedor, doc, extBtn);
     }
   });
 
@@ -499,7 +629,7 @@
     }
   });
 
-  // 5. DIFF / PATCH COLOREADO (.diff, .patch)
+  // 5. DIFF / PATCH ESTRUCTURADO (.diff, .patch): archivos, hunks, números de línea y lado a lado
   register({
     id: 'diff',
     nombre: 'Diff / Patch',
@@ -509,25 +639,99 @@
       contenedor.textContent = 'Cargando diferencias…';
       const raw = await ctx.adapter.readText(ctx.root, archivo.relPath);
       contenedor.textContent = '';
+      const VC = global.Click2ReadViewerCommon || null;
+      const files = (VC && typeof VC.parseUnifiedDiff === 'function') ? VC.parseUnifiedDiff(raw) : [];
       let userToggledWrap = false;
       let wrapLines = !!(global.innerWidth && global.innerWidth <= 760);
+      let sideBySide = false;
+
       const bar = el('div', { className: 'v-toolbar' });
+      const fileSel = el('select', { className: 'aero-select sm', 'aria-label': 'Saltar a archivo modificado', style: { maxWidth: '240px' } });
+      files.forEach((f, i) => fileSel.appendChild(el('option', { value: String(i) }, f.header + ' (+' + f.added + ' −' + f.deleted + ')')));
+      const btnMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Lado a lado');
       const btnWrap = el('button', { className: 'pill-btn silver sm', type: 'button' }, wrapLines ? 'Ajuste: Sí' : 'Ajuste: No');
+      if (files.length) bar.append(fileSel, btnMode);
       bar.appendChild(btnWrap);
+
       const box = el('div', { className: 'v-diff-box' + (wrapLines ? ' v-wrap-on' : ' v-wrap-off') });
-      String(raw || '').replace(/\r\n/g, '\n').split('\n').forEach((ln) => {
-        let cls = 'v-diff-eq';
-        if (ln.startsWith('+') && !ln.startsWith('+++')) cls = 'v-diff-add';
-        else if (ln.startsWith('-') && !ln.startsWith('---')) cls = 'v-diff-del';
-        else if (ln.startsWith('@@') || ln.startsWith('diff ')) cls = 'v-diff-eq';
-        const row = el('div', { className: cls }, ln || ' ');
-        if (ln.startsWith('@@') || ln.startsWith('diff ')) {
-          row.style.background = '#e8f4ff';
-          row.style.color = '#0d5082';
-          row.style.fontWeight = '700';
+      const fileSections = [];
+
+      function renderDiff() {
+        box.textContent = '';
+        fileSections.length = 0;
+        if (!files.length) {
+          String(raw || '').replace(/\r\n/g, '\n').split('\n').forEach((ln) => {
+            const cls = ln.startsWith('+') && !ln.startsWith('+++') ? 'v-diff-add' : (ln.startsWith('-') && !ln.startsWith('---') ? 'v-diff-del' : 'v-diff-eq');
+            box.appendChild(el('div', { className: cls }, ln || ' '));
+          });
+          return;
         }
-        box.appendChild(row);
-      });
+        files.forEach((f, fIdx) => {
+          const det = el('details', { className: 'v-diff-file' });
+          det.open = files.length <= 8 || fIdx === 0;
+          const sum = el('summary', { className: 'v-diff-file-head' });
+          sum.append(el('strong', {}, f.header), el('span', { className: 'v-diff-stat-add' }, ' +' + f.added), el('span', { className: 'v-diff-stat-del' }, ' −' + f.deleted));
+          det.appendChild(sum);
+          f.hunks.forEach((hk) => {
+            det.appendChild(el('div', { className: 'v-diff-hunk' }, hk.header));
+            if (sideBySide) {
+              const tbl = el('table', { className: 'v-diff-sbs' });
+              const lines = hk.lines;
+              let i = 0;
+              while (i < lines.length) {
+                const ln = lines[i];
+                const tr = el('tr');
+                if (ln.kind === 'del' && lines[i + 1] && lines[i + 1].kind === 'add') {
+                  const nx = lines[i + 1];
+                  tr.append(
+                    el('td', { className: 'v-diff-ln' }, String(ln.oldNum)),
+                    el('td', { className: 'v-diff-del' }, ln.text || ' '),
+                    el('td', { className: 'v-diff-ln' }, String(nx.newNum)),
+                    el('td', { className: 'v-diff-add' }, nx.text || ' ')
+                  );
+                  i += 2;
+                } else if (ln.kind === 'del') {
+                  tr.append(el('td', { className: 'v-diff-ln' }, String(ln.oldNum)), el('td', { className: 'v-diff-del' }, ln.text || ' '), el('td', { className: 'v-diff-ln' }, ''), el('td', { className: 'v-diff-eq' }, ''));
+                  i++;
+                } else if (ln.kind === 'add') {
+                  tr.append(el('td', { className: 'v-diff-ln' }, ''), el('td', { className: 'v-diff-eq' }, ''), el('td', { className: 'v-diff-ln' }, String(ln.newNum)), el('td', { className: 'v-diff-add' }, ln.text || ' '));
+                  i++;
+                } else {
+                  tr.append(el('td', { className: 'v-diff-ln' }, String(ln.oldNum)), el('td', { className: 'v-diff-eq' }, ln.text || ' '), el('td', { className: 'v-diff-ln' }, String(ln.newNum)), el('td', { className: 'v-diff-eq' }, ln.text || ' '));
+                  i++;
+                }
+                tbl.appendChild(tr);
+              }
+              det.appendChild(tbl);
+            } else {
+              hk.lines.forEach((ln) => {
+                const cls = ln.kind === 'add' ? 'v-diff-add' : (ln.kind === 'del' ? 'v-diff-del' : 'v-diff-eq');
+                const row = el('div', { className: 'v-diff-line ' + cls });
+                row.append(
+                  el('span', { className: 'v-diff-ln' }, String(ln.oldNum)),
+                  el('span', { className: 'v-diff-ln' }, String(ln.newNum)),
+                  el('span', { className: 'v-diff-txt' }, (ln.kind === 'add' ? '+' : (ln.kind === 'del' ? '-' : ' ')) + ln.text)
+                );
+                det.appendChild(row);
+              });
+            }
+          });
+          box.appendChild(det);
+          fileSections.push(det);
+        });
+      }
+
+      fileSel.onchange = () => {
+        const target = fileSections[Number(fileSel.value) || 0];
+        if (target) { target.open = true; target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      };
+      btnMode.onclick = () => {
+        sideBySide = !sideBySide;
+        btnMode.textContent = sideBySide ? 'Unificado' : 'Lado a lado';
+        btnMode.classList.toggle('blue', sideBySide);
+        btnMode.classList.toggle('silver', !sideBySide);
+        renderDiff();
+      };
       function applyDiffWrap() {
         box.classList.toggle('v-wrap-on', wrapLines);
         box.classList.toggle('v-wrap-off', !wrapLines);
@@ -535,16 +739,12 @@
       }
       btnWrap.onclick = () => { userToggledWrap = true; wrapLines = !wrapLines; applyDiffWrap(); };
       contenedor.append(bar, box);
+      renderDiff();
       const unbindDiffFit = V.observeAutoFit ? V.observeAutoFit(box, ({ width }) => {
-        if (!userToggledWrap) {
-          wrapLines = width <= 760;
-          applyDiffWrap();
-        }
+        if (!userToggledWrap) { wrapLines = width <= 760; applyDiffWrap(); }
       }) : () => {};
       const diffPinch = V.attachPinchZoom ? V.attachPinchZoom(box, box, {
-        minScale: 0.85,
-        maxScale: 2.8,
-        doubleTapScale: 1.6,
+        minScale: 0.85, maxScale: 2.8, doubleTapScale: 1.6,
         onLiveScale: (s) => { box.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(12.5 * s) + 'px'; },
         onCommit: (s) => { box.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(12.5 * s) + 'px'; }
       }) : { destroy() {} };
@@ -552,7 +752,7 @@
     }
   });
 
-  // 6. JUPYTER NOTEBOOK (.ipynb)
+  // 6. JUPYTER NOTEBOOK (.ipynb) — Markdown completo, código resaltado, SVG sandbox e índice de celdas
   register({
     id: 'notebook',
     nombre: 'Jupyter Notebook (.ipynb)',
@@ -561,32 +761,45 @@
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = 'Leyendo notebook…';
       const raw = await ctx.adapter.readText(ctx.root, archivo.relPath);
-      const nb = JSON.parse(raw);
+      let nb;
+      try { nb = JSON.parse(raw); } catch (err) {
+        contenedor.textContent = '';
+        const VC = global.Click2ReadViewerCommon || null;
+        if (VC && typeof VC.showFallbackNotice === 'function') {
+          VC.showFallbackNotice(contenedor, { title: 'Notebook JSON inválido', detail: err.message, variant: 'error' });
+        } else {
+          contenedor.textContent = 'Error JSON: ' + err.message;
+        }
+        return { irA() {}, cerrar() {} };
+      }
       contenedor.textContent = '';
       const cells = Array.isArray(nb.cells) ? nb.cells : [];
-      const wrap = el('div', { className: 'v-text-pane', style: { background: 'transparent', border: 'none', padding: '0' } });
       const lang = (nb.metadata && nb.metadata.kernelspec && nb.metadata.kernelspec.display_name) || 'Notebook';
-      wrap.appendChild(el('div', { className: 'aero-callout-blue', style: { marginBottom: '10px' } }, lang + ' · ' + cells.length + ' celda(s) (salidas HTML aisladas en sandbox)'));
+      const bar = el('div', { className: 'v-toolbar' });
+      const cellSel = el('select', { className: 'aero-select sm', 'aria-label': 'Saltar a celda', style: { maxWidth: '260px' } });
+      cells.forEach((c, i) => {
+        const src = Array.isArray(c.source) ? c.source.join('') : String(c.source || '');
+        const first = (src.split('\n').find((l) => l.trim()) || '').trim().slice(0, 36);
+        cellSel.appendChild(el('option', { value: String(i) }, '[' + (i + 1) + '] ' + (c.cell_type === 'markdown' ? 'MD: ' : 'Code: ') + first));
+      });
+      bar.append(el('span', { className: 'muted-note' }, lang + ' · ' + cells.length + ' celda(s)'), cellSel);
+      const wrap = el('div', { className: 'v-text-pane', style: { background: 'transparent', border: 'none', padding: '0' } });
+      const cardNodes = [];
 
       cells.forEach((cell, idx) => {
         const card = el('div', { className: 'v-nb-cell' });
         const src = Array.isArray(cell.source) ? cell.source.join('') : String(cell.source || '');
         if (cell.cell_type === 'markdown') {
           card.appendChild(el('div', { className: 'v-nb-badge' }, 'Markdown [' + (idx + 1) + ']'));
-          const blocks = global.FischglasCore && global.FischglasCore.parseMarkdownBlocks
-            ? global.FischglasCore.parseMarkdownBlocks(src)
-            : [{ type: 'p', text: src }];
-          blocks.forEach((b) => {
-            if (b.type === 'code') card.appendChild(el('pre', { className: 'v-pre' }, b.text));
-            else if (b.type === 'h1' || b.type === 'h2' || b.type === 'h3') card.appendChild(el(b.type, {}, b.text));
-            else if (b.type === 'li') card.appendChild(el('div', {}, '• ' + b.text));
-            else if (b.type === 'quote') card.appendChild(el('blockquote', {}, b.text));
-            else if (b.text) card.appendChild(el('p', {}, b.text));
-          });
+          if (typeof V.renderSafeMarkdown === 'function') {
+            V.renderSafeMarkdown(card, src);
+          } else {
+            card.appendChild(el('p', {}, src));
+          }
         } else {
           const ec = cell.execution_count != null ? cell.execution_count : ' ';
           card.appendChild(el('div', { className: 'v-nb-badge' }, 'In [' + ec + ']:'));
-          card.appendChild(el('pre', { className: 'v-pre', style: { minHeight: '0' } }, src));
+          card.appendChild(typeof V.renderHighlightedCode === 'function' ? V.renderHighlightedCode(src) : el('pre', { className: 'v-pre', style: { minHeight: '0' } }, src));
           (cell.outputs || []).forEach((out) => {
             if (out.output_type === 'stream') {
               const txt = Array.isArray(out.text) ? out.text.join('') : String(out.text || '');
@@ -601,10 +814,16 @@
               } else if (out.data['image/jpeg']) {
                 const b64 = Array.isArray(out.data['image/jpeg']) ? out.data['image/jpeg'].join('') : out.data['image/jpeg'];
                 card.appendChild(el('img', { src: 'data:image/jpeg;base64,' + b64.trim(), className: 'v-image-preview', style: { marginTop: '8px' } }));
+              } else if (out.data['image/svg+xml']) {
+                const svg = Array.isArray(out.data['image/svg+xml']) ? out.data['image/svg+xml'].join('') : String(out.data['image/svg+xml']);
+                const safeSrc = V.buildResponsiveIframeSrcdoc ? V.buildResponsiveIframeSrcdoc(svg, { isSvg: true }) : svg;
+                card.appendChild(el('iframe', { sandbox: '', credentialless: '', srcdoc: safeSrc, title: 'Gráfico SVG aislado', style: { width: '100%', height: '240px', border: '1px solid #cde2f3', borderRadius: '6px', marginTop: '8px', background: '#fff' } }));
               } else if (out.data['text/html']) {
                 const html = Array.isArray(out.data['text/html']) ? out.data['text/html'].join('') : String(out.data['text/html']);
                 const safeSrc = V.buildResponsiveIframeSrcdoc ? V.buildResponsiveIframeSrcdoc(html, { compact: true }) : html;
-                card.appendChild(el('iframe', { sandbox: '', credentialless: '', srcdoc: safeSrc, style: { width: '100%', height: '240px', border: '1px solid #cde2f3', borderRadius: '6px', marginTop: '8px', background: '#fff' } }));
+                card.appendChild(el('iframe', { sandbox: '', credentialless: '', srcdoc: safeSrc, title: 'Salida HTML aislada', style: { width: '100%', height: '240px', border: '1px solid #cde2f3', borderRadius: '6px', marginTop: '8px', background: '#fff' } }));
+              } else if (out.data['application/json']) {
+                card.appendChild(el('pre', { className: 'v-pre', style: { minHeight: '0', marginTop: '6px', background: '#f1f6fa' } }, JSON.stringify(out.data['application/json'], null, 2)));
               } else if (out.data['text/plain']) {
                 const txt = Array.isArray(out.data['text/plain']) ? out.data['text/plain'].join('') : String(out.data['text/plain']);
                 card.appendChild(el('pre', { className: 'v-pre', style: { minHeight: '0', marginTop: '6px', background: '#f1f6fa' } }, txt));
@@ -613,16 +832,19 @@
           });
         }
         wrap.appendChild(card);
+        cardNodes.push(card);
       });
-      contenedor.appendChild(wrap);
+      cellSel.onchange = () => {
+        const target = cardNodes[Number(cellSel.value) || 0];
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      contenedor.append(bar, wrap);
       const unbindNbFit = V.observeAutoFit ? V.observeAutoFit(wrap, ({ width }) => {
         wrap.classList.toggle('v-wrap-on', width <= 760);
         wrap.classList.toggle('v-wrap-off', width > 760);
       }) : () => {};
       const nbPinch = V.attachPinchZoom ? V.attachPinchZoom(wrap, wrap, {
-        minScale: 0.85,
-        maxScale: 2.6,
-        doubleTapScale: 1.5,
+        minScale: 0.85, maxScale: 2.6, doubleTapScale: 1.5,
         onLiveScale: (s) => { wrap.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(100 * s) + '%'; },
         onCommit: (s) => { wrap.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(100 * s) + '%'; }
       }) : { destroy() {} };
@@ -771,7 +993,7 @@
   }
 
   async function openModel3DWebGL(contenedor, buf, ext) {
-    const THREE = await global.SuisoVendor.loadThreeJS();
+    const THREE = await global.Click2ReadVendor.loadThreeJS();
     contenedor.textContent = '';
 
     let wireframe = false;
@@ -982,12 +1204,15 @@
       const ext = String(archivo.ext || '').toLowerCase() || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0].toLowerCase();
 
       // 1. Intentar WebGL 3D real con Three.js (PBR, luces, sombras, texturas, OrbitControls).
-      if (hasWebGLSupport() && global.SuisoVendor && typeof global.SuisoVendor.loadThreeJS === 'function') {
+      let webglFallbackReason = '';
+      if (hasWebGLSupport() && global.Click2ReadVendor && typeof global.Click2ReadVendor.loadThreeJS === 'function') {
         try {
           return await openModel3DWebGL(contenedor, buf, ext);
-        } catch (_) {
-          // Respaldo limpio al renderizador 2D por software si WebGL o el modelo falla.
+        } catch (err) {
+          webglFallbackReason = err && err.message ? err.message : 'WebGL no pudo renderizar este modelo.';
         }
+      } else if (!hasWebGLSupport()) {
+        webglFallbackReason = 'WebGL no está disponible en este dispositivo/WebView.';
       }
 
       // 2. Respaldo Canvas 2D software renderer cero-CDN (cuando no hay WebGL disponible).
@@ -1010,6 +1235,12 @@
 
       const canvas = el('canvas', { className: 'v-3d-canvas' });
       contenedor.append(bar, canvas);
+      if (webglFallbackReason && global.Click2ReadViewerCommon && typeof global.Click2ReadViewerCommon.showFallbackNotice === 'function') {
+        global.Click2ReadViewerCommon.showFallbackNotice(contenedor, {
+          title: 'Se abrió en renderizador 2D por software',
+          detail: webglFallbackReason
+        });
+      }
 
       const c2d = canvas.getContext('2d');
       const maxFaces = Math.min(mesh.faces.length, 45000);
@@ -1106,6 +1337,23 @@
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = 'Abriendo base de datos SQLite en memoria (solo lectura)…';
+      const VC = global.Click2ReadViewerCommon || null;
+      const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+      const maxRecommendedBytes = (isAndroid ? 32 : 128) * 1024 * 1024;
+      if (Number(archivo.size || 0) > maxRecommendedBytes) {
+        const proceed = (VC && typeof VC.confirmHeavyWasm === 'function')
+          ? await VC.confirmHeavyWasm({
+              title: 'Base SQLite grande (' + fmtSize(archivo.size) + ')',
+              ramMb: Math.round(Number(archivo.size || 0) / (1024 * 1024) * 2),
+              message: 'sql.js carga la base completa en memoria RAM. Este archivo pesa ' + fmtSize(archivo.size) + ' y podría agotar la memoria en este dispositivo. ¿Continuar?',
+              confirmLabel: 'Abrir igual'
+            })
+          : true;
+        if (!proceed) {
+          contenedor.textContent = 'Apertura cancelada para proteger la memoria del dispositivo.';
+          return { irA() {}, cerrar() {} };
+        }
+      }
       const buf = await V.fetchFileBuffer(archivo, ctx);
       const u8 = new Uint8Array(buf);
       const magic = new TextDecoder().decode(u8.subarray(0, 16));
@@ -1116,7 +1364,7 @@
 
       let db = null;
       try {
-        const SQL = await global.SuisoVendor.loadSQLJS();
+        const SQL = await global.Click2ReadVendor.loadSQLJS();
         db = new SQL.Database(u8);
       } catch (err) {
         contenedor.textContent = 'No se pudo iniciar sql.js offline: ' + (err && err.message || err);
@@ -1128,12 +1376,17 @@
       const tblSel = el('select', { className: 'aero-select sm' });
       const sqlInp = el('input', { type: 'text', className: 'aero-input', style: { flex: '1', minWidth: '180px', minHeight: '34px' }, placeholder: 'SELECT * FROM ... LIMIT 100;' });
       const bRun = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Ejecutar SELECT');
+      const bSchema = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Ver esquema');
       const bFitSQL = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Ajustar tabla');
       const info = el('span', { className: 'muted-note' }, 'Copia en memoria · solo lectura');
-      bar.append(tblSel, sqlInp, bRun, bFitSQL, info);
+      bar.append(tblSel, sqlInp, bRun, bSchema, bFitSQL, info);
 
       const resHost = el('div', { className: 'v-table-wrap' });
-      contenedor.append(bar, resHost);
+      const sqlPager = el('div', { className: 'v-toolbar hidden' });
+      contenedor.append(bar, resHost, sqlPager);
+      let sqlOffset = 0;
+      let activeTable = '';
+      const SQL_PAGE = 100;
       const sqlFit = V.attachTableAutoFit ? V.attachTableAutoFit(resHost, {
         minScale: 0.56,
         onChange: (on) => {
@@ -1191,16 +1444,31 @@
         resHost.appendChild(el('p', { className: 'muted-note', style: { padding: '12px' } }, 'La base de datos no contiene tablas de usuario.'));
       } else {
         tables.forEach((t) => tblSel.appendChild(el('option', { value: t.name }, t.name + ' (' + t.type + ')')));
-        const selectTable = (name) => {
+        const selectTable = (name, resetOffset) => {
+          activeTable = name;
+          if (resetOffset !== false) sqlOffset = 0;
           const safe = '"' + String(name).replace(/"/g, '""') + '"';
-          sqlInp.value = 'SELECT * FROM ' + safe + ' LIMIT 100;';
+          sqlInp.value = 'SELECT * FROM ' + safe + ' LIMIT ' + SQL_PAGE + ' OFFSET ' + sqlOffset + ';';
           runQuery(sqlInp.value);
+          sqlPager.classList.remove('hidden');
+          sqlPager.textContent = '';
+          const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ −' + SQL_PAGE);
+          const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, '+' + SQL_PAGE + ' ›');
+          bPrev.disabled = sqlOffset <= 0;
+          bPrev.onclick = () => { sqlOffset = Math.max(0, sqlOffset - SQL_PAGE); selectTable(activeTable, false); };
+          bNext.onclick = () => { sqlOffset += SQL_PAGE; selectTable(activeTable, false); };
+          sqlPager.append(bPrev, el('span', { className: 'muted-note' }, 'Offset ' + sqlOffset), bNext);
         };
-        tblSel.onchange = () => selectTable(tblSel.value);
-        selectTable(tables[0].name);
+        tblSel.onchange = () => selectTable(tblSel.value, true);
+        selectTable(tables[0].name, true);
       }
 
-      bRun.onclick = () => runQuery(sqlInp.value);
+      bSchema.onclick = () => {
+        sqlPager.classList.add('hidden');
+        sqlInp.value = "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name;";
+        runQuery(sqlInp.value);
+      };
+      bRun.onclick = () => { sqlPager.classList.add('hidden'); runQuery(sqlInp.value); };
       sqlInp.onkeydown = (ev) => { if (ev.key === 'Enter') runQuery(sqlInp.value); };
 
       return {
@@ -1229,10 +1497,10 @@
 
       let suiteCtrl = null;
       let unbindDiagFit = () => {};
-      if (global.SuisoPacksUI && typeof global.SuisoPacksUI.openSuite === 'function') {
+      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuite === 'function') {
         const host = el('div', { style: { flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '8px', overflow: 'auto' } });
         contenedor.appendChild(host);
-        suiteCtrl = await global.SuisoPacksUI.openSuite('diagram-studio', host, {
+        suiteCtrl = await global.Click2ReadPacksUI.openSuite('diagram-studio', host, {
           root: ctx.root,
           relPath: archivo.relPath,
           fileName: archivo.name,

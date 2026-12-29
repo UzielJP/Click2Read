@@ -29,9 +29,9 @@ func TestPinggyAndTunnlBuildArgsAndRegex(t *testing.T) {
 	if !strings.Contains(tArgs, "-R 80:127.0.0.1:54321") || !strings.Contains(tArgs, "proxy.tunnl.gg") {
 		t.Fatalf("Tunnl args inesperados: %s", tArgs)
 	}
-	tuStable := &Tunnl{IdentityFile: "/tmp/suiso-tunnl-id"}
+	tuStable := &Tunnl{IdentityFile: "/tmp/click2read-tunnl-id"}
 	tsArgs := strings.Join(tuStable.BuildArgs(54321), " ")
-	if !strings.Contains(tsArgs, "stable@proxy.tunnl.gg") || !strings.Contains(tsArgs, "-i /tmp/suiso-tunnl-id") {
+	if !strings.Contains(tsArgs, "stable@proxy.tunnl.gg") || !strings.Contains(tsArgs, "-i /tmp/click2read-tunnl-id") {
 		t.Fatalf("Tunnl stable args inesperados: %s", tsArgs)
 	}
 

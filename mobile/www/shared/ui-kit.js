@@ -1,19 +1,19 @@
 /* Utilidades compartidas de UI (PC + móvil) sin dependencias externas.
- * Expone window.SuisoKit, window.Suiso y window.Suiso.kit.
+ * Expone window.Click2ReadKit, window.Click2Read y window.Click2Read.kit.
  * Centraliza $, esc, el, downloadBlob, fmtSize, bytesToBase64, base64ToBytes,
  * storageKeys, toast, modalStack (LIFO única para Escape) y register().
  */
 (function (root) {
   'use strict';
 
-  const STORAGE_KEYS = root.SuisoStorageKeys || {
-    mobileState: 'fg_mobile_ui_state_v3',
-    mobileRecent: 'suiso_mobile_recent_v1',
-    mobilePrefs: 'suiso_mobile_prefs_v1',
-    mobileAppearance: 'suiso_mobile_appearance_v1',
-    viewerAllTypes: 'suiso_viewer_all_types',
-    freeEditorDraft: 'suiso_free_editor_draft_v1',
-    welcomeDismissed: 'suiso_welcome_dismissed_v1'
+  const STORAGE_KEYS = root.Click2ReadStorageKeys || {
+    mobileState: 'click2read_mobile_ui_state_v3',
+    mobileRecent: 'click2read_mobile_recent_v1',
+    mobilePrefs: 'click2read_mobile_prefs_v1',
+    mobileAppearance: 'click2read_mobile_appearance_v1',
+    viewerAllTypes: 'click2read_viewer_all_types',
+    freeEditorDraft: 'click2read_free_editor_draft_v1',
+    welcomeDismissed: 'click2read_welcome_dismissed_v1'
   };
 
   function $(id) {
@@ -84,13 +84,13 @@
 
   function toast(msg, elId) {
     if (typeof document === 'undefined') return;
-    const target = $(elId || 'suiso-toast') || $('m-toast') || $('v-toast');
+    const target = $(elId || 'click2read-toast') || $('m-toast') || $('v-toast');
     if (!target) return;
     target.textContent = String(msg == null ? '' : msg);
     target.hidden = false;
     target.classList.remove('hidden');
-    clearTimeout(target.__suisoToastTimer);
-    target.__suisoToastTimer = setTimeout(() => {
+    clearTimeout(target.__click2readToastTimer);
+    target.__click2readToastTimer = setTimeout(() => {
       target.hidden = true;
       target.classList.add('hidden');
     }, 3200);
@@ -144,9 +144,9 @@
     hasOpen() { return modalStack.length > 0; }
   };
 
-  root.Suiso = root.Suiso || {};
+  root.Click2Read = root.Click2Read || {};
   function register(name, apiObj, legacyGlobals) {
-    if (name) root.Suiso[name] = apiObj;
+    if (name) root.Click2Read[name] = apiObj;
     if (Array.isArray(legacyGlobals)) {
       legacyGlobals.forEach((g) => { if (g) root[g] = apiObj; });
     }
@@ -166,10 +166,10 @@
     modalStack: stackAPI
   };
 
-  root.Suiso.kit = api;
-  root.Suiso.keys = STORAGE_KEYS;
-  root.Suiso.register = register;
-  root.SuisoKit = api;
+  root.Click2Read.kit = api;
+  root.Click2Read.keys = STORAGE_KEYS;
+  root.Click2Read.register = register;
+  root.Click2ReadKit = api;
 
   if (typeof module === 'object' && module.exports) {
     module.exports = api;

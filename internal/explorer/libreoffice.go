@@ -35,7 +35,7 @@ const (
 )
 
 // LibreOfficeSupportedFormats enumera las extensiones convertibles a PDF en caché local.
-var LibreOfficeSupportedFormats = []string{".pub", ".doc", ".ppt", ".odt", ".odp", ".pptx"}
+var LibreOfficeSupportedFormats = []string{".pub", ".doc", ".ppt", ".odt", ".odp", ".pptx", ".docx", ".xlsx", ".ods", ".rtf", ".xls"}
 
 var libreOfficeAllowedExts = map[string]bool{
 	".pub":  true,
@@ -44,6 +44,11 @@ var libreOfficeAllowedExts = map[string]bool{
 	".odt":  true,
 	".odp":  true,
 	".pptx": true,
+	".docx": true,
+	".xlsx": true,
+	".ods":  true,
+	".rtf":  true,
+	".xls":  true,
 }
 
 // LibreOfficeCapabilities describe si LibreOffice está disponible localmente en este equipo.

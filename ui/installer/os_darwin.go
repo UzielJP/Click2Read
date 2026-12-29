@@ -22,7 +22,7 @@ func CreateShortcuts(targetDir string, opts Options) error {
 	_ = os.MkdirAll(macOSDir, 0o755)
 	_ = os.MkdirAll(resDir, 0o755)
 
-	for _, name := range []string{"click2read", "suiso", "fischglas", "click2read-ui", "click2read-uninstall"} {
+	for _, name := range []string{"click2read", "click2read", "click2read", "click2read-ui", "click2read-uninstall"} {
 		flat := filepath.Join(targetDir, name)
 		dest := filepath.Join(macOSDir, name)
 		if _, err := os.Stat(flat); err == nil {

@@ -1,15 +1,15 @@
-/* Explorador Universal Suisō 2007 + Compartir + Modos (Música/Fotos/Lectura/Video)
+/* Explorador Universal Click2Read 2007 + Compartir + Modos (Música/Fotos/Lectura/Video)
  * + Pizarra propia en Canvas + Apariencia (H1, H2, H3, H4, H5, H7, H8, H9, H10).
- * Usa exclusivamente window.FischglasAdapter y window.FischglasViewers.
+ * Usa exclusivamente window.Click2ReadAdapter y window.Click2ReadViewers.
  */
 (function (global) {
   'use strict';
 
-  const KEYS = (global.Suiso && global.Suiso.keys) || global.SuisoStorageKeys || {};
-  const STORAGE_VIEW = KEYS.explorerViewMode || 'fg_explorer_view_mode';
-  const STORAGE_THEME = KEYS.uiTheme || 'fg_ui_theme';
-  const STORAGE_DENSITY = KEYS.uiDensity || 'fg_ui_density';
-  const STORAGE_LAST_ROOT = KEYS.explorerLastRoot || 'fg_explorer_last_root';
+  const KEYS = (global.Click2Read && global.Click2Read.keys) || global.Click2ReadStorageKeys || {};
+  const STORAGE_VIEW = KEYS.explorerViewMode || 'click2read_explorer_view_mode';
+  const STORAGE_THEME = KEYS.uiTheme || 'click2read_ui_theme';
+  const STORAGE_DENSITY = KEYS.uiDensity || 'click2read_ui_density';
+  const STORAGE_LAST_ROOT = KEYS.explorerLastRoot || 'click2read_explorer_last_root';
 
   const st = {
     root: '',       // '' = vista raíz "Esta PC" (ubicaciones del dispositivo)
@@ -31,7 +31,7 @@
     viewerThemeOverride: 'auto', // 'auto' | 'dark' | 'light'
     viewerAutoTheme: 'dark',
     viewerImmersive: false,
-    viewerAllTypes: loadLS('suiso_viewer_all_types', '0') === '1',
+    viewerAllTypes: loadLS('click2read_viewer_all_types', '0') === '1',
     viewerQueue: [],
     viewerQueueIdx: -1,
     viewerSourceEntries: [],
@@ -60,8 +60,8 @@
   }
 
   function $(id) { return document.getElementById(id); }
-  function adapter() { return global.FischglasAdapter; }
-  function shell() { return global.SuisoShell || null; }
+  function adapter() { return global.Click2ReadAdapter; }
+  function shell() { return global.Click2ReadShell || null; }
   function uiSettings() { return (shell() && shell().settings) || { extensions: true, showHidden: false, autoPreview: true }; }
 
   function toast(msg) {
@@ -290,8 +290,8 @@
   function applyAppearance() {
     const theme = loadLS(STORAGE_THEME, 'aero');
     const density = loadLS(STORAGE_DENSITY, 'normal');
-    document.documentElement.setAttribute('data-fg-theme', theme);
-    document.documentElement.setAttribute('data-fg-density', density);
+    document.documentElement.setAttribute('data-click2read-theme', theme);
+    document.documentElement.setAttribute('data-click2read-density', density);
     const tSel = $('ex-theme-select');
     if (tSel) tSel.value = theme;
     const dSel = $('ex-density-select');
@@ -308,17 +308,17 @@
   }
 
   function syncNavButtons() {
-    const back = $('suiso-back-btn');
-    const fwd = $('suiso-forward-btn');
-    const up = $('suiso-up-btn');
+    const back = $('click2read-back-btn');
+    const fwd = $('click2read-forward-btn');
+    const up = $('click2read-up-btn');
     if (back) back.disabled = st.historyIdx <= 0;
     if (fwd) fwd.disabled = st.historyIdx >= st.history.length - 1;
     if (up) up.disabled = st.virtualMode === 'thispc' || st.virtualMode === 'recent';
   }
 
   function syncViewSwitch() {
-    const listBtn = $('suiso-view-list');
-    const gridBtn = $('suiso-view-grid');
+    const listBtn = $('click2read-view-list');
+    const gridBtn = $('click2read-view-grid');
     if (listBtn) {
       listBtn.classList.toggle('active', st.viewMode === 'list');
       listBtn.setAttribute('aria-pressed', String(st.viewMode === 'list'));
@@ -332,8 +332,8 @@
   }
 
 
-  const __bar = (typeof global.__SuisoExplorerBarFactory === 'function')
-    ? global.__SuisoExplorerBarFactory({
+  const __bar = (typeof global.__Click2ReadExplorerBarFactory === 'function')
+    ? global.__Click2ReadExplorerBarFactory({
         st, $,
         clearSearchBox: () => clearSearchBox(),
         openFile: (e) => openFile(e),
@@ -352,7 +352,7 @@
   function clearSearchBox() {
     const inp = $('ex-search-input');
     const ext = $('ex-ext-input');
-    const box = $('suiso-searchbox');
+    const box = $('click2read-searchbox');
     if (inp) inp.value = '';
     if (ext) ext.value = '';
     if (box) box.classList.remove('has');
@@ -444,21 +444,21 @@
     const crumbs = $('ex-breadcrumbs');
     if (crumbs) crumbs.innerHTML = '<span class="crumb current">Esta PC</span>';
     if ($('ex-search-input')) $('ex-search-input').placeholder = 'Buscar discos o carpetas en Esta PC…';
-    if ($('suiso-page-title')) $('suiso-page-title').textContent = 'Esta PC';
-    if ($('suiso-page-sub')) $('suiso-page-sub').textContent = 'Tus unidades de disco y carpetas de usuario, accesibles para moverte libremente.';
-    if ($('suiso-page-meta')) $('suiso-page-meta').textContent = '🔒 Privado · ' + items.length + (items.length === 1 ? ' ubicación' : ' ubicaciones');
-    if ($('suiso-pane-title')) $('suiso-pane-title').textContent = 'Discos y carpetas del equipo';
+    if ($('click2read-page-title')) $('click2read-page-title').textContent = 'Esta PC';
+    if ($('click2read-page-sub')) $('click2read-page-sub').textContent = 'Tus unidades de disco y carpetas de usuario, accesibles para moverte libremente.';
+    if ($('click2read-page-meta')) $('click2read-page-meta').textContent = '🔒 Privado · ' + items.length + (items.length === 1 ? ' ubicación' : ' ubicaciones');
+    if ($('click2read-pane-title')) $('click2read-pane-title').textContent = 'Discos y carpetas del equipo';
     if ($('titleCaption')) $('titleCaption').textContent = '— Archivos · Esta PC';
     if ($('statusLeft')) $('statusLeft').textContent = drives.length + ' disco(s) y ' + locs.length + ' carpetas estándar · privado por defecto';
     if ($('statusRight')) $('statusRight').textContent = 'Tocá cualquier disco o carpeta para explorar';
 
     const totalFiles = locs.reduce((n, l) => n + (l.files || 0), 0);
-    if ($('suiso-m-folders')) $('suiso-m-folders').textContent = String(items.length);
-    if ($('suiso-m-files')) $('suiso-m-files').textContent = totalFiles.toLocaleString('es-AR');
-    if ($('suiso-mobile-space-summary')) {
-      $('suiso-mobile-space-summary').textContent = drives.length + ' discos · ' + locs.length + ' carpetas · privado';
+    if ($('click2read-m-folders')) $('click2read-m-folders').textContent = String(items.length);
+    if ($('click2read-m-files')) $('click2read-m-files').textContent = totalFiles.toLocaleString('es-AR');
+    if ($('click2read-mobile-space-summary')) {
+      $('click2read-mobile-space-summary').textContent = drives.length + ' discos · ' + locs.length + ' carpetas · privado';
     }
-    const mobileInfo = $('suiso-mobile-space-info');
+    const mobileInfo = $('click2read-mobile-space-info');
     if (mobileInfo) mobileInfo.classList.remove('hidden');
 
     renderEntries();
@@ -478,14 +478,14 @@
     const crumbs = $('ex-breadcrumbs');
     if (crumbs) crumbs.innerHTML = '<span class="crumb current">Recientes</span>';
     if ($('ex-search-input')) $('ex-search-input').placeholder = 'Buscar en Recientes…';
-    if ($('suiso-page-title')) $('suiso-page-title').textContent = 'Recientes';
-    if ($('suiso-page-sub')) $('suiso-page-sub').textContent = 'Los archivos que abriste hace poco en esta sesión.';
-    if ($('suiso-page-meta')) $('suiso-page-meta').textContent = items.length + (items.length === 1 ? ' archivo' : ' archivos');
-    if ($('suiso-pane-title')) $('suiso-pane-title').textContent = 'Archivos recientes';
+    if ($('click2read-page-title')) $('click2read-page-title').textContent = 'Recientes';
+    if ($('click2read-page-sub')) $('click2read-page-sub').textContent = 'Los archivos que abriste hace poco en esta sesión.';
+    if ($('click2read-page-meta')) $('click2read-page-meta').textContent = items.length + (items.length === 1 ? ' archivo' : ' archivos');
+    if ($('click2read-pane-title')) $('click2read-pane-title').textContent = 'Archivos recientes';
     if ($('titleCaption')) $('titleCaption').textContent = '— Recientes';
     if ($('statusLeft')) $('statusLeft').textContent = items.length + ' archivo(s) recientes';
     if ($('statusRight')) $('statusRight').textContent = 'Tus archivos originales no se modifican';
-    const mobileInfo = $('suiso-mobile-space-info');
+    const mobileInfo = $('click2read-mobile-space-info');
     if (mobileInfo) mobileInfo.classList.add('hidden');
 
     renderEntries();
@@ -512,7 +512,7 @@
     const inp = $('ex-root-input');
     if (inp) inp.value = cleaned;
 
-    const mobileInfo = $('suiso-mobile-space-info');
+    const mobileInfo = $('click2read-mobile-space-info');
     if (mobileInfo) mobileInfo.classList.add('hidden');
 
     const ok = await loadCurrentDir(false, true);
@@ -586,8 +586,8 @@
       return true;
     }
     const seq = ++st.listSeq;
-    const prevMeta = $('suiso-page-meta') ? $('suiso-page-meta').textContent : '';
-    if (!append && $('suiso-page-meta')) $('suiso-page-meta').textContent = 'Cargando…';
+    const prevMeta = $('click2read-page-meta') ? $('click2read-page-meta').textContent : '';
+    if (!append && $('click2read-page-meta')) $('click2read-page-meta').textContent = 'Cargando…';
     if (!append && $('ex-list')) $('ex-list').setAttribute('aria-busy', 'true');
     try {
       const res = await adapter().list(st.root, {
@@ -615,10 +615,10 @@
 
       renderBreadcrumbs(res.breadcrumbs || []);
       if ($('ex-search-input')) $('ex-search-input').placeholder = 'Buscar en ' + folderLabel + '…';
-      if ($('suiso-page-title')) $('suiso-page-title').textContent = folderLabel;
-      if ($('suiso-page-sub')) $('suiso-page-sub').textContent = fullPath + ' · Usá ↑ o la ruta superior para moverte por tu disco.';
-      if ($('suiso-page-meta')) $('suiso-page-meta').textContent = '🔒 Privado · ' + st.total + (st.total === 1 ? ' elemento' : ' elementos');
-      if ($('suiso-pane-title')) $('suiso-pane-title').textContent = 'Elementos';
+      if ($('click2read-page-title')) $('click2read-page-title').textContent = folderLabel;
+      if ($('click2read-page-sub')) $('click2read-page-sub').textContent = fullPath + ' · Usá ↑ o la ruta superior para moverte por tu disco.';
+      if ($('click2read-page-meta')) $('click2read-page-meta').textContent = '🔒 Privado · ' + st.total + (st.total === 1 ? ' elemento' : ' elementos');
+      if ($('click2read-pane-title')) $('click2read-pane-title').textContent = 'Elementos';
       if ($('titleCaption')) $('titleCaption').textContent = '— Archivos · ' + folderLabel;
       if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos en ' + folderLabel + ' · privado por defecto';
       if ($('statusRight')) $('statusRight').textContent = 'Tus archivos originales no se modifican';
@@ -629,7 +629,7 @@
       syncActiveRoomPresenter(st.dir, st.activeFile ? st.activeFile.relPath : '', '');
       return true;
     } catch (err) {
-      if ($('suiso-page-meta') && prevMeta) $('suiso-page-meta').textContent = prevMeta;
+      if ($('click2read-page-meta') && prevMeta) $('click2read-page-meta').textContent = prevMeta;
       if (!silentOnError) toast('Error abriendo carpeta: ' + err.message);
       return false;
     } finally {
@@ -659,7 +659,7 @@
       st.entries = res.entries || [];
       st.total = res.total || 0;
       st.hasMore = !!res.hasMore;
-      if ($('suiso-pane-title')) $('suiso-pane-title').textContent = 'Resultados de búsqueda (' + st.total + ')';
+      if ($('click2read-pane-title')) $('click2read-pane-title').textContent = 'Resultados de búsqueda (' + st.total + ')';
       renderEntries('Resultados de búsqueda (' + st.total + ')');
       renderDetailPane();
     } catch (err) {
@@ -754,13 +754,13 @@
         el.draggable = true;
         el.ondragstart = (ev) => {
           try {
-            ev.dataTransfer.setData('text/x-suiso-relpath', entry.relPath);
+            ev.dataTransfer.setData('text/x-click2read-relpath', entry.relPath);
             ev.dataTransfer.effectAllowed = 'move';
           } catch {}
         };
         if (isFolder) {
           el.ondragover = (ev) => {
-            if (ev.dataTransfer && ev.dataTransfer.types && Array.from(ev.dataTransfer.types).includes('text/x-suiso-relpath')) {
+            if (ev.dataTransfer && ev.dataTransfer.types && Array.from(ev.dataTransfer.types).includes('text/x-click2read-relpath')) {
               ev.preventDefault();
               el.classList.add('drop-target');
             }
@@ -768,7 +768,7 @@
           el.ondragleave = () => el.classList.remove('drop-target');
           el.ondrop = async (ev) => {
             el.classList.remove('drop-target');
-            const srcRel = ev.dataTransfer ? ev.dataTransfer.getData('text/x-suiso-relpath') : '';
+            const srcRel = ev.dataTransfer ? ev.dataTransfer.getData('text/x-click2read-relpath') : '';
             if (!srcRel || srcRel === entry.relPath || srcRel.startsWith(entry.relPath + '/')) return;
             ev.preventDefault();
             ev.stopPropagation();
@@ -914,9 +914,9 @@
     }
 
     // Virtualización DOM para carpetas con 150..10.000+ elementos
-    if (st.viewMode === 'list' && st.entries.length > 150 && global.FischglasCore && global.FischglasCore.computeVisibleWindow) {
+    if (st.viewMode === 'list' && st.entries.length > 150 && global.Click2ReadCore && global.Click2ReadCore.computeVisibleWindow) {
       const renderSlice = () => {
-        const win = global.FischglasCore.computeVisibleWindow(st.entries.length, list.scrollTop, 67, list.clientHeight || 520, 8);
+        const win = global.Click2ReadCore.computeVisibleWindow(st.entries.length, list.scrollTop, 67, list.clientHeight || 520, 8);
         list.textContent = '';
         if (win.padTop > 0) {
           const topPad = document.createElement('div');
@@ -940,7 +940,7 @@
   }
 
   function renderDetailPane() {
-    const pane = $('suiso-detail-pane');
+    const pane = $('click2read-detail-pane');
     if (!pane) return;
     pane.textContent = '';
 
@@ -950,7 +950,7 @@
       const totalFiles = locs.reduce((n, l) => n + (l.files || 0), 0);
       pane.innerHTML =
         '<div class="space-overview">' +
-          '<img class="space-logo" src="/icon-256.png" width="68" height="68" alt="Suisō">' +
+          '<img class="space-logo" src="/icon-256.png" width="68" height="68" alt="Click2Read">' +
           '<h2>Tu espacio</h2>' +
           '<div class="detail-subtitle">Todo empieza por tus carpetas.</div>' +
           '<div class="space-metrics">' +
@@ -959,9 +959,9 @@
           '</div>' +
           '<div class="space-privacy"><span>🔒</span><div><b>Privado por defecto</b><small>Nada se comparte sin tu confirmación.</small></div></div>' +
           '<div class="detail-tip">Elegí una carpeta. Su ícono <b>•••</b> abre las opciones; su nombre te lleva adentro.</div>' +
-          '<div class="detail-actions"><button id="suiso-detail-import" class="btn primary" type="button">＋ Importar carpeta</button></div>' +
+          '<div class="detail-actions"><button id="click2read-detail-import" class="btn primary" type="button">＋ Importar carpeta</button></div>' +
         '</div>';
-      const imp = $('suiso-detail-import');
+      const imp = $('click2read-detail-import');
       if (imp) imp.onclick = () => $('ex-btn-pick').click();
       return;
     }
@@ -1007,7 +1007,7 @@
         '<div class="detail-fact">◷ ' + (target.date || fmtDate(target.modTime)) + '</div>' +
         '<div class="suggestion"><b>Lista para explorar o publicar</b>Abrila con 21 visores integrados o preparala con cualquiera de los 49 diseños sin IA.</div>';
     } else {
-      const viewerMod = global.FischglasViewers ? global.FischglasViewers.findForEntry(target) : null;
+      const viewerMod = global.Click2ReadViewers ? global.Click2ReadViewers.findForEntry(target) : null;
       facts.innerHTML =
         '<div class="detail-fact"><span class="status-dot"></span>Archivo de esta carpeta</div>' +
         '<div class="detail-fact">◫ ' + fmtSize(target.size || 0) + '</div>' +
@@ -1058,17 +1058,17 @@
       btnDesigns.className = 'btn';
       btnDesigns.textContent = '✧ Ver 49 diseños';
       btnDesigns.onclick = () => {
-        if (global.__SUISO_APP__) global.__SUISO_APP__.showScreen('designs');
+        if (global.__CLICK2READ_APP__) global.__CLICK2READ_APP__.showScreen('designs');
       };
       actions.append(btnDesigns);
-    } else if (global.SuisoSendTo && typeof global.SuisoSendTo.openMenu === 'function' && (target._root || st.root)) {
+    } else if (global.Click2ReadSendTo && typeof global.Click2ReadSendTo.openMenu === 'function' && (target._root || st.root)) {
       const targetRoot = target._root || st.root;
       const btnSendTo = document.createElement('button');
       btnSendTo.type = 'button';
       btnSendTo.className = 'btn';
       btnSendTo.textContent = '↗ Enviar a…';
       btnSendTo.onclick = () => {
-        global.SuisoSendTo.openMenu({
+        global.Click2ReadSendTo.openMenu({
           root: targetRoot,
           relPath: target.relPath,
           name: target.name,
@@ -1078,7 +1078,7 @@
       };
       actions.appendChild(btnSendTo);
 
-      if (global.SuisoPacksUI && typeof global.SuisoPacksUI.openSuiteOverlay === 'function') {
+      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
         const extLow = String(target.ext || (String(target.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
         const catLow = String(target.category || '').toLowerCase();
         let quickSuite = null;
@@ -1097,7 +1097,7 @@
           btnPack.className = 'btn';
           btnPack.setAttribute('data-pack-launch', quickSuite[0]);
           btnPack.textContent = quickSuite[1];
-          btnPack.onclick = () => global.SuisoPacksUI.openSuiteOverlay(quickSuite[0], {
+          btnPack.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay(quickSuite[0], {
             root: targetRoot,
             relPath: target.relPath,
             inputRel: target.relPath,
@@ -1146,9 +1146,9 @@
     const title = $('ex-viewer-title');
     const sub = $('ex-viewer-sub');
     const body = $('ex-viewer-body');
-    const mod = global.FischglasViewers.findForEntry(entry);
+    const mod = global.Click2ReadViewers.findForEntry(entry);
     st.viewerCurrentId = mod.id;
-    const autoTheme = global.FischglasViewers.viewerSurfaceTheme ? global.FischglasViewers.viewerSurfaceTheme(mod.id) : 'dark';
+    const autoTheme = global.Click2ReadViewers.viewerSurfaceTheme ? global.Click2ReadViewers.viewerSurfaceTheme(mod.id) : 'dark';
     applyViewerSurfaceTheme(autoTheme);
     syncViewerQueue(entry, st.virtualMode === 'recent' ? st.recentFiles : st.entries);
 
@@ -1258,8 +1258,8 @@
     const srcName = src.split('/').pop();
     const defName = isMove ? srcName : srcName.replace(/(\.[^/.]+)?$/, '-copia$1');
     const srcDir = src.includes('/') ? src.slice(0, src.lastIndexOf('/')) : st.dir;
-    const dst = (global.FischglasViewers && typeof global.FischglasViewers.pickFolderInRoot === 'function')
-      ? await global.FischglasViewers.pickFolderInRoot(adapter(), st.root, {
+    const dst = (global.Click2ReadViewers && typeof global.Click2ReadViewers.pickFolderInRoot === 'function')
+      ? await global.Click2ReadViewers.pickFolderInRoot(adapter(), st.root, {
           startDir: srcDir,
           title: label + ' “' + srcName + '”',
           defaultFileName: defName,
@@ -1409,7 +1409,7 @@
     }
   }
 
-  function modes() { return global.FischglasExplorerModes || {}; }
+  function modes() { return global.Click2ReadExplorerModes || {}; }
   function syncActiveRoomPresenter(a, b, c) { if (modes().syncActiveRoomPresenter) modes().syncActiveRoomPresenter(a, b, c); }
   function startMusicFromEntry(e) { if (modes().startMusicFromEntry) modes().startMusicFromEntry(e); }
   function playMusicAt(i) { if (modes().playMusicAt) modes().playMusicAt(i); }
@@ -1436,16 +1436,16 @@
     if (st.mode === 'share') { renderSharePanel(); return; }
     if (st.mode === 'board') { renderWhiteboard(); return; }
     if (st.mode === 'builder') { renderModularBuilder(); return; }
-    if (st.mode === 'tools' && global.__SUISO_APP__) {
+    if (st.mode === 'tools' && global.__CLICK2READ_APP__) {
       st.mode = 'files';
       panel.classList.add('hidden');
-      global.__SUISO_APP__.showScreen('tools');
+      global.__CLICK2READ_APP__.showScreen('tools');
       return;
     }
-    if (st.mode === 'packs' && global.__SUISO_APP__) {
+    if (st.mode === 'packs' && global.__CLICK2READ_APP__) {
       st.mode = 'files';
       panel.classList.add('hidden');
-      global.__SUISO_APP__.showScreen('packs');
+      global.__CLICK2READ_APP__.showScreen('packs');
       return;
     }
     if (!st.root) {
@@ -1484,9 +1484,9 @@
     if ($('ex-btn-open')) $('ex-btn-open').onclick = () => openFolder($('ex-root-input').value);
     if ($('ex-root-input')) $('ex-root-input').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openFolder(ev.target.value); });
 
-    if ($('suiso-back-btn')) $('suiso-back-btn').onclick = () => goHistory(-1);
-    if ($('suiso-forward-btn')) $('suiso-forward-btn').onclick = () => goHistory(1);
-    if ($('suiso-up-btn')) $('suiso-up-btn').onclick = () => goUp();
+    if ($('click2read-back-btn')) $('click2read-back-btn').onclick = () => goHistory(-1);
+    if ($('click2read-forward-btn')) $('click2read-forward-btn').onclick = () => goHistory(1);
+    if ($('click2read-up-btn')) $('click2read-up-btn').onclick = () => goUp();
     const toggleViewerFullscreen = () => {
       const overlay = $('ex-viewer-drawer');
       if (!overlay) return;
@@ -1505,13 +1505,13 @@
     if ($('ex-viewer-edge-prev')) $('ex-viewer-edge-prev').onclick = () => stepViewerFile(-1);
     if ($('ex-viewer-edge-next')) $('ex-viewer-edge-next').onclick = () => stepViewerFile(1);
     const exViewerBody = $('ex-viewer-body');
-    if (exViewerBody && global.FischglasViewers && typeof global.FischglasViewers.attachSwipe === 'function') {
+    if (exViewerBody && global.Click2ReadViewers && typeof global.Click2ReadViewers.attachSwipe === 'function') {
       const pagedIds = new Set(['pdf', 'pptx', 'odp', 'cbz', 'epub', 'model3d']);
-      exViewerBody.addEventListener('suiso-viewer-swipe', (ev) => {
+      exViewerBody.addEventListener('click2read-viewer-swipe', (ev) => {
         const dir = ev && ev.detail && Number(ev.detail.dir);
         if (dir === 1 || dir === -1) stepViewerFile(dir);
       });
-      global.FischglasViewers.attachSwipe(
+      global.Click2ReadViewers.attachSwipe(
         exViewerBody,
         () => { if (!pagedIds.has(st.viewerCurrentId)) stepViewerFile(1); },
         () => { if (!pagedIds.has(st.viewerCurrentId)) stepViewerFile(-1); },
@@ -1522,7 +1522,7 @@
       $('ex-viewer-all-types-toggle').checked = !!st.viewerAllTypes;
       $('ex-viewer-all-types-toggle').onchange = (ev) => {
         st.viewerAllTypes = !!ev.target.checked;
-        saveLS('suiso_viewer_all_types', st.viewerAllTypes ? '1' : '0');
+        saveLS('click2read_viewer_all_types', st.viewerAllTypes ? '1' : '0');
         const cur = st.viewerQueue[st.viewerQueueIdx] || st.activeFile;
         if (cur) syncViewerQueue(cur, st.viewerSourceEntries);
         toast(st.viewerAllTypes ? 'Ahora las flechas recorren todos los tipos de archivo.' : 'Ahora las flechas recorren solo el mismo tipo de archivo.');
@@ -1548,7 +1548,7 @@
     if ($('ex-viewer-fullscreen')) $('ex-viewer-fullscreen').onclick = toggleViewerFullscreen;
     const pagedViewers = new Set(['pdf', 'epub', 'cbz', 'pptx', 'odp']);
     document.addEventListener('keydown', (ev) => {
-      if (document.querySelector('.suiso-picker-bd')) return;
+      if (document.querySelector('.click2read-picker-bd')) return;
       const overlay = $('ex-viewer-drawer');
       const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
       const inEditable = tag === 'input' || tag === 'textarea' || tag === 'select' || (ev.target && ev.target.isContentEditable);
@@ -1557,9 +1557,9 @@
         if (ev.key === 'Escape') {
           if (inEditable) return;
           // Si hay un diálogo, popover o modal por encima del visor, dejar que Esc cierre solo la capa superior.
-          const topDlg = $('suiso-dialog-backdrop');
-          const topPop = $('suiso-pop');
-          const topModal = document.querySelector('.modal-backdrop.show, .suiso-picker-bd, #modal-backdrop:not(.hidden)');
+          const topDlg = $('click2read-dialog-backdrop');
+          const topPop = $('click2read-pop');
+          const topModal = document.querySelector('.modal-backdrop.show, .click2read-picker-bd, #modal-backdrop:not(.hidden)');
           if ((topDlg && topDlg.classList.contains('show')) || (topPop && !topPop.classList.contains('hidden')) || topModal) {
             return;
           }
@@ -1586,7 +1586,7 @@
       // Navegación por teclado en el explorador (flechas ↑/↓, Enter, Backspace)
       const viewEx = $('view-explorer');
       if (!viewEx || viewEx.classList.contains('hidden') || inEditable) return;
-      if ($('suiso-dialog-backdrop') && $('suiso-dialog-backdrop').classList.contains('show')) return;
+      if ($('click2read-dialog-backdrop') && $('click2read-dialog-backdrop').classList.contains('show')) return;
       if (st.mode !== 'files' || !st.entries.length) return;
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
         ev.preventDefault();
@@ -1642,7 +1642,7 @@
           }
           try {
             const buf = new Uint8Array(await f.arrayBuffer());
-            const b64 = global.FischglasViewers.bytesToBase64(buf);
+            const b64 = global.Click2ReadViewers.bytesToBase64(buf);
             const rel = st.dir ? (st.dir + '/' + f.name) : f.name;
             await adapter().saveBinary(st.root, rel, b64, { note: 'arrastrado al explorador' });
             savedCount++;
@@ -1660,7 +1660,7 @@
     let searchDebounce = null;
     if ($('ex-btn-search')) $('ex-btn-search').onclick = runSearch;
     const syncSearchClear = () => {
-      const box = $('suiso-searchbox');
+      const box = $('click2read-searchbox');
       const inp = $('ex-search-input');
       if (box && inp) box.classList.toggle('has', !!inp.value);
     };
@@ -1687,8 +1687,8 @@
     if ($('ex-search-clear')) $('ex-search-clear').onclick = clearSearchAction;
     if ($('ex-btn-clear-search')) $('ex-btn-clear-search').onclick = clearSearchAction;
 
-    if ($('suiso-view-list')) $('suiso-view-list').onclick = () => setViewMode('list');
-    if ($('suiso-view-grid')) $('suiso-view-grid').onclick = () => setViewMode('grid');
+    if ($('click2read-view-list')) $('click2read-view-list').onclick = () => setViewMode('list');
+    if ($('click2read-view-grid')) $('click2read-view-grid').onclick = () => setViewMode('grid');
     if ($('ex-btn-view-mode')) $('ex-btn-view-mode').onclick = () => setViewMode(st.viewMode === 'grid' ? 'list' : 'grid');
     syncViewSwitch();
 
@@ -1727,7 +1727,7 @@
     if ($('ex-density-select')) $('ex-density-select').onchange = (ev) => { saveLS(STORAGE_DENSITY, ev.target.value); applyAppearance(); };
 
     // Barra persistente de Modo Música (H9-01)
-    const audio = $('fg-music-audio');
+    const audio = $('click2read-music-audio');
     if (audio) {
       audio.onended = () => {
         if (st.musicRepeat) { audio.currentTime = 0; audio.play().catch(() => {}); return; }
@@ -1738,11 +1738,11 @@
         }
       };
     }
-    if ($('fg-music-prev')) $('fg-music-prev').onclick = () => playMusicAt(st.musicIdx - 1);
-    if ($('fg-music-next')) $('fg-music-next').onclick = () => playMusicAt(st.musicIdx + 1);
-    if ($('fg-music-shuffle')) $('fg-music-shuffle').onclick = (ev) => { st.musicShuffle = !st.musicShuffle; ev.target.classList.toggle('active', st.musicShuffle); };
-    if ($('fg-music-repeat')) $('fg-music-repeat').onclick = (ev) => { st.musicRepeat = !st.musicRepeat; ev.target.classList.toggle('active', st.musicRepeat); };
-    if ($('fg-music-close')) $('fg-music-close').onclick = () => { if (audio) audio.pause(); $('fg-music-bar').classList.add('hidden'); };
+    if ($('click2read-music-prev')) $('click2read-music-prev').onclick = () => playMusicAt(st.musicIdx - 1);
+    if ($('click2read-music-next')) $('click2read-music-next').onclick = () => playMusicAt(st.musicIdx + 1);
+    if ($('click2read-music-shuffle')) $('click2read-music-shuffle').onclick = (ev) => { st.musicShuffle = !st.musicShuffle; ev.target.classList.toggle('active', st.musicShuffle); };
+    if ($('click2read-music-repeat')) $('click2read-music-repeat').onclick = (ev) => { st.musicRepeat = !st.musicRepeat; ev.target.classList.toggle('active', st.musicRepeat); };
+    if ($('click2read-music-close')) $('click2read-music-close').onclick = () => { if (audio) audio.pause(); $('click2read-music-bar').classList.add('hidden'); };
 
     const last = loadLS(STORAGE_LAST_ROOT, '');
     if (last && $('ex-root-input')) $('ex-root-input').value = last;
@@ -1750,7 +1750,7 @@
 
   async function openStandaloneSession(sessionId) {
     init();
-    const token = global.__P2S_UI_TOKEN__ || '';
+    const token = global.__CLICK2READ_UI_TOKEN__ || '';
     try {
       const res = await fetch('/api/standalone/list', {
         headers: { 'X-UI-Token': token },
@@ -1785,12 +1785,12 @@
       const sub = $('ex-viewer-sub');
       const body = $('ex-viewer-body');
       st.viewerStandaloneSession = sess;
-      const mod = sess.executable ? global.FischglasViewers.findForEntry({ ext: '.exe', category: 'unsupported' }) : global.FischglasViewers.findForEntry(entry);
+      const mod = sess.executable ? global.Click2ReadViewers.findForEntry({ ext: '.exe', category: 'unsupported' }) : global.Click2ReadViewers.findForEntry(entry);
       st.viewerCurrentId = mod.id;
-      const autoTheme = global.FischglasViewers.viewerSurfaceTheme ? global.FischglasViewers.viewerSurfaceTheme(mod.id) : 'dark';
+      const autoTheme = global.Click2ReadViewers.viewerSurfaceTheme ? global.Click2ReadViewers.viewerSurfaceTheme(mod.id) : 'dark';
       applyViewerSurfaceTheme(autoTheme);
 
-      // Cargar archivos hermanos para habilitar Anterior/Siguiente y "Visualizar todos los tipos" en Abrir con Suiso
+      // Cargar archivos hermanos para habilitar Anterior/Siguiente y "Visualizar todos los tipos" en Abrir con Click2Read
       if (adapter() && typeof adapter().list === 'function' && sess.containingDir) {
         try {
           const sibRes = await adapter().list(sess.containingDir, { sortBy: 'name', limit: 500 });
@@ -1804,7 +1804,7 @@
 
       if (title) title.textContent = sess.fileName;
       if (sub) {
-        sub.textContent = (sess.readOnly ? 'Solo lectura (Abrir con Suiso) · ' : 'Edición confirmada · ') +
+        sub.textContent = (sess.readOnly ? 'Solo lectura (Abrir con Click2Read) · ' : 'Edición confirmada · ') +
           fmtSize(sess.size || 0) + ' · Visor: ' + mod.nombre;
       }
       if (!body) return;
@@ -1814,11 +1814,11 @@
       if (noteBox) {
         noteBox.textContent = '';
         if (sess.executable) {
-          noteBox.textContent = 'FG-104 · Archivo ejecutable (' + (sess.ext || 'bin') + '): solo se muestran metadatos. Suiso nunca ejecuta programas externos.';
+          noteBox.textContent = 'FG-104 · Archivo ejecutable (' + (sess.ext || 'bin') + '): solo se muestran metadatos. Click2Read nunca ejecuta programas externos.';
           noteBox.classList.remove('hidden');
         } else if (sess.readOnly) {
           const msg = document.createElement('span');
-          msg.textContent = 'Archivo abierto con Suiso en modo solo lectura.';
+          msg.textContent = 'Archivo abierto con Click2Read en modo solo lectura.';
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'btn small';
@@ -1846,7 +1846,7 @@
       if (sess.executable) {
         const execBanner = document.createElement('div');
         execBanner.className = 'v-subpanel';
-        execBanner.textContent = 'FG-104 · Archivo ejecutable (' + (sess.ext || 'bin') + '): solo se muestran metadatos. Suiso nunca ejecuta programas externos.';
+        execBanner.textContent = 'FG-104 · Archivo ejecutable (' + (sess.ext || 'bin') + '): solo se muestran metadatos. Click2Read nunca ejecuta programas externos.';
         body.appendChild(execBanner);
       }
 
@@ -1888,17 +1888,17 @@
       try { st.activeViewerHandle.cerrar(); } catch {}
       st.activeViewerHandle = null;
     }
-    const token = global.__P2S_UI_TOKEN__ || '';
+    const token = global.__CLICK2READ_UI_TOKEN__ || '';
     const title = $('ex-viewer-title');
     const sub = $('ex-viewer-sub');
     const body = $('ex-viewer-body');
-    const mod = global.FischglasViewers.findForEntry(targetEntry);
+    const mod = global.Click2ReadViewers.findForEntry(targetEntry);
     st.viewerCurrentId = mod.id;
-    const autoTheme = global.FischglasViewers.viewerSurfaceTheme ? global.FischglasViewers.viewerSurfaceTheme(mod.id) : 'dark';
+    const autoTheme = global.Click2ReadViewers.viewerSurfaceTheme ? global.Click2ReadViewers.viewerSurfaceTheme(mod.id) : 'dark';
     applyViewerSurfaceTheme(autoTheme);
     syncViewerQueue(targetEntry, st.viewerSourceEntries);
     if (title) title.textContent = targetEntry.name;
-    if (sub) sub.textContent = 'Solo lectura (Abrir con Suiso) · ' + fmtSize(targetEntry.size || 0) + ' · Visor: ' + mod.nombre;
+    if (sub) sub.textContent = 'Solo lectura (Abrir con Click2Read) · ' + fmtSize(targetEntry.size || 0) + ' · Visor: ' + mod.nombre;
     if (!body) return;
     body.textContent = '';
     attachViewerToolbarDock(body);
@@ -1918,7 +1918,7 @@
     if (st.activeToolbarDock) st.activeToolbarDock.sync();
   }
 
-  global.FischglasExplorer = {
+  global.Click2ReadExplorer = {
     init,
     openFolder,
     openStandaloneSession,

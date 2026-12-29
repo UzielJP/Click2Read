@@ -69,6 +69,7 @@ func (d *Daemon) registerExplorerAndShareRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/explorer/docs/odt", d.handleExplorerReadODT)
 	mux.HandleFunc("/explorer/docs/odp", d.handleExplorerReadODP)
 	mux.HandleFunc("/explorer/docs/rtf", d.handleExplorerReadRTF)
+	mux.HandleFunc("/explorer/docs/xps", d.handleExplorerReadXPS)
 	mux.HandleFunc("/explorer/docs/legacy", d.handleExplorerReadLegacyDoc)
 	mux.HandleFunc("/explorer/packs", d.handleExplorerPacksList)
 	mux.HandleFunc("/explorer/packs/file", d.handleExplorerPacksFile)

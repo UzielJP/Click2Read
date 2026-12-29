@@ -86,7 +86,7 @@ func TestBatchRenamePreviewApplyAndUndo(t *testing.T) {
 	// Verificar que no quedó ningún dotfile ni archivo temporal en la carpeta del usuario.
 	entries, _ := os.ReadDir(root)
 	for _, de := range entries {
-		if strings.HasPrefix(de.Name(), ".") || strings.Contains(de.Name(), "suiso-ren-") {
+		if strings.HasPrefix(de.Name(), ".") || strings.Contains(de.Name(), "click2read-ren-") {
 			t.Fatalf("quedó archivo residual en carpeta del usuario: %s", de.Name())
 		}
 	}

@@ -28,9 +28,9 @@ builds:
     ldflags:
       - -s -w -X click2read/internal/cli.Version={{.Version}} -X click2read/internal/daemon.Version={{.Version}}
 
-  - id: fischglas-legacy
-    main: ./cmd/fischglas
-    binary: fischglas
+  - id: click2read-legacy
+    main: ./cmd/click2read
+    binary: click2read
     env:
       - CGO_ENABLED=0
     goos:
@@ -43,9 +43,9 @@ builds:
     ldflags:
       - -s -w -X click2read/internal/cli.Version={{.Version}} -X click2read/internal/daemon.Version={{.Version}}
 
-  - id: suiso-legacy
-    main: ./cmd/suiso
-    binary: suiso
+  - id: click2read-legacy
+    main: ./cmd/click2read
+    binary: click2read
     env:
       - CGO_ENABLED=0
     goos:
@@ -91,8 +91,8 @@ archives:
   - id: cli
     builds:
       - click2read
-      - fischglas-legacy
-      - suiso-legacy
+      - click2read-legacy
+      - click2read-legacy
     format: tar.gz
     format_overrides:
       - goos: windows
@@ -110,8 +110,8 @@ archives:
   - id: desktop-app
     builds:
       - click2read
-      - fischglas-legacy
-      - suiso-legacy
+      - click2read-legacy
+      - click2read-legacy
       - click2read-ui
       - click2read-ui-windows
     format: tar.gz

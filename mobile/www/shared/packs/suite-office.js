@@ -111,8 +111,8 @@
         try { activePdfHandle.cerrar(); } catch (_) {}
         activePdfHandle = null;
       }
-      if (global.FischglasViewers && typeof global.FischglasViewers.renderPDFViewer === 'function') {
-        activePdfHandle = await global.FischglasViewers.renderPDFViewer(pdfHost, {
+      if (global.Click2ReadViewers && typeof global.Click2ReadViewers.renderPDFViewer === 'function') {
+        activePdfHandle = await global.Click2ReadViewers.renderPDFViewer(pdfHost, {
           name: (srcFileName || 'documento') + '.pdf',
           relPath: (srcFileName || 'documento') + '.pdf'
         }, {
@@ -136,7 +136,7 @@
       iframe = el(doc, 'iframe', {
         src: hostUrl,
         title: 'Office WASM aislado (COOP/COEP)',
-        className: 'suiso-office-frame',
+        className: 'click2read-office-frame',
         allow: 'cross-origin-isolated'
       });
       clearNode(frameStage);
@@ -267,8 +267,8 @@
     return mountOfficeWasmStudio;
   }
 
-  global.__SuisoPacksSuiteFactories = global.__SuisoPacksSuiteFactories || {};
-  global.__SuisoPacksSuiteFactories['office-wasm'] = createSuite;
+  global.__Click2ReadPacksSuiteFactories = global.__Click2ReadPacksSuiteFactories || {};
+  global.__Click2ReadPacksSuiteFactories['office-wasm'] = createSuite;
   if (typeof module === 'object' && module.exports) {
     module.exports = createSuite;
   }

@@ -55,8 +55,8 @@ func (c *daemonClient) do(method, path string, req, resp any) (int, error) {
 		return 0, err
 	}
 	hr.Header.Set("X-Click2Read-Token", c.token)
-	hr.Header.Set("X-Suiso-Token", c.token)
-	hr.Header.Set("X-Fischglas-Token", c.token)
+	hr.Header.Set("X-Click2Read-Token", c.token)
+	hr.Header.Set("X-Click2Read-Token", c.token)
 	if req != nil {
 		hr.Header.Set("Content-Type", "application/json")
 	}
@@ -248,7 +248,7 @@ func (c *ctx) ensureDaemon() (*daemonClient, error) {
 			if detail != "" {
 				return nil, fmt.Errorf("el demonio no arrancó (%s)", detail)
 			}
-			return nil, fmt.Errorf("el demonio no arrancó (probá `click2site daemon` en una terminal)")
+			return nil, fmt.Errorf("el demonio no arrancó (probá `click2read daemon` en una terminal)")
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
@@ -270,7 +270,7 @@ func readLastLogLine(path string) string {
 }
 
 // resolveDaemonBinary devuelve el ejecutable con el que se debe lanzar el
-// demonio. Si el usuario o agente invocó `go run ./cmd/prompt2site`, el binario
+// demonio. Si el usuario o agente invocó `go run ./cmd/click2read`, el binario
 // vive en un directorio temporal `go-build*` que Go elimina al salir: en ese
 // caso lo copiamos a <stateDir>/bin/ para que el demonio persista en disco.
 func resolveDaemonBinary() (string, error) {
@@ -286,9 +286,9 @@ func resolveDaemonBinary() (string, error) {
 		if dir, err := state.Dir(); err == nil {
 			binDir := filepath.Join(dir, "bin")
 			if os.MkdirAll(binDir, 0o755) == nil {
-				dstName := "click2site"
+				dstName := "click2read"
 				if strings.HasSuffix(strings.ToLower(base), ".exe") {
-					dstName = "click2site.exe"
+					dstName = "click2read.exe"
 				}
 				dst := filepath.Join(binDir, dstName)
 				if copyFileExec(exe, dst) == nil {

@@ -1,3 +1,3 @@
-// Package doctor checks the environment prompt2site needs: cloudflared, ssh,
+// Package doctor checks the environment click2read needs: cloudflared, ssh,
 // ports and permissions.
 package doctor

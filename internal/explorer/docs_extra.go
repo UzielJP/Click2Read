@@ -20,20 +20,22 @@ import (
 // ---- Lectores OpenDocument (.odt, .odp), RTF (.rtf) y binarios legados OLE2 (.pub, .doc, .ppt) ----
 
 type RichDocBlock struct {
-	Kind string `json:"kind"` // "h1", "h2", "h3", "p", "li"
-	Text string `json:"text"`
+	Kind  string `json:"kind"` // "h1", "h2", "h3", "h4", "p", "li"
+	Text  string `json:"text"`
+	Level int    `json:"level,omitempty"`
 }
 
 type RichDocument struct {
 	RelPath string         `json:"relPath"`
-	Format  string         `json:"format"` // "odt", "rtf", "pub", "doc", "ppt"
+	Format  string         `json:"format"` // "odt", "rtf", "pub", "doc", "ppt", "xps", "oxps"
+	Title   string         `json:"title,omitempty"`
 	Notice  string         `json:"notice,omitempty"`
 	Blocks  []RichDocBlock `json:"blocks"`
 	Tables  []DOCXTable    `json:"tables,omitempty"`
 	Images  []DOCXImage    `json:"images,omitempty"`
 }
 
-// ReadODT lee encabezados, párrafos, tablas e imágenes incrustadas de LibreOffice Writer (.odt).
+// ReadODT lee encabezados, párrafos, listas anidadas, tablas e imágenes incrustadas de LibreOffice Writer (.odt).
 func (s *Store) ReadODT(relPath string) (RichDocument, error) {
 	abs, cleanRel, err := s.Resolve(relPath)
 	if err != nil {
@@ -55,15 +57,52 @@ func (s *Store) ReadODT(relPath string) (RichDocument, error) {
 		return RichDocument{}, err
 	}
 
+	title := parseODTMetaTitle(files["meta.xml"])
 	blocks, tables := parseODTContentXML(raw)
 	images := extractEmbeddedMedia(zr.File, "Pictures/", 40)
 	return RichDocument{
 		RelPath: cleanRel,
 		Format:  "odt",
+		Title:   title,
 		Blocks:  blocks,
 		Tables:  tables,
 		Images:  images,
 	}, nil
+}
+
+func parseODTMetaTitle(zf *zip.File) string {
+	if zf == nil {
+		return ""
+	}
+	raw, err := readZipFileBytes(zf, 1<<20)
+	if err != nil {
+		return ""
+	}
+	dec := xml.NewDecoder(bytes.NewReader(raw))
+	inTitle := false
+	var buf strings.Builder
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			break
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			if t.Name.Local == "title" {
+				inTitle = true
+				buf.Reset()
+			}
+		case xml.CharData:
+			if inTitle {
+				buf.Write(t)
+			}
+		case xml.EndElement:
+			if t.Name.Local == "title" && inTitle {
+				return strings.TrimSpace(buf.String())
+			}
+		}
+	}
+	return ""
 }
 
 func parseODTContentXML(raw []byte) ([]RichDocBlock, []DOCXTable) {
@@ -78,6 +117,7 @@ func parseODTContentXML(raw []byte) ([]RichDocBlock, []DOCXTable) {
 	inCell := false
 
 	curKind := ""
+	curLevel := 0
 	var curText strings.Builder
 	inList := 0
 
@@ -110,34 +150,43 @@ func parseODTContentXML(raw []byte) ([]RichDocBlock, []DOCXTable) {
 					lvl := 1
 					for _, a := range t.Attr {
 						if a.Name.Local == "outline-level" {
-							if n, err := strconv.Atoi(a.Value); err == nil && n >= 1 && n <= 3 {
+							if n, err := strconv.Atoi(a.Value); err == nil && n >= 1 && n <= 4 {
 								lvl = n
 							}
 						}
 					}
 					curKind = fmt.Sprintf("h%d", lvl)
+					curLevel = 0
 					curText.Reset()
 				}
 			case "p":
 				if inTable == 0 {
 					if inList > 0 {
 						curKind = "li"
+						curLevel = inList - 1
 					} else {
 						curKind = "p"
+						curLevel = 0
 					}
 					curText.Reset()
 				}
 			case "tab":
 				if curKind != "" {
 					curText.WriteByte('\t')
+				} else if inCell {
+					curCell.WriteByte('\t')
 				}
 			case "line-break":
 				if curKind != "" {
 					curText.WriteByte('\n')
+				} else if inCell {
+					curCell.WriteByte('\n')
 				}
 			case "s":
 				if curKind != "" {
 					curText.WriteByte(' ')
+				} else if inCell {
+					curCell.WriteByte(' ')
 				}
 			}
 		case xml.CharData:
@@ -156,9 +205,10 @@ func parseODTContentXML(raw []byte) ([]RichDocBlock, []DOCXTable) {
 				if inTable == 0 && curKind != "" {
 					txt := strings.TrimSpace(curText.String())
 					if txt != "" {
-						blocks = append(blocks, RichDocBlock{Kind: curKind, Text: txt})
+						blocks = append(blocks, RichDocBlock{Kind: curKind, Text: txt, Level: curLevel})
 					}
 					curKind = ""
+					curLevel = 0
 				} else if inCell && curCell.Len() > 0 {
 					curCell.WriteByte('\n')
 				}
@@ -186,7 +236,7 @@ func parseODTContentXML(raw []byte) ([]RichDocBlock, []DOCXTable) {
 }
 
 // ReadODP lee presentaciones de LibreOffice Impress (.odp) en el mismo formato
-// de diapositivas que PowerPoint para reutilizar el visor de presentaciones.
+// de diapositivas que PowerPoint (tamaño real de página, tablas y notas del presentador).
 func (s *Store) ReadODP(relPath string) (PPTXPresentation, error) {
 	abs, cleanRel, err := s.Resolve(relPath)
 	if err != nil {
@@ -212,52 +262,116 @@ func (s *Store) ReadODP(relPath string) (PPTXPresentation, error) {
 		return PPTXPresentation{}, err
 	}
 
-	slides := parseODPContentXML(raw, files)
+	slideW, slideH := parseODPPageSizeCm(files["styles.xml"])
+	slides := parseODPContentXMLWithSize(raw, files, slideW, slideH)
 	if len(slides) == 0 {
 		return PPTXPresentation{}, errors.New("el archivo .odp no contiene diapositivas legibles")
 	}
+	aspect := slideW / slideH
+	if aspect < 0.35 || aspect > 3.5 {
+		aspect = 16.0 / 9.0
+	}
+	orient := "square"
+	if slideH > slideW*1.02 {
+		orient = "portrait"
+	} else if slideW > slideH*1.02 {
+		orient = "landscape"
+	}
+	const cmToEMU = 360000.0
 	return PPTXPresentation{
 		RelPath:     cleanRel,
 		Version:     entry.Version,
-		AspectRatio: 16.0 / 9.0,
+		AspectRatio: aspect,
+		WidthEMU:    int64(slideW * cmToEMU),
+		HeightEMU:   int64(slideH * cmToEMU),
+		Orientation: orient,
 		Slides:      slides,
 	}, nil
 }
 
+func parseODPLenCm(v string) float64 {
+	v = strings.TrimSpace(v)
+	switch {
+	case strings.HasSuffix(v, "cm"):
+		n, _ := strconv.ParseFloat(strings.TrimSuffix(v, "cm"), 64)
+		return n
+	case strings.HasSuffix(v, "mm"):
+		n, _ := strconv.ParseFloat(strings.TrimSuffix(v, "mm"), 64)
+		return n / 10.0
+	case strings.HasSuffix(v, "in"):
+		n, _ := strconv.ParseFloat(strings.TrimSuffix(v, "in"), 64)
+		return n * 2.54
+	case strings.HasSuffix(v, "pt"):
+		n, _ := strconv.ParseFloat(strings.TrimSuffix(v, "pt"), 64)
+		return n * 2.54 / 72.0
+	default:
+		n, _ := strconv.ParseFloat(v, 64)
+		return n
+	}
+}
+
+func parseODPPageSizeCm(zf *zip.File) (float64, float64) {
+	const defW = 28.0
+	const defH = 15.75
+	if zf == nil {
+		return defW, defH
+	}
+	raw, err := readZipFileBytes(zf, 4<<20)
+	if err != nil {
+		return defW, defH
+	}
+	dec := xml.NewDecoder(bytes.NewReader(raw))
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			break
+		}
+		if se, ok := tok.(xml.StartElement); ok && se.Name.Local == "page-layout-properties" {
+			var w, h float64
+			for _, a := range se.Attr {
+				switch a.Name.Local {
+				case "page-width":
+					w = parseODPLenCm(a.Value)
+				case "page-height":
+					h = parseODPLenCm(a.Value)
+				}
+			}
+			if w > 1 && h > 1 {
+				return w, h
+			}
+		}
+	}
+	return defW, defH
+}
+
 func parseODPContentXML(raw []byte, files map[string]*zip.File) []PPTXSlide {
-	// Medidas estándar en cm para Impress 16:9 (28 cm x 15.75 cm)
-	const slideW = 28.0
-	const slideH = 15.75
+	return parseODPContentXMLWithSize(raw, files, 28.0, 15.75)
+}
+
+func parseODPContentXMLWithSize(raw []byte, files map[string]*zip.File, slideW, slideH float64) []PPTXSlide {
+	if slideW <= 0 {
+		slideW = 28.0
+	}
+	if slideH <= 0 {
+		slideH = 15.75
+	}
 
 	dec := xml.NewDecoder(bytes.NewReader(raw))
 	var slides []PPTXSlide
 	var curSlide *PPTXSlide
 	inFrame := false
+	inNotes := false
+	inNotesSkipFrame := false
+	inTable := 0
+	var curTable *DOCXTable
+	var curRow []string
+	var curCell strings.Builder
+	inCell := false
+	var noteLines []string
 	var fx, fy, fw, fh float64
 	var frameLines []string
 	var curP strings.Builder
 	inP := false
-
-	parseLenCm := func(v string) float64 {
-		v = strings.TrimSpace(v)
-		switch {
-		case strings.HasSuffix(v, "cm"):
-			n, _ := strconv.ParseFloat(strings.TrimSuffix(v, "cm"), 64)
-			return n
-		case strings.HasSuffix(v, "mm"):
-			n, _ := strconv.ParseFloat(strings.TrimSuffix(v, "mm"), 64)
-			return n / 10.0
-		case strings.HasSuffix(v, "in"):
-			n, _ := strconv.ParseFloat(strings.TrimSuffix(v, "in"), 64)
-			return n * 2.54
-		case strings.HasSuffix(v, "pt"):
-			n, _ := strconv.ParseFloat(strings.TrimSuffix(v, "pt"), 64)
-			return n * 2.54 / 72.0
-		default:
-			n, _ := strconv.ParseFloat(v, 64)
-			return n
-		}
-	}
 
 	for {
 		tok, err := dec.Token()
@@ -273,26 +387,52 @@ func parseODPContentXML(raw []byte, files map[string]*zip.File) []PPTXSlide {
 					TargetPath: fmt.Sprintf("slide-%d", len(slides)+1),
 					BgColorHex: "#FFFFFF",
 				}
+				noteLines = nil
+			case "notes":
+				if curSlide != nil {
+					inNotes = true
+				}
 			case "frame":
 				if curSlide != nil {
 					inFrame = true
+					inNotesSkipFrame = false
 					fx, fy, fw, fh = 0, 0, 0, 0
 					frameLines = nil
 					for _, a := range t.Attr {
 						switch a.Name.Local {
 						case "x":
-							fx = parseLenCm(a.Value)
+							fx = parseODPLenCm(a.Value)
 						case "y":
-							fy = parseLenCm(a.Value)
+							fy = parseODPLenCm(a.Value)
 						case "width":
-							fw = parseLenCm(a.Value)
+							fw = parseODPLenCm(a.Value)
 						case "height":
-							fh = parseLenCm(a.Value)
+							fh = parseODPLenCm(a.Value)
+						case "class":
+							if inNotes && (a.Value == "page" || a.Value == "page-number" || a.Value == "header" || a.Value == "footer" || a.Value == "date-time") {
+								inNotesSkipFrame = true
+							}
 						}
 					}
 				}
+			case "table":
+				if curSlide != nil && !inNotes {
+					inTable++
+					if inTable == 1 {
+						curTable = &DOCXTable{}
+					}
+				}
+			case "table-row":
+				if inTable == 1 {
+					curRow = nil
+				}
+			case "table-cell":
+				if inTable == 1 {
+					inCell = true
+					curCell.Reset()
+				}
 			case "image":
-				if curSlide != nil && inFrame {
+				if curSlide != nil && inFrame && !inNotes {
 					for _, a := range t.Attr {
 						if a.Name.Local == "href" {
 							cleanHref := strings.TrimPrefix(path.Clean("/"+a.Value), "/")
@@ -313,28 +453,65 @@ func parseODPContentXML(raw []byte, files map[string]*zip.File) []PPTXSlide {
 					}
 				}
 			case "p":
-				if inFrame {
+				if inFrame && inTable == 0 {
 					inP = true
 					curP.Reset()
 				}
+			case "s":
+				if inCell {
+					curCell.WriteByte(' ')
+				} else if inP {
+					curP.WriteByte(' ')
+				}
+			case "tab":
+				if inCell {
+					curCell.WriteByte('\t')
+				} else if inP {
+					curP.WriteByte('\t')
+				}
 			}
 		case xml.CharData:
-			if inFrame && inP {
+			if inCell {
+				curCell.Write(t)
+			} else if inFrame && inP {
 				curP.Write(t)
 			}
 		case xml.EndElement:
 			switch t.Name.Local {
 			case "p":
-				if inFrame && inP {
+				if inFrame && inP && inTable == 0 {
 					txt := strings.TrimSpace(curP.String())
 					if txt != "" {
 						frameLines = append(frameLines, txt)
 					}
 					inP = false
+				} else if inCell && curCell.Len() > 0 {
+					curCell.WriteByte(' ')
+				}
+			case "table-cell":
+				if inTable == 1 && inCell {
+					curRow = append(curRow, strings.TrimSpace(curCell.String()))
+					inCell = false
+				}
+			case "table-row":
+				if inTable == 1 && curTable != nil && len(curRow) > 0 {
+					curTable.Rows = append(curTable.Rows, curRow)
+				}
+			case "table":
+				if inTable == 1 && curTable != nil && len(curTable.Rows) > 0 && curSlide != nil {
+					curSlide.Tables = append(curSlide.Tables, *curTable)
+					curTable = nil
+				}
+				if inTable > 0 {
+					inTable--
 				}
 			case "frame":
 				if curSlide != nil && inFrame {
-					if len(frameLines) > 0 {
+					if inNotes {
+						if !inNotesSkipFrame && len(frameLines) > 0 {
+							noteLines = append(noteLines, frameLines...)
+						}
+					} else if len(frameLines) > 0 {
 						curSlide.Boxes = append(curSlide.Boxes, PPTXTextBox{
 							Index:    len(curSlide.Boxes),
 							Text:     strings.Join(frameLines, "\n"),
@@ -346,9 +523,13 @@ func parseODPContentXML(raw []byte, files map[string]*zip.File) []PPTXSlide {
 						})
 					}
 					inFrame = false
+					inNotesSkipFrame = false
 				}
+			case "notes":
+				inNotes = false
 			case "page":
 				if curSlide != nil {
+					curSlide.Notes = strings.TrimSpace(strings.Join(noteLines, "\n"))
 					slides = append(slides, *curSlide)
 					curSlide = nil
 				}
@@ -358,8 +539,9 @@ func parseODPContentXML(raw []byte, files map[string]*zip.File) []PPTXSlide {
 	return slides
 }
 
-// ReadRTF convierte un archivo Rich Text Format (.rtf) a párrafos legibles con
-// decodificación de escapes Unicode (\uN) y Windows-1252 (\'hh), puro Go stdlib.
+// ReadRTF convierte un archivo Rich Text Format (.rtf) a bloques estructurados
+// (encabezados, listas, párrafos y tablas simples) con escapes Unicode (\uN) y
+// Windows-1252 (\'hh), puro Go stdlib.
 func (s *Store) ReadRTF(relPath string) (RichDocument, error) {
 	abs, cleanRel, err := s.Resolve(relPath)
 	if err != nil {
@@ -378,22 +560,30 @@ func (s *Store) ReadRTF(relPath string) (RichDocument, error) {
 	if !bytes.HasPrefix(trimmed, []byte(`{\rtf`)) {
 		return RichDocument{}, errors.New("archivo .rtf inválido: falta encabezado {\\rtf")
 	}
-	text := parseRTFToPlainText(string(raw))
-	var blocks []RichDocBlock
-	for _, para := range strings.Split(text, "\n") {
-		p := strings.TrimSpace(para)
-		if p != "" {
-			blocks = append(blocks, RichDocBlock{Kind: "p", Text: p})
-		}
-	}
+	blocks, tables := parseRTFToRichDocument(string(raw))
 	return RichDocument{
 		RelPath: cleanRel,
 		Format:  "rtf",
 		Blocks:  blocks,
+		Tables:  tables,
 	}, nil
 }
 
 func parseRTFToPlainText(src string) string {
+	blocks, tables := parseRTFToRichDocument(src)
+	var lines []string
+	for _, b := range blocks {
+		lines = append(lines, b.Text)
+	}
+	for _, tb := range tables {
+		for _, r := range tb.Rows {
+			lines = append(lines, strings.Join(r, "\t"))
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func parseRTFToRichDocument(src string) ([]RichDocBlock, []DOCXTable) {
 	skipGroups := map[string]bool{
 		"fonttbl": true, "colortbl": true, "stylesheet": true, "info": true,
 		"pict": true, "object": true, "header": true, "footer": true,
@@ -402,11 +592,54 @@ func parseRTFToPlainText(src string) string {
 		"colorschememapping": true, "datastore": true, "latentstyles": true,
 	}
 	type frame struct {
-		uc   int
-		skip bool
+		uc       int
+		skip     bool
+		bold     bool
+		fontSize int // en half-points (\fs28 => 14pt)
+		inList   bool
+		inTable  bool
 	}
-	stack := []frame{{uc: 1, skip: false}}
-	var out strings.Builder
+	stack := []frame{{uc: 1, fontSize: 24}}
+	var blocks []RichDocBlock
+	var tables []DOCXTable
+	var curTable *DOCXTable
+	var curRow []string
+	var curBuf strings.Builder
+	paraBold := false
+	paraMaxFS := 0
+	paraIsList := false
+	inTableRow := false
+
+	flushTable := func() {
+		if curTable != nil && len(curTable.Rows) > 0 {
+			tables = append(tables, *curTable)
+		}
+		curTable = nil
+		inTableRow = false
+		curRow = nil
+	}
+	flushParagraph := func() {
+		txt := strings.TrimSpace(curBuf.String())
+		curBuf.Reset()
+		if txt != "" {
+			kind := "p"
+			if paraIsList || strings.HasPrefix(txt, "• ") || strings.HasPrefix(txt, "- ") {
+				kind = "li"
+				txt = strings.TrimPrefix(txt, "• ")
+			} else if paraMaxFS >= 36 && len(txt) <= 120 {
+				kind = "h1"
+			} else if paraMaxFS >= 28 && len(txt) <= 120 {
+				kind = "h2"
+			} else if paraBold && len(txt) <= 80 && !strings.HasSuffix(txt, ".") {
+				kind = "h3"
+			}
+			blocks = append(blocks, RichDocBlock{Kind: kind, Text: strings.TrimSpace(txt)})
+		}
+		paraBold = false
+		paraMaxFS = 0
+		paraIsList = false
+	}
+
 	n := len(src)
 	i := 0
 	for i < n {
@@ -414,7 +647,7 @@ func parseRTFToPlainText(src string) string {
 		ch := src[i]
 		switch ch {
 		case '{':
-			stack = append(stack, frame{uc: cur.uc, skip: cur.skip})
+			stack = append(stack, *cur)
 			i++
 		case '}':
 			if len(stack) > 1 {
@@ -431,17 +664,17 @@ func parseRTFToPlainText(src string) string {
 			c := src[i]
 			if c == '\\' || c == '{' || c == '}' {
 				if !cur.skip {
-					out.WriteByte(c)
+					curBuf.WriteByte(c)
 				}
 				i++
 			} else if c == '~' {
 				if !cur.skip {
-					out.WriteByte(' ')
+					curBuf.WriteByte(' ')
 				}
 				i++
 			} else if c == '-' || c == '_' {
 				if !cur.skip {
-					out.WriteByte('-')
+					curBuf.WriteByte('-')
 				}
 				i++
 			} else if c == '*' {
@@ -450,7 +683,7 @@ func parseRTFToPlainText(src string) string {
 			} else if c == '\'' && i+2 < n {
 				hexStr := src[i+1 : i+3]
 				if b, err := strconv.ParseUint(hexStr, 16, 8); err == nil && !cur.skip {
-					out.WriteRune(win1252ToRune(byte(b)))
+					curBuf.WriteRune(win1252ToRune(byte(b)))
 				}
 				i += 3
 			} else if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') {
@@ -484,10 +717,78 @@ func parseRTFToPlainText(src string) string {
 					cur.skip = true
 				} else if !cur.skip {
 					switch word {
+					case "trowd":
+						inTableRow = true
+						curRow = nil
+						if curTable == nil {
+							curTable = &DOCXTable{}
+						}
+					case "intbl":
+						cur.inTable = true
+						inTableRow = true
+						if curTable == nil {
+							curTable = &DOCXTable{}
+						}
+					case "cell":
+						if inTableRow {
+							curRow = append(curRow, strings.TrimSpace(curBuf.String()))
+							curBuf.Reset()
+						}
+					case "row":
+						if inTableRow {
+							if rem := strings.TrimSpace(curBuf.String()); rem != "" {
+								curRow = append(curRow, rem)
+								curBuf.Reset()
+							}
+							if len(curRow) > 0 && curTable != nil {
+								curTable.Rows = append(curTable.Rows, curRow)
+							}
+							curRow = nil
+						}
+					case "pard":
+						if !cur.inTable && !inTableRow && curTable != nil {
+							flushTable()
+						}
+						cur.inTable = false
 					case "par", "line":
-						out.WriteByte('\n')
+						if inTableRow {
+							if curBuf.Len() > 0 {
+								curBuf.WriteByte(' ')
+							}
+						} else {
+							flushParagraph()
+						}
 					case "tab":
-						out.WriteByte('\t')
+						curBuf.WriteByte('\t')
+					case "bullet":
+						paraIsList = true
+						curBuf.WriteString("• ")
+					case "pntext":
+						paraIsList = true
+					case "emdash":
+						curBuf.WriteRune('—')
+					case "endash":
+						curBuf.WriteRune('–')
+					case "lquote":
+						curBuf.WriteRune('‘')
+					case "rquote":
+						curBuf.WriteRune('’')
+					case "ldblquote":
+						curBuf.WriteRune('“')
+					case "rdblquote":
+						curBuf.WriteRune('”')
+					case "b":
+						cur.bold = !hasParam || param != 0
+						if cur.bold {
+							paraBold = true
+						}
+					case "fs":
+						if hasParam && param > 0 {
+							cur.fontSize = param
+							if param > paraMaxFS {
+								paraMaxFS = param
+							}
+						}
 					case "uc":
 						if hasParam && param >= 0 {
 							cur.uc = param
@@ -498,8 +799,7 @@ func parseRTFToPlainText(src string) string {
 							if code < 0 {
 								code += 65536
 							}
-							out.WriteRune(rune(code))
-							// Saltar uc caracteres de respaldo tras \uN
+							curBuf.WriteRune(rune(code))
 							for k := 0; k < cur.uc && i < n; k++ {
 								if src[i] == '\\' && i+3 < n && src[i+1] == '\'' {
 									i += 4
@@ -517,18 +817,25 @@ func parseRTFToPlainText(src string) string {
 			}
 		default:
 			if !cur.skip {
-				out.WriteByte(ch)
+				curBuf.WriteByte(ch)
 			}
 			i++
 		}
 	}
-	return out.String()
+	if inTableRow && len(curRow) > 0 && curTable != nil {
+		curTable.Rows = append(curTable.Rows, curRow)
+	}
+	flushTable()
+	flushParagraph()
+	return blocks, tables
 }
 
 func win1252ToRune(b byte) rune {
-	// Tabla parcial para caracteres frecuentes de Windows-1252 (0x80..0x9F).
 	table := map[byte]rune{
-		0x80: '€', 0x85: '…', 0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x95: '•', 0x96: '–', 0x97: '—',
+		0x80: '€', 0x82: '‚', 0x83: 'ƒ', 0x84: '„', 0x85: '…', 0x86: '†', 0x87: '‡',
+		0x88: 'ˆ', 0x89: '‰', 0x8A: 'Š', 0x8B: '‹', 0x8C: 'Œ', 0x8E: 'Ž',
+		0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x95: '•', 0x96: '–', 0x97: '—',
+		0x98: '˜', 0x99: '™', 0x9A: 'š', 0x9B: '›', 0x9C: 'œ', 0x9E: 'ž', 0x9F: 'Ÿ',
 	}
 	if r, ok := table[b]; ok {
 		return r
@@ -1130,6 +1437,150 @@ func extractReadableOLETextFromBuffers(buffers [][]byte, maxLines int) []string 
 			}
 			flushRun()
 		}
+	}
+	return lines
+}
+
+// ReadXPS extrae texto ordenado por coordenadas y medios incrustados de archivos
+// XPS / OXPS (.xps, .oxps) usando únicamente Go stdlib (ZIP + XML FixedPage).
+func (s *Store) ReadXPS(relPath string) (RichDocument, error) {
+	abs, cleanRel, err := s.Resolve(relPath)
+	if err != nil {
+		return RichDocument{}, err
+	}
+	zr, err := zip.OpenReader(abs)
+	if err != nil {
+		return RichDocument{}, fmt.Errorf("archivo XPS/OXPS inválido: %w", err)
+	}
+	defer zr.Close()
+
+	files := indexZipFiles(zr.File)
+	var pagePaths []string
+	for name := range files {
+		lower := strings.ToLower(name)
+		if strings.HasSuffix(lower, ".fpage") {
+			pagePaths = append(pagePaths, name)
+		}
+	}
+	if len(pagePaths) == 0 {
+		return RichDocument{}, errors.New("el archivo XPS/OXPS no contiene páginas (.fpage)")
+	}
+	sortNaturalStrings(pagePaths)
+
+	ext := strings.TrimPrefix(strings.ToLower(path.Ext(cleanRel)), ".")
+	if ext == "" {
+		ext = "xps"
+	}
+
+	var blocks []RichDocBlock
+	for idx, pp := range pagePaths {
+		if idx >= 200 {
+			blocks = append(blocks, RichDocBlock{Kind: "p", Text: fmt.Sprintf("… Mostrando primeras 200 de %d páginas.", len(pagePaths))})
+			break
+		}
+		zf := files[pp]
+		if zf == nil {
+			continue
+		}
+		raw, err := readZipFileBytes(zf, 8<<20)
+		if err != nil {
+			return RichDocument{}, err
+		}
+		pageLines := parseXPSFixedPageXML(raw)
+		if len(pagePaths) > 1 {
+			blocks = append(blocks, RichDocBlock{Kind: "h2", Text: fmt.Sprintf("Página %d", idx+1)})
+		}
+		for _, ln := range pageLines {
+			blocks = append(blocks, RichDocBlock{Kind: "p", Text: ln})
+		}
+	}
+
+	images := extractEmbeddedMedia(zr.File, "Documents/", 24)
+	if len(images) == 0 {
+		images = extractEmbeddedMedia(zr.File, "Resources/", 24)
+	}
+	return RichDocument{
+		RelPath: cleanRel,
+		Format:  ext,
+		Notice:  "Vista previa de texto e imágenes extraídas de XPS/OXPS (stdlib puro). Para maquetación vectorial exacta usá «Abrir externamente».",
+		Blocks:  blocks,
+		Images:  images,
+	}, nil
+}
+
+func sortNaturalStrings(list []string) {
+	for i := 1; i < len(list); i++ {
+		cur := list[i]
+		j := i - 1
+		for j >= 0 && naturalLess(cur, list[j]) {
+			list[j+1] = list[j]
+			j--
+		}
+		list[j+1] = cur
+	}
+}
+
+func parseXPSFixedPageXML(raw []byte) []string {
+	type glyphItem struct {
+		x, y float64
+		text string
+	}
+	dec := xml.NewDecoder(bytes.NewReader(raw))
+	var items []glyphItem
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			break
+		}
+		se, ok := tok.(xml.StartElement)
+		if !ok || se.Name.Local != "Glyphs" {
+			continue
+		}
+		var g glyphItem
+		for _, a := range se.Attr {
+			switch a.Name.Local {
+			case "UnicodeString":
+				g.text = a.Value
+			case "OriginX":
+				g.x, _ = strconv.ParseFloat(strings.TrimSpace(a.Value), 64)
+			case "OriginY":
+				g.y, _ = strconv.ParseFloat(strings.TrimSpace(a.Value), 64)
+			}
+		}
+		if g.text != "" {
+			items = append(items, g)
+		}
+	}
+	if len(items) == 0 {
+		return nil
+	}
+	// Ordenar por renglón (Y con tolerancia de 4 unidades) y luego X.
+	for i := 1; i < len(items); i++ {
+		cur := items[i]
+		j := i - 1
+		for j >= 0 && (items[j].y > cur.y+4 || (items[j].y >= cur.y-4 && items[j].x > cur.x)) {
+			items[j+1] = items[j]
+			j--
+		}
+		items[j+1] = cur
+	}
+	var lines []string
+	var curLine strings.Builder
+	curY := items[0].y
+	for _, it := range items {
+		if it.y-curY > 6 || curY-it.y > 6 {
+			if txt := strings.TrimSpace(curLine.String()); txt != "" {
+				lines = append(lines, txt)
+			}
+			curLine.Reset()
+			curY = it.y
+		} else if curLine.Len() > 0 && !strings.HasSuffix(curLine.String(), " ") && !strings.HasPrefix(it.text, " ") {
+			curLine.WriteByte(' ')
+		}
+		curLine.WriteString(it.text)
+	}
+	if txt := strings.TrimSpace(curLine.String()); txt != "" {
+		lines = append(lines, txt)
 	}
 	return lines
 }

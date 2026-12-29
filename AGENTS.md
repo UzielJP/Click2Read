@@ -4,7 +4,7 @@ Instrucciones para agentes que trabajen en **Click2Read**.
 
 ## Identidad del producto
 - Click2Read es el **explorador universal offline-first y lector de archivos locales** (PC + Android).
-- **NO** agregar publicación de sitios web, proveedores cloud, VPS/Caddy, plantillas web ni editor visual de páginas (eso vive en **Click2Site**).
+- **NO** agregar publicación de sitios web, proveedores cloud, VPS/Caddy, plantillas web ni editor visual de páginas (eso vive en **Click2Read**).
 
 ## Reglas técnicas
 - Go stdlib únicamente en `go.mod` (`click2read`) y `ui/go.mod` (`click2read-ui`).

@@ -9,7 +9,7 @@ A diferencia de `quick` (que genera una URL temporal `*.trycloudflare.com` pensa
 
 1. Una **cuenta gratuita en Cloudflare** (https://dash.cloudflare.com/sign-up).
 2. Un **dominio activo** configurado en Cloudflare (la zona DNS debe apuntar a los nameservers de Cloudflare).
-3. `cloudflared` instalado en tu sistema o descargado mediante `prompt2site doctor --fix`.
+3. `cloudflared` instalado en tu sistema o descargado mediante `click2read doctor --fix`.
 
 ---
 
@@ -30,7 +30,7 @@ A diferencia de `quick` (que genera una URL temporal `*.trycloudflare.com` pensa
 1. En la pantalla siguiente (**Install and run a connector**), seleccioná tu sistema operativo (Windows, macOS o Linux).
 2. Vas a ver un comando de ejemplo que incluye un parámetro `--token <TOKEN_LARGO>`.
 3. Copiá únicamente el valor del token (es una cadena alfanumérica larga en base64).
-4. **Importante:** Guardá este token en un archivo privado (por ejemplo `~/.cf-tunnel.token` con permisos `0600`) en lugar de pegarlo como argumento en la terminal para evitar que quede en el historial de comandos. `prompt2site` guarda el token en el **llavero del sistema operativo** (Credential Manager en Windows, Keychain en macOS, `secret-tool`/libsecret en Linux; o archivo `0600` únicamente con consentimiento explícito si no hay llavero), **nunca** lo deja en `state.json`, ni lo muestra en pantalla, logs ni argumentos de `cloudflared` (utiliza `--token-file`).
+4. **Importante:** Guardá este token en un archivo privado (por ejemplo `~/.cf-tunnel.token` con permisos `0600`) en lugar de pegarlo como argumento en la terminal para evitar que quede en el historial de comandos. `click2read` guarda el token en el **llavero del sistema operativo** (Credential Manager en Windows, Keychain en macOS, `secret-tool`/libsecret en Linux; o archivo `0600` únicamente con consentimiento explícito si no hay llavero), **nunca** lo deja en `state.json`, ni lo muestra en pantalla, logs ni argumentos de `cloudflared` (utiliza `--token-file`).
 
 ---
 
@@ -50,14 +50,14 @@ A diferencia de `quick` (que genera una URL temporal `*.trycloudflare.com` pensa
 
 ---
 
-### Paso 4: Publicar el sitio con `prompt2site`
+### Paso 4: Publicar el sitio con `click2read`
 
 Entregá el token mediante un archivo (`--token-file`) o por entrada estándar (`--token-stdin`) para que nunca quede registrado en el historial de tu terminal:
 
 **Opción A — desde archivo (`--token-file`):**
 
 ```bash
-prompt2site publish ./mi-proyecto \
+click2read publish ./mi-proyecto \
   --mode named \
   --port 8080 \
   --public-url https://app.tudominio.com \
@@ -68,7 +68,7 @@ prompt2site publish ./mi-proyecto \
 **Opción B — desde entrada estándar (`--token-stdin`):**
 
 ```bash
-cat ~/.cf-tunnel.token | prompt2site publish ./mi-proyecto \
+cat ~/.cf-tunnel.token | click2read publish ./mi-proyecto \
   --mode named \
   --port 8080 \
   --public-url https://app.tudominio.com \
@@ -76,7 +76,7 @@ cat ~/.cf-tunnel.token | prompt2site publish ./mi-proyecto \
   --yes
 ```
 
-`prompt2site`:
+`click2read`:
 1. Validará y escaneará los archivos en `./mi-proyecto/site/`.
 2. Creará la release congelada en disco.
 3. Guardará el token en el llavero del sistema operativo (`internal/secrets`) y guardará solo la referencia en `state.json` (migrando y borrando automáticamente cualquier token heredado en texto plano).
@@ -91,12 +91,12 @@ cat ~/.cf-tunnel.token | prompt2site publish ./mi-proyecto \
 Podés consultar el estado y la URL activa en cualquier momento con:
 
 ```bash
-prompt2site status
+click2read status
 ```
 
 O ver los registros de eventos con:
 
 ```bash
-prompt2site logs mi-proyecto
+click2read logs mi-proyecto
 ```
 

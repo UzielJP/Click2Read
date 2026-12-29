@@ -1,7 +1,7 @@
 {
   "name": "Click2Read — Explorador y lector universal offline",
   "short_name": "Click2Read",
-  "description": "Explorá carpetas y abrí 29 formatos de forma 100 % local y privada.",
+  "description": "Explorá carpetas y abrí 30 formatos de forma 100 % local y privada.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1b63b8",

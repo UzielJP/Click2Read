@@ -1,12 +1,12 @@
 'use strict';
-/* Módulo de herramienta local Suiso: recorder */
+/* Módulo de herramienta local Click2Read: recorder */
 (function (global) {
   'use strict';
 
   function init(C) {
     const fmtSize = C.fmtSize;
     const joinRelPath = C.joinRelPath;
-    const SuisoSendTo = C.SuisoSendTo;
+    const Click2ReadSendTo = C.Click2ReadSendTo;
     const ToolsAPI = C.ToolsAPI;
     const showToast = C.showToast;
     const triggerDownloadBlob = C.triggerDownloadBlob;
@@ -56,7 +56,7 @@
     if (!sup.supported) {
       host.appendChild(makeInfoNote(
         'No disponible en este navegador:',
-        'Tu navegador o WebView actual no expone MediaRecorder/mediaDevices. Abrí Suiso en un escritorio moderno (Edge/Chrome/Firefox) para grabar pantalla, cámara o micrófono.'
+        'Tu navegador o WebView actual no expone MediaRecorder/mediaDevices. Abrí Click2Read en un escritorio moderno (Edge/Chrome/Firefox) para grabar pantalla, cámara o micrófono.'
       ));
       return () => {};
     }
@@ -220,7 +220,7 @@
 
     btnSend.onclick = () => {
       if (!recordedBlob) return;
-      SuisoSendTo.openMenu({ blob: recordedBlob, name: recordedName, mime: recordedBlob.type, root }, sendHost);
+      Click2ReadSendTo.openMenu({ blob: recordedBlob, name: recordedName, mime: recordedBlob.type, root }, sendHost);
     };
 
     return cleanup;
@@ -234,7 +234,7 @@
     };
   }
 
-  global.__SuisoToolFactories = global.__SuisoToolFactories || {};
-  global.__SuisoToolFactories['recorder'] = init;
+  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
+  global.__Click2ReadToolFactories['recorder'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -266,7 +266,7 @@ func atomicMoveFileNonExec(srcPath, dstPath string) error {
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(dstPath), ".suiso-inb-*")
+	tmp, err := os.CreateTemp(filepath.Dir(dstPath), ".click2read-inb-*")
 	if err != nil {
 		_ = src.Close()
 		return err

@@ -1,7 +1,7 @@
 //go:build ignore
 
 // build-pack.go empaqueta, firma con Ed25519 y verifica paquetes opcionales
-// offline (.zip + packs-index.json) para Suiso usando únicamente Go stdlib.
+// offline (.zip + packs-index.json) para Click2Read usando únicamente Go stdlib.
 //
 // Ejemplos de uso:
 //
@@ -58,13 +58,13 @@ func main() {
 	flag.StringVar(&license, "license", "", "licencia SPDX permitida por PL-13")
 	flag.StringVar(&attribution, "attribution", "", "atribución obligatoria para NOTICE")
 	flag.StringVar(&entryFile, "entry", "", "archivo principal del paquete (ej. tesseract.min.js)")
-	flag.StringVar(&minEngine, "min-engine", packs.CurrentEngineVersion, "versión mínima del motor Suiso")
-	flag.StringVar(&keyID, "key-id", "suiso-offline-1", "identificador de clave de firma")
+	flag.StringVar(&minEngine, "min-engine", packs.CurrentEngineVersion, "versión mínima del motor Click2Read")
+	flag.StringVar(&keyID, "key-id", "click2read-offline-1", "identificador de clave de firma")
 	flag.BoolVar(&coopCOEP, "coop-coep", false, "requiere Cross-Origin Isolation (COOP/COEP)")
 	flag.StringVar(&srcDir, "src", "", "directorio fuente con los archivos del paquete")
 	flag.StringVar(&keyPath, "key", "", "ruta al archivo de clave privada Ed25519 (0600)")
 	flag.StringVar(&pubArg, "pub", "", "ruta o valor hex/base64 de clave pública Ed25519")
-	flag.StringVar(&privOut, "priv-out", "suiso-packs.key", "salida para clave privada en mode=keygen (0600)")
+	flag.StringVar(&privOut, "priv-out", "click2read-packs.key", "salida para clave privada en mode=keygen (0600)")
 	flag.StringVar(&pubOut, "pub-out", "trusted-pubkey.txt", "salida para clave pública en mode=keygen")
 	flag.StringVar(&outZip, "out", "", "ruta del .zip firmado de salida")
 	flag.StringVar(&verifyZip, "zip", "", "ruta del .zip a verificar en mode=verify")
@@ -308,7 +308,7 @@ func runBuild(o buildOpts) error {
 	}
 
 	// Auto-verificar el .zip recién creado antes de darlo por bueno.
-	verifyDir, err := os.MkdirTemp("", "suiso-build-pack-verify-*")
+	verifyDir, err := os.MkdirTemp("", "click2read-build-pack-verify-*")
 	if err != nil {
 		return err
 	}
@@ -402,7 +402,7 @@ func runVerify(zipPath, pubArg string) error {
 	if err != nil {
 		return err
 	}
-	tmpDir, err := os.MkdirTemp("", "suiso-verify-pack-*")
+	tmpDir, err := os.MkdirTemp("", "click2read-verify-pack-*")
 	if err != nil {
 		return err
 	}

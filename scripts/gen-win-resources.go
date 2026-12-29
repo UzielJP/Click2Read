@@ -69,17 +69,17 @@ func fatal(err error) {
 }
 
 func renderVariant(kind string, sizes []int) ([][]byte, []byte) {
-	// Usa el kit oficial de íconos Suisō en assets/suiso/:
-	// - app y setup: logo principal pez de vidrio azul S (suiso-app / suiso.ico)
-	// - uninstall: tacho rojo brillante (suiso-uninstaller / suiso-uninstall.ico)
+	// Usa el kit oficial de íconos Click2Read en assets/click2read/:
+	// - app y setup: logo principal pez de vidrio azul S (click2read-app / click2read.ico)
+	// - uninstall: tacho rojo brillante (click2read-uninstaller / click2read-uninstall.ico)
 	var pngPattern, icoPath string
 	switch kind {
 	case "uninstall":
-		pngPattern = filepath.Join("assets", "suiso", "windows", "suiso-uninstaller-%d.png")
-		icoPath = filepath.Join("assets", "suiso", "windows", "suiso-uninstall.ico")
+		pngPattern = filepath.Join("assets", "click2read", "windows", "click2read-uninstaller-%d.png")
+		icoPath = filepath.Join("assets", "click2read", "windows", "click2read-uninstall.ico")
 	default:
-		pngPattern = filepath.Join("assets", "suiso", "app", "suiso-app-%d.png")
-		icoPath = filepath.Join("assets", "suiso", "windows", "suiso.ico")
+		pngPattern = filepath.Join("assets", "click2read", "app", "click2read-app-%d.png")
+		icoPath = filepath.Join("assets", "click2read", "windows", "click2read.ico")
 	}
 	if loaded, ok := loadBrandFrames(pngPattern, sizes); ok {
 		icoBytes, err := os.ReadFile(icoPath)

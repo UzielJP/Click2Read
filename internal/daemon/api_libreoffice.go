@@ -78,9 +78,9 @@ func (d *Daemon) handleExplorerOfficePDF(w http.ResponseWriter, r *http.Request)
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
 	if cached {
-		w.Header().Set("X-Suiso-Office-Cache", "hit")
+		w.Header().Set("X-Click2Read-Office-Cache", "hit")
 	} else {
-		w.Header().Set("X-Suiso-Office-Cache", "miss")
+		w.Header().Set("X-Click2Read-Office-Cache", "miss")
 	}
 	http.ServeContent(w, r, "preview.pdf", fi.ModTime(), f)
 }

@@ -35,7 +35,7 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-html[data-fg-theme="night"] {
+html[data-click2read-theme="night"] {
   color-scheme: dark;
   --ink: #e4f2ff;
   --text: #e4f2ff;

@@ -1,5 +1,5 @@
 'use strict';
-/* Módulo de herramienta local Suiso: batchRename */
+/* Módulo de herramienta local Click2Read: batchRename */
 (function (global) {
   'use strict';
 
@@ -505,7 +505,7 @@
     };
   }
 
-  global.__SuisoToolFactories = global.__SuisoToolFactories || {};
-  global.__SuisoToolFactories['batchRename'] = init;
+  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
+  global.__Click2ReadToolFactories['batchRename'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

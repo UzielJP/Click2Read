@@ -48,12 +48,16 @@ type PPTXSlide struct {
 	Images       []DOCXImage       `json:"images,omitempty"`
 	PlacedImages []PPTXPlacedImage `json:"placedImages,omitempty"`
 	Tables       []DOCXTable       `json:"tables,omitempty"`
+	Notes        string            `json:"notes,omitempty"`
 }
 
 type PPTXPresentation struct {
 	RelPath     string      `json:"relPath"`
 	Version     string      `json:"version"`
 	AspectRatio float64     `json:"aspectRatio,omitempty"`
+	WidthEMU    int64       `json:"widthEmu,omitempty"`
+	HeightEMU   int64       `json:"heightEmu,omitempty"`
+	Orientation string      `json:"orientation,omitempty"`
 	Slides      []PPTXSlide `json:"slides"`
 }
 
@@ -87,14 +91,23 @@ func (s *Store) ReadPPTX(relPath string) (PPTXPresentation, error) {
 
 	slideW, slideH := parsePPTXSlideSize(files["ppt/presentation.xml"])
 	aspect := slideW / slideH
-	if aspect < 0.5 || aspect > 3.0 {
+	if aspect < 0.35 || aspect > 3.5 {
 		aspect = 16.0 / 9.0
+	}
+	orientation := "square"
+	if slideH > slideW*1.02 {
+		orientation = "portrait"
+	} else if slideW > slideH*1.02 {
+		orientation = "landscape"
 	}
 
 	pres := PPTXPresentation{
 		RelPath:     cleanRel,
 		Version:     entry.Version,
 		AspectRatio: aspect,
+		WidthEMU:    int64(slideW),
+		HeightEMU:   int64(slideH),
+		Orientation: orientation,
 		Slides:      make([]PPTXSlide, 0, len(slidePaths)),
 	}
 	for idx, sp := range slidePaths {
@@ -123,6 +136,19 @@ func (s *Store) ReadPPTX(relPath string) (PPTXPresentation, error) {
 				}
 			}
 		}
+		notes := ""
+		for _, target := range rels {
+			if strings.Contains(strings.ToLower(target), "/notesslides/") {
+				if nf := files[target]; nf != nil {
+					if nRaw, nErr := readZipFileBytes(nf, 4<<20); nErr == nil {
+						if parsed := parsePPTXNotesXML(nRaw); parsed != "" {
+							notes = parsed
+							break
+						}
+					}
+				}
+			}
+		}
 		pres.Slides = append(pres.Slides, PPTXSlide{
 			Index:        idx,
 			TargetPath:   sp,
@@ -131,6 +157,7 @@ func (s *Store) ReadPPTX(relPath string) (PPTXPresentation, error) {
 			Images:       imgs,
 			PlacedImages: placedImgs,
 			Tables:       tables,
+			Notes:        notes,
 		})
 	}
 	return pres, nil
@@ -411,6 +438,36 @@ func parsePPTXSlideRichXML(raw []byte, slideW, slideH float64, rels map[string]s
 	}
 
 	return boxes, bgHex, placedImgs, tables
+}
+
+func parsePPTXNotesXML(raw []byte) string {
+	src := string(raw)
+	spRe := regexp.MustCompile(`(?s)<p:sp\b[^>]*>.*?</p:sp>`)
+	skipPhRe := regexp.MustCompile(`<p:ph\b[^>]*\btype=["'](?:sldNum|sldImg|hdr|ftr|dt)["']`)
+	paraRe := regexp.MustCompile(`(?s)<a:p\b[^>]*>.*?</a:p>`)
+	tRe := regexp.MustCompile(`(?s)<a:t\b[^>]*>(.*?)</a:t>`)
+
+	var lines []string
+	for _, sh := range spRe.FindAllString(src, -1) {
+		if skipPhRe.MatchString(sh) {
+			continue
+		}
+		for _, pBlock := range paraRe.FindAllString(sh, -1) {
+			tm := tRe.FindAllStringSubmatch(pBlock, -1)
+			if len(tm) == 0 {
+				continue
+			}
+			var line strings.Builder
+			for _, m := range tm {
+				line.WriteString(unescapeXMLText(m[1]))
+			}
+			trimmed := strings.TrimSpace(line.String())
+			if trimmed != "" {
+				lines = append(lines, trimmed)
+			}
+		}
+	}
+	return strings.TrimSpace(strings.Join(lines, "\n"))
 }
 
 func patchPPTXSlideXML(raw []byte, boxEdits map[int]string) ([]byte, error) {

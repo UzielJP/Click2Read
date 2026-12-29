@@ -1,4 +1,4 @@
-# Click2Site Móvil — Prototipo Android (H6) e iPhone (H8-03)
+# Click2Read Móvil — Prototipo Android (H6) e iPhone (H8-03)
 
 Esta carpeta implementa la capa móvil sobre **Capacitor**, compartiendo exactamente los mismos módulos de visores (`ui/app/frontend/viewers.js`) mediante la interfaz `FileAdapter` (`www/mobile-adapter.js`).
 

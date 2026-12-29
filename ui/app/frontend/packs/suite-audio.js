@@ -42,7 +42,7 @@
     populateFolderFileSelect(doc, folderSel, opts, ['.mp3', '.wav', '.ogg', '.oga', '.m4a', '.flac', '.aac', '.opus']);
 
     const fileInput = el(doc, 'input', { type: 'file', accept: 'audio/*', 'aria-label': 'Cargar audio local' });
-    const waveBox = el(doc, 'div', { className: 'suiso-wave-host', 'data-wavesurfer-mount': '1', textContent: 'Elegí un audio para renderizar la forma de onda con WaveSurfer.js.' });
+    const waveBox = el(doc, 'div', { className: 'click2read-wave-host', 'data-wavesurfer-mount': '1', textContent: 'Elegí un audio para renderizar la forma de onda con WaveSurfer.js.' });
     const timeLbl = el(doc, 'span', { className: 'muted-note', textContent: '00:00.0 / 00:00.0' });
     const zoomSlider = el(doc, 'input', { type: 'range', min: '10', max: '200', value: '40', title: 'Zoom de onda', 'aria-label': 'Zoom de forma de onda' });
     const startSec = el(doc, 'input', { type: 'number', className: 'aero-input sm', value: '0', min: '0', step: '0.1', style: { width: '88px' }, 'aria-label': 'Inicio de región en segundos' });
@@ -73,13 +73,15 @@
       currentFileName = name || 'audio.wav';
       status.textContent = 'Cargando WaveSurfer.js offline…';
       await loadPackScript(client, 'audio-studio', assets.script, doc, opts);
-      if (assets.regionsScript && !(global.SuisoWaveSurfer && global.SuisoWaveSurfer.RegionsPlugin) && !(global.WaveSurfer && global.WaveSurfer.Regions)) {
+      const wsNS = global.Click2ReadWaveSurfer || global.SuisoWaveSurfer;
+      if (assets.regionsScript && !(wsNS && wsNS.RegionsPlugin) && !(global.WaveSurfer && global.WaveSurfer.Regions)) {
         try { await loadPackScript(client, 'audio-studio', assets.regionsScript, doc, opts); } catch (_) {}
       }
+      const wsNS2 = global.Click2ReadWaveSurfer || global.SuisoWaveSurfer;
       const WS = (opts.wavesurfer) ||
-        (global.SuisoWaveSurfer && global.SuisoWaveSurfer.WaveSurfer) ||
+        (wsNS2 && wsNS2.WaveSurfer) ||
         global.WaveSurfer;
-      const RegionsMod = (global.SuisoWaveSurfer && global.SuisoWaveSurfer.RegionsPlugin) ||
+      const RegionsMod = (wsNS2 && wsNS2.RegionsPlugin) ||
         (WS && WS.Regions) ||
         global.RegionsPlugin;
       if (!WS || typeof WS.create !== 'function') {
@@ -291,8 +293,8 @@
     return mountAudioStudio;
   }
 
-  global.__SuisoPacksSuiteFactories = global.__SuisoPacksSuiteFactories || {};
-  global.__SuisoPacksSuiteFactories['audio-studio'] = createSuite;
+  global.__Click2ReadPacksSuiteFactories = global.__Click2ReadPacksSuiteFactories || {};
+  global.__Click2ReadPacksSuiteFactories['audio-studio'] = createSuite;
   if (typeof module === 'object' && module.exports) {
     module.exports = createSuite;
   }

@@ -114,7 +114,7 @@ func downloadOfficial(cacheDir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "prompt2site")
+	req.Header.Set("User-Agent", "click2read")
 	req.Header.Set("Accept", "application/vnd.github+json")
 	resp, err := client.Do(req)
 	if err != nil {

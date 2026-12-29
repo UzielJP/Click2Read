@@ -106,7 +106,7 @@ func (q *Quick) binary() (string, error) {
 	}
 	bin, err := EnsureBinary()
 	if err != nil {
-		return "", fmt.Errorf("cloudflared no disponible (%v; probá `click2site doctor --fix`)", err)
+		return "", fmt.Errorf("cloudflared no disponible (%v; probá `click2read doctor --fix`)", err)
 	}
 	return bin, nil
 }

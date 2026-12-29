@@ -45,7 +45,7 @@ const (
 )
 
 // newTopMostOwnerHWND crea una ventana propietaria transparente WS_EX_TOPMOST en el
-// hilo STA actual para que IFileOpenDialog aparezca por delante de Click2Site sin
+// hilo STA actual para que IFileOpenDialog aparezca por delante de Click2Read sin
 // enlazar colas de entrada de otros procesos (AttachThreadInput puede bloquearse
 // indefinidamente si la ventana en primer plano no bombea mensajes, p. ej. en CI).
 // Quien la invoque DEBE mantener runtime.LockOSThread() hasta llamar a DestroyWindow.
@@ -123,7 +123,7 @@ func comRelease(obj *comObject) {
 
 // PickFolder abre el selector moderno nativo de carpetas de Windows (IFileOpenDialog
 // con FOS_PICKFOLDERS) directamente en proceso, sin PowerShell y siempre al frente
-// de la ventana activa de prompt2site (AP-3, DK-5).
+// de la ventana activa de click2read (AP-3, DK-5).
 func PickFolder(ctx context.Context) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err

@@ -1,5 +1,5 @@
 'use strict';
-/* Orquestador de SuisoToolsSuite y SuisoSendTo.
+/* Orquestador de Click2ReadToolsSuite y Click2ReadSendTo.
  * Módulos: tools/tool-common.js, tool-batch-rename.js, tool-duplicates.js,
  * tool-crypto.js, tool-redact.js, tool-subtitles.js, tool-recorder.js,
  * tool-tags.js y tool-devtools.js.
@@ -8,8 +8,8 @@
   'use strict';
 
   const isNode = typeof require === 'function' && typeof module !== 'undefined' && module.exports;
-  const C = isNode ? require('./tools/tool-common.js') : global.__SuisoToolsCommon;
-  const F = global.__SuisoToolFactories || {};
+  const C = isNode ? require('./tools/tool-common.js') : global.__Click2ReadToolsCommon;
+  const F = global.__Click2ReadToolFactories || {};
 
   function loadTool(key, file) {
     const fn = isNode ? require('./tools/' + file) : F[key];
@@ -26,15 +26,15 @@
   const dev = loadTool('devtools', 'tool-devtools.js');
 
   const {
-    SUISOENC_MAGIC, SUISOENC_SALT_LEN, SUISOENC_IV_LEN, SUISOENC_HEADER_LEN, SUISOENC_PBKDF2_ITERATIONS,
-    SuisoSendTo, ToolsAPI, showToast, triggerDownloadBlob, getActiveExplorerContext,
+    CLICK2READENC_MAGIC, CLICK2READENC_SALT_LEN, CLICK2READENC_IV_LEN, CLICK2READENC_HEADER_LEN, CLICK2READENC_PBKDF2_ITERATIONS,
+    Click2ReadSendTo, ToolsAPI, showToast, triggerDownloadBlob, getActiveExplorerContext,
     el, openOverlayModal,
     bytesToBase64, base64ToBytes, encodeBase64UTF8, decodeBase64UTF8,
     sanitizeFilename, fmtSize, joinRelPath, splitStemExt
   } = C;
   const { renderBatchRenamePanel, computeBatchRenamePreview, applyBatchRenameRule, transformCase, validateBatchFileName } = batch;
   const { renderDuplicatesPanel } = dups;
-  const { renderEncryptorPanel, encryptBytes, decryptBytes, parseSuisoEncHeader, buildEncryptedCopyName, buildDecryptedCopyName } = cryptoMod;
+  const { renderEncryptorPanel, encryptBytes, decryptBytes, parseClick2ReadEncHeader, buildEncryptedCopyName, buildDecryptedCopyName } = cryptoMod;
   const { renderRedactorPanel } = redact;
   const { renderSubtitlePanel, parseTimestampMs, formatTimestampMs, parseSubtitles, shiftSubtitles, validateSubtitles, serializeSubtitles } = subs;
   const { renderRecorderPanel, detectRecorderSupport } = rec;
@@ -44,27 +44,27 @@
     parseHexColor, relativeLuminance, contrastRatio, evaluateWCAG, generateColorPalette, generateFaviconPNGBytes
   } = dev;
 
-  // 17. REGISTRO DE DESTINOS INTEGRADOS EN window.SuisoSendTo
+  // 17. REGISTRO DE DESTINOS INTEGRADOS EN window.Click2ReadSendTo
   // ==========================================================================
 
   function registerDefaultSendToTargets() {
-    SuisoSendTo.registerTarget({
+    Click2ReadSendTo.registerTarget({
       id: 'encrypt',
-      label: 'Cifrar (.suisoenc)',
+      label: 'Cifrar (.c2renc)',
       icon: '🔒',
       description: 'Cifrar copia con AES-256-GCM sin tocar el original',
       accepts: () => true,
       handler: (payload) => openEncryptor({ payload, root: payload.root })
     });
-    SuisoSendTo.registerTarget({
+    Click2ReadSendTo.registerTarget({
       id: 'decrypt',
-      label: 'Descifrar .suisoenc',
+      label: 'Descifrar .c2renc',
       icon: '🔓',
-      description: 'Restaurar archivo cifrado con SUISOENC v1',
-      accepts: (p) => String(p.name || p.relPath || '').toLowerCase().endsWith('.suisoenc') || !p.mime || p.mime === 'application/octet-stream',
+      description: 'Restaurar archivo cifrado con C2RENC01 v1',
+      accepts: (p) => String(p.name || p.relPath || '').toLowerCase().endsWith('.c2renc') || !p.mime || p.mime === 'application/octet-stream',
       handler: (payload) => openEncryptor({ payload, root: payload.root })
     });
-    SuisoSendTo.registerTarget({
+    Click2ReadSendTo.registerTarget({
       id: 'redactor',
       label: 'Tapar datos (Redactor)',
       icon: '🖍️',
@@ -72,7 +72,7 @@
       accepts: (p) => String(p.mime || '').startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(String(p.name || p.relPath || '')),
       handler: (payload) => openRedactor({ payload, root: payload.root })
     });
-    SuisoSendTo.registerTarget({
+    Click2ReadSendTo.registerTarget({
       id: 'subtitles',
       label: 'Editor de subtítulos',
       icon: '💬',
@@ -80,7 +80,7 @@
       accepts: (p) => /\.(srt|vtt)$/i.test(String(p.name || p.relPath || '')) || String(p.mime || '').startsWith('text/'),
       handler: (payload) => openSubtitleEditor({ payload, root: payload.root })
     });
-    SuisoSendTo.registerTarget({
+    Click2ReadSendTo.registerTarget({
       id: 'save-copy',
       label: 'Guardar copia en carpeta',
       icon: '💾',
@@ -89,7 +89,7 @@
       handler: async (payload) => {
         const ctx = getActiveExplorerContext();
         const targetRoot = payload.root || ctx.root;
-        const bytes = await SuisoSendTo.ensureBytes(payload);
+        const bytes = await Click2ReadSendTo.ensureBytes(payload);
         const safeName = sanitizeFilename(payload.name || 'copia.bin', 'copia.bin');
         const parts = splitStemExt(safeName, false, false);
         const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
@@ -105,7 +105,7 @@
         return res;
       }
     });
-    SuisoSendTo.registerTarget({
+    Click2ReadSendTo.registerTarget({
       id: 'base64',
       label: 'Base64 (Dev Tools)',
       icon: '🧰',
@@ -113,30 +113,30 @@
       accepts: () => true,
       handler: (payload) => openDevTools({ tab: 'base64', payload, root: payload.root })
     });
-    SuisoSendTo.registerTarget({
+    Click2ReadSendTo.registerTarget({
       id: 'pdf',
       label: 'Herramientas PDF',
       icon: '📕',
       description: 'Reenviar al flujo PDF local',
       accepts: (p) => String(p.mime || '') === 'application/pdf' || /\.pdf$/i.test(String(p.name || p.relPath || '')) || String(p.mime || '').startsWith('image/'),
       handler: (payload) => {
-        SuisoSendTo.emit('pdf-requested', payload);
+        Click2ReadSendTo.emit('pdf-requested', payload);
         if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-          global.dispatchEvent(new CustomEvent('suiso:send-to:pdf', { detail: payload }));
+          global.dispatchEvent(new CustomEvent('click2read:send-to:pdf', { detail: payload }));
         }
         return { forwarded: 'pdf', name: payload.name || '' };
       }
     });
-    SuisoSendTo.registerTarget({
+    Click2ReadSendTo.registerTarget({
       id: 'share',
       label: 'Compartir en Sala / QR',
       icon: '🔗',
       description: 'Abrir panel de Salas y QR para compartir con confirmación',
       accepts: () => true,
       handler: (payload) => {
-        SuisoSendTo.emit('share-requested', payload);
-        if (global.FischglasExplorer && typeof global.FischglasExplorer.setMode === 'function') {
-          global.FischglasExplorer.setMode('share');
+        Click2ReadSendTo.emit('share-requested', payload);
+        if (global.Click2ReadExplorer && typeof global.Click2ReadExplorer.setMode === 'function') {
+          global.Click2ReadExplorer.setMode('share');
         }
         return { forwarded: 'share', name: payload.name || '' };
       }
@@ -156,7 +156,7 @@
     return openOverlayModal('Buscador de duplicados', (body) => renderDuplicatesPanel(body, opts));
   }
   function openEncryptor(opts) {
-    return openOverlayModal('Cifrado AES-256-GCM (.suisoenc)', (body) => renderEncryptorPanel(body, opts));
+    return openOverlayModal('Cifrado AES-256-GCM (.c2renc)', (body) => renderEncryptorPanel(body, opts));
   }
   function openRedactor(opts) {
     return openOverlayModal('Tapar datos sensibles (PNG sin EXIF)', (body) => renderRedactorPanel(body, opts));
@@ -179,7 +179,7 @@
     const sections = [
       ['batch', '✏ Renombrado masivo', renderBatchRenamePanel],
       ['dups', '🔍 Duplicados', renderDuplicatesPanel],
-      ['crypto', '🔒 Cifrado .suisoenc', renderEncryptorPanel],
+      ['crypto', '🔒 Cifrado .c2renc', renderEncryptorPanel],
       ['redact', '🖍️ Tapar datos', renderRedactorPanel],
       ['subs', '💬 Subtítulos', renderSubtitlePanel],
       ['rec', '🎙 Grabador', renderRecorderPanel],
@@ -189,7 +189,7 @@
     let active = o.section || 'batch';
     let currentCleanup = null;
 
-    return openOverlayModal('Utilidades locales Suiso', (body) => {
+    return openOverlayModal('Utilidades locales Click2Read', (body) => {
       const nav = el('div', 'filter-chips');
       const host = el('div');
       body.append(nav, host);
@@ -219,19 +219,19 @@
     });
   }
 
-  const SuisoToolsSuite = {
+  const Click2ReadToolsSuite = {
     version: 1,
     constants: {
-      SUISOENC_MAGIC, SUISOENC_SALT_LEN, SUISOENC_IV_LEN, SUISOENC_HEADER_LEN, SUISOENC_PBKDF2_ITERATIONS
+      CLICK2READENC_MAGIC, CLICK2READENC_SALT_LEN, CLICK2READENC_IV_LEN, CLICK2READENC_HEADER_LEN, CLICK2READENC_PBKDF2_ITERATIONS
     },
     api: ToolsAPI,
-    sendTo: SuisoSendTo,
+    sendTo: Click2ReadSendTo,
     openHub, openBatchRename, openDuplicates, openEncryptor, openRedactor,
     openSubtitleEditor, openRecorder, openTagsManager, openDevTools,
     renderBatchRenamePanel, renderDuplicatesPanel, renderEncryptorPanel, renderRedactorPanel,
     renderSubtitlePanel, renderRecorderPanel, renderTagsBar, renderDevToolsPanel, detectRecorderSupport,
     computeBatchRenamePreview, applyBatchRenameRule, transformCase, validateBatchFileName,
-    encryptBytes, decryptBytes, parseSuisoEncHeader, buildEncryptedCopyName, buildDecryptedCopyName,
+    encryptBytes, decryptBytes, parseClick2ReadEncHeader, buildEncryptedCopyName, buildDecryptedCopyName,
     parseTimestampMs, formatTimestampMs, parseSubtitles, shiftSubtitles, validateSubtitles, serializeSubtitles,
     runRegexTest, decodeJWT, bytesToBase64, base64ToBytes, encodeBase64UTF8, decodeBase64UTF8,
     generateUUIDv4, humanizeCron, nextCronDates, parseHexColor, relativeLuminance,
@@ -239,14 +239,14 @@
     sanitizeFilename, fmtSize
   };
 
-  if (global.Suiso && typeof global.Suiso.register === 'function') {
-    global.Suiso.register('tools', SuisoToolsSuite, ['SuisoToolsSuite']);
-    global.Suiso.register('sendTo', SuisoSendTo, ['SuisoSendTo']);
+  if (global.Click2Read && typeof global.Click2Read.register === 'function') {
+    global.Click2Read.register('tools', Click2ReadToolsSuite, ['Click2ReadToolsSuite']);
+    global.Click2Read.register('sendTo', Click2ReadSendTo, ['Click2ReadSendTo']);
   } else if (global) {
-    global.SuisoSendTo = SuisoSendTo;
-    global.SuisoToolsSuite = SuisoToolsSuite;
+    global.Click2ReadSendTo = Click2ReadSendTo;
+    global.Click2ReadToolsSuite = Click2ReadToolsSuite;
   }
   if (isNode) {
-    module.exports = { SuisoToolsSuite, SuisoSendTo };
+    module.exports = { Click2ReadToolsSuite, Click2ReadSendTo };
   }
 })(typeof window !== 'undefined' ? window : globalThis);

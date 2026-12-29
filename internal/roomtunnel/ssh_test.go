@@ -46,10 +46,10 @@ func TestSSHURLAndDomainChange(t *testing.T) {
 	}))
 	t.Cleanup(srv2.Close)
 
-	t.Setenv("PROMPT2SITE_FAKE_CLOUDFLARED", "1")
-	t.Setenv("PROMPT2SITE_FAKE_MODE", "ssh")
-	t.Setenv("PROMPT2SITE_FAKE_URL", srv1.URL)
-	t.Setenv("PROMPT2SITE_FAKE_URL2", srv2.URL)
+	t.Setenv("CLICK2READ_FAKE_CLOUDFLARED", "1")
+	t.Setenv("CLICK2READ_FAKE_MODE", "ssh")
+	t.Setenv("CLICK2READ_FAKE_URL", srv1.URL)
+	t.Setenv("CLICK2READ_FAKE_URL2", srv2.URL)
 
 	s := &SSH{
 		Binary:     os.Args[0],
@@ -98,10 +98,10 @@ func TestSSHForwardsIPv4Loopback(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	argsFile := t.TempDir() + "/ssh-args.txt"
-	t.Setenv("PROMPT2SITE_FAKE_CLOUDFLARED", "1")
-	t.Setenv("PROMPT2SITE_FAKE_MODE", "ssh")
-	t.Setenv("PROMPT2SITE_FAKE_URL", srv.URL)
-	t.Setenv("PROMPT2SITE_FAKE_ARGS_FILE", argsFile)
+	t.Setenv("CLICK2READ_FAKE_CLOUDFLARED", "1")
+	t.Setenv("CLICK2READ_FAKE_MODE", "ssh")
+	t.Setenv("CLICK2READ_FAKE_URL", srv.URL)
+	t.Setenv("CLICK2READ_FAKE_ARGS_FILE", argsFile)
 
 	s := &SSH{
 		Binary:     os.Args[0],

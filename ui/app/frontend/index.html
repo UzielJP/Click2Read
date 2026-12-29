@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/tokens.css">
-  <link rel="stylesheet" href="/suiso.css">
+  <link rel="stylesheet" href="/click2read.css">
   <link rel="stylesheet" href="/viewers.css">
 </head>
 <body>
@@ -28,7 +28,7 @@
       </div>
       <div class="bar-right">
         <span id="home-engine-badge" class="privacy-chip" role="button" tabindex="0" title="Motor local en 127.0.0.1">● Tus archivos siguen privados</span>
-        <button id="suiso-win-close" class="btn small exit-pill" type="button" aria-label="Salir de Click2Read" title="Salir de Click2Read">⏻ Salir</button>
+        <button id="click2read-win-close" class="btn small exit-pill" type="button" aria-label="Salir de Click2Read" title="Salir de Click2Read">⏻ Salir</button>
       </div>
     </header>
 
@@ -73,19 +73,19 @@
       <main class="main" id="main-content">
         <div class="main-toolbar" id="mainToolbar">
           <div class="history">
-            <button class="circle-btn" id="suiso-back-btn" type="button" aria-label="Volver" title="Volver" disabled>‹</button>
-            <button class="circle-btn" id="suiso-forward-btn" type="button" aria-label="Avanzar" title="Avanzar" disabled>›</button>
-            <button class="circle-btn" id="suiso-up-btn" type="button" aria-label="Subir una carpeta" title="Subir una carpeta" disabled>↑</button>
+            <button class="circle-btn" id="click2read-back-btn" type="button" aria-label="Volver" title="Volver" disabled>‹</button>
+            <button class="circle-btn" id="click2read-forward-btn" type="button" aria-label="Avanzar" title="Avanzar" disabled>›</button>
+            <button class="circle-btn" id="click2read-up-btn" type="button" aria-label="Subir una carpeta" title="Subir una carpeta" disabled>↑</button>
           </div>
           <div class="crumbs" id="ex-breadcrumbs" aria-label="Ubicación">
             <span class="crumb current">Esta PC</span>
           </div>
-          <div class="searchbox" id="suiso-searchbox" role="search">
+          <div class="searchbox" id="click2read-searchbox" role="search">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg>
             <input id="ex-search-input" type="search" placeholder="Buscar en Esta PC…" aria-label="Buscar archivos" autocomplete="off" spellcheck="false">
             <button id="ex-search-clear" class="search-clear" type="button" aria-label="Borrar búsqueda" title="Borrar búsqueda">×</button>
           </div>
-          <button class="circle-btn menu-btn" id="suiso-menu-btn" type="button" aria-label="Herramientas y opciones" aria-haspopup="menu" aria-expanded="false" title="Herramientas, archivos y modos">
+          <button class="circle-btn menu-btn" id="click2read-menu-btn" type="button" aria-label="Herramientas y opciones" aria-haspopup="menu" aria-expanded="false" title="Herramientas, archivos y modos">
             <svg width="16" height="13" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h14M2 7h14M2 12h14"/></svg>
           </button>
         </div>
@@ -95,31 +95,31 @@
           <button class="btn" id="ex-btn-mkdir" type="button">＋ Nueva carpeta</button>
           <span class="tool-spacer"></span>
           <div class="view-switch" role="group" aria-label="Modo de vista">
-            <button id="suiso-view-list" class="active" type="button" data-view="list" aria-pressed="true">☷ Lista</button>
-            <button id="suiso-view-grid" type="button" data-view="grid" aria-pressed="false">▦ Iconos</button>
+            <button id="click2read-view-list" class="active" type="button" data-view="list" aria-pressed="true">☷ Lista</button>
+            <button id="click2read-view-grid" type="button" data-view="grid" aria-pressed="false">▦ Iconos</button>
           </div>
           <button id="ex-btn-view-mode" type="button" class="hidden" aria-hidden="true">Vista grilla</button>
         </div>
 
         <div class="workspace" id="workspace" tabindex="-1">
           <section id="view-explorer" class="screen" aria-label="Explorador universal de archivos">
-            <div class="welcome-strip" id="suiso-welcome-strip">
+            <div class="welcome-strip" id="click2read-welcome-strip">
               <span class="welcome-icon">i</span>
-              <span><b>Bienvenido a Click2Read.</b> Tus archivos se quedan en tu dispositivo. Abrí cualquiera de los 29 formatos sin depender de la nube.</span>
-              <button class="welcome-close" id="suiso-welcome-close" type="button" aria-label="Ocultar aviso" title="Ocultar aviso">×</button>
+              <span><b>Bienvenido a Click2Read.</b> Tus archivos se quedan en tu dispositivo. Abrí cualquiera de los 30 formatos sin depender de la nube.</span>
+              <button class="welcome-close" id="click2read-welcome-close" type="button" aria-label="Ocultar aviso" title="Ocultar aviso">×</button>
             </div>
             <div class="page-heading">
               <div>
-                <h1 id="suiso-page-title">Esta PC</h1>
-                <p id="suiso-page-sub">Explorá y leé con calma, sin fricción ni telemetría.</p>
+                <h1 id="click2read-page-title">Esta PC</h1>
+                <p id="click2read-page-sub">Explorá y leé con calma, sin fricción ni telemetría.</p>
               </div>
-              <span class="page-meta" id="suiso-page-meta">🔒 Privado · 0 elementos</span>
+              <span class="page-meta" id="click2read-page-meta">🔒 Privado · 0 elementos</span>
             </div>
             <div id="ex-mode-panel" class="ex-mode-panel hidden"></div>
-            <div class="explorer-layout" id="suiso-explorer-layout">
+            <div class="explorer-layout" id="click2read-explorer-layout">
               <section class="pane" aria-label="Contenido de la carpeta">
                 <div class="pane-head">
-                  <strong id="suiso-pane-title">Carpetas y ubicaciones</strong>
+                  <strong id="click2read-pane-title">Carpetas y ubicaciones</strong>
                   <div class="pane-head-right">
                     <span id="ex-list-meta" class="hidden"></span>
                     <label>Ordenar
@@ -138,7 +138,7 @@
                   <button id="ex-btn-load-more" class="btn small full" type="button">Cargar más archivos</button>
                 </div>
               </section>
-              <aside class="detail-pane" id="suiso-detail-pane" aria-label="Detalles de la selección"></aside>
+              <aside class="detail-pane" id="click2read-detail-pane" aria-label="Detalles de la selección"></aside>
             </div>
           </section>
 
@@ -173,7 +173,7 @@
                   <button id="daemon-toggle-btn" class="btn small" type="button">Detener</button>
                 </div>
                 <div class="setting-row"><span>Al salir</span>
-                  <select id="suiso-exit-behavior" class="aero-select sm"><option value="ask">Preguntar siempre</option><option value="background">Mantener en segundo plano</option><option value="close">Cerrar todo</option></select>
+                  <select id="click2read-exit-behavior" class="aero-select sm"><option value="ask">Preguntar siempre</option><option value="background">Mantener en segundo plano</option><option value="close">Cerrar todo</option></select>
                 </div>
                 <div class="setting-row"><span>Actualizaciones manuales</span><button id="c2r-btn-updates" class="btn small" type="button">↻ Buscar actualizaciones</button></div>
               </section>
@@ -199,17 +199,17 @@
   </div>
 
   <div id="toast" class="aero-toast hidden" role="status" aria-live="polite"></div>
-  <div id="suiso-pop-bd" class="suiso-pbd hidden" aria-hidden="true"></div>
-  <div id="suiso-pop" class="suiso-pop hidden" role="menu" aria-label="Acciones y modos"></div>
+  <div id="click2read-pop-bd" class="click2read-pbd hidden" aria-hidden="true"></div>
+  <div id="click2read-pop" class="click2read-pop hidden" role="menu" aria-label="Acciones y modos"></div>
 
-  <div class="dialog-backdrop" id="suiso-dialog-backdrop" role="presentation">
-    <section class="dialog" id="suiso-dialog" role="dialog" aria-modal="true" aria-labelledby="suiso-dialog-title">
+  <div class="dialog-backdrop" id="click2read-dialog-backdrop" role="presentation">
+    <section class="dialog" id="click2read-dialog" role="dialog" aria-modal="true" aria-labelledby="click2read-dialog-title">
       <header class="dialog-head">
-        <h2 id="suiso-dialog-title">Opciones</h2>
-        <button class="dialog-close" id="suiso-dialog-close" type="button" aria-label="Cerrar">×</button>
+        <h2 id="click2read-dialog-title">Opciones</h2>
+        <button class="dialog-close" id="click2read-dialog-close" type="button" aria-label="Cerrar">×</button>
       </header>
-      <div class="dialog-body" id="suiso-dialog-body"></div>
-      <footer class="dialog-foot" id="suiso-dialog-foot"></footer>
+      <div class="dialog-body" id="click2read-dialog-body"></div>
+      <footer class="dialog-foot" id="click2read-dialog-foot"></footer>
     </section>
   </div>
 
@@ -275,17 +275,17 @@
     </section>
   </div>
 
-  <div id="fg-music-bar" class="fg-music-bar hidden" role="region" aria-label="Reproductor de música">
-    <img id="fg-music-cover" class="hidden" alt="" style="width:36px;height:36px;border-radius:6px;object-fit:cover;border:1px solid #9bc0dc">
-    <strong id="fg-music-title" class="fg-music-title">Música</strong>
-    <div class="fg-music-ctrls">
-      <button id="fg-music-prev" class="pill-btn silver sm" type="button">⏮</button>
-      <button id="fg-music-next" class="pill-btn silver sm" type="button">⏭</button>
-      <button id="fg-music-shuffle" class="pill-btn silver sm" type="button">🔀</button>
-      <button id="fg-music-repeat" class="pill-btn silver sm" type="button">🔁</button>
+  <div id="click2read-music-bar" class="click2read-music-bar hidden" role="region" aria-label="Reproductor de música">
+    <img id="click2read-music-cover" class="hidden" alt="" style="width:36px;height:36px;border-radius:6px;object-fit:cover;border:1px solid #9bc0dc">
+    <strong id="click2read-music-title" class="click2read-music-title">Música</strong>
+    <div class="click2read-music-ctrls">
+      <button id="click2read-music-prev" class="pill-btn silver sm" type="button">⏮</button>
+      <button id="click2read-music-next" class="pill-btn silver sm" type="button">⏭</button>
+      <button id="click2read-music-shuffle" class="pill-btn silver sm" type="button">🔀</button>
+      <button id="click2read-music-repeat" class="pill-btn silver sm" type="button">🔁</button>
     </div>
-    <audio id="fg-music-audio" controls class="fg-music-audio"></audio>
-    <button id="fg-music-close" class="pill-btn silver sm" type="button">✕</button>
+    <audio id="click2read-music-audio" controls class="click2read-music-audio"></audio>
+    <button id="click2read-music-close" class="pill-btn silver sm" type="button">✕</button>
   </div>
 
   <script src="/storage-keys.js"></script>
@@ -296,6 +296,7 @@
   <script src="/file-adapter-contract.js"></script>
   <script src="/file-adapter.js"></script>
   <script src="/vendor-loader.js"></script>
+  <script src="/viewer-common.js"></script>
   <script src="/viewers.js"></script>
   <script src="/viewers-pdf.js"></script>
   <script src="/viewers-media.js"></script>
@@ -318,7 +319,7 @@
   <script src="/explorer-viewer-bar.js"></script>
   <script src="/explorer.js"></script>
   <script src="/explorer-modes.js"></script>
-  <script src="/suiso-shell.js"></script>
+  <script src="/click2read-shell.js"></script>
   <script src="/read-app.js"></script>
 </body>
 </html>

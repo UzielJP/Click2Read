@@ -400,7 +400,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// wizardHTML replica exactamente el Suiso Installer & Uninstaller Brand Kit (6 pasos con
+// wizardHTML replica exactamente el Click2Read Installer & Uninstaller Brand Kit (6 pasos con
 // barra lateral azul + desinstalador rojo con conservación por defecto), conectado a las APIs reales en 127.0.0.1.
 const wizardHTML = `<!doctype html>
 <html lang="es">
@@ -614,7 +614,7 @@ const wizardHTML = `<!doctype html>
   .modalbox h2{margin:0 0 8px;color:#174f7c;font-weight:500}
   .modalbox p{color:#58738a;font-size:13px;margin:0 0 16px}
 
-  /* Desinstalador Suiso */
+  /* Desinstalador Click2Read */
   .un-main{padding:26px 32px;flex:1}
   .un-hero{display:flex;gap:20px;align-items:center}
   .un-hero img{width:112px;height:112px;border-radius:22px;filter:drop-shadow(0 6px 12px rgba(146,24,12,.25))}
@@ -755,7 +755,7 @@ const wizardHTML = `<!doctype html>
           </label>
           <label class="option">
             <input id="opt-terminal" type="checkbox" checked>
-            <span><b>Instalar comandos de terminal</b><small>Permite usar <code>click2read</code> y los alias <code>fischglas</code> / <code>suiso</code> desde la terminal.</small></span>
+            <span><b>Instalar comandos de terminal</b><small>Permite usar <code>click2read</code> y los alias <code>click2read</code> / <code>click2read</code> desde la terminal.</small></span>
           </label>
         </div>
         <p class="smallnote">Estas opciones se pueden modificar después desde Configuración.</p>
@@ -921,7 +921,7 @@ const wizardHTML = `<!doctype html>
     return;
   }
 
-  // Modo instalar (6 pasos Suiso Brand Kit)
+  // Modo instalar (6 pasos Click2Read Brand Kit)
   $('mode-install').classList.remove('hidden');
   $('dir-input').value = cfg.defaultDir || '';
 
@@ -954,7 +954,7 @@ const wizardHTML = `<!doctype html>
       ['Acceso directo', $('opt-desktop').checked ? 'Sí' : 'No'],
       ['Menú “Abrir con”', owSel.length ? ('Sí (' + owSel.length + ' grupos)') : 'No'],
       ['Abrir al iniciar sesión', $('opt-autostart').checked ? 'Sí' : 'No'],
-      ['Comandos de terminal', $('opt-terminal').checked ? 'Sí (click2read / fischglas / suiso)' : 'No']
+      ['Comandos de terminal', $('opt-terminal').checked ? 'Sí (click2read / click2read / click2read)' : 'No']
     ];
     $('summary').innerHTML = rows.map(([a, b]) =>
       '<div class="summary-row"><span>' + esc(a) + '</span><strong>' + esc(b) + '</strong></div>'

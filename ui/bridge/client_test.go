@@ -35,7 +35,7 @@ func TestUINeverImportsEngineInternal(t *testing.T) {
 		for _, imp := range f.Imports {
 			path := strings.Trim(imp.Path.Value, `"`)
 			if strings.HasPrefix(path, "click2read/internal/") || path == "click2read/internal" ||
-				strings.HasPrefix(path, "click2site/internal/") || path == "click2site/internal" {
+				strings.HasPrefix(path, "click2read/internal/") || path == "click2read/internal" {
 				t.Errorf("%s importa %q del motor, violando BA-3", p, path)
 			}
 		}
@@ -83,10 +83,10 @@ func TestCallDaemonLoopbackWithToken(t *testing.T) {
 	}
 }
 
-func TestDefaultStateDirPrefersFischglasAndSendsFischglasToken(t *testing.T) {
+func TestDefaultStateDirPrefersClick2ReadAndSendsClick2ReadToken(t *testing.T) {
 	const tok = "fg-token-abc"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Fischglas-Token") != tok {
+		if r.Header.Get("X-Click2Read-Token") != tok {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
@@ -105,9 +105,7 @@ func TestDefaultStateDirPrefersFischglasAndSendsFischglasToken(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(fgDir, "daemon.json"), raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("FISCHGLAS_DIR", fgDir)
-	t.Setenv("CLICK2SITE_DIR", "")
-	t.Setenv("PROMPT2SITE_DIR", "")
+	t.Setenv("CLICK2READ_DIR", fgDir)
 
 	c := &Client{HTTPClient: srv.Client()}
 	gotDir, err := c.StateDirPath()
@@ -119,14 +117,14 @@ func TestDefaultStateDirPrefersFischglasAndSendsFischglasToken(t *testing.T) {
 	}
 	code, err := c.CallDaemon(context.Background(), http.MethodGet, "/health", nil, &out)
 	if err != nil || code != http.StatusOK || !out.OK {
-		t.Fatalf("CallDaemon con FISCHGLAS_DIR/X-Fischglas-Token = (%d, %v, %+v)", code, err, out)
+		t.Fatalf("CallDaemon con CLICK2READ_DIR/X-Click2Read-Token = (%d, %v, %+v)", code, err, out)
 	}
 }
 
 func TestProxyDaemonBuffersAndForwardsPostRequests(t *testing.T) {
 	const tok = "proxy-token-99"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Fischglas-Token") != tok {
+		if r.Header.Get("X-Click2Read-Token") != tok {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
@@ -181,14 +179,14 @@ func TestCliEnvPropagatesPacksAndTemplateVendorDirs(t *testing.T) {
 		t.Cleanup(func() { _ = os.RemoveAll(vendorDir) })
 	}
 
-	t.Setenv("SUISO_BUNDLED_PACKS_DIR", "")
+	t.Setenv("CLICK2READ_BUNDLED_PACKS_DIR", "")
 	t.Setenv("CLICK2READ_VENDOR_DIR", "")
 
 	c := &Client{StateDir: t.TempDir()}
 	env := c.cliEnv()
 	var gotPacks, gotVendor bool
 	for _, kv := range env {
-		if kv == "SUISO_BUNDLED_PACKS_DIR="+packsDir {
+		if kv == "CLICK2READ_BUNDLED_PACKS_DIR="+packsDir {
 			gotPacks = true
 		}
 		if kv == "CLICK2READ_VENDOR_DIR="+vendorDir {
@@ -196,7 +194,7 @@ func TestCliEnvPropagatesPacksAndTemplateVendorDirs(t *testing.T) {
 		}
 	}
 	if !gotPacks {
-		t.Errorf("cliEnv() no propagó SUISO_BUNDLED_PACKS_DIR=%s", packsDir)
+		t.Errorf("cliEnv() no propagó CLICK2READ_BUNDLED_PACKS_DIR=%s", packsDir)
 	}
 	if !gotVendor {
 		t.Errorf("cliEnv() no propagó CLICK2READ_VENDOR_DIR=%s", vendorDir)

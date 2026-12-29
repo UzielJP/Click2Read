@@ -1,5 +1,5 @@
 'use strict';
-/* Fachada del Centro de Packs y Suites Offline (Suiso).
+/* Fachada del Centro de Packs y Suites Offline (Click2Read).
  * Arquitectura modular:
  * - packs/packs-client.js  (catálogo, helpers WAV/Excalidraw/SVG, cliente HTTP, Yjs relay, assets)
  * - packs/packs-center.js  (Centro de Packs, lanzador overlay, sync SendTo y carga perezosa)
@@ -14,22 +14,22 @@
     baseDirUrl = global.document.currentScript.src.replace(/[^/?#]+(?:[?#].*)?$/, '') + 'packs/';
   }
 
-  const clientCtx = isNode ? require('./packs/packs-client.js') : global.__SuisoPacksClient;
-  const centerFactory = isNode ? require('./packs/packs-center.js') : global.__SuisoPacksCenterFactory;
+  const clientCtx = isNode ? require('./packs/packs-client.js') : global.__Click2ReadPacksClient;
+  const centerFactory = isNode ? require('./packs/packs-center.js') : global.__Click2ReadPacksCenterFactory;
   if (!clientCtx || typeof centerFactory !== 'function') {
-    throw new Error('SuisoPacksUI: faltan packs/packs-client.js o packs/packs-center.js');
+    throw new Error('Click2ReadPacksUI: faltan packs/packs-client.js o packs/packs-center.js');
   }
   const center = centerFactory(clientCtx, baseDirUrl);
 
   function initBrowserSync() {
     if (typeof global.fetch !== 'function') return;
-    const hasSession = Boolean((global.__FG_ENGINE__ && global.__FG_ENGINE__.baseURL) || global.__P2S_UI_TOKEN__);
+    const hasSession = Boolean((global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.baseURL) || global.__CLICK2READ_UI_TOKEN__);
     if (!hasSession) return;
     const client = clientCtx.createPacksClient();
     client.fetchCatalog().catch(() => {});
   }
 
-  const SuisoPacksUI = {
+  const Click2ReadPacksUI = {
     OFFICIAL_PACKS: clientCtx.OFFICIAL_PACKS,
     PACK_RUNTIME_ASSETS: clientCtx.PACK_RUNTIME_ASSETS,
     PACK_UX_META: clientCtx.PACK_UX_META,
@@ -61,14 +61,14 @@
     base64ToBytes: clientCtx.base64ToBytes
   };
 
-  if (global.Suiso && typeof global.Suiso.register === 'function') {
-    global.Suiso.register('packs', SuisoPacksUI, ['SuisoPacksUI']);
+  if (global.Click2Read && typeof global.Click2Read.register === 'function') {
+    global.Click2Read.register('packs', Click2ReadPacksUI, ['Click2ReadPacksUI']);
   } else {
-    global.SuisoPacksUI = SuisoPacksUI;
+    global.Click2ReadPacksUI = Click2ReadPacksUI;
   }
 
   if (isNode) {
-    module.exports = SuisoPacksUI;
+    module.exports = Click2ReadPacksUI;
   } else if (typeof global.document !== 'undefined') {
     if (global.document.readyState === 'loading') {
       global.document.addEventListener('DOMContentLoaded', initBrowserSync);

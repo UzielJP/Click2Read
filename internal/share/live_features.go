@@ -242,7 +242,7 @@ func (r *Room) initLiveState(inboxBaseDir, yjsLogDir string) error {
 	} else if r.store.MetaDir() != "" {
 		r.inboxDir = filepath.Join(r.store.MetaDir(), "share-inbox", r.id)
 	} else {
-		tmp, err := os.MkdirTemp("", "suiso-share-inbox-*")
+		tmp, err := os.MkdirTemp("", "click2read-share-inbox-*")
 		if err != nil {
 			return err
 		}
@@ -841,7 +841,7 @@ func newInboxID() string {
 }
 
 func writeFileAtomic0600(target string, data []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(target), ".suiso-meta-*")
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".click2read-meta-*")
 	if err != nil {
 		return err
 	}

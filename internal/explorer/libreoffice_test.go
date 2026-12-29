@@ -17,8 +17,8 @@ func TestLibreOfficeProfileURIFormatting(t *testing.T) {
 	if gotWin != "file:///C:/Users/Demo%20User/AppData/Local/lo%20profile" {
 		t.Fatalf("URI Windows inesperada: %q", gotWin)
 	}
-	gotUnix := libreOfficeProfileURI("/tmp/suiso cache/profile")
-	if gotUnix != "file:///tmp/suiso%20cache/profile" {
+	gotUnix := libreOfficeProfileURI("/tmp/click2read cache/profile")
+	if gotUnix != "file:///tmp/click2read%20cache/profile" {
 		t.Fatalf("URI Unix inesperada: %q", gotUnix)
 	}
 }

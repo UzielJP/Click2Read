@@ -16,6 +16,7 @@ const SHARED_FILES = [
   'file-adapter.js',
   'file-adapter-contract.js',
   'vendor-loader.js',
+  'viewer-common.js',
   'viewers.js',
   'viewers-pdf.js',
   'viewers-media.js',

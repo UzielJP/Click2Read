@@ -1,6 +1,6 @@
 {
-  "appId": "app.click2site.explorer",
-  "appName": "Click2Site",
+  "appId": "app.click2read.explorer",
+  "appName": "Click2Read",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {

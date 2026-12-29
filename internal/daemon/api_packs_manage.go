@@ -53,7 +53,7 @@ func (d *Daemon) packsManager() *packs.Manager {
 }
 
 // loadTrustedPacksPublicKeyLocked resuelve la clave pública Ed25519 de confianza:
-// 1) opts.PacksPublicKey, 2) <stateDir>/packs/trusted-pubkey.txt, 3) SUISO_PACKS_PUBKEY,
+// 1) opts.PacksPublicKey, 2) <stateDir>/packs/trusted-pubkey.txt, 3) CLICK2READ_PACKS_PUBKEY,
 // 4) clave de fábrica embebida en el binario (H-6; en tests permite factory-pubkey.txt).
 func (d *Daemon) loadTrustedPacksPublicKeyLocked(bundledDir string) ed25519.PublicKey {
 	if len(d.opts.PacksPublicKey) == ed25519.PublicKeySize {
@@ -65,7 +65,7 @@ func (d *Daemon) loadTrustedPacksPublicKeyLocked(bundledDir string) ed25519.Publ
 			return pub
 		}
 	}
-	if envKey := strings.TrimSpace(os.Getenv("SUISO_PACKS_PUBKEY")); envKey != "" {
+	if envKey := strings.TrimSpace(os.Getenv("CLICK2READ_PACKS_PUBKEY")); envKey != "" {
 		if pub, err := packs.ParsePublicKey(envKey); err == nil {
 			return pub
 		}

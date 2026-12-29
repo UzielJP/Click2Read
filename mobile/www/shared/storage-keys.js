@@ -1,40 +1,46 @@
 /* Claves centralizadas de localStorage (PC + móvil).
- * Expone window.SuisoStorageKeys y window.Suiso.keys.
- * Se conservan los nombres exactos históricos (fg_*, suiso_*) para no perder
+ * Expone window.Click2ReadStorageKeys y window.Click2Read.keys.
+ * Se conservan los nombres exactos históricos (fg_*, click2read_*) para no perder
  * preferencias ni posiciones de lectura ya guardadas por el usuario.
  */
 (function (root) {
   'use strict';
 
   const STORAGE_KEYS = {
-    mobileState: 'fg_mobile_ui_state_v3',
-    mobileRecent: 'suiso_mobile_recent_v1',
-    mobilePrefs: 'suiso_mobile_prefs_v1',
-    mobileAppearance: 'fg_mobile_appearance_v1',
-    explorerViewMode: 'fg_explorer_view_mode',
-    uiTheme: 'fg_ui_theme',
-    uiDensity: 'fg_ui_density',
-    explorerLastRoot: 'fg_explorer_last_root',
-    viewerAllTypes: 'suiso_viewer_all_types',
-    freeEditorDraft: 'suiso_free_editor_draft_v1',
-    visualEditorDraft: 'suiso_visual_editor_draft_v2',
-    welcomeDismissed: 'suiso_welcome_dismissed_v1',
-    desktopTheme: 'suiso_desktop_theme_v1',
-    desktopExitPref: 'suiso_exit_pref_v1',
-    epubTheme: 'fg_epub_theme',
-    scrollPrefix: 'fg_scroll_',
-    pdfPagePrefix: 'fg_pdf_page_',
-    epubPrefix: 'fg_epub_',
-    epubCfiPrefix: 'fg_epub_cfi_',
-    cbzPrefix: 'fg_cbz_',
-    videoPrefix: 'fg_video_',
-    officePdfPrefix: 'fg_office_pdf_',
-    pptxLoPrefix: 'fg_pptx_lo_'
+    mobileState: 'click2read_mobile_ui_state_v3',
+    mobileRecent: 'click2read_mobile_recent_v1',
+    mobilePrefs: 'click2read_mobile_prefs_v1',
+    mobileAppearance: 'click2read_mobile_appearance_v1',
+    explorerViewMode: 'click2read_explorer_view_mode',
+    uiTheme: 'click2read_ui_theme',
+    uiDensity: 'click2read_ui_density',
+    explorerLastRoot: 'click2read_explorer_last_root',
+    viewerAllTypes: 'click2read_viewer_all_types',
+    freeEditorDraft: 'click2read_free_editor_draft_v1',
+    visualEditorDraft: 'click2read_visual_editor_draft_v2',
+    welcomeDismissed: 'click2read_welcome_dismissed_v1',
+    desktopTheme: 'click2read_desktop_theme_v1',
+    desktopExitPref: 'click2read_exit_pref_v1',
+    epubTheme: 'click2read_epub_theme',
+    readerStateIndex: 'click2read_reader_state_index_v1',
+    pptxStatePrefix: 'click2read_pptx_state_',
+    docxStatePrefix: 'click2read_docx_state_',
+    pdfStatePrefix: 'click2read_pdf_state_',
+    epubStatePrefix: 'click2read_epub_state_',
+    audioStatePrefix: 'click2read_audio_state_',
+    scrollPrefix: 'click2read_scroll_',
+    pdfPagePrefix: 'click2read_pdf_page_',
+    epubPrefix: 'click2read_epub_',
+    epubCfiPrefix: 'click2read_epub_cfi_',
+    cbzPrefix: 'click2read_cbz_',
+    videoPrefix: 'click2read_video_',
+    officePdfPrefix: 'click2read_office_pdf_',
+    pptxLoPrefix: 'click2read_pptx_lo_'
   };
 
-  root.SuisoStorageKeys = STORAGE_KEYS;
-  root.Suiso = root.Suiso || {};
-  root.Suiso.keys = STORAGE_KEYS;
+  root.Click2ReadStorageKeys = STORAGE_KEYS;
+  root.Click2Read = root.Click2Read || {};
+  root.Click2Read.keys = STORAGE_KEYS;
 
   if (typeof module === 'object' && module.exports) {
     module.exports = STORAGE_KEYS;

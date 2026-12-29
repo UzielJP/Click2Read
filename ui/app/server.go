@@ -228,7 +228,7 @@ func (s *Server) Handler() http.Handler {
 				http.Error(w, "interfaz no disponible", http.StatusInternalServerError)
 				return
 			}
-			inject := fmt.Sprintf("<script>window.__P2S_UI_TOKEN__=%q;</script></head>", s.token)
+			inject := fmt.Sprintf("<script>window.__CLICK2READ_UI_TOKEN__=%q;</script></head>", s.token)
 			rendered := bytes.Replace(raw, []byte("</head>"), []byte(inject), 1)
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")

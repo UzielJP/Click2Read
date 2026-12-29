@@ -40,12 +40,12 @@ const jsOut = `/* Archivo GENERADO por scripts/gen-formats.mjs desde formats/cat
     VIEWER_EXT_BASE_MAP
   };
 
-  if (root.Suiso && typeof root.Suiso.register === 'function') {
-    root.Suiso.register('formatsCatalog', api, ['SuisoFormatsCatalog']);
+  if (root.Click2Read && typeof root.Click2Read.register === 'function') {
+    root.Click2Read.register('formatsCatalog', api, ['Click2ReadFormatsCatalog']);
   } else {
-    root.Suiso = root.Suiso || {};
-    root.Suiso.formatsCatalog = api;
-    root.SuisoFormatsCatalog = api;
+    root.Click2Read = root.Click2Read || {};
+    root.Click2Read.formatsCatalog = api;
+    root.Click2ReadFormatsCatalog = api;
   }
 
   if (typeof module === 'object' && module.exports) {

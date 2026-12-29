@@ -2,13 +2,13 @@
 
 ## Nuestro compromiso
 
-En la comunidad de `prompt2site` nos comprometemos a mantener un espacio respetuoso, inclusivo y libre de acoso para todas las personas, sin importar su nivel de experiencia, identidad, idioma o contexto.
+En la comunidad de `click2read` nos comprometemos a mantener un espacio respetuoso, inclusivo y libre de acoso para todas las personas, sin importar su nivel de experiencia, identidad, idioma o contexto.
 
 ## Comportamiento esperado
 
 - Usar un lenguaje claro, respetuoso y constructivo.
 - Aceptar críticas técnicas con buena fe y priorizar la seguridad de los usuarios.
-- Recordar que muchas personas usan `prompt2site` sin conocimientos técnicos ni terminal.
+- Recordar que muchas personas usan `click2read` sin conocimientos técnicos ni terminal.
 
 ## Comportamiento inaceptable
 

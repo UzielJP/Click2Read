@@ -30,7 +30,7 @@ func startDetachedWithLog(exe, logPath string, args ...string) error {
 		return nil
 	}
 
-	if os.Getenv("CLICK2READ_DIR") == "" && os.Getenv("SUISO_DIR") == "" && os.Getenv("FISCHGLAS_DIR") == "" {
+	if os.Getenv("CLICK2READ_DIR") == "" && os.Getenv("CLICK2READ_DIR") == "" && os.Getenv("CLICK2READ_DIR") == "" {
 		if err := startViaWMI(exe, args...); err == nil {
 			return nil
 		}

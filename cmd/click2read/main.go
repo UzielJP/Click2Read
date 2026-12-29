@@ -1,6 +1,6 @@
 // Command click2read es el binario canónico de Click2Read: explorador universal
 // offline-first, 29 visores integrados, herramientas de archivo y salas locales QR.
-// Mantiene `fischglas` y `suiso` como alias compatibles.
+// Mantiene `click2read` y `click2read` como alias compatibles.
 package main
 
 import (

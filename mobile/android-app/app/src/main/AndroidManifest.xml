@@ -25,11 +25,21 @@
         android:supportsRtl="true">
 
         <service
-            android:name=".FischglasEngineService"
+            android:name=".Click2ReadEngineService"
             android:exported="false"
             android:foregroundServiceType="dataSync|mediaPlayback" />
 
-        <!-- Explorador principal Suiso -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Explorador principal Click2Read -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -43,7 +53,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Opción B: Visor dedicado en pantalla completa para "Abrir con Suiso" y "Compartir hacia Suiso" -->
+        <!-- Opción B: Visor dedicado en pantalla completa para "Abrir con Click2Read" y "Compartir hacia Click2Read" -->
         <activity
             android:name=".ViewerActivity"
             android:label="Visor Click2Read"
@@ -123,9 +133,11 @@
                 <data android:mimeType="font/woff" />
                 <data android:mimeType="font/woff2" />
                 <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/vnd.ms-xpsdocument" />
+                <data android:mimeType="application/oxps" />
             </intent-filter>
 
-            <!-- "Compartir con Suiso" -->
+            <!-- "Compartir con Click2Read" -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

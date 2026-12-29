@@ -1,4 +1,4 @@
-// prompt2site-uninstall es el desinstalador visual de prompt2site (IN-5).
+// click2read-uninstall es el desinstalador visual de click2read (IN-5).
 // Se invoca desde "Aplicaciones instaladas" de Windows o el menú del sistema sin consola CMD.
 package main
 

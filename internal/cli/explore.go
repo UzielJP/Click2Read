@@ -17,7 +17,7 @@ import (
 // lote desde la CLI con salida JSON estable y sin pisar archivos (PEC-809).
 func (c *ctx) cmdExplore(args []string) int {
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
-		fmt.Fprintln(c.out, `Uso: click2site explore <subcomando> [opciones] [--json]
+		fmt.Fprintln(c.out, `Uso: click2read explore <subcomando> [opciones] [--json]
 
 Subcomandos (operaciones nativas en Go, nunca pisan archivos sin --overwrite):
   list <carpeta> [--dir SUB] [--sort name|date|size|type] [--desc] [--limit N]
@@ -73,7 +73,7 @@ Subcomandos (operaciones nativas en Go, nunca pisan archivos sin --overwrite):
 	case "qr":
 		return c.exploreQR(rest)
 	default:
-		return c.fail("invalid_args", "click2site explore: subcomando desconocido %q", sub)
+		return c.fail("invalid_args", "click2read explore: subcomando desconocido %q", sub)
 	}
 }
 
@@ -89,7 +89,7 @@ func (c *ctx) exploreList(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() != 1 {
-		return c.fail("invalid_args", "uso: click2site explore list <carpeta>")
+		return c.fail("invalid_args", "uso: click2read explore list <carpeta>")
 	}
 	st, err := explorer.Open(explorer.Options{Root: fs.Arg(0)})
 	if err != nil {
@@ -123,7 +123,7 @@ func (c *ctx) exploreSearch(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() != 1 {
-		return c.fail("invalid_args", "uso: click2site explore search <carpeta> [--q TEXTO] [--ext .pdf]")
+		return c.fail("invalid_args", "uso: click2read explore search <carpeta> [--q TEXTO] [--ext .pdf]")
 	}
 	st, err := explorer.Open(explorer.Options{Root: fs.Arg(0)})
 	if err != nil {
@@ -145,7 +145,7 @@ func (c *ctx) exploreSearch(args []string) int {
 
 func (c *ctx) exploreHash(args []string) int {
 	if len(args) != 2 {
-		return c.fail("invalid_args", "uso: click2site explore hash <carpeta> <ruta-relativa>")
+		return c.fail("invalid_args", "uso: click2read explore hash <carpeta> <ruta-relativa>")
 	}
 	st, err := explorer.Open(explorer.Options{Root: args[0]})
 	if err != nil {
@@ -172,7 +172,7 @@ func (c *ctx) exploreSplit(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() != 2 {
-		return c.fail("invalid_args", "uso: click2site explore split <carpeta> <ruta-relativa> --part-bytes N")
+		return c.fail("invalid_args", "uso: click2read explore split <carpeta> <ruta-relativa> --part-bytes N")
 	}
 	st, err := explorer.Open(explorer.Options{Root: fs.Arg(0)})
 	if err != nil {
@@ -200,7 +200,7 @@ func (c *ctx) exploreJoin(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() < 2 || *dest == "" {
-		return c.fail("invalid_args", "uso: click2site explore join <carpeta> --dest <archivo> <parte1> [parte2...]")
+		return c.fail("invalid_args", "uso: click2read explore join <carpeta> --dest <archivo> <parte1> [parte2...]")
 	}
 	st, err := explorer.Open(explorer.Options{Root: fs.Arg(0)})
 	if err != nil {
@@ -227,7 +227,7 @@ func (c *ctx) exploreZip(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() < 2 || *dest == "" {
-		return c.fail("invalid_args", "uso: click2site explore zip <carpeta> --dest <archivo.zip> <ruta1> ...")
+		return c.fail("invalid_args", "uso: click2read explore zip <carpeta> --dest <archivo.zip> <ruta1> ...")
 	}
 	st, err := explorer.Open(explorer.Options{Root: fs.Arg(0)})
 	if err != nil {
@@ -254,7 +254,7 @@ func (c *ctx) exploreUnzip(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() != 2 || *dest == "" {
-		return c.fail("invalid_args", "uso: click2site explore unzip <carpeta> <archivo.zip> --dest <subcarpeta>")
+		return c.fail("invalid_args", "uso: click2read explore unzip <carpeta> <archivo.zip> --dest <subcarpeta>")
 	}
 	st, err := explorer.Open(explorer.Options{Root: fs.Arg(0)})
 	if err != nil {
@@ -280,7 +280,7 @@ func (c *ctx) exploreStripMeta(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() != 2 {
-		return c.fail("invalid_args", "uso: click2site explore strip-meta <carpeta> <imagen> [--dest copia]")
+		return c.fail("invalid_args", "uso: click2read explore strip-meta <carpeta> <imagen> [--dest copia]")
 	}
 	st, err := explorer.Open(explorer.Options{Root: fs.Arg(0)})
 	if err != nil {
@@ -306,7 +306,7 @@ func (c *ctx) exploreQR(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() != 1 {
-		return c.fail("invalid_args", "uso: click2site explore qr <texto-o-url> [--out archivo.svg|archivo.png]")
+		return c.fail("invalid_args", "uso: click2read explore qr <texto-o-url> [--out archivo.svg|archivo.png]")
 	}
 	qr, err := share.EncodeQR(fs.Arg(0))
 	if err != nil {
@@ -385,7 +385,7 @@ func (c *ctx) explorePDFRotate(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() != 2 {
-		return c.fail("invalid_args", "uso: click2site explore pdf-rotate <carpeta> <archivo.pdf> --deg 90")
+		return c.fail("invalid_args", "uso: click2read explore pdf-rotate <carpeta> <archivo.pdf> --deg 90")
 	}
 	pages, err := parsePagesList(*pagesRaw)
 	if err != nil {
@@ -416,7 +416,7 @@ func (c *ctx) explorePDFSplit(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() != 2 || strings.TrimSpace(*pagesRaw) == "" {
-		return c.fail("invalid_args", "uso: click2site explore pdf-split <carpeta> <archivo.pdf> --pages 1,2")
+		return c.fail("invalid_args", "uso: click2read explore pdf-split <carpeta> <archivo.pdf> --pages 1,2")
 	}
 	pages, err := parsePagesList(*pagesRaw)
 	if err != nil {
@@ -446,7 +446,7 @@ func (c *ctx) explorePDFMerge(args []string) int {
 		return ExitError
 	}
 	if fs.NArg() < 3 {
-		return c.fail("invalid_args", "uso: click2site explore pdf-merge <carpeta> [--dest unido.pdf] <a.pdf> <b.pdf>...")
+		return c.fail("invalid_args", "uso: click2read explore pdf-merge <carpeta> [--dest unido.pdf] <a.pdf> <b.pdf>...")
 	}
 	st, err := explorer.Open(explorer.Options{Root: fs.Arg(0)})
 	if err != nil {

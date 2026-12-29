@@ -77,8 +77,6 @@ func main() {
 	linuxTar := filepath.Join(distDir, "Click2Read-app_linux_amd64.tar.gz")
 	must(createTarGz(linuxDir, linuxTar, map[string]bool{
 		"click2read":           true,
-		"fischglas":            true,
-		"suiso":                true,
 		"click2read-ui":        true,
 		"click2read-uninstall": true,
 		"click2read-setup":     true,
@@ -91,8 +89,6 @@ func main() {
 	macTar := filepath.Join(distDir, "Click2Read-app_macos_arm64.tar.gz")
 	must(createTarGz(macDir, macTar, map[string]bool{
 		"Click2Read.app/Contents/MacOS/click2read":                true,
-		"Click2Read.app/Contents/MacOS/fischglas":                 true,
-		"Click2Read.app/Contents/MacOS/suiso":                     true,
 		"Click2Read.app/Contents/MacOS/click2read-ui":             true,
 		"Click2Read.app/Contents/MacOS/click2read-uninstall":      true,
 		"Instalar Click2Read.app/Contents/MacOS/click2read-setup": true,
@@ -109,17 +105,11 @@ func main() {
 		linuxTar,
 		macTar,
 		filepath.Join(winDir, "click2read.exe"),
-		filepath.Join(winDir, "fischglas.exe"),
-		filepath.Join(winDir, "suiso.exe"),
 		filepath.Join(winDir, "click2read-ui.exe"),
 		filepath.Join(winDir, "click2read-uninstall.exe"),
 		filepath.Join(linuxDir, "click2read"),
-		filepath.Join(linuxDir, "fischglas"),
-		filepath.Join(linuxDir, "suiso"),
 		filepath.Join(linuxDir, "click2read-ui"),
 		filepath.Join(macDir, "Click2Read.app", "Contents", "MacOS", "click2read"),
-		filepath.Join(macDir, "Click2Read.app", "Contents", "MacOS", "fischglas"),
-		filepath.Join(macDir, "Click2Read.app", "Contents", "MacOS", "suiso"),
 		filepath.Join(macDir, "Click2Read.app", "Contents", "MacOS", "click2read-ui"),
 	}
 	if entries, err := os.ReadDir(distDir); err == nil {
@@ -314,8 +304,6 @@ func buildWindows(rootDir, outDir, standaloneSetup, setupPayloadPath, version st
 	setupLD := fmt.Sprintf("-s -w -H=windowsgui -X main.Version=%s", version)
 
 	engineOut := filepath.Join(outDir, "click2read.exe")
-	fischOut := filepath.Join(outDir, "fischglas.exe")
-	suisoOut := filepath.Join(outDir, "suiso.exe")
 	uiOut := filepath.Join(outDir, "click2read-ui.exe")
 	uninstOut := filepath.Join(outDir, "click2read-uninstall.exe")
 	icoSrc := filepath.Join(rootDir, "ui", "app", "frontend", "icon.ico")
@@ -323,8 +311,6 @@ func buildWindows(rootDir, outDir, standaloneSetup, setupPayloadPath, version st
 	pngSrc := filepath.Join(rootDir, "ui", "app", "frontend", "icon-256.png")
 
 	goBuild(rootDir, "windows", "amd64", engineOut, engineLD, "./cmd/click2read")
-	goBuild(rootDir, "windows", "amd64", fischOut, engineLD, "./cmd/fischglas")
-	goBuild(rootDir, "windows", "amd64", suisoOut, engineLD, "./cmd/suiso")
 	goBuild(filepath.Join(rootDir, "ui"), "windows", "amd64", uiOut, uiLD, "./cmd/click2read-ui")
 	goBuild(filepath.Join(rootDir, "ui"), "windows", "amd64", uninstOut, setupLD, "./cmd/click2read-uninstall")
 	copyFile(icoSrc, filepath.Join(outDir, "icon.ico"), 0o644)
@@ -334,8 +320,6 @@ func buildWindows(rootDir, outDir, standaloneSetup, setupPayloadPath, version st
 
 	payloadFiles := map[string]string{
 		"click2read.exe":           engineOut,
-		"fischglas.exe":            fischOut,
-		"suiso.exe":                suisoOut,
 		"click2read-ui.exe":        uiOut,
 		"click2read-uninstall.exe": uninstOut,
 		"icon.ico":                 icoSrc,
@@ -347,8 +331,6 @@ func buildWindows(rootDir, outDir, standaloneSetup, setupPayloadPath, version st
 	}
 	writePayloadTarGzFile(setupPayloadPath, payloadFiles, map[string]bool{
 		"click2read.exe":           true,
-		"fischglas.exe":            true,
-		"suiso.exe":                true,
 		"click2read-ui.exe":        true,
 		"click2read-uninstall.exe": true,
 	})
@@ -364,15 +346,11 @@ func buildLinux(rootDir, outDir, standaloneSetup, setupPayloadPath, version stri
 	setupLD := fmt.Sprintf("-s -w -X main.Version=%s", version)
 
 	engineOut := filepath.Join(outDir, "click2read")
-	fischOut := filepath.Join(outDir, "fischglas")
-	suisoOut := filepath.Join(outDir, "suiso")
 	uiOut := filepath.Join(outDir, "click2read-ui")
 	uninstOut := filepath.Join(outDir, "click2read-uninstall")
 	pngSrc := filepath.Join(rootDir, "ui", "app", "frontend", "icon-256.png")
 
 	goBuild(rootDir, "linux", "amd64", engineOut, engineLD, "./cmd/click2read")
-	goBuild(rootDir, "linux", "amd64", fischOut, engineLD, "./cmd/fischglas")
-	goBuild(rootDir, "linux", "amd64", suisoOut, engineLD, "./cmd/suiso")
 	goBuild(filepath.Join(rootDir, "ui"), "linux", "amd64", uiOut, uiLD, "./cmd/click2read-ui")
 	goBuild(filepath.Join(rootDir, "ui"), "linux", "amd64", uninstOut, setupLD, "./cmd/click2read-uninstall")
 	copyFile(pngSrc, filepath.Join(outDir, "icon-256.png"), 0o644)
@@ -381,8 +359,6 @@ func buildLinux(rootDir, outDir, standaloneSetup, setupPayloadPath, version stri
 
 	payloadFiles := map[string]string{
 		"click2read":           engineOut,
-		"fischglas":            fischOut,
-		"suiso":                suisoOut,
 		"click2read-ui":        uiOut,
 		"click2read-uninstall": uninstOut,
 		"icon-256.png":         pngSrc,
@@ -392,8 +368,6 @@ func buildLinux(rootDir, outDir, standaloneSetup, setupPayloadPath, version stri
 	}
 	writePayloadTarGzFile(setupPayloadPath, payloadFiles, map[string]bool{
 		"click2read":           true,
-		"fischglas":            true,
-		"suiso":                true,
 		"click2read-ui":        true,
 		"click2read-uninstall": true,
 	})
@@ -414,19 +388,15 @@ func buildMacOS(rootDir, outDir, setupPayloadPath, version string) {
 	setupLD := fmt.Sprintf("-s -w -X main.Version=%s", version)
 
 	engineOut := filepath.Join(macOSBinDir, "click2read")
-	fischOut := filepath.Join(macOSBinDir, "fischglas")
-	suisoOut := filepath.Join(macOSBinDir, "suiso")
 	uiOut := filepath.Join(macOSBinDir, "click2read-ui")
 	uninstOut := filepath.Join(macOSBinDir, "click2read-uninstall")
 	pngSrc := filepath.Join(rootDir, "ui", "app", "frontend", "icon-256.png")
 
 	goBuild(rootDir, "darwin", "arm64", engineOut, engineLD, "./cmd/click2read")
-	goBuild(rootDir, "darwin", "arm64", fischOut, engineLD, "./cmd/fischglas")
-	goBuild(rootDir, "darwin", "arm64", suisoOut, engineLD, "./cmd/suiso")
 	goBuild(filepath.Join(rootDir, "ui"), "darwin", "arm64", uiOut, uiLD, "./cmd/click2read-ui")
 	goBuild(filepath.Join(rootDir, "ui"), "darwin", "arm64", uninstOut, setupLD, "./cmd/click2read-uninstall")
 	copyFile(pngSrc, filepath.Join(resDir, "icon-256.png"), 0o644)
-	icnsSrc := filepath.Join(rootDir, "assets", "suiso", "macos", "Suiso.icns")
+	icnsSrc := filepath.Join(rootDir, "assets", "click2read", "macos", "Click2Read.icns")
 	if _, err := os.Stat(icnsSrc); err == nil {
 		copyFile(icnsSrc, filepath.Join(resDir, "Click2Read.icns"), 0o644)
 	}
@@ -443,8 +413,6 @@ func buildMacOS(rootDir, outDir, setupPayloadPath, version string) {
 	bundledPacks := copyBundledPacks(rootDir, filepath.Join(macOSBinDir, "packs"))
 	payloadFiles := map[string]string{
 		"click2read":           engineOut,
-		"fischglas":            fischOut,
-		"suiso":                suisoOut,
 		"click2read-ui":        uiOut,
 		"click2read-uninstall": uninstOut,
 		"icon-256.png":         pngSrc,
@@ -454,8 +422,6 @@ func buildMacOS(rootDir, outDir, setupPayloadPath, version string) {
 	}
 	writePayloadTarGzFile(setupPayloadPath, payloadFiles, map[string]bool{
 		"click2read":           true,
-		"fischglas":            true,
-		"suiso":                true,
 		"click2read-ui":        true,
 		"click2read-uninstall": true,
 	})

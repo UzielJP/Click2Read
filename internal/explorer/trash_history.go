@@ -357,7 +357,7 @@ func (s *Store) backupFileLocked(absPath, cleanRel, author, note string) (Histor
 
 func writeAtomicValidated(dstAbs string, data []byte, validator func([]byte) error) error {
 	dir := filepath.Dir(dstAbs)
-	tmp, err := os.CreateTemp(dir, ".fischglas-tmp-*")
+	tmp, err := os.CreateTemp(dir, ".click2read-tmp-*")
 	if err != nil {
 		return err
 	}
@@ -419,7 +419,7 @@ func copyFileAtomic(srcAbs, dstAbs string) error {
 	defer src.Close()
 
 	dir := filepath.Dir(dstAbs)
-	tmp, err := os.CreateTemp(dir, ".fischglas-cp-*")
+	tmp, err := os.CreateTemp(dir, ".click2read-cp-*")
 	if err != nil {
 		return err
 	}

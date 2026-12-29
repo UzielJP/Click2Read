@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const packsUI = require('./packs-ui.js');
-const { SuisoSendTo } = require('./tools-suite.js');
+const { Click2ReadSendTo } = require('./tools-suite.js');
 
 // DOM mÃ­nimo en memoria para probar Centro de Packs, toggle, filtros, suites y teardown.
 class FakeNode {
@@ -240,7 +240,7 @@ test('createPacksClient soporta togglePack (PC y Android), packFileUrl con ?t= y
   });
   await mobileClient.togglePack('ocr-studio', true);
   assert.equal(calls[0].url, 'http://127.0.0.1:43210/packs/toggle');
-  assert.equal(calls[0].init.headers['X-Suiso-Token'], 'tok-mobile');
+  assert.equal(calls[0].init.headers['X-Click2Read-Token'], 'tok-mobile');
   assert.deepEqual(JSON.parse(calls[0].init.body), { id: 'ocr-studio', enabled: true });
   assert.equal(
     mobileClient.packFileUrl('office-wasm', 'host.html'),
@@ -554,25 +554,25 @@ test('createYjsCollabSession sincroniza Markdown, Kanban y Pizarra en binario vÃ
   assert.equal(sessB.ydoc.destroyed, true);
 });
 
-test('syncSendToTargets registra solo los packs habilitados en SuisoSendTo y los quita al deshabilitar', () => {
+test('syncSendToTargets registra solo los packs habilitados en Click2ReadSendTo y los quita al deshabilitar', () => {
   const packs = packsUI.OFFICIAL_PACKS.map((p) => Object.assign({}, p, {
     installed: true,
     verified: true,
     enabled: p.id === 'ocr-studio' || p.id === 'code-studio'
   }));
-  const registered = packsUI.syncSendToTargets(packs, { available: false }, SuisoSendTo);
+  const registered = packsUI.syncSendToTargets(packs, { available: false }, Click2ReadSendTo);
   assert.deepEqual(registered, ['pack-ocr-studio', 'pack-code-studio']);
 
-  const imgTargets = SuisoSendTo.listTargets({ name: 'factura.png', mime: 'image/png' }).map((t) => t.id);
+  const imgTargets = Click2ReadSendTo.listTargets({ name: 'factura.png', mime: 'image/png' }).map((t) => t.id);
   assert.ok(imgTargets.includes('pack-ocr-studio'));
   assert.ok(!imgTargets.includes('pack-audio-studio'));
 
-  const jsTargets = SuisoSendTo.listTargets({ name: 'app.js', mime: 'text/javascript' }).map((t) => t.id);
+  const jsTargets = Click2ReadSendTo.listTargets({ name: 'app.js', mime: 'text/javascript' }).map((t) => t.id);
   assert.ok(jsTargets.includes('pack-code-studio'));
 
   // Al deshabilitar todo, los targets desaparecen del bus
   const offPacks = packs.map((p) => Object.assign({}, p, { enabled: false }));
-  const afterOff = packsUI.syncSendToTargets(offPacks, { available: false }, SuisoSendTo);
+  const afterOff = packsUI.syncSendToTargets(offPacks, { available: false }, Click2ReadSendTo);
   assert.deepEqual(afterOff, []);
 });
 

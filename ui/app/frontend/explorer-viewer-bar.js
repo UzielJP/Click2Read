@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
 
-  global.__SuisoExplorerBarFactory = function (ctx) {
+  global.__Click2ReadExplorerBarFactory = function (ctx) {
     const { st, $, clearSearchBox, openFile, openStandaloneSibling, toast, saveLS } = ctx;
 
   function updateViewerToolsBadge(count) {
@@ -86,8 +86,8 @@
   function attachViewerToolbarDock(bodyEl) {
     detachViewerToolbarDock();
     const slot = $('ex-viewer-tools-slot');
-    if (slot && global.FischglasViewers && typeof global.FischglasViewers.dockViewerToolbars === 'function') {
-      st.activeToolbarDock = global.FischglasViewers.dockViewerToolbars(
+    if (slot && global.Click2ReadViewers && typeof global.Click2ReadViewers.dockViewerToolbars === 'function') {
+      st.activeToolbarDock = global.Click2ReadViewers.dockViewerToolbars(
         bodyEl,
         slot,
         updateViewerToolsBadge,
@@ -99,12 +99,12 @@
   function syncViewerQueue(currentEntry, sourceEntries) {
     if (Array.isArray(sourceEntries)) st.viewerSourceEntries = sourceEntries;
     const pool = st.viewerSourceEntries || [];
-    const core = global.FischglasCore;
+    const core = global.Click2ReadCore;
     const allTypes = !!st.viewerAllTypes;
     const q = (core && typeof core.buildViewerQueue === 'function')
       ? core.buildViewerQueue(pool, currentEntry && currentEntry.relPath, {
           allTypes,
-          classifyFn: (e) => (global.FischglasViewers ? global.FischglasViewers.findForEntry(e).id : 'unsupported')
+          classifyFn: (e) => (global.Click2ReadViewers ? global.Click2ReadViewers.findForEntry(e).id : 'unsupported')
         })
       : { items: currentEntry ? [currentEntry] : [], index: currentEntry ? 0 : -1, total: currentEntry ? 1 : 0, prev: null, next: null };
 
@@ -178,11 +178,11 @@
   function wireViewerSendTo(payload) {
     const sendBtn = $('ex-viewer-sendto');
     if (!sendBtn) return;
-    if (payload && global.SuisoSendTo && typeof global.SuisoSendTo.openMenu === 'function') {
+    if (payload && global.Click2ReadSendTo && typeof global.Click2ReadSendTo.openMenu === 'function') {
       sendBtn.classList.remove('hidden');
       sendBtn.onclick = () => {
         closeViewerToolsDrawer();
-        global.SuisoSendTo.openMenu(payload);
+        global.Click2ReadSendTo.openMenu(payload);
       };
     } else {
       sendBtn.classList.add('hidden');

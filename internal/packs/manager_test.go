@@ -169,7 +169,7 @@ func TestEd25519SignVerifyAndOneByteTamperFailClosed(t *testing.T) {
 	idx := PacksIndex{
 		SchemaVersion: 1,
 		GeneratedAt:   "2026-12-19T00:00:00Z",
-		KeyID:         "suiso-test-1",
+		KeyID:         "click2read-test-1",
 		Packs: []PackIndexEntry{{
 			ID:            "ocr-studio",
 			Version:       "5.1.1",
@@ -747,12 +747,12 @@ func TestManagerFactoryBundledDiscoveryTogglePersistenceTamperBrotliAndFallback(
 		t.Fatal(err)
 	}
 
-	// 1. ResolveBundledPacksDir respeta orden: explicit > SUISO_BUNDLED_PACKS_DIR.
+	// 1. ResolveBundledPacksDir respeta orden: explicit > CLICK2READ_BUNDLED_PACKS_DIR.
 	envDir := filepath.Join(t.TempDir(), "env-packs")
 	if err := os.MkdirAll(envDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("SUISO_BUNDLED_PACKS_DIR", envDir)
+	t.Setenv("CLICK2READ_BUNDLED_PACKS_DIR", envDir)
 	if got := ResolveBundledPacksDir(bundledDir); got != bundledDir {
 		t.Fatalf("ResolveBundledPacksDir(explicit) = %q, esperaba %q", got, bundledDir)
 	}

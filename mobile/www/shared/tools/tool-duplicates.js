@@ -1,5 +1,5 @@
 'use strict';
-/* Módulo de herramienta local Suiso: duplicates */
+/* Módulo de herramienta local Click2Read: duplicates */
 (function (global) {
   'use strict';
 
@@ -11,7 +11,7 @@
     const el = C.el;
     const makeInfoNote = C.makeInfoNote;
 
-  // 10. PANEL: BUSCADOR DE DUPLICADOS (solo lectura + Papelera Suiso)
+  // 10. PANEL: BUSCADOR DE DUPLICADOS (solo lectura + Papelera Click2Read)
   // ==========================================================================
 
   function renderDuplicatesPanel(host, opts) {
@@ -23,13 +23,13 @@
     host.textContent = '';
     host.appendChild(makeInfoNote(
       'Buscador de duplicados (solo lectura):',
-      'Agrupa primero por tamaño exacto y luego por SHA-256 en streaming. Jamás borra nada automáticamente: podés enviar las copias elegidas a la Papelera recuperable de Suiso.'
+      'Agrupa primero por tamaño exacto y luego por SHA-256 en streaming. Jamás borra nada automáticamente: podés enviar las copias elegidas a la Papelera recuperable de Click2Read.'
     ));
 
     const bar = el('div', 'v-toolbar');
     const btnScan = el('button', 'pill-btn blue sm', '🔍 Escanear carpeta');
     btnScan.type = 'button';
-    const btnTrashSel = el('button', 'pill-btn red sm', '🗑 Mover seleccionados a Papelera Suiso');
+    const btnTrashSel = el('button', 'pill-btn red sm', '🗑 Mover seleccionados a Papelera Click2Read');
     btnTrashSel.type = 'button';
     btnTrashSel.disabled = true;
     bar.append(btnScan, btnTrashSel);
@@ -43,8 +43,8 @@
     function syncTrashBtn() {
       btnTrashSel.disabled = checkedPaths.size === 0 || !root;
       btnTrashSel.textContent = checkedPaths.size > 0
-        ? '🗑 Mover ' + checkedPaths.size + ' copia(s) a Papelera Suiso'
-        : '🗑 Mover seleccionados a Papelera Suiso';
+        ? '🗑 Mover ' + checkedPaths.size + ' copia(s) a Papelera Click2Read'
+        : '🗑 Mover seleccionados a Papelera Click2Read';
     }
 
     async function runScan() {
@@ -131,7 +131,7 @@
           showToast('Error con ' + rel + ': ' + err.message);
         }
       }
-      showToast('Enviados ' + moved + ' archivo(s) a la Papelera recuperable de Suiso.');
+      showToast('Enviados ' + moved + ' archivo(s) a la Papelera recuperable de Click2Read.');
       if (ctx.refresh) ctx.refresh();
       await runScan();
     };
@@ -146,7 +146,7 @@
     };
   }
 
-  global.__SuisoToolFactories = global.__SuisoToolFactories || {};
-  global.__SuisoToolFactories['duplicates'] = init;
+  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
+  global.__Click2ReadToolFactories['duplicates'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

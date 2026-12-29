@@ -1,6 +1,6 @@
 # Etapa 1 — Plan de Arquitectura: Explorador Universal y Módulos de Visores
 
-Documento de diseño para la transición de **Click2Site** hacia el explorador universal de archivos con visores precargados, compartir colaborativo y publicación web integrada (siguiendo `plan-de-accion-fischglas.md` y `guiaDelProyecto.txt`).
+Documento de diseño para la transición de **Click2Read** hacia el explorador universal de archivos con visores precargados, compartir colaborativo y publicación web integrada (siguiendo `plan-de-accion-click2read.md` y `guiaDelProyecto.txt`).
 
 ## 1. Arquitectura en tres piezas
 

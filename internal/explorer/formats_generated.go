@@ -33,6 +33,7 @@ var CanonicalViewerIDs = []string{
 	"diff",
 	"notebook",
 	"diagram",
+	"xps",
 }
 
 // CanonicalViewerByExt mapea las extensiones canónicas hacia su visor.
@@ -106,6 +107,7 @@ var CanonicalViewerByExt = map[string]string{
 	".ogv":        "video",
 	".opus":       "audio",
 	".otf":        "font",
+	".oxps":       "xps",
 	".patch":      "diff",
 	".pdf":        "pdf",
 	".php":        "text",
@@ -115,8 +117,10 @@ var CanonicalViewerByExt = map[string]string{
 	".psd":        "image",
 	".pub":        "legacy-office",
 	".py":         "text",
+	".qmd":        "markdown",
 	".rar":        "archive",
 	".rb":         "text",
+	".rmd":        "markdown",
 	".rs":         "text",
 	".rtf":        "rtf",
 	".scss":       "text",
@@ -149,6 +153,7 @@ var CanonicalViewerByExt = map[string]string{
 	".xlsb":       "xlsx",
 	".xlsm":       "xlsx",
 	".xlsx":       "xlsx",
+	".xps":        "xps",
 	".xz":         "archive",
 	".yaml":       "text",
 	".yml":        "text",

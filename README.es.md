@@ -3,7 +3,7 @@
 > **Tus archivos, en un clic, abiertos para entender.**
 > *Abrí lo que sea. Se queda en tu dispositivo. Se entiende.*
 
-**Click2Read** es el explorador universal offline-first y lector multi-formato extraído de la base histórica `UzielJP/Click2Site` (commit `9f40dd6`). Existe con un propósito claro: **mirar hacia adentro** — abrir, recorrer y comprender tus archivos locales en PC y Android sin subirlos a la nube, sin telemetría, sin CDN y sin dependencias externas en el motor Go.
+**Click2Read** es el explorador universal offline-first y lector multi-formato extraído de la base histórica `UzielJP/Click2Read` (commit `9f40dd6`). Existe con un propósito claro: **mirar hacia adentro** — abrir, recorrer y comprender tus archivos locales en PC y Android sin subirlos a la nube, sin telemetría, sin CDN y sin dependencias externas en el motor Go.
 
 ## Qué hace Click2Read
 
@@ -19,7 +19,7 @@
 
 ## Qué NO hace Click2Read
 
-- No es un publicador de sitios web (ese producto es **Click2Site**).
+- No es un publicador de sitios web (ese producto es **Click2Read**).
 - No contiene Netlify, Vercel, Cloudflare Workers, GitHub Pages, VPS/Caddy ni las 49 plantillas web.
 - No incluye `web-studio` (GrapesJS) ni editor visual de sitios.
 
@@ -37,6 +37,6 @@ node --test ui/app/frontend/*.test.js mobile/android/*.test.js
 
 ## Migración de estado
 
-Al iniciar, Click2Read lee `~/.click2read` (`%APPDATA%\click2read`, sobrescribible con `CLICK2READ_DIR`). Si no existe estado previo allí, migra de forma selectiva, atómica e idempotente **únicamente** `explorer-meta/` y packs de lectura (excluyendo `web-studio*`, sitios, releases, VPS y credenciales cloud) desde `suiso` / `fischglas` / `click2site`, sin modificar ni borrar el directorio origen.
+Al iniciar, Click2Read lee `~/.click2read` (`%APPDATA%\click2read`, sobrescribible con `CLICK2READ_DIR`). Si no existe estado previo allí, migra de forma selectiva, atómica e idempotente **únicamente** `explorer-meta/` y packs de lectura (excluyendo `web-studio*`, sitios, releases, VPS y credenciales cloud) desde `click2read` / `click2read` / `click2read`, sin modificar ni borrar el directorio origen.
 
 Ver [docs/migration/PROVENANCE.md](docs/migration/PROVENANCE.md). Licencia **Apache-2.0**.

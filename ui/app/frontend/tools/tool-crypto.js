@@ -1,14 +1,14 @@
 'use strict';
-/* Módulo de herramienta local Suiso: crypto */
+/* Módulo de herramienta local Click2Read: crypto */
 (function (global) {
   'use strict';
 
   function init(C) {
-    const SUISOENC_MAGIC = C.SUISOENC_MAGIC;
-    const SUISOENC_SALT_LEN = C.SUISOENC_SALT_LEN;
-    const SUISOENC_IV_LEN = C.SUISOENC_IV_LEN;
-    const SUISOENC_HEADER_LEN = C.SUISOENC_HEADER_LEN;
-    const SUISOENC_PBKDF2_ITERATIONS = C.SUISOENC_PBKDF2_ITERATIONS;
+    const CLICK2READENC_MAGIC = C.CLICK2READENC_MAGIC;
+    const CLICK2READENC_SALT_LEN = C.CLICK2READENC_SALT_LEN;
+    const CLICK2READENC_IV_LEN = C.CLICK2READENC_IV_LEN;
+    const CLICK2READENC_HEADER_LEN = C.CLICK2READENC_HEADER_LEN;
+    const CLICK2READENC_PBKDF2_ITERATIONS = C.CLICK2READENC_PBKDF2_ITERATIONS;
     const getWebCrypto = C.getWebCrypto;
     const fmtSize = C.fmtSize;
     const sanitizeFilename = C.sanitizeFilename;
@@ -16,7 +16,7 @@
     const dirOfRel = C.dirOfRel;
     const baseOfRel = C.baseOfRel;
     const splitStemExt = C.splitStemExt;
-    const SuisoSendTo = C.SuisoSendTo;
+    const Click2ReadSendTo = C.Click2ReadSendTo;
     const ToolsAPI = C.ToolsAPI;
     const showToast = C.showToast;
     const triggerDownloadBlob = C.triggerDownloadBlob;
@@ -25,7 +25,7 @@
     const makeInfoNote = C.makeInfoNote;
     const makeLabeledInput = C.makeLabeledInput;
 
-  // 3. CIFRADO / DESCIFRADO AES-256-GCM (Web Crypto API, SUISOENC\x01)
+  // 3. CIFRADO / DESCIFRADO AES-256-GCM (Web Crypto API, C2RENC01\x01)
   // ==========================================================================
 
   async function deriveAesGcmKey(password, salt, usages) {
@@ -42,7 +42,7 @@
       {
         name: 'PBKDF2',
         salt,
-        iterations: SUISOENC_PBKDF2_ITERATIONS,
+        iterations: CLICK2READENC_PBKDF2_ITERATIONS,
         hash: 'SHA-256'
       },
       keyMaterial,
@@ -52,20 +52,20 @@
     );
   }
 
-  function parseSuisoEncHeader(data) {
+  function parseClick2ReadEncHeader(data) {
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data || 0);
-    if (bytes.byteLength < SUISOENC_HEADER_LEN + 16) {
-      throw new Error('Archivo .suisoenc demasiado corto o inválido.');
+    if (bytes.byteLength < CLICK2READENC_HEADER_LEN + 16) {
+      throw new Error('Archivo .c2renc demasiado corto o inválido.');
     }
-    for (let i = 0; i < SUISOENC_MAGIC.length; i++) {
-      if (bytes[i] !== SUISOENC_MAGIC[i]) {
-        throw new Error('Cabecera inválida: no es un archivo SUISOENC v1.');
+    for (let i = 0; i < CLICK2READENC_MAGIC.length; i++) {
+      if (bytes[i] !== CLICK2READENC_MAGIC[i]) {
+        throw new Error('Cabecera inválida: no es un archivo C2RENC01 v1.');
       }
     }
-    const salt = bytes.slice(SUISOENC_MAGIC.length, SUISOENC_MAGIC.length + SUISOENC_SALT_LEN);
-    const iv = bytes.slice(SUISOENC_MAGIC.length + SUISOENC_SALT_LEN, SUISOENC_HEADER_LEN);
-    const header = bytes.slice(0, SUISOENC_HEADER_LEN);
-    const ciphertext = bytes.slice(SUISOENC_HEADER_LEN);
+    const salt = bytes.slice(CLICK2READENC_MAGIC.length, CLICK2READENC_MAGIC.length + CLICK2READENC_SALT_LEN);
+    const iv = bytes.slice(CLICK2READENC_MAGIC.length + CLICK2READENC_SALT_LEN, CLICK2READENC_HEADER_LEN);
+    const header = bytes.slice(0, CLICK2READENC_HEADER_LEN);
+    const ciphertext = bytes.slice(CLICK2READENC_HEADER_LEN);
     return { version: 1, salt, iv, header, ciphertext };
   }
 
@@ -75,13 +75,13 @@
     }
     const wc = getWebCrypto();
     const plain = plainInput instanceof Uint8Array ? plainInput : new Uint8Array(plainInput || 0);
-    const salt = wc.getRandomValues(new Uint8Array(SUISOENC_SALT_LEN));
-    const iv = wc.getRandomValues(new Uint8Array(SUISOENC_IV_LEN));
+    const salt = wc.getRandomValues(new Uint8Array(CLICK2READENC_SALT_LEN));
+    const iv = wc.getRandomValues(new Uint8Array(CLICK2READENC_IV_LEN));
 
-    const header = new Uint8Array(SUISOENC_HEADER_LEN);
-    header.set(SUISOENC_MAGIC, 0);
-    header.set(salt, SUISOENC_MAGIC.length);
-    header.set(iv, SUISOENC_MAGIC.length + SUISOENC_SALT_LEN);
+    const header = new Uint8Array(CLICK2READENC_HEADER_LEN);
+    header.set(CLICK2READENC_MAGIC, 0);
+    header.set(salt, CLICK2READENC_MAGIC.length);
+    header.set(iv, CLICK2READENC_MAGIC.length + CLICK2READENC_SALT_LEN);
 
     const safeMeta = {
       filename: sanitizeFilename((meta && meta.filename) || 'archivo.bin', 'archivo.bin'),
@@ -114,7 +114,7 @@
       throw new Error('Ingresá la contraseña para descifrar.');
     }
     const wc = getWebCrypto();
-    const parsed = parseSuisoEncHeader(encInput);
+    const parsed = parseClick2ReadEncHeader(encInput);
     const key = await deriveAesGcmKey(password, parsed.salt, ['decrypt']);
 
     let plainBuf;
@@ -125,7 +125,7 @@
         parsed.ciphertext
       );
     } catch (_err) {
-      throw new Error('Contraseña incorrecta o archivo .suisoenc alterado.');
+      throw new Error('Contraseña incorrecta o archivo .c2renc alterado.');
     }
 
     const envelope = new Uint8Array(plainBuf);
@@ -135,13 +135,13 @@
     const dv = new DataView(envelope.buffer, envelope.byteOffset, envelope.byteLength);
     const metaLen = dv.getUint32(0, false);
     if (metaLen > envelope.byteLength - 4 || metaLen > 65536) {
-      throw new Error('Metadatos de archivo .suisoenc corruptos.');
+      throw new Error('Metadatos de archivo .c2renc corruptos.');
     }
     let meta = {};
     try {
       meta = JSON.parse(new TextDecoder('utf-8').decode(envelope.slice(4, 4 + metaLen)));
     } catch (_err) {
-      throw new Error('Metadatos JSON de .suisoenc inválidos.');
+      throw new Error('Metadatos JSON de .c2renc inválidos.');
     }
     const fileBytes = envelope.slice(4 + metaLen);
     return {
@@ -157,10 +157,10 @@
     const existing = new Set(Array.from(existingNames || []).map((x) => String(x).toLowerCase()));
     const dir = dirOfRel(relPath);
     const base = sanitizeFilename(baseOfRel(relPath), 'archivo');
-    let candidate = base + '.suisoenc';
+    let candidate = base + '.c2renc';
     let n = 1;
     while (existing.has(joinRelPath(dir, candidate).toLowerCase()) || existing.has(candidate.toLowerCase())) {
-      candidate = base + '-copia-' + n + '.suisoenc';
+      candidate = base + '-copia-' + n + '.c2renc';
       n++;
     }
     return joinRelPath(dir, candidate);
@@ -191,7 +191,7 @@
 
   // ==========================================================================
 
-  // 11. PANEL: CIFRADO / DESCIFRADO AES-256-GCM (.suisoenc)
+  // 11. PANEL: CIFRADO / DESCIFRADO AES-256-GCM (.c2renc)
   // ==========================================================================
 
   function renderEncryptorPanel(host, opts) {
@@ -205,8 +205,8 @@
 
     host.textContent = '';
     host.appendChild(makeInfoNote(
-      'Cifrado local AES-256-GCM (SUISOENC v1):',
-      'Deriva la clave con PBKDF2-SHA256 (600.000 iteraciones), salt de 16 bytes e IV de 12 bytes aleatorios. Guarda siempre una copia nueva (.suisoenc o descifrada) y jamás sobrescribe el archivo original.'
+      'Cifrado local AES-256-GCM (C2RENC01 v1):',
+      'Deriva la clave con PBKDF2-SHA256 (600.000 iteraciones), salt de 16 bytes e IV de 12 bytes aleatorios. Guarda siempre una copia nueva (.c2renc o descifrada) y jamás sobrescribe el archivo original.'
     ));
 
     const panel = el('div', 'v-subpanel');
@@ -249,9 +249,9 @@
     );
 
     const bar = el('div', 'v-toolbar');
-    const btnEnc = el('button', 'pill-btn blue sm', '🔒 Cifrar copia (.suisoenc)');
+    const btnEnc = el('button', 'pill-btn blue sm', '🔒 Cifrar copia (.c2renc)');
     btnEnc.type = 'button';
-    const btnDec = el('button', 'pill-btn green sm', '🔓 Descifrar .suisoenc');
+    const btnDec = el('button', 'pill-btn green sm', '🔓 Descifrar .c2renc');
     btnDec.type = 'button';
     const btnSendOut = el('button', 'btn small', '➜ Enviar resultado a…');
     btnSendOut.type = 'button';
@@ -273,7 +273,7 @@
       btnEnc.disabled = true;
       outMsg.textContent = 'Derivando clave PBKDF2-SHA256 (600.000 iteraciones) y cifrando…';
       try {
-        const plainBytes = await SuisoSendTo.ensureBytes(currentPayload);
+        const plainBytes = await Click2ReadSendTo.ensureBytes(currentPayload);
         const origName = sanitizeFilename(currentPayload.name || baseOfRel(currentPayload.relPath || ''), 'archivo.bin');
         const encrypted = await encryptBytes(plainBytes, pw, { filename: origName, mime: currentPayload.mime });
         const existingNames = ctx.entries.map((e) => e.relPath);
@@ -306,16 +306,16 @@
     };
 
     btnDec.onclick = async () => {
-      if (!currentPayload) { showToast('Elegí un archivo .suisoenc primero.'); return; }
+      if (!currentPayload) { showToast('Elegí un archivo .c2renc primero.'); return; }
       const pw = pwIn.value;
       if (!pw) { outMsg.textContent = 'Ingresá la contraseña para descifrar.'; return; }
       btnDec.disabled = true;
-      outMsg.textContent = 'Verificando cabecera SUISOENC v1 y descifrando…';
+      outMsg.textContent = 'Verificando cabecera C2RENC01 v1 y descifrando…';
       try {
-        const encBytes = await SuisoSendTo.ensureBytes(currentPayload);
+        const encBytes = await Click2ReadSendTo.ensureBytes(currentPayload);
         const dec = await decryptBytes(encBytes, pw);
         const existingNames = ctx.entries.map((e) => e.relPath);
-        const targetRel = buildDecryptedCopyName(dec.filename, currentPayload.relPath || joinRelPath(ctx.dir, 'archivo.suisoenc'), existingNames);
+        const targetRel = buildDecryptedCopyName(dec.filename, currentPayload.relPath || joinRelPath(ctx.dir, 'archivo.c2renc'), existingNames);
 
         lastOutputPayload = {
           bytes: dec.bytes,
@@ -328,7 +328,7 @@
         btnSendOut.disabled = false;
 
         if (root) {
-          await ToolsAPI.saveBinaryCopy(root, targetRel, dec.bytes, 'archivo descifrado desde .suisoenc');
+          await ToolsAPI.saveBinaryCopy(root, targetRel, dec.bytes, 'archivo descifrado desde .c2renc');
           outMsg.textContent = '✓ Copia descifrada guardada en: ' + targetRel + ' (original ' + dec.filename + ' restaurado sin pisar nada).';
           showToast('Descifrado guardado: ' + baseOfRel(targetRel));
           if (ctx.refresh) ctx.refresh();
@@ -344,7 +344,7 @@
     };
 
     btnSendOut.onclick = () => {
-      if (lastOutputPayload) SuisoSendTo.openMenu(lastOutputPayload, sendHost);
+      if (lastOutputPayload) Click2ReadSendTo.openMenu(lastOutputPayload, sendHost);
     };
   }
 
@@ -353,14 +353,14 @@
     return {
       encryptBytes,
       decryptBytes,
-      parseSuisoEncHeader,
+      parseClick2ReadEncHeader,
       buildEncryptedCopyName,
       buildDecryptedCopyName,
       renderEncryptorPanel
     };
   }
 
-  global.__SuisoToolFactories = global.__SuisoToolFactories || {};
-  global.__SuisoToolFactories['crypto'] = init;
+  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
+  global.__Click2ReadToolFactories['crypto'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,4 +1,4 @@
-// prompt2site-setup es el instalador gráfico autocontenido de prompt2site (IN-1 a IN-6).
+// click2read-setup es el instalador gráfico autocontenido de click2read (IN-1 a IN-6).
 // Abre una ventana visual estilo Frutiger Aero sin consola CMD y extrae el motor,
 // la aplicación de escritorio, el ícono y el desinstalador visual.
 package main

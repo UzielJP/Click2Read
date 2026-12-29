@@ -1,5 +1,5 @@
-/* Lógica pura libre de DOM para el Explorador y los 21 Visores de Fischglas.
- * Compatible tanto con <script> en navegador/WebView (window.FischglasCore)
+/* Lógica pura libre de DOM para el Explorador y los 21 Visores de Click2Read.
+ * Compatible tanto con <script> en navegador/WebView (window.Click2ReadCore)
  * como con Node.js (module.exports) para ejecutarse con `node --test` sin jsdom.
  */
 (function (root, factory) {
@@ -8,7 +8,7 @@
     module.exports = api;
   }
   if (root) {
-    root.FischglasCore = api;
+    root.Click2ReadCore = api;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
   'use strict';
@@ -367,8 +367,8 @@
     };
   }
 
-  const _generatedCatalog = (typeof window !== 'undefined' && window.SuisoFormatsCatalog)
-    ? window.SuisoFormatsCatalog
+  const _generatedCatalog = (typeof window !== 'undefined' && window.Click2ReadFormatsCatalog)
+    ? window.Click2ReadFormatsCatalog
     : (typeof require === 'function' ? require('./formats-generated.js') : null);
   const VIEWER_EXT_MAP = Object.assign({}, (_generatedCatalog && _generatedCatalog.VIEWER_EXT_BASE_MAP) || {}, {
     '.png': 'image', '.jpg': 'image', '.jpeg': 'image', '.webp': 'image', '.gif': 'image', '.bmp': 'image', '.ico': 'image', '.avif': 'image',
@@ -387,7 +387,7 @@
     '.nix': 'text', '.zig': 'text', '.nim': 'text', '.ex': 'text', '.exs': 'text', '.erl': 'text', '.hrl': 'text',
     '.hs': 'text', '.lhs': 'text', '.ml': 'text', '.mli': 'text', '.fs': 'text', '.fsx': 'text', '.fsi': 'text',
     '.clj': 'text', '.cljs': 'text', '.cljc': 'text', '.edn': 'text', '.scala': 'text', '.sc': 'text', '.groovy': 'text',
-    '.r': 'text', '.rmd': 'text', '.jl': 'text', '.m': 'text', '.mm': 'text', '.pl': 'text', '.pm': 'text',
+    '.r': 'text', '.jl': 'text', '.m': 'text', '.mm': 'text', '.pl': 'text', '.pm': 'text',
     '.pas': 'text', '.pp': 'text', '.f90': 'text', '.f95': 'text', '.f03': 'text', '.asm': 'text', '.s': 'text', '.nasm': 'text',
     '.wat': 'text', '.v': 'text', '.sv': 'text', '.vhd': 'text', '.vhdl': 'text', '.sol': 'text',
     '.wgsl': 'text', '.glsl': 'text', '.vert': 'text', '.frag': 'text', '.hlsl': 'text', '.metal': 'text',
@@ -398,7 +398,8 @@
     '.htaccess': 'text', '.lock': 'text', '.mod': 'text', '.sum': 'text', '.inf': 'text', '.reg': 'text',
     '.diff': 'diff', '.patch': 'diff',
     '.ipynb': 'notebook',
-    '.md': 'markdown', '.markdown': 'markdown', '.mdx': 'markdown', '.mdown': 'markdown', '.mkd': 'markdown',
+    '.md': 'markdown', '.markdown': 'markdown', '.mdx': 'markdown', '.mdown': 'markdown', '.mkd': 'markdown', '.rmd': 'markdown', '.qmd': 'markdown',
+    '.xps': 'xps', '.oxps': 'xps',
     '.json': 'json', '.jsonl': 'json',
     '.csv': 'csv', '.tsv': 'csv',
     '.pdf': 'pdf',

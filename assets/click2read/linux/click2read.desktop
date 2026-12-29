@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Click2Read
+GenericName=Explorador de archivos
+Comment=Explorá, organizá y leé tus archivos offline
+Exec=click2read-ui %U
+Icon=click2read
+Terminal=false
+Categories=Utility;FileManager;Network;
+StartupNotify=true
+MimeType=inode/directory;

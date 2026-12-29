@@ -18,7 +18,7 @@ import (
 
 const (
 	uninstallRegKey       = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Click2Read`
-	legacyUninstallRegKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fischglas`
+	legacyUninstallRegKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Click2Read`
 )
 
 // DefaultInstallDir devuelve la ruta estándar por usuario en Windows (sin admin/UAC).
@@ -62,45 +62,32 @@ func psQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
 }
 
-// StopRunningInDir cierra procesos previos de Click2Read (y sus alias previos
-// suiso/fischglas) sin tocar nunca Click2Site ni prompt2site (IN-3).
+// StopRunningInDir cierra procesos previos de Click2Read en dir o su carpeta estable.
 func StopRunningInDir(dir string) {
 	cleanDir := filepath.Clean(dir)
 	stableBinDir := ""
-	fischBinDir := ""
-	suisoBinDir := ""
 	if cfgDir, err := os.UserConfigDir(); err == nil && cfgDir != "" {
 		stableBinDir = filepath.Join(cfgDir, "click2read", "bin")
-		suisoBinDir = filepath.Join(cfgDir, "suiso", "bin")
-		fischBinDir = filepath.Join(cfgDir, "fischglas", "bin")
 	}
 	script := fmt.Sprintf(`$d1 = %s
 $d2 = %s
-$d3 = %s
-$d4 = %s
-Get-Process -Name 'click2read-ui','suiso-ui' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Get-Process -Name 'click2read','suiso','fischglas' -ErrorAction SilentlyContinue | Where-Object {
+Get-Process -Name 'click2read-ui' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name 'click2read' -ErrorAction SilentlyContinue | Where-Object {
   $_.Path -and (
     $_.Path.StartsWith($d1, [System.StringComparison]::OrdinalIgnoreCase) -or
-    ($d2 -and $_.Path.StartsWith($d2, [System.StringComparison]::OrdinalIgnoreCase)) -or
-    ($d3 -and $_.Path.StartsWith($d3, [System.StringComparison]::OrdinalIgnoreCase)) -or
-    ($d4 -and $_.Path.StartsWith($d4, [System.StringComparison]::OrdinalIgnoreCase))
+    ($d2 -and $_.Path.StartsWith($d2, [System.StringComparison]::OrdinalIgnoreCase))
   )
-} | Stop-Process -Force -ErrorAction SilentlyContinue`, psQuote(cleanDir), psQuote(stableBinDir), psQuote(suisoBinDir), psQuote(fischBinDir))
+} | Stop-Process -Force -ErrorAction SilentlyContinue`, psQuote(cleanDir), psQuote(stableBinDir))
 	_ = runHiddenPS(script)
 	time.Sleep(450 * time.Millisecond)
-	for _, bdir := range []string{stableBinDir, suisoBinDir, fischBinDir} {
-		if bdir != "" {
-			_ = os.Remove(filepath.Join(bdir, "click2read.exe"))
-			_ = os.Remove(filepath.Join(bdir, "suiso.exe"))
-			_ = os.Remove(filepath.Join(bdir, "fischglas.exe"))
-			if olds, gerr := filepath.Glob(filepath.Join(bdir, "*.old*")); gerr == nil {
-				for _, old := range olds {
-					_ = os.Remove(old)
-				}
+	if stableBinDir != "" {
+		_ = os.Remove(filepath.Join(stableBinDir, "click2read.exe"))
+		if olds, gerr := filepath.Glob(filepath.Join(stableBinDir, "*.old*")); gerr == nil {
+			for _, old := range olds {
+				_ = os.Remove(old)
 			}
-			_ = os.Remove(filepath.Join(filepath.Dir(bdir), "daemon.json"))
 		}
+		_ = os.Remove(filepath.Join(filepath.Dir(stableBinDir), "daemon.json"))
 	}
 }
 
@@ -216,7 +203,7 @@ func LaunchInstalledApp(targetDir string, openGuide bool) error {
 	return cmd.Start()
 }
 
-// RunUninstall desinstala Click2Read limpiamente en Windows sin tocar jamás las carpetas del usuario ni Click2Site (IN-5).
+// RunUninstall desinstala Click2Read limpiamente en Windows sin tocar jamás las carpetas del usuario ni Click2Read (IN-5).
 func RunUninstall(targetDir string, removeUserData bool, skipOS bool) error {
 	if targetDir == "" {
 		targetDir = DefaultInstallDir()
@@ -228,7 +215,7 @@ func RunUninstall(targetDir string, removeUserData bool, skipOS bool) error {
 	}
 	if !skipOS {
 		StopRunningInDir(targetDir)
-		// Quitar accesos directos de Click2Read (sin tocar Click2Site)
+		// Quitar accesos directos de Click2Read (sin tocar Click2Read)
 		_ = os.RemoveAll(filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Click2Read"))
 		_ = os.Remove(filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Click2Read.lnk"))
 		_ = runHiddenPS(`$desk = [Environment]::GetFolderPath('Desktop'); Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $desk 'Click2Read.lnk')`)

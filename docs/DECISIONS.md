@@ -5,7 +5,7 @@ menores, decidir y registrar acá.
 
 ## H0
 
-- **Módulo Go: `prompt2site`** (aún no hay URL de repositorio; no se inventa una).
+- **Módulo Go: `click2read`** (aún no hay URL de repositorio; no se inventa una).
 - **Stdlib únicamente**: sin dependencias externas en la v1 (más fácil de
   auditar, compilar y mantener; binario pequeño).
 - **Códigos de salida**: 0 éxito, 1 error, 2 requiere confirmación (plan §4).
@@ -29,7 +29,7 @@ menores, decidir y registrar acá.
 - **Los `.env*` y demás dotfiles nunca se copian** (regla de exclusión); el
   escáner igualmente los informa como aviso si existen en `site/`. No
   bloquean porque jamás se publican.
-- **La config de `.prompt2site.json` se lee del source en `publish`** y se pasa
+- **La config de `.click2read.json` se lee del source en `publish`** y se pasa
   al servidor en memoria: el archivo queda excluido de la release y el
   servidor nunca lo sirve.
 - **Swap atómico con renombrado** (`current` → `r-<fecha>`, staging →
@@ -61,16 +61,16 @@ menores, decidir y registrar acá.
   y luego en ese cache.
 - **Readiness**: quick.go sondea la URL pública hasta 60 s y emite
   `EventReady`; el supervisor también la verifica en cada ciclo.
-- **Prueba manual con el binario real** (sin red en tests): `prompt2site doctor
+- **Prueba manual con el binario real** (sin red en tests): `click2read doctor
   --fix` descarga cloudflared verificado; la exposición real se prueba con
-  `prompt2site publish <carpeta> --yes` (pide confirmación antes) una vez que
+  `click2read publish <carpeta> --yes` (pide confirmación antes) una vez que
   H3 conecta el túnel a `publish`.
 
 ## H3
 
 - **Demonio**: API HTTP solo en 127.0.0.1 con token aleatorio (32 hex) en
   `daemon.json` (0600); la CLI lo lanza despegado (sin consola en Windows) y
-  habla por `X-Prompt2site-Token`. Nunca se loguea el token.
+  habla por `X-Click2Read-Token`. Nunca se loguea el token.
 - **Puerto del demonio**: efímero (0), se persiste en `daemon.json`.
 - **Un solo demonio**: si `daemon.json` está vivo, el segundo arranque se
   rechaza.
@@ -117,9 +117,9 @@ menores, decidir y registrar acá.
 
 ## H5
 
-- **Skill embebida en el binario**: `skills/prompt2site-publish/SKILL.md` se
+- **Skill embebida en el binario**: `skills/click2read-publish/SKILL.md` se
   empaqueta directamente en el ejecutable usando `//go:embed` en el paquete
-  `skills`. De esta forma, el comando `prompt2site install-skill` es completamente
+  `skills`. De esta forma, el comando `click2read install-skill` es completamente
   autónomo y puede instalar la skill en cualquier equipo a partir únicamente
   del binario compilado.
 - **Detección inteligente de agentes**: `install-skill` inspecciona el home del
@@ -148,7 +148,7 @@ menores, decidir y registrar acá.
 
 ## Paso 1 — Contrato `content.json` + Paquete `internal/inspect`
 
-- **Validación estricta de `content.json`**: se utiliza `json.Decoder.DisallowUnknownFields()` al igual que en `.prompt2site.json`. Los metadatos adicionales de cada archivo (`size`, `extension`, rutas auxiliares) se alojan dentro del mapa libre `items[].extra`.
+- **Validación estricta de `content.json`**: se utiliza `json.Decoder.DisallowUnknownFields()` al igual que en `.click2read.json`. Los metadatos adicionales de cada archivo (`size`, `extension`, rutas auxiliares) se alojan dentro del mapa libre `items[].extra`.
 - **Exclusión de `site/` en `inspect`**: además de `.git/`, `node_modules/`, dotfiles y symlinks, `inspect` ignora la carpeta `site/` en la raíz inspeccionada para evitar auto-inspeccionar salidas previas de `scaffold`.
 - **Rutas multiplataforma**: todas las rutas relativas en `Result.Items` y `Content.Items` se normalizan con `filepath.ToSlash()` para garantizar compatibilidad en Windows, Linux y macOS.
 
@@ -161,7 +161,7 @@ menores, decidir y registrar acá.
 ## Paso 3 — Scaffold: de carpeta → `site/`
 
 - **Subcarpetas de assets**: `scaffold.Run` copia los archivos del usuario sin tocar los originales fuera de `site/`, ubicándolos en `site/games/` para `wasm-games` y en `site/assets/` para el resto de los templates.
-- **Validador post-scaffold (`scaffold.Validate`)**: verifica la existencia y validez de `index.html`, `content.json` y `.prompt2site.json`, comprueba que cada `item.entry` e `item.thumb` exista dentro de `site/` (sin traversal `..`), y escanea atributos `src`/`href` locales en `index.html`.
+- **Validador post-scaffold (`scaffold.Validate`)**: verifica la existencia y validez de `index.html`, `content.json` y `.click2read.json`, comprueba que cada `item.entry` e `item.thumb` exista dentro de `site/` (sin traversal `..`), y escanea atributos `src`/`href` locales en `index.html`.
 - **Warnings de discrepancia**: si el usuario fuerza un template que no coincide con los tipos de archivo detectados (p. ej. `--template wasm-games` sin `.wasm`), se emite un warning informativo sin bloquear la ejecución.
 
 ## Paso 4 — Servidor MCP (`internal/mcp`)
@@ -170,20 +170,20 @@ menores, decidir y registrar acá.
 - **Confirmación humana en `publish_site`**: cuando `confirm` es `false` u omitido, `publish_site` ejecuta únicamente la preparación de la release local y devuelve el resumen (`requiresConfirmation: true`, `published: false`). Solo con `confirm: true` contacta al demonio y expone el sitio.
 - **6 tools expuestas**: `inspect_directory`, `list_templates`, `scaffold_site`, `publish_site`, `site_status` y `stop_site`.
 
-## Paso 5 y Paso 6 — Skill `prompt2site-make-page` y Documentación
+## Paso 5 y Paso 6 — Skill `click2read-make-page` y Documentación
 
-- **Instalación conjunta de skills**: `prompt2site install-skill` instala tanto `prompt2site-publish` como la nueva `prompt2site-make-page` en los agentes detectados, dando prioridad imperativa al uso de templates sobre la generación libre de HTML.
+- **Instalación conjunta de skills**: `click2read install-skill` instala tanto `click2read-publish` como la nueva `click2read-make-page` en los agentes detectados, dando prioridad imperativa al uso de templates sobre la generación libre de HTML.
 - **Documentación dedicada**: se documentó el contrato `content.json` y el catálogo de templates en `docs/TEMPLATES.md`, y la especificación de tools y clientes MCP en `docs/MCP.md`.
 
-## Unificación de identidad bajo `prompt2site`
+## Unificación de identidad bajo `click2read`
 
-- **Nombre único de extremo a extremo**: el módulo Go, el binario CLI (`cmd/prompt2site`), el archivo de configuración por sitio (`.prompt2site.json`), las skills (`prompt2site-publish` y `prompt2site-make-page`), el servidor MCP y los instaladores se unificaron bajo el nombre `prompt2site` para coincidir con el repositorio `UzielJP/prompt2site`.
+- **Nombre único de extremo a extremo**: el módulo Go, el binario CLI (`cmd/click2read`), el archivo de configuración por sitio (`.click2read.json`), las skills (`click2read-publish` y `click2read-make-page`), el servidor MCP y los instaladores se unificaron bajo el nombre `click2read` para coincidir con el repositorio `UzielJP/click2read`.
 
 ## Hito 0 — MS-1: Revisar sin tocar lo publicado
 
 - **Área aparte `pending/<releaseId>`**: `Store.Prepare` congela y escanea la release en `<releases>/<sitio>/pending/<releaseId>/` con metadatos en `<releaseId>.json` (hermano fuera del directorio para no filtrar metadatos en `current/`). Nunca modifica `current/` ni crea/poda archivos `r-*`. Se conservan hasta 10 revisiones pendientes sin afectar el historial de publicaciones.
 - **Lista de archivos y hashes**: `Summary` mantiene `files` (conteo entero) por compatibilidad y suma `releaseId` y `fileList` (`path`, `size`, `sha256` en hexadecimal). `Store.Activate` verifica todos los hashes SHA-256 antes de hacer el swap atómico a `current/`.
-- **Congelado de `.prompt2site.json`**: los bytes crudos de `.prompt2site.json` (si existía al preparar) se guardan en los metadatos de `pending/<releaseId>.json` y el demonio los valida con `server.ParseSiteConfig`, asegurando que `--yes --release <id>` publique exactamente lo revisado incluso si la carpeta cambia después.
+- **Congelado de `.click2read.json`**: los bytes crudos de `.click2read.json` (si existía al preparar) se guardan en los metadatos de `pending/<releaseId>.json` y el demonio los valida con `server.ParseSiteConfig`, asegurando que `--yes --release <id>` publique exactamente lo revisado incluso si la carpeta cambia después.
 - **Sin doble archivado**: en `publish --yes` sin `--release`, la CLI prepara la release en `pending/<id>` (validando secretos antes de iniciar el demonio) y envía ese `releaseId` al demonio para una única activación (`Activate`), dejando una sola release archivada por publicación confirmada.
 - **MCP `publish_site` exige `releaseId`**: con `confirm: false` llama a `Prepare`; con `confirm: true` exige `releaseId` de la revisión previa y aclara que la confirmación humana final depende del cliente MCP.
 
@@ -209,11 +209,11 @@ menores, decidir y registrar acá.
 ## Hito 0 — MS-5: Arranque automático solo si lo pido
 
 - **Sin activación silenciosa**: `publish --yes` ya no registra `autostart` automáticamente. En `install.sh` e `install.ps1`, los pasos opcionales (`install-skill`, `doctor --fix`, `autostart on`) preguntan explícitamente y toman "No" por defecto en ejecuciones no interactivas.
-- **Visibilidad en `status`**: `prompt2site status` informa en texto si el inicio automático está activo junto con el comando exacto para desactivarlo (`prompt2site autostart off`), y expone `"autostart": bool` en `--json`.
+- **Visibilidad en `status`**: `click2read status` informa en texto si el inicio automático está activo junto con el comando exacto para desactivarlo (`click2read autostart off`), y expone `"autostart": bool` en `--json`.
 
 ## Hito 0 — MS-6: Actualizar el sitio sin perder cambios
 
-- **Sincronización no destructiva (`scaffold --update`)**: `scaffold.Sync` compara por SHA-256 la carpeta origen contra `site/assets/` (o `site/games/`) y mezcla `content.json` preservando título, descripción, tema, `extra` y nombres/descripciones editados por elemento, sin tocar jamás `index.html`, `style.css`, `app.js` ni `.prompt2site.json`. Sin `--yes` muestra el diff y sale con código `2`; con `--yes` aplica los cambios y valida el sitio.
+- **Sincronización no destructiva (`scaffold --update`)**: `scaffold.Sync` compara por SHA-256 la carpeta origen contra `site/assets/` (o `site/games/`) y mezcla `content.json` preservando título, descripción, tema, `extra` y nombres/descripciones editados por elemento, sin tocar jamás `index.html`, `style.css`, `app.js` ni `.click2read.json`. Sin `--yes` muestra el diff y sale con código `2`; con `--yes` aplica los cambios y valida el sitio.
 - **Respaldo previo en `scaffold --force`**: antes de borrar un `site/` existente se guarda una copia completa en `<estado>/backups/<sitio>-<timestamp>` (fuera de `site/` y de la carpeta del proyecto para que nunca se publique ni ensucie los archivos originales).
 - **Aviso de desincronización en `publish`**: `scaffold.DetectUnsyncedSourceFiles` detecta archivos en la carpeta origen que faltan en `site/` y los reporta como advertencia en el resumen de `publish`.
 
@@ -225,7 +225,7 @@ menores, decidir y registrar acá.
 ## Hito 1 — BA-1 a BA-4: Base legal, CI, módulo `ui/` y empaquetado
 
 - **Licencia unificada en Apache-2.0 (BA-1)**: se reemplazó `LICENSE` por Apache License 2.0 (coincidiendo con `NOTICE`, `README.md`, `README.es.md` y `CITATION.cff`, según la decisión base del plan; reversible si el mantenedor decide otra licencia) y se crearon `ACCEPTABLE_USE.md`, `PRIVACY.md` y `SECURITY.md`.
-- **Separación estricta motor/interfaz (BA-3)**: la interfaz de escritorio vive en el módulo Go independiente `ui/` (`module prompt2site-ui`) que se comunica exclusivamente mediante CLI `--json` y la API local `127.0.0.1` del demonio (`ui/bridge`), sin importar jamás `prompt2site/internal/` (asegurado por prueba automática y CI).
+- **Separación estricta motor/interfaz (BA-3)**: la interfaz de escritorio vive en el módulo Go independiente `ui/` (`module click2read-ui`) que se comunica exclusivamente mediante CLI `--json` y la API local `127.0.0.1` del demonio (`ui/bridge`), sin importar jamás `click2read/internal/` (asegurado por prueba automática y CI).
 - **CI multi-módulo (BA-2)**: `.github/workflows/ci.yml` compila, verifica `vet`/`gofmt` y ejecuta las pruebas de ambos módulos (`.` y `ui/`) en Linux, macOS y Windows.
 - **Empaquetado y verificación de checksums (BA-4)**: `.goreleaser.yaml` usa `name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"` para coincidir con `install.sh` e `install.ps1`, ambos descargan `checksums.txt` y validan SHA-256 antes de extraer, y `.github/workflows/release.yml` automatiza la publicación al crear etiquetas `v*`.
 
@@ -233,7 +233,7 @@ menores, decidir y registrar acá.
 
 - **Contrato JSON v1 (MC-1)**: todos los subcomandos con `--json` incluyen `"schemaVersion": 1` y devuelven errores estructurados `{"schemaVersion":1,"error":{"code","message"}}` en `stdout` con códigos estables documentados en `docs/CLI-JSON.md`. `scaffold` suma `--title`, `--description` y `--theme`.
 - **Salud cacheada y versión del demonio (MC-2)**: `GET /status` lee la salud ya medida por `supervisor.Site.Healthy()` sin disparar sondeos públicos en cada petición; se agregó `GET /version` y la especificación completa en `docs/DAEMON-API.md`.
-- **Vista previa aislada (MC-3)**: `prompt2site preview <carpeta>` y `POST /preview` + `POST /preview/stop` usan `release.StagePreview` en un directorio temporal servido en `127.0.0.1:0` con las mismas cabeceras y exclusiones, sin abrir túnel ni tocar sitios publicados.
+- **Vista previa aislada (MC-3)**: `click2read preview <carpeta>` y `POST /preview` + `POST /preview/stop` usan `release.StagePreview` en un directorio temporal servido en `127.0.0.1:0` con las mismas cabeceras y exclusiones, sin abrir túnel ni tocar sitios publicados.
 - **Progreso en streaming y timeout real (MC-4)**: `publish` y `doctor --fix` aceptan `--json-stream` (NDJSON con `step`, `status`, `message`). Si en 60 s no hay URL pública, `publish` informa `tunnel_timeout` y termina con código `1` en lugar de reportar éxito completo.
 
 ## Hito 3 — PL-1 a PL-8: Registro de plantillas y ola 1
@@ -246,12 +246,12 @@ menores, decidir y registrar acá.
 ## Hito 4 — CS-1: Almacén de secretos en el llavero del sistema
 
 - **Sin dependencias externas ni secretos en argumentos (`internal/secrets`)**: Windows usa la API nativa `advapi32.dll` (`CredWriteW`/`CredReadW`/`CredDeleteW`/`CredEnumerateW` vía `syscall`), macOS usa `security -i` leyendo el comando por `stdin` y Linux usa `secret-tool` entregando el secreto por `stdin`. Ningún backend recibe valores secretos en `argv`.
-- **Fallback `0600` solo con consentimiento explícito**: sin llavero disponible, `Store` devuelve `ErrConsentRequired` salvo que `AllowFileFallback` (o `<estado>/secrets-file-consent`) esté habilitado explícitamente. En pruebas con `PROMPT2SITE_DIR` definido se usa un almacén aislado en ese directorio temporal para no ensuciar el llavero real del sistema.
+- **Fallback `0600` solo con consentimiento explícito**: sin llavero disponible, `Store` devuelve `ErrConsentRequired` salvo que `AllowFileFallback` (o `<estado>/secrets-file-consent`) esté habilitado explícitamente. En pruebas con `CLICK2READ_DIR` definido se usa un almacén aislado en ese directorio temporal para no ensuciar el llavero real del sistema.
 - **Migración automática y llavero bloqueado**: al arrancar el demonio, `secrets.MigrateStateTokens` mueve tokens heredados de `state.json` al almacén seguro y los borra de `state.json` dejando únicamente `tunnelTokenRef`. Si el llavero está bloqueado al arrancar, el sitio queda en estado `waiting_keychain` con `statusReason` explicativo.
 
 ## Hito 4 — CS-2 a CS-6: Conexiones, Cloudflare, verificación y respaldo
 
-- **Gestión transparente de conexiones (`prompt2site connections` y `/connections`)**: solo expone nombre, tipo, fecha de actualización y sitios afectados (`secrets.AffectedSites`); eliminar exige confirmación (`--yes` / `confirm: true`) e informa qué sitios dejarán de funcionar.
+- **Gestión transparente de conexiones (`click2read connections` y `/connections`)**: solo expone nombre, tipo, fecha de actualización y sitios afectados (`secrets.AffectedSites`); eliminar exige confirmación (`--yes` / `confirm: true`) e informa qué sitios dejarán de funcionar.
 - **Validación y verificación Cloudflare (`internal/cloudflare`)**: rechaza explícitamente el formato de Global API Key (37 caracteres hexadecimales) y comandos completos pegados por error; valida tokens de túnel (base64 JSON `{a, t, s}`); muestra el mapeo exacto `hostname -> HTTP -> 127.0.0.1:PUERTO` y al verificar distingue entre `token`, `panel_route`, `dns` y `ok`.
 - **Orden de respaldo configurable (CS-5)**: admite `--fallback none` o lista ordenada y advierte antes de confirmar cuando pasar de `named` a `ssh`/`quick` cambiará la URL pública o enrutará tráfico por `localhost.run`.
 - **Creación por API acotada (CS-6)**: muestra el plan exacto de recursos (túnel, ingreso, CNAME) antes de pedir confirmación, verifica el API Token antes de operar y devuelve los recursos creados parcialmente junto a `cleanup-tunnel` si falla a mitad de camino.
@@ -267,8 +267,8 @@ menores, decidir y registrar acá.
 
 ## Hito 2 — AP-1 a AP-10 y LA-1 a LA-6: App de escritorio sin IA y lanzamiento
 
-- **App de escritorio sin IA en módulo independiente `ui/`**: para cumplir simultáneamente con BA-3 (módulo separado sin importar `internal/`), R6 (cero IA, dirigida a personas sin terminal), R1 (estrictamente `127.0.0.1` con token aleatorio de sesión) y compilación limpia sin CGo en Windows, macOS y Linux en este entorno (donde `wails3` y toolchains nativos GTK/WebView2 no están instalados; ver `docs/BLOCKERS.md`), `ui/cmd/prompt2site-ui` implementa la interfaz completa embebida (`ui/app/frontend/` con textos externalizados en `i18n/es.json`), selector nativo de carpetas por SO (`picker_*.go`), instalación estable del motor (`<estado>/bin/prompt2site`), chequeo `doctor` con confirmación, vista previa, resumen + doble confirmación de secretos, gestión de sitios/conexiones y botón manual de búsqueda de actualizaciones (LA-5, sin actualizador automático).
-- **Empaquetado y comunidad (LA-1 a LA-6)**: `.goreleaser.yaml` genera paquetes CLI y paquetes completos de app de escritorio (`prompt2site-app_<os>_<arch>`) con `checksums.txt`; `README.md` y `README.es.md` incorporan guía de SmartScreen/Gatekeeper + verificación SHA-256, tabla de modos y limitaciones honestas; se crearon `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` y plantillas de issues/PR.
+- **App de escritorio sin IA en módulo independiente `ui/`**: para cumplir simultáneamente con BA-3 (módulo separado sin importar `internal/`), R6 (cero IA, dirigida a personas sin terminal), R1 (estrictamente `127.0.0.1` con token aleatorio de sesión) y compilación limpia sin CGo en Windows, macOS y Linux en este entorno (donde `wails3` y toolchains nativos GTK/WebView2 no están instalados; ver `docs/BLOCKERS.md`), `ui/cmd/click2read-ui` implementa la interfaz completa embebida (`ui/app/frontend/` con textos externalizados en `i18n/es.json`), selector nativo de carpetas por SO (`picker_*.go`), instalación estable del motor (`<estado>/bin/click2read`), chequeo `doctor` con confirmación, vista previa, resumen + doble confirmación de secretos, gestión de sitios/conexiones y botón manual de búsqueda de actualizaciones (LA-5, sin actualizador automático).
+- **Empaquetado y comunidad (LA-1 a LA-6)**: `.goreleaser.yaml` genera paquetes CLI y paquetes completos de app de escritorio (`click2read-app_<os>_<arch>`) con `checksums.txt`; `README.md` y `README.es.md` incorporan guía de SmartScreen/Gatekeeper + verificación SHA-256, tabla de modos y limitaciones honestas; se crearon `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` y plantillas de issues/PR.
 
 ## Hito 7 — PL-13: Política sobre código JS/WASM de terceros
 
@@ -279,26 +279,26 @@ menores, decidir y registrar acá.
   4. **Versión fija y tamaño máximo**: cada paquete opcional declara versión exacta (inmutable), hash SHA-256 por archivo, licencia, atribución y un **tamaño máximo de 15 MiB** por paquete.
   5. **Plantillas avanzadas sin bloat**: `3d-viewer` (OBJ/STL/GLTF/GLB con renderizador 3D propio en Canvas/JS) y `app-bundle` (manifiesto explícito `app-bundle.json` + bus `window.P2SBundle`) funcionan sin binarios de terceros; `sqlite-studio` exige confirmación separada (`--allow-public-db`) al publicar porque la base completa queda pública y los binarios no se escanean; `retro-emulator` excluye explícitamente `.md`, limita a NES/GB/GBC/GBA y exige paquete opcional verificado según PL-13.
 
-## Hito 8 — EX-1: Decisión y migración unificada al nombre `Click2Site` (`click2site`)
+## Hito 8 — EX-1: Decisión y migración unificada al nombre `Click2Read` (`click2read`)
 
-- **Nombre único elegido**: **`Click2Site`** (comando CLI, módulos Go, skills y carpeta de estado en minúsculas: `click2site`). Reemplaza definitivamente al nombre inicial `prompt2site` en todo el repositorio para reflejar que la herramienta es de uso directo para personas sin terminal ni dependencias de IA.
+- **Nombre único elegido**: **`Click2Read`** (comando CLI, módulos Go, skills y carpeta de estado en minúsculas: `click2read`). Reemplaza definitivamente al nombre inicial `click2read` en todo el repositorio para reflejar que la herramienta es de uso directo para personas sin terminal ni dependencias de IA.
 - **Unificación de artefactos**:
-  - Módulos Go migrados: `go.mod` → `module click2site`, `ui/go.mod` → `module click2site-ui` (manteniendo BA-3: `ui/` no importa `click2site/internal/` ni `prompt2site/internal/`).
-  - Puntos de entrada: `cmd/click2site` (canónico), `ui/cmd/click2site-ui`, `ui/cmd/click2site-setup` y `ui/cmd/click2site-uninstall`.
-  - Skills renombradas a `skills/click2site-publish/SKILL.md` y `skills/click2site-make-page/SKILL.md`; servidor MCP identificado como `click2site`; `CITATION.cff`, `.goreleaser.yaml`, `install.sh`, `install.ps1` y scripts alineados a `UzielJP/Click2Site` / `click2site`.
+  - Módulos Go migrados: `go.mod` → `module click2read`, `ui/go.mod` → `module click2read-ui` (manteniendo BA-3: `ui/` no importa `click2read/internal/` ni `click2read/internal/`).
+  - Puntos de entrada: `cmd/click2read` (canónico), `ui/cmd/click2read-ui`, `ui/cmd/click2read-setup` y `ui/cmd/click2read-uninstall`.
+  - Skills renombradas a `skills/click2read-publish/SKILL.md` y `skills/click2read-make-page/SKILL.md`; servidor MCP identificado como `click2read`; `CITATION.cff`, `.goreleaser.yaml`, `install.sh`, `install.ps1` y scripts alineados a `UzielJP/Click2Read` / `click2read`.
 - **Compatibilidad temporal y migración sin pérdida**:
-  - `cmd/prompt2site` se conserva temporalmente como alias ejecutable que emite una advertencia clara por `stderr` (sin afectar `stdout` / `--json`) y delega al motor actual.
-  - La carpeta de estado pasa a `~/.click2site` (Unix/macOS) y `%APPDATA%\click2site` (Windows), con `CLICK2SITE_DIR` como variable principal y `PROMPT2SITE_DIR` aceptada como alias heredado.
-  - `state.MigrateLegacyDir` copia de forma automática e idempotente el estado previo de `prompt2site` (sitios, `releases/`, `secrets*`, `logs/`, `backups/`, `bin/`, `vps*`, `editor-history/`) al directorio nuevo, reescribe las rutas `ReleaseDir` en `state.json`, excluye archivos volátiles (`daemon.json`, `ui.json`) y deja el origen intacto sin borrar datos.
-  - Los backends de llavero (`internal/secrets`: Windows Credential Manager, macOS Keychain y Linux `secret-tool`) escriben bajo `click2site` y leen/listan/eliminan consultando también el espacio heredado `prompt2site` para no perder ninguna conexión existente.
-  - La API local del demonio acepta tanto `X-Click2Site-Token` como el alias heredado `X-Prompt2site-Token`, y `autostart` reemplaza limpiamente el registro heredado (`Prompt2site` / `prompt2site.service` / `com.prompt2site.daemon`) por el nuevo (`Click2Site` / `click2site.service` / `dev.click2site.daemon`).
+  - `cmd/click2read` se conserva temporalmente como alias ejecutable que emite una advertencia clara por `stderr` (sin afectar `stdout` / `--json`) y delega al motor actual.
+  - La carpeta de estado pasa a `~/.click2read` (Unix/macOS) y `%APPDATA%\click2read` (Windows), con `CLICK2READ_DIR` como variable principal y `CLICK2READ_DIR` aceptada como alias heredado.
+  - `state.MigrateLegacyDir` copia de forma automática e idempotente el estado previo de `click2read` (sitios, `releases/`, `secrets*`, `logs/`, `backups/`, `bin/`, `vps*`, `editor-history/`) al directorio nuevo, reescribe las rutas `ReleaseDir` en `state.json`, excluye archivos volátiles (`daemon.json`, `ui.json`) y deja el origen intacto sin borrar datos.
+  - Los backends de llavero (`internal/secrets`: Windows Credential Manager, macOS Keychain y Linux `secret-tool`) escriben bajo `click2read` y leen/listan/eliminan consultando también el espacio heredado `click2read` para no perder ninguna conexión existente.
+  - La API local del demonio acepta tanto `X-Click2Read-Token` como el alias heredado `X-Click2Read-Token`, y `autostart` reemplaza limpiamente el registro heredado (`Click2Read` / `click2read.service` / `com.click2read.daemon`) por el nuevo (`Click2Read` / `click2read.service` / `dev.click2read.daemon`).
 
 
 
 
 ## Hito 8 — EX-2 y EX-3: Rollback local e interfaz común de proveedores (`internal/provider`)
 
-- **Rollback local sin reiniciar el túnel (EX-2)**: `release.Store.ListReleases` y `ActivateExisting` exponen las releases archivadas (`r-*`) con fecha, conteo de archivos y tamaño; el demonio (`GET /releases`, `POST /rollback`) intercambia el root en caliente vía `runningSite.updateRelease` sin reiniciar el túnel ni cambiar la URL; `click2site rollback <sitio>` cumple `--json` y códigos `0`/`1`/`2`, y *Mis sitios* incluye botón *Versiones* con confirmación.
+- **Rollback local sin reiniciar el túnel (EX-2)**: `release.Store.ListReleases` y `ActivateExisting` exponen las releases archivadas (`r-*`) con fecha, conteo de archivos y tamaño; el demonio (`GET /releases`, `POST /rollback`) intercambia el root en caliente vía `runningSite.updateRelease` sin reiniciar el túnel ni cambiar la URL; `click2read rollback <sitio>` cumple `--json` y códigos `0`/`1`/`2`, y *Mis sitios* incluye botón *Versiones* con confirmación.
 - **Contrato común de proveedores (EX-3 / HE-0)**: `internal/provider` define `Provider` (`ValidateTokenFormat`, `ValidateCredential`, `EnsureSite`, `Deploy`, `ListDeploys`, `ActivateDeploy`, `Guide`, `Capabilities`), errores tipados con códigos JSON estables (`provider_auth_invalid`, `provider_rate_limited`, `provider_file_rejected`, `provider_token_invalid`, `provider_site_name_invalid`, `provider_unsupported_feature`), `MockProvider` en memoria y flujo `PrepareForProvider` / `DeployPrepared` que garantiza que el escáner de secretos (R3) y el aviso R11 corren siempre antes de hablar con un proveedor externo. Tope estricto de 3 proveedores reales.
 
 ## Hito 9 — HE-1 a HE-6: Hosting estático (documentación oficial verificada, solo `net/http`, R12)
@@ -320,13 +320,13 @@ Verificación previa de documentación vigente realizada antes de implementar ca
   - *Despliegue y rollback*: flujo oficial de 3 pasos (`POST /accounts/{id}/workers/scripts/{name}/assets-upload-session` con hash SHA-256 de 32 hex → `POST /accounts/{id}/workers/assets/upload?base64=true` con JWT de sesión → `PUT /accounts/{id}/workers/scripts/{name}` con completion JWT) y rollback vía `POST /accounts/{id}/workers/scripts/{name}/deployments` apuntando 100 % al `version_id` anterior.
   - *Protección con contraseña*: no ofrece contraseña compartida nativa en subida estática directa (requiere configurar Cloudflare Zero Trust Access aparte).
 - **Orden de respaldo con proveedores (HE-5)**: tanto CLI (`--fallback`, `--confirm-provider-switch`) como demonio (`POST /sites/fallback`) y app de escritorio (*Respaldo*) suman `netlify`, `vercel` y `cloudflare-workers`, advierten que cambiar de proveedor cambia la URL y deja el contenido anterior publicado en el proveedor viejo hasta retirarlo, y bloquean publicar/configurar dos proveedores externos simultáneos sin confirmación explícita.
-- **Conexión OAuth por navegador opcional (HE-6)**: implementado en `internal/provider/oauth.go` para Netlify (OAuth 2.0 + PKCE S256 + `state` aleatorio en servidor efímero estrictamente en `127.0.0.1:0` que se apaga al instante al completar/fallar/expirar). *Costo de mantenimiento documentado*: Netlify exige registrar una OAuth App (Client ID) para usar OAuth; por eso se deja opcional y el flujo con token pegado permanece siempre disponible. El usuario puede entrar al proveedor con Google u otro método sin que Click2Site vea ni guarde esas credenciales.
+- **Conexión OAuth por navegador opcional (HE-6)**: implementado en `internal/provider/oauth.go` para Netlify (OAuth 2.0 + PKCE S256 + `state` aleatorio en servidor efímero estrictamente en `127.0.0.1:0` que se apaga al instante al completar/fallar/expirar). *Costo de mantenimiento documentado*: Netlify exige registrar una OAuth App (Client ID) para usar OAuth; por eso se deja opcional y el flujo con token pegado permanece siempre disponible. El usuario puede entrar al proveedor con Google u otro método sin que Click2Read vea ni guarde esas credenciales.
 
 ## Hito 10 — PV-1 a PV-3: Publicación privada (protección básica con contraseña, R13)
 
 - **Local y túnel (PV-1)**: `internal/server/auth.go` implementa PBKDF2-HMAC-SHA256 salado en Go stdlib puro (100 000 iteraciones, comparación en tiempo constante), cookie de sesión firmada `HttpOnly; SameSite=Lax`, límite de intentos por IP (HTTP `429`), soporte HTTP Basic Auth, rechazo explícito de contraseñas en query string (R4) y pantalla de acceso rotulada siempre como **«Protección básica»** aclarando que quien tenga la contraseña puede reenviarla. Solo se persiste el hash en `state.json` (nunca en texto plano ni en `GET /status` ni en logs), y funciona sin cambios con actualización en caliente (MS-3) y rollback (EX-2).
 - **VPS con Caddy `basic_auth` (PV-2)**: `internal/vps/bcrypt.go` implementa generación/verificación OpenBSD `$2a$` bcrypt en Go stdlib puro (inicializando las tablas P/S de Blowfish mediante Gauss-Legendre AGM con `math/big`, verificado contra los 5 vectores oficiales de OpenBSD/`x/crypto/bcrypt`, cero dependencias externas). El hash se calcula localmente antes de subir, `ValidateBasicAuthUser` y `ValidateBcryptHash` bloquean cualquier inyección de directivas en el Caddyfile, `caddy validate` corre antes de recargar con restauración automática si falla, y `scripts/ci-vps-ssh-e2e.sh` prueba un despliegue protegido contra el contenedor SSH.
-- **Matriz honesta de capacidades y bloqueo (PV-3)**: `internal/provider/capabilities.go` declara por modo y proveedor si la protección está disponible (`quick`, `named`, `ssh`, `vps`) o no (`netlify`, `vercel`, `cloudflare-workers`). Click2Site **nunca simula** contraseña en proveedores sin soporte gratuito y bloquea la publicación (`provider_unsupported_feature`) en lugar de publicar sin protección. La tabla figura en la app de escritorio y en ambos README.
+- **Matriz honesta de capacidades y bloqueo (PV-3)**: `internal/provider/capabilities.go` declara por modo y proveedor si la protección está disponible (`quick`, `named`, `ssh`, `vps`) o no (`netlify`, `vercel`, `cloudflare-workers`). Click2Read **nunca simula** contraseña en proveedores sin soporte gratuito y bloquea la publicación (`provider_unsupported_feature`) en lugar de publicar sin protección. La tabla figura en la app de escritorio y en ambos README.
 
 ## Hito 11 — AG-1, AG-2 y MD-1: Herramientas MCP, búsqueda interna y metadatos deterministas
 
@@ -336,25 +336,40 @@ Verificación previa de documentación vigente realizada antes de implementar ca
 
 ## Mejora de fricción en conexiones de proveedores (Cloudflare Template URLs + OAuth PKCE 3 proveedores)
 
-- **Cloudflare API Token Template URLs (cero registro, 2 clics)**: verificada la sintaxis oficial de Cloudflare (`https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=...&accountId=*&zoneId=all&name=...`). `CloudflareWorkersTokenTemplateURL()` preselecciona `workers_scripts:edit` + `account_settings:read` bajo el nombre `Click2Site-Workers`, y `cloudflare.TunnelAPITokenTemplateURL()` preselecciona `argotunnel:edit` + `dns:edit` bajo `Click2Site-Tunnel-DNS`. Así el usuario puede entrar a Cloudflare con Google y crear el token mínimo en 2 clics sin buscar permisos entre menús ni depender de una app registrada.
+- **Cloudflare API Token Template URLs (cero registro, 2 clics)**: verificada la sintaxis oficial de Cloudflare (`https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=...&accountId=*&zoneId=all&name=...`). `CloudflareWorkersTokenTemplateURL()` preselecciona `workers_scripts:edit` + `account_settings:read` bajo el nombre `Click2Read-Workers`, y `cloudflare.TunnelAPITokenTemplateURL()` preselecciona `argotunnel:edit` + `dns:edit` bajo `Click2Read-Tunnel-DNS`. Así el usuario puede entrar a Cloudflare con Google y crear el token mínimo en 2 clics sin buscar permisos entre menús ni depender de una app registrada.
 - **Netlify y Vercel**: verificado que ninguno ofrece query params públicos de prellenado, pero sus formularios directos (`app.netlify.com/user/applications#personal-access-tokens` y `vercel.com/account/tokens`) ya requieren solo 2–3 pasos (sin matriz granular de permisos), y se sumó botón **Pegar** en la UI de escritorio para evitar atajos manuales.
 - **OAuth 2.0 + PKCE (`S256`, `token_endpoint_auth_method=none`) preparado para los 3 proveedores**:
   - **Cloudflare Self-Managed OAuth Clients** (`dash.cloudflare.com/oauth2/auth` y `/oauth2/token`, scopes `workers-platform.read workers-platform.write account:read offline_access`): habilitado en plan Free; para usuarios externos exige registrar 1 vez un cliente OAuth Público y verificar dominio propio mediante registro DNS TXT.
   - **Sign in with Vercel** (`vercel.com/oauth/authorize` y `api.vercel.com/login/oauth/token`, scopes `openid email profile offline_access`): requiere registrar 1 vez una App en *Team Settings → Apps*.
   - **Netlify** (`app.netlify.com/authorize` y `api.netlify.com/oauth/token`): requiere registrar 1 vez una OAuth App.
-  - `internal/provider/oauth.go` soporta puertos loopback fijos recomendados (`http://127.0.0.1:48731/callback` con respaldo `48732`/`48733` y fallback `:0`), captura `refresh_token` opcional en CS-1 y permite inyectar Client IDs públicos por `-ldflags` (`DefaultCloudflareOAuthClientID`, `DefaultNetlifyOAuthClientID`, `DefaultVercelOAuthClientID`) o variables de entorno (`CLICK2SITE_OAUTH_CLIENT_ID_*`) para activar el botón de 1 clic en el navegador sin pedir Client ID al usuario final.
+  - `internal/provider/oauth.go` soporta puertos loopback fijos recomendados (`http://127.0.0.1:48731/callback` con respaldo `48732`/`48733` y fallback `:0`), captura `refresh_token` opcional en CS-1 y permite inyectar Client IDs públicos por `-ldflags` (`DefaultCloudflareOAuthClientID`, `DefaultNetlifyOAuthClientID`, `DefaultVercelOAuthClientID`) o variables de entorno (`CLICK2READ_OAUTH_CLIENT_ID_*`) para activar el botón de 1 clic en el navegador sin pedir Client ID al usuario final.
 
-## Plan de Ejecución Fischglas — Pasos 1 a 6
+## Plan de Ejecución Click2Read — Pasos 1 a 6
 
 - **Arquitectura `FileAdapter` unificada (Paso 4):** el contrato `ui/app/frontend/file-adapter-contract.js` elimina rutas absolutas de PC de la interfaz pública y agrega `openStandalone(resourceRef)` para "Abrir con". Si el Paso 6/7 valida el Plan A en dispositivo Android real, este mismo adaptador HTTP de PC reemplazará a `mobile-adapter.js` (SAF).
 - **Política estricta "Abrir con" sin imponerse (Paso 4B):** en Windows solo se escribe en `HKCU` (nunca `HKLM` ni `UserChoice`), con todos los grupos de tipos en *No* por defecto y reversión completa al desinstalar; en Linux se genera `.desktop` con `%F` sin invocar jamás `xdg-mime default`; en macOS/iOS se usa `LSHandlerRank = Alternate` y `LSSupportsOpeningDocumentsInPlace = true`; en Android se usan intents `ACTION_VIEW`/`ACTION_SEND` con `content://` sin requerir `MANAGE_EXTERNAL_STORAGE`.
 - **PDF 1.5+ `/ObjStm` y `/XRef` con `compress/zlib` stdlib (Paso 5):** se decodifican streams `FlateDecode` con tope de 16 MiB anti-bomba y se reconstruye un PDF clásico válido al rotar/separar/unir archivos con `/ObjStm`/`/XRef` (evitando mezclar xref clásico incremental sobre XRef streams). PDFs cifrados (`/Encrypt`) o con filtros no soportados siguen devolviendo `ErrUnsupportedPDF` (`FG-104`) sin corromper ni pisar originales.
-- **Estrategia de motor Android (Pasos 6 y 7):** Plan A implementado en `mobile/android-app/` (`libfischglas.so` ejecutado desde `nativeLibraryDir` con `extractNativeLibs="true"`, `FischglasEngineService`, `network_security_config.xml` restringido a `127.0.0.1`, y `file-adapter.js` HTTP unificado tras eliminar `mobile-adapter.js` SAF) más job CI `android-debug-apk` en `ubuntu-latest`. Si la prueba en teléfono real Android 10–15 reportara bloqueo SELinux de `execve`, se activará Plan B (`gomobile bind` en `mobile/engine/go.mod`).
-- **Renombre seguro a Fischglas (Paso 8):** migración de 4 pasos de `NOTAS.md` completada sin pérdida (`fischglas` → `click2site` → `prompt2site` en `state`, `secrets` y `daemon`), conservando `cmd/click2site` como alias de primera clase y el tag local de prueba `v0.1.0-fischglas.1` (sin publicar a internet).
+- **Estrategia de motor Android (Pasos 6 y 7):** Plan A implementado en `mobile/android-app/` (`libclick2read.so` ejecutado desde `nativeLibraryDir` con `extractNativeLibs="true"`, `Click2ReadEngineService`, `network_security_config.xml` restringido a `127.0.0.1`, y `file-adapter.js` HTTP unificado tras eliminar `mobile-adapter.js` SAF) más job CI `android-debug-apk` en `ubuntu-latest`. Si la prueba en teléfono real Android 10–15 reportara bloqueo SELinux de `execve`, se activará Plan B (`gomobile bind` en `mobile/engine/go.mod`).
+- **Renombre seguro a Click2Read (Paso 8):** migración de 4 pasos de `NOTAS.md` completada sin pérdida (`click2read` → `click2read` → `click2read` en `state`, `secrets` y `daemon`), conservando `cmd/click2read` como alias de primera clase y el tag local de prueba `v0.1.0-click2read.1` (sin publicar a internet).
 - **Paquetes opcionales externos PL-13 (Paso 9):** `pdf.js` (4.8.69), `SheetJS` (0.20.3), `Tesseract.js` (5.1.1) y `ffmpeg.wasm` (0.12.10) permanecen fuera del binario principal Apache-2.0, con cero CDN, verificación SHA-256 obligatoria antes de servir cada archivo vía `/explorer/packs/file` y atribuciones registradas en `NOTICE`. Los binarios upstream no se descargan automáticamente sin conexión/confirmación.
 
 ## Optimización de creación/previsualización y refactor modular (Pasadas 1 a 3)
 
 - **Inmutabilidad de releases vs hardlinks (`os.Link`)**: se descartó usar `os.Link` entre archivos fuente mutables y `site/assets/` o carpetas congeladas `pending/`/`r-*`. Compartir el mismo inodo rompe la inmutabilidad de las releases publicadas, el rollback (`v2 → v1`), la actualización en caliente con descargas activas y la detección de cambios en `scaffold.Sync`. En su lugar se mantienen copias reales con buffers `sync.Pool` de 512 KiB, worker pools acotados (`min(runtime.GOMAXPROCS(0), 8)`), omisión `sameFileMeta` en cambios incrementales de template y caché concurrente `(ruta absoluta, tamaño, mtime)` para SHA-256 y escaneo de secretos (`internal/release/cache.go`).
 - **Vista previa en el lugar (`previewFilter`)**: `internal/server` sirve `site/` directamente aplicando en tiempo real las mismas exclusiones de seguridad (`.git`, `node_modules`, `.env*`, dotfiles, symlinks, `MaxFileSize`) sin copiar toda la carpeta a `%TEMP%`, reutilizando el servidor y puerto activos en `127.0.0.1` mediante recarga del iframe.
-- **Fuente única de formatos y módulos compartidos**: `formats/catalog.json` centraliza los 29 visores (generando `formats-generated.js` y `formats_generated.go` mediante `scripts/gen-formats.mjs --check`) y su paridad se valida con `TestFormatsCatalogParity`; en frontend, `packs-ui.js` carga sus 8 suites bajo demanda desde `packs/suite-*.js`, `tools-suite.js` se divide en 9 módulos `tools/tool-*.js`, `ui-kit.js` centraliza el namespace `window.Suiso` + `modalStack`, `tokens.css` y `viewers.css` eliminan la cascada CSS doble (`style.css` consolidado en `suiso.css`), `scripts/lint-js.mjs` corre en CI sin dependencias, y en Android `EngineActivityHelper.kt` comparte `ServiceConnection` y configuración segura del WebView entre `MainActivity.kt` y `ViewerActivity.kt`.
+- **Fuente única de formatos y módulos compartidos**: `formats/catalog.json` centraliza los 29 visores (generando `formats-generated.js` y `formats_generated.go` mediante `scripts/gen-formats.mjs --check`) y su paridad se valida con `TestFormatsCatalogParity`; en frontend, `packs-ui.js` carga sus 8 suites bajo demanda desde `packs/suite-*.js`, `tools-suite.js` se divide en 9 módulos `tools/tool-*.js`, `ui-kit.js` centraliza el namespace `window.Click2Read` + `modalStack`, `tokens.css` y `viewers.css` eliminan la cascada CSS doble (`style.css` consolidado en `click2read.css`), `scripts/lint-js.mjs` corre en CI sin dependencias, y en Android `EngineActivityHelper.kt` comparte `ServiceConnection` y configuración segura del WebView entre `MainActivity.kt` y `ViewerActivity.kt`.
+
+## Sprint A — Evolución del sistema de lectura de Click2Read (PowerPoint y base transversal)
+
+- **Arquitectura PPTX en 3 niveles (sin cuarto motor):** se mantiene `PptxViewJS 1.2.0 + Chart.js 4.6.3` como motor por defecto (PC y Android) potenciándolo con dimensiones reales, re-render HiDPI en zoom, miniaturas visuales perezosas serializadas (para evitar colisión sobre el `drawingDocument` compartido interno de PptxViewJS), notas del presentador vía `JSZip`/Go, modo presentación y estado persistente. Como nivel 2 en PC se mantiene el puente local **LibreOffice** → PDF. Como nivel 3 opt-in (sin LibreOffice o en Android) se integra el pack **`office-wasm` (ZetaOffice)** siempre detrás de confirmación explícita (`confirmHeavyWasm`) advirtiendo `~384 MiB RAM`, manteniendo el editor quirúrgico Go (`ooxml_pptx.go`) para cambios rápidos de texto sin corromper el archivo.
+- **Evaluación honesta de fidelidad PPTX:** `PptxViewJS 1.2.0` cubre bien diapositivas estándar, masters/layouts, formas, degradados lineales, sombras básicas, tablas y gráficos Chart.js; sus límites conocidos son SmartArt complejo sin fallback visual, efectos 3D, EMF/WMF, degradados radiales y fuentes embebidas no instaladas. Para esos casos se ofrece de forma explícita LibreOffice nativo (PC) u `office-wasm` (opt-in), sin degradaciones silenciosas.
+- **Cero fallbacks silenciosos y módulo transversal `viewer-common.js`:** se centralizan `ViewerState` (LRU acotado a 200 entradas en `localStorage`), `showFallbackNotice`, `confirmHeavyWasm` y `createPresentationController` en `ui/app/frontend/viewer-common.js` (sincronizado a `mobile/www/shared/viewer-common.js`), con cero `innerHTML` y cero dependencias externas.
+
+## Sprints B–F — Decisiones de arquitectura de lectores, formatos y seguridad
+
+- **Formatos descartados explícitamente (Fase 4):**
+  - **DjVu (`.djvu`):** no se incorpora porque requiere `djvu.js` (`GPLv3`, incompatible con la política de licencias permisivas del vendor) o binarios WASM pesados de nicho; se resuelve de forma transparente con el botón *Abrir con app externa*.
+  - **MOBI / AZW3 con DRM:** no se implementa elusión de DRM ni un parser PalmDOC/KF8 pesado en v1; queda delegado a apertura externa.
+- **XPS / OXPS y Rmd / Qmd en stdlib puro:** `.xps`/`.oxps` se parsean con ZIP+XML en `internal/explorer/docs_extra.go` (`0 KB` vendor), y `.rmd`/`.qmd` reutilizan el visor Markdown con tarjeta de frontmatter YAML.
+- **Apertura externa segura (`open-external`):** en PC (`ui/app/open_external_*.go`) usa `rundll32.exe url.dll,FileProtocolHandler` (sin `cmd.exe`), `open` (macOS) o `xdg-open` (Linux) validando contención por `EvalSymlinks` dentro de `root` y bloqueando ejecutables/scripts; en Android usa `FileProvider` (`FLAG_GRANT_READ_URI_PERMISSION`) con la misma contención y lista negra.
+- **Límites de memoria en WebView Android:** PDF limita `<canvas>` vivos a 10 en móvil (14 en PC) mediante desalojo de páginas lejanas, CBZ/CBR/CB7 usa LRU de 12 blobs en móvil (24 en PC), TIFF usa `toBlob` + LRU de 6 páginas, SQLite advierte antes de cargar bases `> 32 MiB` en Android (`> 128 MiB` en PC) y `office-wasm` exige confirmación explícita (`~384 MiB RAM`).

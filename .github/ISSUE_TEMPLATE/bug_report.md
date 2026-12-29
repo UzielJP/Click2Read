@@ -14,7 +14,7 @@ Explicá brevemente qué ocurrió y qué esperabas que pasara.
 
 ## Entorno
 - Sistema operativo y arquitectura (ej. Windows 11 amd64, macOS arm64, Ubuntu 24.04):
-- Versión de `prompt2site`:
+- Versión de `click2read`:
 - Modo usado (`quick`, `named`, `ssh`, `vps`, `preview`, app de escritorio):
 
 ## Salida o registros

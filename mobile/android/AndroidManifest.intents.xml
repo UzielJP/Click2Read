@@ -87,9 +87,11 @@
         <data android:mimeType="font/woff" />
         <data android:mimeType="font/woff2" />
         <data android:mimeType="application/gpx+xml" />
+        <data android:mimeType="application/vnd.ms-xpsdocument" />
+        <data android:mimeType="application/oxps" />
       </intent-filter>
 
-      <!-- H6-04 / Paso 4B-E: "Compartir con Suiso" (uno o varios archivos) -->
+      <!-- H6-04 / Paso 4B-E: "Compartir con Click2Read" (uno o varios archivos) -->
       <intent-filter>
         <action android:name="android.intent.action.SEND" />
         <category android:name="android.intent.category.DEFAULT" />

@@ -20,8 +20,8 @@
   // ============================================================================
 
   const MERMAID_PRESETS = {
-    flowchart: 'flowchart LR\n  A[Carpeta local] --> B{Suiso Offline}\n  B --> C[Visores 100% locales]\n  B --> D[Publicar con confirmación]',
-    sequence: 'sequenceDiagram\n  Usuario->>Suiso: Abrir archivo local\n  Suiso->>MotorGo: Leer en 127.0.0.1\n  MotorGo-->>Usuario: Render offline seguro',
+    flowchart: 'flowchart LR\n  A[Carpeta local] --> B{Click2Read Offline}\n  B --> C[Visores 100% locales]\n  B --> D[Publicar con confirmación]',
+    sequence: 'sequenceDiagram\n  Usuario->>Click2Read: Abrir archivo local\n  Click2Read->>MotorGo: Leer en 127.0.0.1\n  MotorGo-->>Usuario: Render offline seguro',
     state: 'stateDiagram-v2\n  [*] --> Privado\n  Privado --> Revision: Preparar\n  Revision --> Publicado: Confirmación usuario\n  Publicado --> Privado: Apagar',
     class: 'classDiagram\n  class Pack {\n    +string id\n    +bool enabled\n    +toggle()\n  }',
     er: 'erDiagram\n  CARPETA ||--o{ ARCHIVO : contiene\n  CARPETA ||--o{ SALA : comparte'
@@ -96,7 +96,7 @@
     const cleanups = [];
 
     // --- Tab 1: Mermaid ---
-    const mermaidPane = el(doc, 'div', { className: 'suiso-suite-host' });
+    const mermaidPane = el(doc, 'div', { className: 'click2read-suite-host' });
     const presetSel = el(doc, 'select', {
       className: 'aero-select sm',
       'aria-label': 'Plantilla Mermaid',
@@ -120,7 +120,7 @@
       value: opts.initialDiagram || MERMAID_PRESETS.flowchart,
       'aria-label': 'Código Mermaid'
     });
-    const mermaidStage = el(doc, 'div', { className: 'suiso-diagram-svg-stage', textContent: 'Mermaid listo. Tocá "Renderizar" para dibujar el diagrama.' });
+    const mermaidStage = el(doc, 'div', { className: 'click2read-diagram-svg-stage', textContent: 'Mermaid listo. Tocá "Renderizar" para dibujar el diagrama.' });
     const mermaidStatus = el(doc, 'div', { className: 'muted-note', textContent: 'Mermaid con securityLevel: strict (cero scripts, cero CDN).' });
 
     async function renderMermaidLive() {
@@ -135,7 +135,7 @@
           mmd.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' });
         }
         mermaidCounter += 1;
-        const out = await mmd.render('suiso-mmd-' + Date.now() + '-' + mermaidCounter, srcArea.value || '');
+        const out = await mmd.render('click2read-mmd-' + Date.now() + '-' + mermaidCounter, srcArea.value || '');
         const svgText = typeof out === 'string' ? out : (out && out.svg ? out.svg : '');
         lastMermaidSvg = svgText;
         safeMountSvgString(doc, mermaidStage, svgText);
@@ -188,7 +188,7 @@
     mermaidPane.appendChild(mermaidStatus);
 
     // --- Tab 2: Fabric.js ---
-    const fabricPane = el(doc, 'div', { className: 'suiso-suite-host hidden' });
+    const fabricPane = el(doc, 'div', { className: 'click2read-suite-host hidden' });
     const fabColor = el(doc, 'input', { type: 'color', value: '#1a7de0', title: 'Color Fabric.js', 'aria-label': 'Color del objeto' });
     const fabSize = el(doc, 'input', { type: 'range', min: '1', max: '20', value: '3', title: 'Grosor de trazo' });
     const fabImgInput = el(doc, 'input', { type: 'file', accept: 'image/*', className: 'hidden' });
@@ -307,7 +307,7 @@
           if (!cv || !F) return;
           cv.isDrawingMode = false;
           const TxtCls = F.IText || F.Textbox || F.Text;
-          cv.add(new TxtCls('Etiqueta Suiso', { left: 120, top: 140, fill: fabColor.value, fontSize: 22, fontFamily: 'Segoe UI, sans-serif' }));
+          cv.add(new TxtCls('Etiqueta Click2Read', { left: 120, top: 140, fill: fabColor.value, fontSize: 22, fontFamily: 'Segoe UI, sans-serif' }));
           cv.renderAll();
         }
       }),
@@ -356,11 +356,11 @@
       }),
       fabImgInput
     ]));
-    fabricPane.appendChild(el(doc, 'div', { className: 'suiso-diagram-canvas-wrap' }, [fabCanvasEl]));
+    fabricPane.appendChild(el(doc, 'div', { className: 'click2read-diagram-canvas-wrap' }, [fabCanvasEl]));
     fabricPane.appendChild(fabStatus);
 
     // --- Tab 3: Bocetos / Excalidraw (Rough.js + JSON .excalidraw) ---
-    const sketchPane = el(doc, 'div', { className: 'suiso-suite-host hidden' });
+    const sketchPane = el(doc, 'div', { className: 'click2read-suite-host hidden' });
     let sketchTool = 'rectangle';
     let sketchElements = [];
     let undoStack = [];
@@ -391,7 +391,7 @@
     const skColor = el(doc, 'input', { type: 'color', value: '#103c64', title: 'Color de trazo' });
     const skFill = el(doc, 'input', { type: 'color', value: '#dff1ff', title: 'Color de relleno' });
     const skFillChk = el(doc, 'input', { type: 'checkbox', checked: false, 'aria-label': 'Usar relleno' });
-    const skCanvas = el(doc, 'canvas', { width: '860', height: '460', className: 'suiso-sketch-canvas' });
+    const skCanvas = el(doc, 'canvas', { width: '860', height: '460', className: 'click2read-sketch-canvas' });
     const skImportInp = el(doc, 'input', { type: 'file', accept: '.excalidraw,.json,application/json', className: 'hidden' });
     const skStatus = el(doc, 'div', { className: 'muted-note', textContent: 'Pizarra de bocetos Rough.js compatible con formato .excalidraw (v2).' });
 
@@ -648,7 +648,7 @@
       }),
       skImportInp
     ]));
-    sketchPane.appendChild(el(doc, 'div', { className: 'suiso-diagram-canvas-wrap' }, [skCanvas]));
+    sketchPane.appendChild(el(doc, 'div', { className: 'click2read-diagram-canvas-wrap' }, [skCanvas]));
     sketchPane.appendChild(skStatus);
 
     const btnTabMmd = el(doc, 'button', { type: 'button', className: 'pill-btn blue sm', textContent: 'Mermaid', onclick: () => setTool('mermaid') });
@@ -659,9 +659,9 @@
     function setTool(tool) {
       activeTool = tool;
       stageWrap.setAttribute('data-diagram-stage', tool);
-      mermaidPane.className = tool === 'mermaid' ? 'suiso-suite-host' : 'suiso-suite-host hidden';
-      fabricPane.className = tool === 'fabric' ? 'suiso-suite-host' : 'suiso-suite-host hidden';
-      sketchPane.className = tool === 'excalidraw' ? 'suiso-suite-host' : 'suiso-suite-host hidden';
+      mermaidPane.className = tool === 'mermaid' ? 'click2read-suite-host' : 'click2read-suite-host hidden';
+      fabricPane.className = tool === 'fabric' ? 'click2read-suite-host' : 'click2read-suite-host hidden';
+      sketchPane.className = tool === 'excalidraw' ? 'click2read-suite-host' : 'click2read-suite-host hidden';
       btnTabMmd.className = 'pill-btn ' + (tool === 'mermaid' ? 'blue' : 'silver') + ' sm';
       btnTabFab.className = 'pill-btn ' + (tool === 'fabric' ? 'blue' : 'silver') + ' sm';
       btnTabEx.className = 'pill-btn ' + (tool === 'excalidraw' ? 'blue' : 'silver') + ' sm';
@@ -694,8 +694,8 @@
     return mountDiagramStudio;
   }
 
-  global.__SuisoPacksSuiteFactories = global.__SuisoPacksSuiteFactories || {};
-  global.__SuisoPacksSuiteFactories['diagram-studio'] = createSuite;
+  global.__Click2ReadPacksSuiteFactories = global.__Click2ReadPacksSuiteFactories || {};
+  global.__Click2ReadPacksSuiteFactories['diagram-studio'] = createSuite;
   if (typeof module === 'object' && module.exports) {
     module.exports = createSuite;
   }

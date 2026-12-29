@@ -262,7 +262,7 @@ func TestExplorerAndShareProxyRespectsAuthAndLoopback(t *testing.T) {
 	}
 	var packCookie *http.Cookie
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "suiso_pack_tok" {
+		if c.Name == "click2read_pack_tok" {
 			packCookie = c
 		}
 	}

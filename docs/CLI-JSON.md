@@ -1,6 +1,6 @@
 # Contrato CLI JSON y códigos de salida (`--json` / `--json-stream`)
 
-Todos los subcomandos de `prompt2site` que emiten salida estructurada con `--json` incluyen el campo entero `"schemaVersion": 1` en el nivel raíz del objeto JSON.
+Todos los subcomandos de `click2read` que emiten salida estructurada con `--json` incluyen el campo entero `"schemaVersion": 1` en el nivel raíz del objeto JSON.
 
 ## Códigos de salida (Regla R8)
 
@@ -12,14 +12,14 @@ Todos los subcomandos de `prompt2site` que emiten salida estructurada con `--jso
 
 ## Formato estándar de error (`--json`)
 
-Ante cualquier error en modo `--json`, `prompt2site` devuelve un objeto JSON válido por `stdout` y termina con código `1`:
+Ante cualquier error en modo `--json`, `click2read` devuelve un objeto JSON válido por `stdout` y termina con código `1`:
 
 ```json
 {
   "schemaVersion": 1,
   "error": {
     "code": "invalid_args",
-    "message": "prompt2site inspect: se espera exactamente una carpeta"
+    "message": "click2read inspect: se espera exactamente una carpeta"
   }
 }
 ```
@@ -49,7 +49,7 @@ Cuando el error es por el escáner de secretos (`code: "secrets_found"`), `error
 - `invalid_args`: falta un parámetro obligatorio, flag desconocido o combinación inválida.
 - `unknown_command`: subcomando no reconocido.
 - `not_found`: `releaseId` o recurso inexistente.
-- `invalid_config`: `.prompt2site.json` inválido.
+- `invalid_config`: `.click2read.json` inválido.
 - `secrets_found`: el escáner de secretos bloqueó la operación.
 - `scaffold_error`: fallo generando, validando o sincronizando `site/`.
 - `inspect_error`: fallo inspeccionando la carpeta origen.

@@ -1,6 +1,6 @@
 # Plan de Acción e Historias de Usuario: Instalador Visual, Aplicación de Escritorio Nativa y UI/UX Frutiger Aero
 
-Este plan detalla la arquitectura, las historias de usuario (HU), los criterios de aceptación verificables y la secuencia de implementación para completar tres entregas concretas sobre `prompt2site` —manteniendo intactas todas las reglas del proyecto (**Go stdlib únicamente**, **sin IA**, **sin telemetría**, **solo `127.0.0.1`**, **nada se publica sin confirmación explícita**):
+Este plan detalla la arquitectura, las historias de usuario (HU), los criterios de aceptación verificables y la secuencia de implementación para completar tres entregas concretas sobre `click2read` —manteniendo intactas todas las reglas del proyecto (**Go stdlib únicamente**, **sin IA**, **sin telemetría**, **solo `127.0.0.1`**, **nada se publica sin confirmación explícita**):
 
 1. **Instalador y Desinstalador Visuales (sin CMD / sin terminal)** para Windows, Linux y macOS.
 2. **Aplicación de Escritorio Nativa con ventana propia** (sin barra de direcciones ni pestañas del navegador).
@@ -13,7 +13,7 @@ Este plan detalla la arquitectura, las historias de usuario (HU), los criterios 
 | Aspecto | Estado previo | Qué falta / qué se resuelve |
 |---|---|---|
 | **Instalación** | `Instalar-Windows.bat` abre una ventana negra de `cmd`/PowerShell; `instalar-linux.sh` requiere terminal. | Se reemplaza por un **instalador visual clásico tipo asistente** (doble clic, ventana gráfica, elegir carpeta, barra de progreso real, accesos directos con ícono propio, registro en *Aplicaciones instaladas* y **desinstalador visual**). |
-| **Aplicación de escritorio** | `prompt2site-ui.exe` llama a `OpenURL` y abre una pestaña común dentro del navegador con barra de URL, marcadores y pestañas del usuario. | Se convierte en una **verdadera aplicación de escritorio**: ventana propia independiente (`--app=` con perfil aislado dedicado, sin barra de direcciones ni pestañas, con título e ícono propio, icono `.ico` embebido en los `.exe` vía recurso Win32 `.syso`, control de instancia única y cierre coordinado de ventana sin apagar sitios publicados). |
+| **Aplicación de escritorio** | `click2read-ui.exe` llama a `OpenURL` y abre una pestaña común dentro del navegador con barra de URL, marcadores y pestañas del usuario. | Se convierte en una **verdadera aplicación de escritorio**: ventana propia independiente (`--app=` con perfil aislado dedicado, sin barra de direcciones ni pestañas, con título e ícono propio, icono `.ico` embebido en los `.exe` vía recurso Win32 `.syso`, control de instancia única y cierre coordinado de ventana sin apagar sitios publicados). |
 | **UI / UX** | Estética plana oscura/clara estilo dashboard técnico (sidebar lateral con 5 pestañas técnicas). | Se aplica **fielmente el estilo Frutiger Aero / Aqua del PDF**: fondo degradado celeste-cielo con halo verde suave, carcasa de ventana translúcida con barra superior azul cristal, 3 pestañas superiores estilo carpeta (*Inicio*, *Mis sitios*, *Ayuda*), botones píldora 3D glossy (azul, verde, rojo, plata), orbes brillantes, flujo ultraclaro en 4 pasos (*Carpeta → Estilo → Revisar → ¡Listo!*), modal centrado *¿Apagar "..."?* y acceso limpio a *Más cosas* (Conexiones, VPS, DNS, Registros, Ajustes) sin perder funciones. |
 
 ---
@@ -23,41 +23,41 @@ Este plan detalla la arquitectura, las historias de usuario (HU), los criterios 
 ### Bloque A — Instalador y Desinstalador Visuales (`IN-1` a `IN-6`)
 
 - **HU IN-1 — Instalador visual en un solo archivo (sin CMD)**
-  - *Como* usuario común en Windows/Linux/macOS, *quiero* hacer doble clic en un único archivo instalador (`prompt2site-setup-windows-amd64.exe` en Windows, `prompt2site-setup-linux-amd64` en Linux, `Instalar prompt2site.app` en macOS) y ver un asistente gráfico amigable sin que aparezca ninguna pantalla negra de comandos.
+  - *Como* usuario común en Windows/Linux/macOS, *quiero* hacer doble clic en un único archivo instalador (`click2read-setup-windows-amd64.exe` en Windows, `click2read-setup-linux-amd64` en Linux, `Instalar click2read.app` en macOS) y ver un asistente gráfico amigable sin que aparezca ninguna pantalla negra de comandos.
   - *Criterios de aceptación:*
     1. El instalador de Windows compila con `-H=windowsgui` e ícono `.ico` embebido (`.syso`): jamás abre ventana de consola.
-    2. Trae embebidos y comprimidos los binarios (`prompt2site`, `prompt2site-ui`, `prompt2site-uninstall` e ícono): no necesita descomprimir un `.zip` antes ni conexión a internet para instalarse.
+    2. Trae embebidos y comprimidos los binarios (`click2read`, `click2read-ui`, `click2read-uninstall` e ícono): no necesita descomprimir un `.zip` antes ni conexión a internet para instalarse.
     3. Abre una ventana compacta independiente (`700 × 540`) con estética Frutiger Aero coherente con la app.
 
 - **HU IN-2 — Asistente guiado de 4 pasos (Bienvenida → Carpeta y opciones → Progreso → Listo)**
   - *Como* usuario, *quiero* elegir la carpeta de instalación (con selector nativo *Examinar...*) y decidir si quiero accesos directos en Escritorio, Menú Inicio o PATH, igual que cualquier programa tradicional.
   - *Criterios de aceptación:*
     1. Paso 1 (*Bienvenida*): explica en lenguaje llano qué instala, versión y que no requiere permisos de administrador ni agrega telemetría.
-    2. Paso 2 (*Ubicación y opciones*): carpeta por defecto `%LocalAppData%\prompt2site` (Windows) / `~/.local/share/prompt2site` (Linux) / `~/Applications/prompt2site.app` (macOS), botón nativo *Examinar...*, checkboxes: *Acceso directo en el Escritorio* (on), *Acceso directo en el Menú Inicio / Aplicaciones* (on), *Agregar `prompt2site` a la terminal (PATH)* (off).
+    2. Paso 2 (*Ubicación y opciones*): carpeta por defecto `%LocalAppData%\click2read` (Windows) / `~/.local/share/click2read` (Linux) / `~/Applications/click2read.app` (macOS), botón nativo *Examinar...*, checkboxes: *Acceso directo en el Escritorio* (on), *Acceso directo en el Menú Inicio / Aplicaciones* (on), *Agregar `click2read` a la terminal (PATH)* (off).
     3. Paso 3 (*Instalando*): barra de progreso visual real en vivo con cada paso marcado con tilde verde.
-    4. Paso 4 (*¡Listo!*): checkbox *Abrir prompt2site al finalizar* (on) y botón *Finalizar*.
+    4. Paso 4 (*¡Listo!*): checkbox *Abrir click2read al finalizar* (on) y botón *Finalizar*.
 
 - **HU IN-3 — Actualización limpia sobre instalación previa**
   - *Como* usuario que ya tenía una versión anterior abierta, *quiero* que el instalador cierre suavemente el proceso previo en esa carpeta antes de reemplazar archivos para evitar errores de "archivo en uso".
   - *Criterios de aceptación:*
-    1. Si `prompt2site-ui` o `prompt2site` está corriendo desde el directorio destino, el instalador le envía `/shutdown` o lo cierra suavemente y espera antes de escribir los nuevos binarios.
+    1. Si `click2read-ui` o `click2read` está corriendo desde el directorio destino, el instalador le envía `/shutdown` o lo cierra suavemente y espera antes de escribir los nuevos binarios.
     2. Conserva la configuración y los sitios del usuario intactos.
 
 - **HU IN-4 — Registro en "Aplicaciones instaladas" de Windows e ícono real en accesos directos**
-  - *Como* usuario de Windows, *quiero* ver `prompt2site` con su ícono azul brillante en el Escritorio, el Menú Inicio y en *Configuración → Aplicaciones instaladas* (Agregar o quitar programas).
+  - *Como* usuario de Windows, *quiero* ver `click2read` con su ícono azul brillante en el Escritorio, el Menú Inicio y en *Configuración → Aplicaciones instaladas* (Agregar o quitar programas).
   - *Criterios de aceptación:*
-    1. Se instala `prompt2site.ico` y se vincula a los accesos directos `.lnk` (Escritorio y Menú Inicio) y a `DisplayIcon`.
-    2. Se registra la clave de usuario (sin UAC/admin) `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\prompt2site` con `DisplayName`, `DisplayVersion`, `Publisher`, `InstallLocation`, `DisplayIcon`, `UninstallString`, `EstimatedSize`, `NoModify=1`, `NoRepair=1`.
+    1. Se instala `click2read.ico` y se vincula a los accesos directos `.lnk` (Escritorio y Menú Inicio) y a `DisplayIcon`.
+    2. Se registra la clave de usuario (sin UAC/admin) `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\click2read` con `DisplayName`, `DisplayVersion`, `Publisher`, `InstallLocation`, `DisplayIcon`, `UninstallString`, `EstimatedSize`, `NoModify=1`, `NoRepair=1`.
 
 - **HU IN-5 — Desinstalador visual (sin CMD)**
-  - *Como* usuario, *quiero* poder desinstalar `prompt2site` desde *Aplicaciones instaladas* o desde su carpeta con una ventana visual clara que me garantice que mis carpetas de fotos/archivos no se borran.
+  - *Como* usuario, *quiero* poder desinstalar `click2read` desde *Aplicaciones instaladas* o desde su carpeta con una ventana visual clara que me garantice que mis carpetas de fotos/archivos no se borran.
   - *Criterios de aceptación:*
-    1. `prompt2site-uninstall.exe` compila con `-H=windowsgui` e ícono embebido (cero consola negra).
+    1. `click2read-uninstall.exe` compila con `-H=windowsgui` e ícono embebido (cero consola negra).
     2. Muestra un diálogo visual claro con checkbox desmarcado por defecto: *Borrar también configuración y preferencias guardadas*.
     3. Detiene sitios activos y el demonio, desactiva autostart, elimina accesos directos, limpia el registro de Windows y borra los binarios instalados sin tocar jamás las carpetas del usuario.
 
 - **HU IN-6 — Instaladores equivalentes para Linux y macOS**
-  - *Como* usuario de Linux o macOS, *quiero* un paquete e instalador visual coherente que cree el lanzador nativo en el menú de aplicaciones (`.desktop` + ícono SVG en Linux; `prompt2site.app` con `Info.plist` en macOS) y su desinstalador visual.
+  - *Como* usuario de Linux o macOS, *quiero* un paquete e instalador visual coherente que cree el lanzador nativo en el menú de aplicaciones (`.desktop` + ícono SVG en Linux; `click2read.app` con `Info.plist` en macOS) y su desinstalador visual.
   - *Criterios de aceptación:*
     1. `scripts/build-packages.go` genera los 3 instaladores visuales + archivos comprimidos + `dist/checksums.txt` (SHA-256) en una sola corrida reproducible.
     2. Compilación cruzada 100% verificada desde Go stdlib (`CGO_ENABLED=0`) para `windows/amd64`, `linux/amd64` y `darwin/arm64`.
@@ -67,26 +67,26 @@ Este plan detalla la arquitectura, las historias de usuario (HU), los criterios 
 ### Bloque B — Aplicación de Escritorio Nativa (`DK-1` a `DK-5`)
 
 - **HU DK-1 — Ventana independiente de escritorio (sin pestañas ni barra de URL)**
-  - *Como* usuario, *quiero* que al abrir `prompt2site` se abra una ventana de programa propia y limpia —sin barra de direcciones, sin marcadores ni pestañas de mi navegador personal.
+  - *Como* usuario, *quiero* que al abrir `click2read` se abra una ventana de programa propia y limpia —sin barra de direcciones, sin marcadores ni pestañas de mi navegador personal.
   - *Criterios de aceptación:*
     1. En Windows, detecta Microsoft Edge (`msedge.exe`, preinstalado en Windows 10/11) o Chrome/Brave y lanza una ventana dedicada en modo aplicación (`--app=http://127.0.0.1:<puerto>`, `--user-data-dir=<estado>/window-profile`, `--window-size=1140,760`, `--no-first-run`, `--no-default-browser-check`).
-    2. En macOS y Linux detecta Chrome/Edge/Chromium/Brave en modo `--app=` con perfil aislado y `StartupWMClass=prompt2site`.
+    2. En macOS y Linux detecta Chrome/Edge/Chromium/Brave en modo `--app=` con perfil aislado y `StartupWMClass=click2read`.
     3. Si en un entorno mínimo no existe ningún motor Chromium, cae de forma segura al navegador predeterminado del SO sin fallar.
 
 - **HU DK-2 — Identidad nativa de aplicación (ícono `.ico` embebido + manifiesto web + título)**
-  - *Como* usuario, *quiero* reconocer `prompt2site` por su ícono celeste brillante en el Explorador, la barra de tareas y Alt+Tab.
+  - *Como* usuario, *quiero* reconocer `click2read` por su ícono celeste brillante en el Explorador, la barra de tareas y Alt+Tab.
   - *Criterios de aceptación:*
-    1. Generador puro en Go (`scripts/gen-win-resources.go`) construye `prompt2site.ico` (multi-resolución 16/32/48/256 px con el cuadrado celeste glossy del PDF) y los archivos COFF `.syso` (`rsrc_windows_amd64.syso`) para `prompt2site-ui`, `prompt2site-setup` y `prompt2site-uninstall`.
-    2. La app sirve `/manifest.webmanifest` y `/favicon.svg` / `/icon.png` para que la ventana y la barra de tareas muestren siempre el ícono y el título `prompt2site`.
+    1. Generador puro en Go (`scripts/gen-win-resources.go`) construye `click2read.ico` (multi-resolución 16/32/48/256 px con el cuadrado celeste glossy del PDF) y los archivos COFF `.syso` (`rsrc_windows_amd64.syso`) para `click2read-ui`, `click2read-setup` y `click2read-uninstall`.
+    2. La app sirve `/manifest.webmanifest` y `/favicon.svg` / `/icon.png` para que la ventana y la barra de tareas muestren siempre el ícono y el título `click2read`.
 
 - **HU DK-3 — Ciclo de vida nativo de ventana (cerrar la ventana cierra la UI, no los sitios)**
   - *Como* usuario, *quiero* que cerrar la ventana con la cruz `X` cierre ordenadamente la aplicación de escritorio sin dejar procesos fantasma, pero manteniendo en línea mis sitios publicados.
   - *Criterios de aceptación:*
-    1. Cuando la ventana dedicada `--app=` se cierra (o el navegador envía `/api/window/closed` al descargarse), `prompt2site-ui` apaga su servidor HTTP local limpiamente y borra `ui.json`.
+    1. Cuando la ventana dedicada `--app=` se cierra (o el navegador envía `/api/window/closed` al descargarse), `click2read-ui` apaga su servidor HTTP local limpiamente y borra `ui.json`.
     2. El demonio en segundo plano **no** se detiene (cumple AP-9: *"cerrar la ventana no los apaga"*).
 
 - **HU DK-4 — Instancia única real**
-  - *Como* usuario, *quiero* que si hago doble clic de nuevo en el ícono de `prompt2site` cuando ya está abierto, se enfoque o reutilice la instancia activa en lugar de abrir varias copias repetidas.
+  - *Como* usuario, *quiero* que si hago doble clic de nuevo en el ícono de `click2read` cuando ya está abierto, se enfoque o reutilice la instancia activa en lugar de abrir varias copias repetidas.
   - *Criterios de aceptación:*
     1. `ui.json` valida `/healthz` en `127.0.0.1` y evita duplicar servidores.
 
@@ -140,7 +140,7 @@ Este plan detalla la arquitectura, las historias de usuario (HU), los criterios 
 
 | Fase | Entregables principales | Verificación |
 |---|---|---|
-| **Fase 1** | Generador puro en Go de ícono glossy `prompt2site.ico` + recursos Win32 `.syso` (`scripts/gen-win-resources.go`) y ventana nativa dedicada de escritorio (`ui/app/window.go`, `ui/app/window_windows.go`, `window_darwin.go`, `window_linux.go`, `/manifest.webmanifest`, `/favicon.svg`, `/api/window/closed`). | `go test ./...` en `ui/`, compilación 3 SO, ventana `--app=` verificada sin barra de URL. |
+| **Fase 1** | Generador puro en Go de ícono glossy `click2read.ico` + recursos Win32 `.syso` (`scripts/gen-win-resources.go`) y ventana nativa dedicada de escritorio (`ui/app/window.go`, `ui/app/window_windows.go`, `window_darwin.go`, `window_linux.go`, `/manifest.webmanifest`, `/favicon.svg`, `/api/window/closed`). | `go test ./...` en `ui/`, compilación 3 SO, ventana `--app=` verificada sin barra de URL. |
 | **Fase 2** | Rediseño completo de `ui/app/frontend/` (`index.html`, `style.css`, `app.js`, `i18n/es.json`) replicando las 12 pantallas Frutiger Aero / Aqua + panel *Más cosas* (VPS/DNS/Conexiones/Registros/Ajustes). | `node --check`, pruebas de `ui/app`, inspección visual en vivo pantalla por pantalla comparada con el PDF. |
-| **Fase 3** | Instalador visual (`ui/cmd/prompt2site-setup`) y desinstalador visual (`ui/cmd/prompt2site-uninstall`) en Go stdlib con `-H=windowsgui`, `.syso`, payload embebido comprimido, registro `HKCU\...\Uninstall\prompt2site`, accesos directos con `.ico` y soporte 3 SO en `scripts/build-packages.go`. | Prueba E2E aislada del instalador y desinstalador + pruebas unitarias de instalación/registro/limpieza. |
-| **Fase 4** | Compilación de todos los paquetes en `dist/` (`prompt2site-setup-windows-amd64.exe`, `prompt2site-setup-linux-amd64`, `prompt2site-setup-macos-arm64.tar.gz`, zips portables + `checksums.txt`), `gofmt`, `go vet`, `go test -count=1 ./...` y cierre en `docs/PROGRESS.md`. | Todo en verde sin errores ni procesos colgados. |
+| **Fase 3** | Instalador visual (`ui/cmd/click2read-setup`) y desinstalador visual (`ui/cmd/click2read-uninstall`) en Go stdlib con `-H=windowsgui`, `.syso`, payload embebido comprimido, registro `HKCU\...\Uninstall\click2read`, accesos directos con `.ico` y soporte 3 SO en `scripts/build-packages.go`. | Prueba E2E aislada del instalador y desinstalador + pruebas unitarias de instalación/registro/limpieza. |
+| **Fase 4** | Compilación de todos los paquetes en `dist/` (`click2read-setup-windows-amd64.exe`, `click2read-setup-linux-amd64`, `click2read-setup-macos-arm64.tar.gz`, zips portables + `checksums.txt`), `gofmt`, `go vet`, `go test -count=1 ./...` y cierre en `docs/PROGRESS.md`. | Todo en verde sin errores ni procesos colgados. |

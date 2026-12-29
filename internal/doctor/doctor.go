@@ -1,4 +1,4 @@
-// Package doctor revisa el entorno que prompt2site necesita: cloudflared, ssh,
+// Package doctor revisa el entorno que click2read necesita: cloudflared, ssh,
 // puertos y permisos del directorio de estado. Fix corrige lo corregible
 // (descarga cloudflared verificado).
 package doctor
@@ -28,7 +28,7 @@ func Run() []Check {
 	if p, ok := roomtunnel.FindBinary(); ok {
 		checks = append(checks, Check{Name: "cloudflared", Status: "ok", Detail: p})
 	} else {
-		checks = append(checks, Check{Name: "cloudflared", Status: "error", Detail: "no encontrado; ejecutá `prompt2site doctor --fix` para descargarlo"})
+		checks = append(checks, Check{Name: "cloudflared", Status: "error", Detail: "no encontrado; ejecutá `click2read doctor --fix` para descargarlo"})
 	}
 
 	if p, err := exec.LookPath("ssh"); err == nil {

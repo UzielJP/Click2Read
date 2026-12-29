@@ -19,18 +19,18 @@
   let archiveBlobWorkerUrl = '';
 
   function vendorBase() {
-    if (typeof global.__FG_VENDOR_BASE__ === 'string' && global.__FG_VENDOR_BASE__) {
-      return global.__FG_VENDOR_BASE__.replace(/\/+$/, '') + '/';
+    if (typeof global.__CLICK2READ_VENDOR_BASE__ === 'string' && global.__CLICK2READ_VENDOR_BASE__) {
+      return global.__CLICK2READ_VENDOR_BASE__.replace(/\/+$/, '') + '/';
     }
-    if (global.__FG_ENGINE__ && global.__FG_ENGINE__.platform === 'android') {
+    if (global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android') {
       return '/shared/vendor/';
     }
     return '/vendor/';
   }
 
   function liveVendorBase() {
-    if (global.__FG_ENGINE__ && global.__FG_ENGINE__.platform === 'android' && global.__FG_ENGINE__.baseURL) {
-      return String(global.__FG_ENGINE__.baseURL).replace(/\/+$/, '') + '/shared/vendor/';
+    if (global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android' && global.__CLICK2READ_ENGINE__.baseURL) {
+      return String(global.__CLICK2READ_ENGINE__.baseURL).replace(/\/+$/, '') + '/shared/vendor/';
     }
     return vendorBase();
   }
@@ -257,7 +257,7 @@
     return sqlPromise;
   }
 
-  global.SuisoVendor = {
+  global.Click2ReadVendor = {
     vendorBase,
     loadPDFJS,
     loadPDFLib,

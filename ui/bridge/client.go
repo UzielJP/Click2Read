@@ -1,5 +1,5 @@
 // Package bridge conecta la futura app de escritorio (ui/) con el motor
-// prompt2site exclusivamente mediante CLI (--json) y la API HTTP local del
+// click2read exclusivamente mediante CLI (--json) y la API HTTP local del
 // demonio en 127.0.0.1, sin importar ningún paquete de internal/.
 package bridge
 
@@ -41,19 +41,19 @@ func (c *Client) RunCLI(ctx context.Context, args ...string) ([]byte, int, error
 	return c.RunCLIWithStdin(ctx, "", args...)
 }
 
-// cliEnv construye el entorno para el motor preservando SUISO_DIR y propagando
-// SUISO_BUNDLED_PACKS_DIR y SUISO_TEMPLATE_VENDOR_DIR cuando existen junto al ejecutable de la UI.
+// cliEnv construye el entorno para el motor preservando CLICK2READ_DIR y propagando
+// CLICK2READ_BUNDLED_PACKS_DIR y CLICK2READ_TEMPLATE_VENDOR_DIR cuando existen junto al ejecutable de la UI.
 func (c *Client) cliEnv() []string {
 	var extra []string
 	if c.StateDir != "" {
-		extra = append(extra, "CLICK2READ_DIR="+c.StateDir, "SUISO_DIR="+c.StateDir, "FISCHGLAS_DIR="+c.StateDir)
+		extra = append(extra, "CLICK2READ_DIR="+c.StateDir)
 	}
 	if exe, err := os.Executable(); err == nil && exe != "" {
 		exeDir := filepath.Dir(exe)
-		if strings.TrimSpace(os.Getenv("SUISO_BUNDLED_PACKS_DIR")) == "" {
+		if strings.TrimSpace(os.Getenv("CLICK2READ_BUNDLED_PACKS_DIR")) == "" {
 			cand := filepath.Join(exeDir, "packs")
 			if fi, serr := os.Stat(cand); serr == nil && fi.IsDir() {
-				extra = append(extra, "SUISO_BUNDLED_PACKS_DIR="+cand)
+				extra = append(extra, "CLICK2READ_BUNDLED_PACKS_DIR="+cand)
 			}
 		}
 		if strings.TrimSpace(os.Getenv("CLICK2READ_VENDOR_DIR")) == "" {
@@ -237,8 +237,6 @@ func (c *Client) stopDaemonForReplace() {
 	hc := &http.Client{Timeout: 2 * time.Second}
 	setTokens := func(req *http.Request) {
 		req.Header.Set("X-Click2Read-Token", info.Token)
-		req.Header.Set("X-Suiso-Token", info.Token)
-		req.Header.Set("X-Fischglas-Token", info.Token)
 	}
 	if req, rerr := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:%d/shutdown", info.Port), nil); rerr == nil {
 		setTokens(req)
@@ -300,7 +298,7 @@ type EngineVersionInfo struct {
 
 const ExpectedAPIVersion = 1
 
-// StateDirPath devuelve el directorio de estado efectivo de prompt2site.
+// StateDirPath devuelve el directorio de estado efectivo de click2read.
 func (c *Client) StateDirPath() (string, error) {
 	if c.StateDir != "" {
 		return c.StateDir, nil
@@ -368,30 +366,18 @@ func (c *Client) resolveBinary() string {
 		suffix = ".exe"
 	}
 	if stable, err := c.StableEnginePath(); err == nil {
-		binDir := filepath.Dir(stable)
-		for _, base := range []string{"click2read", "suiso", "fischglas"} {
-			cand := filepath.Join(binDir, base+suffix)
-			if _, err := os.Stat(cand); err == nil {
-				return cand
-			}
+		cand := filepath.Join(filepath.Dir(stable), "click2read"+suffix)
+		if _, err := os.Stat(cand); err == nil {
+			return cand
 		}
 	}
 	if exe, err := os.Executable(); err == nil {
-		exeDir := filepath.Dir(exe)
-		for _, base := range []string{"click2read", "suiso", "fischglas"} {
-			cand := filepath.Join(exeDir, base+suffix)
-			if _, err := os.Stat(cand); err == nil {
-				return cand
-			}
+		cand := filepath.Join(filepath.Dir(exe), "click2read"+suffix)
+		if _, err := os.Stat(cand); err == nil {
+			return cand
 		}
 	}
 	if p, err := exec.LookPath("click2read" + suffix); err == nil {
-		return p
-	}
-	if p, err := exec.LookPath("suiso" + suffix); err == nil {
-		return p
-	}
-	if p, err := exec.LookPath("fischglas" + suffix); err == nil {
 		return p
 	}
 	return "click2read" + suffix
@@ -438,8 +424,6 @@ func (c *Client) callDaemonOnce(ctx context.Context, method, path string, reqBod
 		return 0, err
 	}
 	req.Header.Set("X-Click2Read-Token", info.Token)
-	req.Header.Set("X-Suiso-Token", info.Token)
-	req.Header.Set("X-Fischglas-Token", info.Token)
 	if reqBody != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -526,10 +510,7 @@ func (c *Client) ProxyDaemon(ctx context.Context, w http.ResponseWriter, r *http
 		if reqErr != nil {
 			return nil, reqErr
 		}
-		req.Header.Set("X-Suiso-Token", di.Token)
-		req.Header.Set("X-Fischglas-Token", di.Token)
 		req.Header.Set("X-Click2Read-Token", di.Token)
-		req.Header.Set("X-Prompt2site-Token", di.Token)
 		for _, h := range []string{"Content-Type", "Range", "If-None-Match", "If-Modified-Since", "Accept"} {
 			if v := r.Header.Get(h); v != "" {
 				req.Header.Set(h, v)
@@ -565,7 +546,7 @@ func (c *Client) ProxyDaemon(ctx context.Context, w http.ResponseWriter, r *http
 		"Content-Disposition", "Content-Security-Policy", "Cache-Control",
 		"X-Content-Type-Options", "Referrer-Policy", "ETag", "Last-Modified",
 		"Cross-Origin-Opener-Policy", "Cross-Origin-Embedder-Policy",
-		"Cross-Origin-Resource-Policy", "X-Suiso-Office-Cache",
+		"Cross-Origin-Resource-Policy", "X-Click2Read-Office-Cache",
 	} {
 		if v := res.Header.Get(h); v != "" {
 			w.Header().Set(h, v)
@@ -613,38 +594,18 @@ func candidateStateDirs() ([]string, error) {
 	if d := os.Getenv("CLICK2READ_DIR"); d != "" {
 		return []string{d}, nil
 	}
-	if d := os.Getenv("SUISO_DIR"); d != "" {
-		return []string{d}, nil
-	}
-	if d := os.Getenv("FISCHGLAS_DIR"); d != "" {
-		return []string{d}, nil
-	}
-	if d := os.Getenv("CLICK2SITE_DIR"); d != "" {
-		return []string{d}, nil
-	}
-	if d := os.Getenv("PROMPT2SITE_DIR"); d != "" {
-		return []string{d}, nil
-	}
 	if runtime.GOOS == "windows" {
 		base, err := os.UserConfigDir()
 		if err != nil {
 			return nil, err
 		}
-		return []string{
-			filepath.Join(base, "click2read"),
-			filepath.Join(base, "suiso"),
-			filepath.Join(base, "fischglas"),
-		}, nil
+		return []string{filepath.Join(base, "click2read")}, nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, err
 	}
-	return []string{
-		filepath.Join(home, ".click2read"),
-		filepath.Join(home, ".suiso"),
-		filepath.Join(home, ".fischglas"),
-	}, nil
+	return []string{filepath.Join(home, ".click2read")}, nil
 }
 
 func defaultStateDir() (string, error) {

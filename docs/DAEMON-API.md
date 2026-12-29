@@ -1,11 +1,11 @@
-# API HTTP local del demonio (`prompt2site daemon`)
+# API HTTP local del demonio (`click2read daemon`)
 
 El demonio escucha **exclusivamente en `127.0.0.1`** sobre un puerto efímero y publica su dirección y token aleatorio en `<estado>/daemon.json` (permisos `0600`).
 
 ## Autenticación
 
 Todas las rutas exigen el token de `daemon.json` mediante una de estas cabeceras:
-- `X-Prompt2site-Token: <token>`
+- `X-Click2Read-Token: <token>`
 - `Authorization: Bearer <token>`
 
 Sin token válido, el demonio responde `401 Unauthorized` con `{"error": "no autorizado"}`. El token nunca se registra en logs ni respuestas.
@@ -69,7 +69,7 @@ Activa una release preparada (`releaseId`) o prepara y activa una carpeta `siteD
   }
   ```
 - **200 OK:** `{"site": "demo", "releaseId": "rel-...", "mode": "quick", "localUrl": "http://127.0.0.1:54321", "files": 4, "bytes": 1200}`
-- **400 Bad Request:** parámetros inválidos, `.prompt2site.json` inválido, `releaseId` no encontrado o `{"error": "secretos encontrados", "findings": [...]}` (con valores redactados `[OCULTO]`).
+- **400 Bad Request:** parámetros inválidos, `.click2read.json` inválido, `releaseId` no encontrado o `{"error": "secretos encontrados", "findings": [...]}` (con valores redactados `[OCULTO]`).
 - **500 Internal Server Error:** `{"error": "..."}`
 
 ### `GET /logs?name=<sitio>`
@@ -87,7 +87,7 @@ Lista las vistas previas locales activas (sin túnel).
 - **200 OK:** `{"previews": [{"id": "prev-...", "folder": "...", "url": "http://127.0.0.1:..."}]}`
 
 ### `POST /preview`
-Construye en un directorio temporal la release exacta que se publicaría (mismas exclusiones, escáner y `.prompt2site.json`) y la sirve en un puerto libre de `127.0.0.1`, sin abrir túnel ni modificar sitios publicados.
+Construye en un directorio temporal la release exacta que se publicaría (mismas exclusiones, escáner y `.click2read.json`) y la sirve en un puerto libre de `127.0.0.1`, sin abrir túnel ni modificar sitios publicados.
 - **Cuerpo JSON:** `{"folder": "/ruta/proyecto", "siteDir": "/ruta/proyecto/site", "maxFileSize": 0, "allowSecrets": false}`
 - **200 OK:** `{"id": "prev-...", "url": "http://127.0.0.1:...", "folder": "...", "files": 3, "bytes": 1024, "excluded": [...], "unreviewed": [...]}`
 - **400 Bad Request:** configuración inválida o `{"error": "secretos encontrados", "findings": [...]}`.

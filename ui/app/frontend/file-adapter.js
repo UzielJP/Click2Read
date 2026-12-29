@@ -1,19 +1,19 @@
 /* Capa de archivos unificada (FileAdapter — PC y Android sobre motor Go).
  * En PC habla con el proxy local de ui/app (/api/explorer/* y /api/share/* con X-UI-Token).
  * En Android habla con el mismo motor Go local en 127.0.0.1:<puerto> configurado vía
- * window.__FG_ENGINE__ ({ baseURL, token, apiPrefix, sharePrefix, tokenHeader, platform }).
+ * window.__CLICK2READ_ENGINE__ ({ baseURL, token, apiPrefix, sharePrefix, tokenHeader, platform }).
  * Así PC y Android comparten el mismo adaptador HTTP y los mismos 21 visores sin duplicar SAF.
  */
 (function (global) {
   'use strict';
 
   function engineCfg() {
-    return global.__FG_ENGINE__ || null;
+    return global.__CLICK2READ_ENGINE__ || null;
   }
 
   function getUIToken() {
     const cfg = engineCfg();
-    return (cfg && cfg.token) || global.__P2S_UI_TOKEN__ || '';
+    return (cfg && cfg.token) || global.__CLICK2READ_UI_TOKEN__ || '';
   }
 
   function resolvePath(path) {
@@ -42,7 +42,7 @@
   }
 
   function refreshAndroidEngine(forceRestart) {
-    const nb = global.FischglasNative;
+    const nb = global.Click2ReadNative;
     if (!nb) return false;
     try {
       const fn = forceRestart && typeof nb.ensureEngine === 'function'
@@ -53,7 +53,7 @@
       if (!raw) return false;
       const parsed = JSON.parse(raw);
       if (parsed && parsed.baseURL && parsed.token) {
-        global.__FG_ENGINE__ = Object.assign({}, global.__FG_ENGINE__ || {}, parsed);
+        global.__CLICK2READ_ENGINE__ = Object.assign({}, global.__CLICK2READ_ENGINE__ || {}, parsed);
         return true;
       }
     } catch (_) {}
@@ -61,12 +61,12 @@
   }
 
   async function apiFetch(url, opts) {
-    if (global.FischglasNative && (!engineCfg() || !engineCfg().baseURL)) {
+    if (global.Click2ReadNative && (!engineCfg() || !engineCfg().baseURL)) {
       refreshAndroidEngine(true);
     }
     const baseOpts = opts || {};
     const canRetry = !baseOpts.method || baseOpts.method.toUpperCase() === 'GET' || baseOpts.method.toUpperCase() === 'HEAD';
-    const maxAttempts = global.FischglasNative ? 3 : (canRetry ? 2 : 1);
+    const maxAttempts = global.Click2ReadNative ? 3 : (canRetry ? 2 : 1);
 
     let res;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -83,16 +83,16 @@
         res = await fetch(target, o);
       } catch (_netErr) {
         if (attempt + 1 < maxAttempts) {
-          if (global.FischglasNative) {
+          if (global.Click2ReadNative) {
             refreshAndroidEngine(true);
           }
           await new Promise((r) => setTimeout(r, 400));
           continue;
         }
-        throw new Error('No pudimos conectar con el motor local en 127.0.0.1. Revisá que Suisō siga abierto.');
+        throw new Error('No pudimos conectar con el motor local en 127.0.0.1. Revisá que Click2Read siga abierto.');
       }
       // Si el motor Go en Android se reinició con un token nuevo, refrescar y reintentar una vez.
-      if (res.status === 401 && global.FischglasNative && attempt + 1 < maxAttempts) {
+      if (res.status === 401 && global.Click2ReadNative && attempt + 1 < maxAttempts) {
         if (refreshAndroidEngine(true)) {
           continue;
         }
@@ -178,24 +178,24 @@
     },
 
     async readText(root, relPath) {
-      const maxAttempts = global.FischglasNative ? 2 : 1;
+      const maxAttempts = global.Click2ReadNative ? 2 : 1;
       let res;
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
         const cfg = engineCfg();
         const tok = getUIToken();
-        const hdrName = (cfg && cfg.tokenHeader) || (cfg && cfg.token ? 'X-Suiso-Token' : 'X-UI-Token');
+        const hdrName = (cfg && cfg.tokenHeader) || (cfg && cfg.token ? 'X-Click2Read-Token' : 'X-UI-Token');
         const headers = tok ? { [hdrName]: tok } : undefined;
         try {
           res = await fetch(this.fileURL(root, relPath, false), headers ? { headers } : undefined);
         } catch (err) {
-          if (attempt + 1 < maxAttempts && global.FischglasNative) {
+          if (attempt + 1 < maxAttempts && global.Click2ReadNative) {
             refreshAndroidEngine(false);
             await new Promise((r) => setTimeout(r, 250));
             continue;
           }
           throw err;
         }
-        if (res.status === 401 && global.FischglasNative && attempt + 1 < maxAttempts) {
+        if (res.status === 401 && global.Click2ReadNative && attempt + 1 < maxAttempts) {
           refreshAndroidEngine(true);
           continue;
         }
@@ -414,6 +414,24 @@
       return apiFetch('/api/explorer/docs/rtf?' + qs({ root, path: relPath }));
     },
 
+    readXPS(root, relPath) {
+      return apiFetch('/api/explorer/docs/xps?' + qs({ root, path: relPath }));
+    },
+
+    openExternal(root, relPath) {
+      const nb = global.Click2ReadNative || global.Click2ReadViewerNative;
+      if (nb && typeof nb.openExternalFile === 'function') {
+        const ok = nb.openExternalFile(String(root || ''), String(relPath || ''));
+        return ok
+          ? Promise.resolve({ ok: true })
+          : Promise.reject(new Error('No se pudo abrir este archivo externamente en Android (bloqueado o sin aplicación).'));
+      }
+      return apiFetch('/api/explorer/open-external', {
+        method: 'POST',
+        body: { root, relPath }
+      });
+    },
+
     readLegacyDoc(root, relPath) {
       return apiFetch('/api/explorer/docs/legacy?' + qs({ root, path: relPath }));
     },
@@ -514,8 +532,8 @@
     }
   };
 
-  if (!global.FischglasAdapter) {
-    global.FischglasAdapter = DesktopHTTPAdapter;
+  if (!global.Click2ReadAdapter) {
+    global.Click2ReadAdapter = DesktopHTTPAdapter;
   }
   global.DesktopHTTPAdapter = DesktopHTTPAdapter;
 })(window);

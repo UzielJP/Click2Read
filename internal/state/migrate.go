@@ -15,7 +15,7 @@ const migrationMarker = ".migrated-legacy-read-state"
 
 // MigrateLegacyReadDir copia de forma selectiva, atómica e idempotente únicamente
 // los datos pertenecientes a Click2Read (explorer-meta/ y packs de lectura distintos
-// de web-studio*) desde un directorio heredado (suiso, fischglas o click2site).
+// de web-studio*) desde un directorio heredado (click2read, click2read o click2read).
 // Nunca modifica ni borra el directorio origen y jamás copia sitios, releases,
 // perfiles VPS ni credenciales de publicación cloud.
 func MigrateLegacyReadDir(legacyDir, targetDir string) (bool, error) {

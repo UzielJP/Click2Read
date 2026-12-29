@@ -5,14 +5,14 @@
 (function (global) {
   'use strict';
 
-  const kit = global.SuisoKit || (global.Suiso && global.Suiso.kit);
+  const kit = global.Click2ReadKit || (global.Click2Read && global.Click2Read.kit);
   const $ = kit ? kit.$ : (id) => document.getElementById(id);
 
   let currentScreen = 'explorer';
   let toastTimer = null;
 
   function uiToken() {
-    return global.__P2S_UI_TOKEN__ || '';
+    return global.__CLICK2READ_UI_TOKEN__ || '';
   }
 
   function showToast(msg) {
@@ -35,8 +35,8 @@
     document.querySelectorAll('.nav-item[data-nav]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-nav') === target);
     });
-    if (global.SuisoShell && typeof global.SuisoShell.onScreenChanged === 'function') {
-      global.SuisoShell.onScreenChanged(target);
+    if (global.Click2ReadShell && typeof global.Click2ReadShell.onScreenChanged === 'function') {
+      global.Click2ReadShell.onScreenChanged(target);
     }
   }
 
@@ -76,8 +76,8 @@
         const nav = btn.getAttribute('data-nav');
         if (nav === 'recent' || nav === 'share') {
           showScreen('explorer');
-          if (global.FischglasExplorer && nav === 'share' && typeof global.FischglasExplorer.openShareModal === 'function') {
-            global.FischglasExplorer.openShareModal();
+          if (global.Click2ReadExplorer && nav === 'share' && typeof global.Click2ReadExplorer.openShareModal === 'function') {
+            global.Click2ReadExplorer.openShareModal();
           }
           return;
         }
@@ -111,11 +111,11 @@
       });
     }
 
-    const closeBtn = $('suiso-win-close');
+    const closeBtn = $('click2read-win-close');
     if (closeBtn) {
       closeBtn.addEventListener('click', () => {
-        if (global.SuisoShell && typeof global.SuisoShell.handleExitRequest === 'function') {
-          global.SuisoShell.handleExitRequest();
+        if (global.Click2ReadShell && typeof global.Click2ReadShell.handleExitRequest === 'function') {
+          global.Click2ReadShell.handleExitRequest();
         }
       });
     }
@@ -126,8 +126,8 @@
     try {
       const es = new EventSource('/window-stream?t=' + encodeURIComponent(uiToken()));
       es.addEventListener('standalone-open', (ev) => {
-        if (global.FischglasExplorer && typeof global.FischglasExplorer.openStandaloneSession === 'function') {
-          global.FischglasExplorer.openStandaloneSession(String(ev.data || '').trim());
+        if (global.Click2ReadExplorer && typeof global.Click2ReadExplorer.openStandaloneSession === 'function') {
+          global.Click2ReadExplorer.openStandaloneSession(String(ev.data || '').trim());
         }
       });
     } catch (_) {}
@@ -142,13 +142,13 @@
       showToast('Iniciando motor Click2Read: ' + err.message);
     }
     refreshDaemonStatus();
-    if (global.FischglasExplorer && typeof global.FischglasExplorer.init === 'function') {
-      global.FischglasExplorer.init();
+    if (global.Click2ReadExplorer && typeof global.Click2ReadExplorer.init === 'function') {
+      global.Click2ReadExplorer.init();
     }
     showScreen('explorer');
   }
 
-  global.__SUISO_APP__ = {
+  global.__CLICK2READ_APP__ = {
     showScreen,
     showToast,
     getCurrentScreen: () => currentScreen,

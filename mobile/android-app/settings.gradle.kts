@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "FischglasAndroid"
+rootProject.name = "Click2ReadAndroid"
 include(":app")

@@ -1,9 +1,9 @@
 /* Visores de imagen (incl. HEIC/TIFF/PSD), audio, video, web aislada (sandbox) y formato no soportado.
- * Se registran sobre window.FischglasViewers compartiendo PC y Android.
+ * Se registran sobre window.Click2ReadViewers compartiendo PC y Android.
  */
 (function (global) {
   'use strict';
-  const V = global.FischglasViewers;
+  const V = global.Click2ReadViewers;
   if (!V) return;
   const {
     register, el, fmtSize, attachPinchZoom, observeAutoFit,
@@ -34,9 +34,9 @@
       const btnMeta = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Metadatos / GPS');
       const status = el('span', { className: 'muted-note' });
       bar.append(bZoomOut, lblZoom, bZoomIn, bZoomFit, btnEdit, btnMeta);
-      if (global.SuisoPacksUI && typeof global.SuisoPacksUI.openSuiteOverlay === 'function') {
+      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
         const btnOCR = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'ocr-studio', title: 'Reconocer texto offline con OCR Studio (Tesseract.js)' }, 'OCR');
-        btnOCR.onclick = () => global.SuisoPacksUI.openSuiteOverlay('ocr-studio', {
+        btnOCR.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('ocr-studio', {
           root: ctx.root,
           relPath: archivo.relPath,
           fileName: archivo.name,
@@ -117,10 +117,10 @@
       const metaBox = el('div', { className: 'v-subpanel hidden' });
       contenedor.append(bar, specialBox, stage, editorBox, metaBox);
 
-      if (isSpecial && global.FischglasViewers && typeof global.FischglasViewers.decodeSpecialImage === 'function') {
+      if (isSpecial && global.Click2ReadViewers && typeof global.Click2ReadViewers.decodeSpecialImage === 'function') {
         status.textContent = 'Decodificando ' + ext.toUpperCase().slice(1) + ' offline…';
         try {
-          const decoded = await global.FischglasViewers.decodeSpecialImage(archivo, ctx, {
+          const decoded = await global.Click2ReadViewers.decodeSpecialImage(archivo, ctx, {
             ext,
             img,
             bar,
@@ -281,8 +281,39 @@
       metaInfo.append(titleEl, subEl);
       metaCard.append(coverEl, metaInfo);
       const msg = subEl;
+      const VC = global.Click2ReadViewerCommon || null;
+      const keys = global.Click2ReadStorageKeys || {};
+      const audioStateKey = (keys.audioStatePrefix || 'click2read_audio_state_') + (archivo.relPath || archivo.name || '');
+      const savedAudio = (VC && VC.ViewerState) ? VC.ViewerState.load(audioStateKey, {}) : {};
       const audio = el('audio', { controls: 'true', src: archivo.url, style: { width: '100%', maxWidth: '640px', marginTop: '6px' } });
-      audio.onerror = () => { msg.textContent = 'Este formato de audio no está soportado por el navegador.'; };
+      audio.onerror = () => {
+        msg.textContent = 'Este formato de audio no está soportado por el navegador.';
+        if (VC && typeof VC.showFallbackNotice === 'function') {
+          VC.showFallbackNotice(stage, {
+            title: 'Audio no compatible con el motor nativo',
+            detail: 'Podés abrirlo con un reproductor externo instalado.',
+            actions: VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)
+              ? [{ label: 'Abrir externamente', primary: true, onClick: () => VC.openExternalAction(ctx, archivo) }]
+              : []
+          });
+        }
+      };
+      audio.onloadedmetadata = () => {
+        const savedT = Number(savedAudio && savedAudio.time) || 0;
+        if (audio.duration > 60 && savedT > 3 && savedT < audio.duration - 3) {
+          audio.currentTime = savedT;
+        }
+        const savedRate = Number(savedAudio && savedAudio.rate) || 1;
+        if (savedRate > 0) audio.playbackRate = savedRate;
+      };
+      let lastSavedAudioSec = -1;
+      audio.ontimeupdate = () => {
+        const sec = Math.floor(audio.currentTime || 0);
+        if (audio.duration > 60 && Math.abs(sec - lastSavedAudioSec) >= 5 && VC && VC.ViewerState) {
+          lastSavedAudioSec = sec;
+          VC.ViewerState.save(audioStateKey, { time: sec, rate: audio.playbackRate || 1 });
+        }
+      };
       if (ctx && ctx.adapter && typeof ctx.adapter.audioMeta === 'function' && ctx.root) {
         ctx.adapter.audioMeta(ctx.root, archivo.relPath).then((m) => {
           if (!m) return;
@@ -295,13 +326,27 @@
           }
         }).catch(() => {});
       }
+      const bBack15 = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Retroceder 15 segundos' }, '−15 s');
+      const bFwd15 = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Adelantar 15 segundos' }, '+15 s');
+      const speedSel = el('select', { className: 'aero-select sm', 'aria-label': 'Velocidad de reproducción' });
+      [0.75, 1, 1.25, 1.5, 2].forEach((r) => {
+        const opt = el('option', { value: String(r) }, r + '×');
+        if (Number(savedAudio && savedAudio.rate || 1) === r) opt.selected = true;
+        speedSel.appendChild(opt);
+      });
+      bBack15.onclick = () => { audio.currentTime = Math.max(0, (audio.currentTime || 0) - 15); };
+      bFwd15.onclick = () => { audio.currentTime = Math.min(audio.duration || Infinity, (audio.currentTime || 0) + 15); };
+      speedSel.onchange = () => {
+        audio.playbackRate = Number(speedSel.value) || 1;
+        if (VC && VC.ViewerState) VC.ViewerState.save(audioStateKey, { time: Math.floor(audio.currentTime || 0), rate: audio.playbackRate });
+      };
       const btnQueue = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Enviar a la barra de Modo Música');
       btnQueue.onclick = () => { if (ctx.onPlayAudio) ctx.onPlayAudio(archivo); };
       const audioActions = el('div', { className: 'v-toolbar', style: { marginTop: '10px' } });
-      audioActions.appendChild(btnQueue);
-      if (global.SuisoPacksUI && typeof global.SuisoPacksUI.openSuiteOverlay === 'function') {
+      audioActions.append(bBack15, bFwd15, speedSel, btnQueue);
+      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
         const btnWave = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'audio-studio', title: 'Abrir forma de onda y recortador WAV en Audio Studio' }, 'Editar onda');
-        btnWave.onclick = () => global.SuisoPacksUI.openSuiteOverlay('audio-studio', {
+        btnWave.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('audio-studio', {
           root: ctx.root,
           relPath: archivo.relPath,
           fileName: archivo.name,
@@ -311,7 +356,7 @@
           toast: ctx.notificar
         });
         const btnMedia = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'media-studio', title: 'Procesar o convertir con Media Studio (FFmpeg)' }, 'Media Studio');
-        btnMedia.onclick = () => global.SuisoPacksUI.openSuiteOverlay('media-studio', {
+        btnMedia.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('media-studio', {
           root: ctx.root,
           relPath: archivo.relPath,
           inputRel: archivo.relPath,
@@ -346,9 +391,9 @@
       const msg = el('span', { className: 'muted-note' }, 'Reproductor local (' + fmtSize(archivo.size) + ')');
       const btnSub = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Cargar subtítulos (.srt / .vtt)');
       bar.append(msg, btnSub);
-      if (global.SuisoPacksUI && typeof global.SuisoPacksUI.openSuiteOverlay === 'function') {
+      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
         const btnMedia = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'media-studio', title: 'Recortar, crear GIF, extraer audio o comprimir en Media Studio' }, 'Media Studio');
-        btnMedia.onclick = () => global.SuisoPacksUI.openSuiteOverlay('media-studio', {
+        btnMedia.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('media-studio', {
           root: ctx.root,
           relPath: archivo.relPath,
           inputRel: archivo.relPath,
@@ -372,14 +417,26 @@
         video.style.objectFit = 'contain';
       }
       const unbindVideoFit = observeAutoFit(videoStage, () => fitVideo());
-      video.onerror = () => { msg.textContent = 'Este formato o códec de video no está soportado por el navegador.'; };
-      const resumeKey = 'fg_video_' + archivo.relPath;
+      video.onerror = () => {
+        msg.textContent = 'Este formato o códec de video no está soportado por el navegador.';
+        const VC = global.Click2ReadViewerCommon || null;
+        if (VC && typeof VC.showFallbackNotice === 'function') {
+          VC.showFallbackNotice(contenedor, {
+            title: 'Códec de video no soportado por el visor nativo',
+            detail: 'Podés abrirlo con tu reproductor externo o convertirlo con Media Studio (pack opcional).',
+            actions: VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)
+              ? [{ label: 'Abrir con app externa', primary: true, onClick: () => VC.openExternalAction(ctx, archivo) }]
+              : []
+          });
+        }
+      };
+      const resumeKey = 'click2read_video_' + archivo.relPath;
       let trackObjectUrl = '';
 
       async function attachSubtitles(subRelPath) {
         const raw = await ctx.adapter.readText(ctx.root, subRelPath);
-        const vtt = global.FischglasCore && global.FischglasCore.srtToVtt
-          ? global.FischglasCore.srtToVtt(raw)
+        const vtt = global.Click2ReadCore && global.Click2ReadCore.srtToVtt
+          ? global.Click2ReadCore.srtToVtt(raw)
           : ('WEBVTT\n\n' + raw.replace(/\r\n/g, '\n').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2'));
         if (trackObjectUrl) URL.revokeObjectURL(trackObjectUrl);
         trackObjectUrl = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
@@ -417,7 +474,7 @@
               const bAuto = el('button', { className: 'pill-btn blue sm', type: 'button', 'data-auto-sub': '1' }, 'Cargar ' + match.name);
               bAuto.onclick = () => attachSubtitles(match.relPath).catch((e) => ctx.notificar('No se pudieron cargar subtítulos: ' + e.message));
               bar.appendChild(bAuto);
-              if (typeof contenedor.dispatchEvent === 'function') contenedor.dispatchEvent(new CustomEvent('suiso-toolbar-sync'));
+              if (typeof contenedor.dispatchEvent === 'function') contenedor.dispatchEvent(new CustomEvent('click2read-toolbar-sync'));
             }
           })
           .catch(() => {});
@@ -463,9 +520,9 @@
         bar.appendChild(btnOrig);
       }
 
-      if (global.SuisoPacksUI && typeof global.SuisoPacksUI.openSuiteOverlay === 'function') {
+      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
         const btnCM = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'code-studio', title: 'Abrir en Code Studio (CodeMirror 6)' }, 'CodeMirror');
-        btnCM.onclick = () => global.SuisoPacksUI.openSuiteOverlay('code-studio', {
+        btnCM.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('code-studio', {
           root: ctx.root,
           relPath: archivo.relPath,
           fileName: archivo.name,
@@ -580,7 +637,13 @@
         el('div', {}, 'Modificado: ' + (archivo.modTime || '—'))
       );
       const bar = el('div', { className: 'v-toolbar', style: { marginTop: '12px' } });
-      const bDl = el('a', { href: ctx.adapter.fileURL(ctx.root, archivo.relPath, true), className: 'pill-btn blue sm' }, 'Descargar / abrir fuera');
+      const VC = global.Click2ReadViewerCommon || null;
+      if (VC && VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)) {
+        const bExt = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Abrir con app externa');
+        bExt.onclick = () => VC.openExternalAction(ctx, archivo);
+        bar.appendChild(bExt);
+      }
+      const bDl = el('a', { href: ctx.adapter.fileURL(ctx.root, archivo.relPath, true), className: 'pill-btn silver sm' }, 'Descargar');
       const bHash = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Calcular SHA-256');
       const bSplit = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Partir en bloques');
       const extraOut = el('pre', { className: 'v-pre hidden', style: { marginTop: '10px' } });
@@ -590,8 +653,8 @@
         extraOut.textContent = 'SHA-256: ' + h.sha256 + '\nSHA-1:   ' + h.sha1 + '\nMD5:     ' + h.md5;
       };
       bSplit.onclick = async () => {
-        const rawKb = (global.SuisoShell && global.SuisoShell.promptDialog)
-          ? await global.SuisoShell.promptDialog('Partir archivo en bloques', 'Tamaño de cada parte en KB (mínimo 2 KB):', '1024')
+        const rawKb = (global.Click2ReadShell && global.Click2ReadShell.promptDialog)
+          ? await global.Click2ReadShell.promptDialog('Partir archivo en bloques', 'Tamaño de cada parte en KB (mínimo 2 KB):', '1024')
           : prompt('Tamaño de cada parte en KB (mínimo 2 KB):', '1024');
         const mb = Number(rawKb || '0');
         if (!mb || mb < 2) return;

@@ -46,9 +46,9 @@
       }
 
       // Navegador (PC / Android WebView): cargar <script> de forma perezosa solo al abrir la suite.
-      global.__SuisoPacksSuiteFactories = global.__SuisoPacksSuiteFactories || {};
-      if (typeof global.__SuisoPacksSuiteFactories[suiteId] === 'function') {
-        const mounter = global.__SuisoPacksSuiteFactories[suiteId](ctx);
+      global.__Click2ReadPacksSuiteFactories = global.__Click2ReadPacksSuiteFactories || {};
+      if (typeof global.__Click2ReadPacksSuiteFactories[suiteId] === 'function') {
+        const mounter = global.__Click2ReadPacksSuiteFactories[suiteId](ctx);
         loadedMounters.set(suiteId, mounter);
         return mounter;
       }
@@ -62,7 +62,7 @@
         sc.src = url;
         sc.async = true;
         sc.onload = () => {
-          const factory = global.__SuisoPacksSuiteFactories[suiteId];
+          const factory = global.__Click2ReadPacksSuiteFactories[suiteId];
           if (typeof factory !== 'function') {
             reject(new Error('Suite cargada sin fábrica registrada: ' + suiteId));
             return;
@@ -123,15 +123,15 @@
       filter: 'all' // 'all' | 'enabled' | 'disabled'
     };
 
-    const root = el(doc, 'div', { className: 'ex-mode-card suiso-packs-center', 'data-suiso-packs-center': '1' });
-    const summaryBar = el(doc, 'div', { className: 'suiso-packs-summary' });
-    const filterBar = el(doc, 'div', { className: 'v-toolbar suiso-packs-filters', role: 'group', 'aria-label': 'Filtrar packs' });
+    const root = el(doc, 'div', { className: 'ex-mode-card click2read-packs-center', 'data-click2read-packs-center': '1' });
+    const summaryBar = el(doc, 'div', { className: 'click2read-packs-summary' });
+    const filterBar = el(doc, 'div', { className: 'v-toolbar click2read-packs-filters', role: 'group', 'aria-label': 'Filtrar packs' });
     const statusBanner = el(doc, 'div', {
       className: 'info-note',
       textContent: 'Todos los packs ya vienen instalados de fábrica (sin descargar nada), pero arrancan apagados para no consumir RAM. Tocá Habilitar → Abrir; cuando termines, Deshabilitar libera la memoria.'
     });
-    const listWrap = el(doc, 'div', { className: 'suiso-packs-list' });
-    const advBody = el(doc, 'div', { className: 'suiso-packs-adv-body' });
+    const listWrap = el(doc, 'div', { className: 'click2read-packs-list' });
+    const advBody = el(doc, 'div', { className: 'click2read-packs-adv-body' });
 
     const indexInput = el(doc, 'input', {
       type: 'url',
@@ -278,16 +278,16 @@
           : '0 MB RAM (apagado)';
 
         const card = el(doc, 'section', {
-          className: 'suiso-pack-card' + (isEnabled ? ' is-enabled' : ''),
+          className: 'click2read-pack-card' + (isEnabled ? ' is-enabled' : ''),
           'data-pack-id': pack.id,
           'data-pack-enabled': isEnabled ? 'true' : 'false'
         });
 
-        const header = el(doc, 'div', { className: 'suiso-pack-card-head' }, [
+        const header = el(doc, 'div', { className: 'click2read-pack-card-head' }, [
           el(doc, 'div', {}, [
-            el(doc, 'span', { className: 'suiso-pack-title', textContent: pack.displayName || pack.id }),
+            el(doc, 'span', { className: 'click2read-pack-title', textContent: pack.displayName || pack.id }),
             el(doc, 'span', {
-              className: 'suiso-pack-meta',
+              className: 'click2read-pack-meta',
               textContent: 'v' + (pack.installedVersion || pack.pinnedVersion || '') + ' · ~' + (pack.estimatedSizeMb || 1) + ' MB disco · ' + ramLabel + ' · ' + (pack.license || '')
             })
           ]),
@@ -296,11 +296,11 @@
 
         const desc = el(doc, 'p', { className: 'muted-note', textContent: pack.purpose || '' });
         const whenNote = uxMeta && uxMeta.whenToUse
-          ? el(doc, 'div', { className: 'suiso-pack-when', 'data-pack-when': pack.id, textContent: 'Cuándo usarlo: ' + uxMeta.whenToUse })
+          ? el(doc, 'div', { className: 'click2read-pack-when', 'data-pack-when': pack.id, textContent: 'Cuándo usarlo: ' + uxMeta.whenToUse })
           : null;
 
-        const capsRow = el(doc, 'div', { className: 'suiso-pack-caps' },
-          (pack.capabilities || []).map((cap) => el(doc, 'span', { className: 'suiso-pack-cap-chip', textContent: cap }))
+        const capsRow = el(doc, 'div', { className: 'click2read-pack-caps' },
+          (pack.capabilities || []).map((cap) => el(doc, 'span', { className: 'click2read-pack-cap-chip', textContent: cap }))
         );
 
         const notices = [];
@@ -317,12 +317,12 @@
           notices.push(el(doc, 'div', { className: 'muted-note', textContent: n }));
         });
 
-        const actions = el(doc, 'div', { className: 'suiso-pack-actions' });
+        const actions = el(doc, 'div', { className: 'click2read-pack-actions' });
 
         if (pack.installed) {
           const btnToggle = el(doc, 'button', {
             type: 'button',
-            className: isEnabled ? 'pill-btn silver sm suiso-pack-disable-btn' : 'pill-btn blue sm',
+            className: isEnabled ? 'pill-btn silver sm click2read-pack-disable-btn' : 'pill-btn blue sm',
             'data-action': 'toggle',
             'data-target-enabled': isEnabled ? 'false' : 'true',
             textContent: isEnabled ? 'Deshabilitar' : 'Habilitar',
@@ -466,7 +466,7 @@
           }
         });
 
-        const row = el(doc, 'div', { className: 'suiso-packs-adv-row', 'data-adv-pack': pack.id }, [
+        const row = el(doc, 'div', { className: 'click2read-packs-adv-row', 'data-adv-pack': pack.id }, [
           el(doc, 'span', { textContent: (pack.displayName || pack.id) + ' (v' + (pack.installedVersion || pack.pinnedVersion || '') + ')' }),
           el(doc, 'div', { className: 'v-toolbar' }, [btnInstall, btnRollback, btnUninstall])
         ]);
@@ -485,7 +485,7 @@
       el(doc, 'span', { className: 'status-pill ok', textContent: 'Ed25519 + SHA-256 · 0 MB RAM inactivos · Cero CDN' })
     ]);
 
-    const advancedDetails = el(doc, 'details', { className: 'suiso-packs-advanced', 'data-packs-advanced': '1' }, [
+    const advancedDetails = el(doc, 'details', { className: 'click2read-packs-advanced', 'data-packs-advanced': '1' }, [
       el(doc, 'summary', { textContent: 'Opciones avanzadas (actualizar / importar .zip / rollback)' }),
       advBody
     ]);
@@ -529,9 +529,9 @@
       ? opts.onOpenPackCenter
       : () => renderPackCenter(container, opts);
 
-    if (typeof container._suisoSuiteCleanup === 'function') {
-      try { container._suisoSuiteCleanup(); } catch (_) {}
-      container._suisoSuiteCleanup = null;
+    if (typeof container._click2readSuiteCleanup === 'function') {
+      try { container._click2readSuiteCleanup(); } catch (_) {}
+      container._click2readSuiteCleanup = null;
     }
 
     let pack = opts.pack || null;
@@ -603,7 +603,7 @@
       });
 
       const disabledCard = el(doc, 'section', {
-        className: 'ex-mode-card suiso-suite-disabled',
+        className: 'ex-mode-card click2read-suite-disabled',
         'data-suite-disabled': pack.id
       }, [
         el(doc, 'div', { className: 'ex-mode-head' }, [
@@ -621,7 +621,7 @@
     if (!isInstalledVerified && !canRunNativeMedia) {
       clearNode(container);
       const notInstalled = el(doc, 'section', {
-        className: 'ex-mode-card suiso-suite-missing',
+        className: 'ex-mode-card click2read-suite-missing',
         'data-suite-missing': pack.id
       }, [
         el(doc, 'div', { className: 'ex-mode-head' }, [
@@ -654,7 +654,7 @@
     const entryRel = pack.entryFile || runtimeSpec.script || runtimeSpec.hostHtml || 'index.js';
     const entryUrl = (isInstalledVerified && isEnabled) ? client.packFileUrl(pack.id, entryRel) : '';
     const wrapper = el(doc, 'section', {
-      className: 'ex-mode-card suiso-suite-host',
+      className: 'ex-mode-card click2read-suite-host',
       'data-suite-id': pack.id,
       'data-pack-entry': entryUrl
     });
@@ -662,7 +662,7 @@
     const disableBtn = (isInstalledVerified && isEnabled)
       ? el(doc, 'button', {
           type: 'button',
-          className: 'pill-btn silver sm suiso-pack-disable-btn',
+          className: 'pill-btn silver sm click2read-pack-disable-btn',
           'data-action': 'disable-from-suite',
           textContent: 'Deshabilitar y liberar RAM',
           onclick: async () => {
@@ -708,7 +708,7 @@
     const suiteUx = PACK_UX_META[pack.id];
     if (suiteUx && suiteUx.steps) {
       wrapper.appendChild(el(doc, 'div', {
-        className: 'info-note suiso-suite-howto',
+        className: 'info-note click2read-suite-howto',
         'data-suite-howto': pack.id,
         textContent: 'Cómo usarlo: ' + suiteUx.steps
       }));
@@ -726,7 +726,7 @@
     }
 
     registerActiveSuite(pack.id, controller);
-    container._suisoSuiteCleanup = () => controller.destroy();
+    container._click2readSuiteCleanup = () => controller.destroy();
     container.appendChild(wrapper);
     return controller;
   }
@@ -741,7 +741,7 @@
     if (!doc || !doc.body) {
       throw new Error('DOM no disponible para abrir overlay de suite.');
     }
-    const existing = doc.getElementById('suiso-suite-overlay');
+    const existing = doc.getElementById('click2read-suite-overlay');
     if (existing) {
       if (typeof existing._closeOverlay === 'function') existing._closeOverlay();
       else existing.remove();
@@ -749,14 +749,14 @@
 
     const spec = OFFICIAL_PACKS.find((p) => p.id === suiteId);
     const overlay = el(doc, 'div', {
-      id: 'suiso-suite-overlay',
-      className: 'suiso-suite-overlay',
+      id: 'click2read-suite-overlay',
+      className: 'click2read-suite-overlay',
       role: 'dialog',
       'aria-modal': 'true',
       'aria-label': (spec ? spec.displayName : suiteId)
     });
-    const modal = el(doc, 'section', { className: 'suiso-suite-modal' });
-    const body = el(doc, 'div', { className: 'suiso-suite-body' });
+    const modal = el(doc, 'section', { className: 'click2read-suite-modal' });
+    const body = el(doc, 'div', { className: 'click2read-suite-body' });
 
     let mountedCtrl = null;
     let keyListener = null;
@@ -770,16 +770,16 @@
         try { mountedCtrl.destroy(); } catch (_) {}
         mountedCtrl = null;
       }
-      if (typeof body._suisoSuiteCleanup === 'function') {
-        try { body._suisoSuiteCleanup(); } catch (_) {}
-        body._suisoSuiteCleanup = null;
+      if (typeof body._click2readSuiteCleanup === 'function') {
+        try { body._click2readSuiteCleanup(); } catch (_) {}
+        body._click2readSuiteCleanup = null;
       }
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       if (typeof opts.onClose === 'function') opts.onClose();
     };
     overlay._closeOverlay = closeOverlay;
 
-    const topbar = el(doc, 'header', { className: 'suiso-suite-topbar' }, [
+    const topbar = el(doc, 'header', { className: 'click2read-suite-topbar' }, [
       el(doc, 'strong', { textContent: (spec ? spec.displayName : suiteId) + (opts.fileName ? (' · ' + opts.fileName) : '') }),
       el(doc, 'div', { className: 'v-toolbar' }, [
         el(doc, 'button', {
@@ -810,8 +810,8 @@
     }
 
     const toastFn = opts.toast ||
-      (global.SuisoShell && global.SuisoShell.toast) ||
-      (global.__SUISO_APP__ && global.__SUISO_APP__.showToast) ||
+      (global.Click2ReadShell && global.Click2ReadShell.toast) ||
+      (global.__CLICK2READ_APP__ && global.__CLICK2READ_APP__.showToast) ||
       (() => {});
 
     mountedCtrl = await openSuite(suiteId, body, Object.assign({}, opts, {
@@ -820,8 +820,8 @@
       onCloseOverlay: closeOverlay,
       onOpenPackCenter: () => {
         closeOverlay();
-        if (global.__SUISO_APP__ && typeof global.__SUISO_APP__.showScreen === 'function') {
-          global.__SUISO_APP__.showScreen('packs');
+        if (global.__CLICK2READ_APP__ && typeof global.__CLICK2READ_APP__.showScreen === 'function') {
+          global.__CLICK2READ_APP__.showScreen('packs');
         }
       }
     }));
@@ -838,7 +838,7 @@
 
   // ============================================================================
 
-  // 16. INTEGRACIÓN CON BUS "ENVIAR A…" (window.SuisoSendTo)
+  // 16. INTEGRACIÓN CON BUS "ENVIAR A…" (window.Click2ReadSendTo)
   // ============================================================================
 
   const SENDTO_PACK_DEFS = [
@@ -908,7 +908,7 @@
   ];
 
   function syncSendToTargets(packsList, ffmpegInfo, sendToBus) {
-    const bus = sendToBus || global.SuisoSendTo;
+    const bus = sendToBus || global.Click2ReadSendTo;
     if (!bus || typeof bus.registerTarget !== 'function' || typeof bus.unregisterTarget !== 'function') {
       return [];
     }
@@ -966,7 +966,7 @@
     };
   }
 
-  global.__SuisoPacksCenterFactory = createCenter;
+  global.__Click2ReadPacksCenterFactory = createCenter;
   if (typeof module === 'object' && module.exports) {
     module.exports = createCenter;
   }

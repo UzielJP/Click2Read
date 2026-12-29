@@ -2,10 +2,70 @@ package app
 
 import (
 	"crypto/subtle"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 )
+
+var openExternalBlockedExts = map[string]bool{
+	".exe": true, ".bat": true, ".cmd": true, ".com": true, ".msi": true,
+	".ps1": true, ".psm1": true, ".vbs": true, ".vbe": true, ".js": true,
+	".jse": true, ".wsf": true, ".wsh": true, ".scr": true, ".pif": true,
+	".hta": true, ".cpl": true, ".jar": true, ".sh": true, ".bash": true,
+	".command": true, ".app": true, ".apk": true, ".appimage": true, ".run": true,
+}
+
+func validateOpenExternalTarget(root, relPath string) (string, error) {
+	if strings.TrimSpace(root) == "" || strings.TrimSpace(relPath) == "" {
+		return "", errors.New("ruta vacía")
+	}
+	if strings.ContainsRune(relPath, '\x00') || strings.ContainsRune(root, '\x00') {
+		return "", errors.New("ruta inválida")
+	}
+	if filepath.IsAbs(relPath) || strings.HasPrefix(relPath, "/") || strings.HasPrefix(relPath, "\\") {
+		return "", errors.New("ruta relativa requerida")
+	}
+	if len(relPath) >= 2 && relPath[1] == ':' {
+		return "", errors.New("ruta relativa requerida")
+	}
+	cleanRel := filepath.Clean(strings.ReplaceAll(relPath, "\\", string(filepath.Separator)))
+	if cleanRel == "." || cleanRel == ".." || strings.HasPrefix(cleanRel, ".."+string(filepath.Separator)) {
+		return "", errors.New("ruta fuera de la carpeta abierta")
+	}
+	ext := strings.ToLower(filepath.Ext(cleanRel))
+	if openExternalBlockedExts[ext] {
+		return "", errors.New("por seguridad no se abren archivos ejecutables o scripts externamente")
+	}
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return "", errors.New("carpeta raíz inválida")
+	}
+	realRoot, err := filepath.EvalSymlinks(absRoot)
+	if err != nil {
+		return "", errors.New("no se pudo resolver la carpeta raíz")
+	}
+	candidate := filepath.Join(realRoot, cleanRel)
+	realTarget, err := filepath.EvalSymlinks(candidate)
+	if err != nil {
+		return "", errors.New("archivo no encontrado")
+	}
+	relCheck, err := filepath.Rel(realRoot, realTarget)
+	if err != nil || relCheck == ".." || strings.HasPrefix(relCheck, ".."+string(filepath.Separator)) {
+		return "", errors.New("archivo fuera de la carpeta permitida")
+	}
+	fi, err := os.Stat(realTarget)
+	if err != nil || fi.IsDir() {
+		return "", errors.New("el destino no es un archivo regular")
+	}
+	if openExternalBlockedExts[strings.ToLower(filepath.Ext(realTarget))] {
+		return "", errors.New("por seguridad no se abren archivos ejecutables o scripts externamente")
+	}
+	return realTarget, nil
+}
 
 // registerExplorerAndShareProxy monta los endpoints /api/explorer/*, /api/share/*,
 // /api/packs/*, /api/yjs/*, /api/qr, /explorer-file y /packs-serve/*
@@ -17,6 +77,34 @@ func (s *Server) registerExplorerAndShareProxy(mux, apiMux *http.ServeMux) {
 			writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
 		}
 	}
+	apiMux.HandleFunc("/api/explorer/open-external", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"error": "método no permitido"})
+			return
+		}
+		var req struct {
+			Root    string `json:"root"`
+			RelPath string `json:"relPath"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "JSON inválido"})
+			return
+		}
+		target, err := validateOpenExternalTarget(req.Root, req.RelPath)
+		if err != nil {
+			status := http.StatusForbidden
+			if strings.Contains(err.Error(), "no encontrado") {
+				status = http.StatusNotFound
+			}
+			writeJSON(w, status, map[string]any{"error": err.Error()})
+			return
+		}
+		if err := launchExternalFileOS(target); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "no se pudo abrir con la aplicación externa: " + err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	})
 	apiMux.HandleFunc("/api/explorer/", proxyStripAPI)
 	apiMux.HandleFunc("/api/share/", proxyStripAPI)
 	apiMux.HandleFunc("/api/packs/", proxyStripAPI)
@@ -132,7 +220,7 @@ func (s *Server) registerExplorerAndShareProxy(mux, apiMux *http.ServeMux) {
 			if qTok := r.URL.Query().Get("t"); qTok != "" {
 				tok = qTok
 				fromExplicit = true
-			} else if c, err := r.Cookie("suiso_pack_tok"); err == nil && c.Value != "" {
+			} else if c, err := r.Cookie("click2read_pack_tok"); err == nil && c.Value != "" {
 				sfs := strings.ToLower(strings.TrimSpace(r.Header.Get("Sec-Fetch-Site")))
 				if sfs != "" && sfs != "same-origin" && sfs != "none" {
 					http.Error(w, "origen no permitido", http.StatusForbidden)
@@ -147,7 +235,7 @@ func (s *Server) registerExplorerAndShareProxy(mux, apiMux *http.ServeMux) {
 		}
 		if fromExplicit {
 			http.SetCookie(w, &http.Cookie{
-				Name:     "suiso_pack_tok",
+				Name:     "click2read_pack_tok",
 				Value:    s.token,
 				Path:     "/packs-serve/",
 				HttpOnly: true,

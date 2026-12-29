@@ -511,13 +511,13 @@ func (s *Store) executeTwoPhaseRenamesLocked(tag string, pairs []batchRenamePair
 			return err
 		}
 		parentDir := filepath.Dir(oldAbs)
-		tmpName := fmt.Sprintf("suiso-ren-%s-%d.tmp", tag, i)
+		tmpName := fmt.Sprintf("click2read-ren-%s-%d.tmp", tag, i)
 		tmpAbs := filepath.Join(parentDir, tmpName)
 		for attempt := 0; attempt < 16; attempt++ {
 			if _, lerr := os.Lstat(tmpAbs); os.IsNotExist(lerr) {
 				break
 			}
-			tmpAbs = filepath.Join(parentDir, fmt.Sprintf("suiso-ren-%s-%d-%d.tmp", tag, i, attempt+1))
+			tmpAbs = filepath.Join(parentDir, fmt.Sprintf("click2read-ren-%s-%d-%d.tmp", tag, i, attempt+1))
 		}
 		plan[i] = staged{oldAbs: oldAbs, tmpAbs: tmpAbs, dstAbs: dstAbs}
 	}

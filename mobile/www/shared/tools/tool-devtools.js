@@ -1,5 +1,5 @@
 'use strict';
-/* Módulo de herramienta local Suiso: devtools */
+/* Módulo de herramienta local Click2Read: devtools */
 (function (global) {
   'use strict';
 
@@ -10,7 +10,7 @@
     const encodeBase64UTF8 = C.encodeBase64UTF8;
     const decodeBase64UTF8 = C.decodeBase64UTF8;
     const decodeBase64URLToString = C.decodeBase64URLToString;
-    const SuisoSendTo = C.SuisoSendTo;
+    const Click2ReadSendTo = C.Click2ReadSendTo;
     const ToolsAPI = C.ToolsAPI;
     const showToast = C.showToast;
     const triggerDownloadBlob = C.triggerDownloadBlob;
@@ -741,7 +741,7 @@
     };
 
     if (initialPayload) {
-      SuisoSendTo.ensureBytes(initialPayload)
+      Click2ReadSendTo.ensureBytes(initialPayload)
         .then((bytes) => {
           b64In.value = bytesToBase64(bytes);
         })
@@ -911,7 +911,7 @@
     };
   }
 
-  global.__SuisoToolFactories = global.__SuisoToolFactories || {};
-  global.__SuisoToolFactories['devtools'] = init;
+  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
+  global.__Click2ReadToolFactories['devtools'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);
