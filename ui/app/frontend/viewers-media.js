@@ -34,19 +34,6 @@
       const btnMeta = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Metadatos / GPS');
       const status = el('span', { className: 'muted-note' });
       bar.append(bZoomOut, lblZoom, bZoomIn, bZoomFit, btnEdit, btnMeta);
-      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
-        const btnOCR = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'ocr-studio', title: 'Reconocer texto offline con OCR Studio (Tesseract.js)' }, 'OCR');
-        btnOCR.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('ocr-studio', {
-          root: ctx.root,
-          relPath: archivo.relPath,
-          fileName: archivo.name,
-          fileUrl: img.src || archivo.url,
-          adapter: ctx.adapter,
-          onRefresh: ctx.onRefresh,
-          toast: ctx.notificar
-        });
-        bar.appendChild(btnOCR);
-      }
       bar.appendChild(status);
 
       const stage = el('div', { className: 'v-image-stage' });
@@ -344,30 +331,6 @@
       btnQueue.onclick = () => { if (ctx.onPlayAudio) ctx.onPlayAudio(archivo); };
       const audioActions = el('div', { className: 'v-toolbar', style: { marginTop: '10px' } });
       audioActions.append(bBack15, bFwd15, speedSel, btnQueue);
-      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
-        const btnWave = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'audio-studio', title: 'Abrir forma de onda y recortador WAV en Audio Studio' }, 'Editar onda');
-        btnWave.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('audio-studio', {
-          root: ctx.root,
-          relPath: archivo.relPath,
-          fileName: archivo.name,
-          fileUrl: archivo.url,
-          adapter: ctx.adapter,
-          onRefresh: ctx.onRefresh,
-          toast: ctx.notificar
-        });
-        const btnMedia = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'media-studio', title: 'Procesar o convertir con Media Studio (FFmpeg)' }, 'Media Studio');
-        btnMedia.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('media-studio', {
-          root: ctx.root,
-          relPath: archivo.relPath,
-          inputRel: archivo.relPath,
-          fileName: archivo.name,
-          fileUrl: archivo.url,
-          adapter: ctx.adapter,
-          onRefresh: ctx.onRefresh,
-          toast: ctx.notificar
-        });
-        audioActions.append(btnWave, btnMedia);
-      }
       stage.append(metaCard, audio, audioActions);
       contenedor.appendChild(stage);
       const unbindAudioFit = observeAutoFit(stage, ({ portrait }) => {
@@ -391,20 +354,6 @@
       const msg = el('span', { className: 'muted-note' }, 'Reproductor local (' + fmtSize(archivo.size) + ')');
       const btnSub = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Cargar subtítulos (.srt / .vtt)');
       bar.append(msg, btnSub);
-      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
-        const btnMedia = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'media-studio', title: 'Recortar, crear GIF, extraer audio o comprimir en Media Studio' }, 'Media Studio');
-        btnMedia.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('media-studio', {
-          root: ctx.root,
-          relPath: archivo.relPath,
-          inputRel: archivo.relPath,
-          fileName: archivo.name,
-          fileUrl: archivo.url,
-          adapter: ctx.adapter,
-          onRefresh: ctx.onRefresh,
-          toast: ctx.notificar
-        });
-        bar.appendChild(btnMedia);
-      }
 
       const videoStage = el('div', { className: 'v-video-stage' });
       const video = el('video', { controls: 'true', preload: 'metadata', playsinline: '', src: archivo.url, className: 'v-video-player' });
@@ -520,19 +469,6 @@
         bar.appendChild(btnOrig);
       }
 
-      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
-        const btnCM = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'code-studio', title: 'Abrir en Code Studio (CodeMirror 6)' }, 'CodeMirror');
-        btnCM.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('code-studio', {
-          root: ctx.root,
-          relPath: archivo.relPath,
-          fileName: archivo.name,
-          adapter: ctx.adapter,
-          onRefresh: ctx.onRefresh,
-          toast: ctx.notificar
-        });
-        bar.appendChild(btnCM);
-      }
-
       const stage = el('div', { className: 'v-web-stage' });
       const iframe = el('iframe', { sandbox: '', credentialless: '', className: 'v-pdf-frame v-web-frame', title: archivo.name });
       stage.appendChild(iframe);
@@ -628,8 +564,8 @@
       const wrap = el('div', { className: 'v-text-pane v-wrap-on' });
       const box = el('div', { className: 'v-subpanel', style: { overflowWrap: 'anywhere', maxWidth: '100%' } });
       box.append(
-        el('h3', {}, 'No podemos previsualizar este formato dentro de la app'),
-        el('p', { className: 'muted-note' }, 'El archivo no se dañó ni se modificó. Acá tenés sus datos reales:'),
+        el('h3', {}, 'Sin lector integrado para este formato'),
+        el('p', { className: 'muted-note' }, 'El archivo se muestra igual en su carpeta y no se modificó ni ocultó. Acá tenés sus datos reales:'),
         el('div', {}, 'Nombre: ' + archivo.name),
         el('div', {}, 'Ruta: ' + archivo.relPath),
         el('div', {}, 'Tamaño: ' + fmtSize(archivo.size) + ' (' + archivo.size + ' bytes)'),

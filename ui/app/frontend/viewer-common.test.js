@@ -146,11 +146,11 @@ test('regresión estructural: viewer.html Android y visor PPTX en viewers-docs.j
     'extractPptxNotesFromZip',
     'createPresentationController',
     'showFallbackNotice',
-    'confirmHeavyWasm',
     'computeSlideRenderPlan',
     'ViewerState'
   ]) {
     assert.ok(docsSrc.includes(token), 'viewers-docs.js PPTX debe integrar ' + token);
   }
+  assert.ok(!docsSrc.includes("'office-wasm'"), 'viewers-docs.js no debe exponer office-wasm opt-in');
   assert.ok(!/catch\s*\(_\)\s*\{\s*if\s*\(!closed\)\s*await\s*openSurgicalGoMode\(false\);\s*\}/.test(docsSrc), 'PPTX no debe degradar silenciosamente a Go');
 });

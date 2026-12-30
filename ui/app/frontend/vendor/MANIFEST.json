@@ -338,6 +338,24 @@
       "origin": "https://github.com/flyfish-dev/pptjs",
       "bytes": 229059,
       "sha256": "fb845d0c30048f974d23e61ca27d4ad49c380e9f6281c1ef781cd3c1651b198d"
+    },
+    {
+      "file": "mermaid.min.js",
+      "package": "mermaid",
+      "version": "11.4.1",
+      "license": "MIT",
+      "origin": "https://github.com/mermaid-js/mermaid",
+      "bytes": 2571900,
+      "sha256": "a43bc1afd446f9c4cc66ac5dd45d02e8d65e26fc5344ec0ef787f88d6ddb6f9e"
+    },
+    {
+      "file": "rough.min.js",
+      "package": "roughjs",
+      "version": "4.6.6",
+      "license": "MIT",
+      "origin": "https://github.com/rough-stuff/rough",
+      "bytes": 27762,
+      "sha256": "6853af8619532f3939b156cd16824d2e14f31e71d3df306ad5558eeafacab194"
     }
   ]
 }

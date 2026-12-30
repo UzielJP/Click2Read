@@ -11,17 +11,7 @@
 </head>
 <body>
   <div class="m-shell">
-    <!-- Franja 1: Marca Click2Read + AERO 2007 -->
-    <header class="m-titlebar">
-      <div class="m-brand">
-        <img class="m-brand-logo" src="./icon-256.png" width="30" height="30" alt="">
-        <span class="m-brand-name">Click2Read</span>
-        <span class="m-beta">AERO 2007</span>
-      </div>
-      <span class="m-priv-pill">🔒 Privado</span>
-    </header>
-
-    <!-- Franja 2: Historial + Ubicación + Búsqueda -->
+    <!-- Barra unificada: Historial + Ubicación + Búsqueda -->
     <div class="m-toolbar" id="m-toolbar">
       <div class="m-history">
         <button id="m-back" class="m-circle" type="button" aria-label="Volver" title="Volver">‹</button>
@@ -61,35 +51,6 @@
           <button id="m-perm-grant" class="m-btn primary" type="button">Conceder acceso al explorador</button>
           <button id="m-perm-reduced" class="m-btn" type="button">Usar modo reducido</button>
         </div>
-      </section>
-
-      <!-- Panel explícito de Compartir en Android (solo Invitado, Paso 7.5) -->
-      <section id="m-guest-panel" class="m-card" hidden>
-        <h3>Unirse a una sala compartida (Invitado)</h3>
-        <p><strong>Las salas compartidas se crean desde PC.</strong> Desde el teléfono podés explorar tus archivos locales o unirte como invitado a una sala creada en una computadora.</p>
-        <div style="display:grid;gap:8px">
-          <input id="m-guest-url" class="m-input" type="url" placeholder="Pegá el enlace https://... o http://127.0.0.1:... de la sala">
-          <div class="m-card-actions">
-            <button id="m-guest-open" class="m-btn primary" type="button">Entrar a la sala</button>
-            <button id="m-guest-close" class="m-btn" type="button">Volver a Archivos</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Panel de Herramientas móviles (Música, Fotos, Lectura, Video, Pizarra, Papelera) -->
-      <section id="m-tools-panel" class="m-card" hidden>
-        <h3>Herramientas locales</h3>
-        <p>Todos los visores y utilidades corren directo sobre tu motor local en 127.0.0.1, sin internet.</p>
-        <div class="m-card-actions" id="m-tools-grid">
-          <button class="m-btn primary" type="button" data-mtool="audio">🎵 Música</button>
-          <button class="m-btn" type="button" data-mtool="image">🖼️ Fotos</button>
-          <button class="m-btn" type="button" data-mtool="pdf">📚 Lectura</button>
-          <button class="m-btn" type="button" data-mtool="video">🎬 Video</button>
-          <button class="m-btn" type="button" data-mtool="trash">🗑️ Papelera</button>
-          <button class="m-btn" type="button" data-mtool="suite">🧰 Utilidades</button>
-          <button class="m-btn" type="button" data-mtool="packs">📦 Packs</button>
-        </div>
-        <div id="m-tools-results" style="margin-top:12px"></div>
       </section>
 
       <!-- Encabezado de carpeta -->
@@ -134,12 +95,10 @@
       </details>
     </main>
 
-    <!-- Navegación inferior Click2Read (5 accesos) -->
+    <!-- Navegación inferior Click2Read (3 accesos limpios) -->
     <nav class="m-bottom-nav" aria-label="Navegación principal móvil">
       <button class="active" type="button" data-mtab="files"><span class="mi">▣</span>Archivos</button>
       <button type="button" data-mtab="recent"><span class="mi">◷</span>Recientes</button>
-      <button type="button" data-mtab="guest"><span class="mi">◉</span>Salas</button>
-      <button type="button" data-mtab="tools"><span class="mi">✧</span>Herramientas</button>
       <button type="button" data-mtab="more"><span class="mi">•••</span>Más</button>
     </nav>
   </div>
@@ -259,9 +218,6 @@
   <script src="./shared/tools/tool-tags.js"></script>
   <script src="./shared/tools/tool-devtools.js"></script>
   <script src="./shared/tools-suite.js"></script>
-  <script src="./shared/packs/packs-client.js"></script>
-  <script src="./shared/packs/packs-center.js"></script>
-  <script src="./shared/packs-ui.js"></script>
   <script src="./mobile-app.js"></script>
 </body>
 </html>

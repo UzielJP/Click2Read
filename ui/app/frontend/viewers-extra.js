@@ -254,29 +254,6 @@
       if (canSwitchBackToLO) {
         actionBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Vista fiel (LibreOffice)');
         actionBtn.onclick = () => { showLibreOffice(); };
-      } else if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
-        actionBtn = el('button', {
-          className: 'pill-btn blue sm',
-          type: 'button',
-          'data-pack-launch': 'office-wasm',
-          title: 'Abrir con renderizado completo LibreOffice WebAssembly (~384 MiB RAM)'
-        }, 'Abrir con Office WASM');
-        actionBtn.onclick = async () => {
-          const VC = global.Click2ReadViewerCommon || null;
-          const ok = (VC && typeof VC.confirmHeavyWasm === 'function')
-            ? await VC.confirmHeavyWasm({ isAndroid, ramMb: 384 })
-            : true;
-          if (!ok || closed) return;
-          global.Click2ReadPacksUI.openSuiteOverlay('office-wasm', {
-            root: ctx.root,
-            relPath: archivo.relPath,
-            fileName: archivo.name,
-            fileUrl: archivo.url,
-            adapter: ctx.adapter,
-            onRefresh: ctx.onRefresh,
-            toast: ctx.notificar
-          });
-        };
       }
       activeHandle = await renderOfflineFn(actionBtn);
     }
@@ -326,15 +303,20 @@
 
   function renderRichDocument(contenedor, doc, extraToolbarBtn) {
     contenedor.textContent = '';
-    if (extraToolbarBtn) {
-      const bar = el('div', { className: 'v-toolbar' });
-      bar.appendChild(extraToolbarBtn);
-      contenedor.appendChild(bar);
-    }
+    const page = el('div', { className: 'v-epub-reader', style: { overflowWrap: 'anywhere' } });
+    const bar = el('div', { className: 'v-toolbar' });
+    if (extraToolbarBtn) bar.appendChild(extraToolbarBtn);
+    const fontCtrl = V.createFontScaleControl ? V.createFontScaleControl((pct) => {
+      page.style.fontSize = pct === 100 ? '' : (pct + '%');
+      tblFits.forEach((c) => { try { c.setUserScale(pct / 100); } catch {} });
+    }) : null;
+    if (fontCtrl) bar.appendChild(fontCtrl.el);
+    if (bar.children.length) contenedor.appendChild(bar);
+    const initFont = V.getReaderFontScale ? V.getReaderFontScale() : 100;
+    if (initFont !== 100) page.style.fontSize = initFont + '%';
     if (doc.notice) {
       contenedor.appendChild(el('div', { className: 'aero-callout-blue' }, doc.notice));
     }
-    const page = el('div', { className: 'v-epub-reader', style: { overflowWrap: 'anywhere' } });
     const blocks = doc.blocks || [];
     if (!blocks.length && !(doc.tables || []).length && !(doc.images || []).length) {
       page.appendChild(el('p', { className: 'muted-note' }, 'No se encontró texto ni imágenes legibles en este documento.'));
@@ -369,16 +351,19 @@
       tblFits.forEach((c) => { try { c.refit(); } catch {} });
     }) : () => {};
     const pinch = V.attachPinchZoom ? V.attachPinchZoom(page, page, {
-      minScale: 0.85,
-      maxScale: 2.8,
-      doubleTapScale: 1.6,
+      minScale: 0.8,
+      maxScale: 2.2,
+      disableDoubleTap: true,
+      getScale: () => (V.getReaderFontScale ? V.getReaderFontScale() / 100 : 1),
       onLiveScale: (s) => {
-        page.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(100 * s) + '%';
+        const pct = Math.max(80, Math.min(220, Math.round(s * 100)));
+        page.style.fontSize = pct === 100 ? '' : (pct + '%');
         tblFits.forEach((c) => { try { c.setUserScale(s); } catch {} });
       },
       onCommit: (s) => {
-        page.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(100 * s) + '%';
-        tblFits.forEach((c) => { try { c.setUserScale(s); } catch {} });
+        const pct = V.setReaderFontScale ? V.setReaderFontScale(Math.round(s * 100)) : Math.round(s * 100);
+        page.style.fontSize = pct === 100 ? '' : (pct + '%');
+        tblFits.forEach((c) => { try { c.setUserScale(pct / 100); } catch {} });
       }
     }) : { destroy() {} };
     return {
@@ -386,6 +371,7 @@
       cerrar() {
         unbindFit();
         pinch.destroy();
+        if (fontCtrl) fontCtrl.destroy();
         tblFits.forEach((c) => { try { c.destroy(); } catch {} });
       }
     };
@@ -655,6 +641,12 @@
       bar.appendChild(btnWrap);
 
       const box = el('div', { className: 'v-diff-box' + (wrapLines ? ' v-wrap-on' : ' v-wrap-off') });
+      const diffFontCtrl = V.createFontScaleControl ? V.createFontScaleControl((pct) => {
+        box.style.fontSize = pct === 100 ? '' : (Math.round(12.5 * (pct / 100)) + 'px');
+      }) : null;
+      if (diffFontCtrl) bar.appendChild(diffFontCtrl.el);
+      const diffInitFont = V.getReaderFontScale ? V.getReaderFontScale() : 100;
+      if (diffInitFont !== 100) box.style.fontSize = Math.round(12.5 * (diffInitFont / 100)) + 'px';
       const fileSections = [];
 
       function renderDiff() {
@@ -745,11 +737,15 @@
         if (!userToggledWrap) { wrapLines = width <= 760; applyDiffWrap(); }
       }) : () => {};
       const diffPinch = V.attachPinchZoom ? V.attachPinchZoom(box, box, {
-        minScale: 0.85, maxScale: 2.8, doubleTapScale: 1.6,
+        minScale: 0.8, maxScale: 2.2, disableDoubleTap: true,
+        getScale: () => (V.getReaderFontScale ? V.getReaderFontScale() / 100 : 1),
         onLiveScale: (s) => { box.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(12.5 * s) + 'px'; },
-        onCommit: (s) => { box.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(12.5 * s) + 'px'; }
+        onCommit: (s) => {
+          const pct = V.setReaderFontScale ? V.setReaderFontScale(Math.round(s * 100)) : Math.round(s * 100);
+          box.style.fontSize = pct === 100 ? '' : Math.round(12.5 * (pct / 100)) + 'px';
+        }
       }) : { destroy() {} };
-      return { irA() {}, cerrar() { unbindDiffFit(); diffPinch.destroy(); } };
+      return { irA() {}, cerrar() { unbindDiffFit(); diffPinch.destroy(); if (diffFontCtrl) diffFontCtrl.destroy(); } };
     }
   });
 
@@ -783,8 +779,14 @@
         const first = (src.split('\n').find((l) => l.trim()) || '').trim().slice(0, 36);
         cellSel.appendChild(el('option', { value: String(i) }, '[' + (i + 1) + '] ' + (c.cell_type === 'markdown' ? 'MD: ' : 'Code: ') + first));
       });
-      bar.append(el('span', { className: 'muted-note' }, lang + ' · ' + cells.length + ' celda(s)'), cellSel);
       const wrap = el('div', { className: 'v-text-pane', style: { background: 'transparent', border: 'none', padding: '0' } });
+      const nbFontCtrl = V.createFontScaleControl ? V.createFontScaleControl((pct) => {
+        wrap.style.fontSize = pct === 100 ? '' : (pct + '%');
+      }) : null;
+      bar.append(el('span', { className: 'muted-note' }, lang + ' · ' + cells.length + ' celda(s)'), cellSel);
+      if (nbFontCtrl) bar.appendChild(nbFontCtrl.el);
+      const nbInitFont = V.getReaderFontScale ? V.getReaderFontScale() : 100;
+      if (nbInitFont !== 100) wrap.style.fontSize = nbInitFont + '%';
       const cardNodes = [];
 
       cells.forEach((cell, idx) => {
@@ -845,11 +847,15 @@
         wrap.classList.toggle('v-wrap-off', width > 760);
       }) : () => {};
       const nbPinch = V.attachPinchZoom ? V.attachPinchZoom(wrap, wrap, {
-        minScale: 0.85, maxScale: 2.6, doubleTapScale: 1.5,
+        minScale: 0.8, maxScale: 2.2, disableDoubleTap: true,
+        getScale: () => (V.getReaderFontScale ? V.getReaderFontScale() / 100 : 1),
         onLiveScale: (s) => { wrap.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(100 * s) + '%'; },
-        onCommit: (s) => { wrap.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(100 * s) + '%'; }
+        onCommit: (s) => {
+          const pct = V.setReaderFontScale ? V.setReaderFontScale(Math.round(s * 100)) : Math.round(s * 100);
+          wrap.style.fontSize = pct === 100 ? '' : (pct + '%');
+        }
       }) : { destroy() {} };
-      return { irA() {}, cerrar() { unbindNbFit(); nbPinch.destroy(); } };
+      return { irA() {}, cerrar() { unbindNbFit(); nbPinch.destroy(); if (nbFontCtrl) nbFontCtrl.destroy(); } };
     }
   });
 
@@ -1490,47 +1496,146 @@
     extensiones: ['.mmd', '.mermaid', '.excalidraw'],
     puedeEditar: true,
     async abrir(contenedor, archivo, ctx) {
-      contenedor.textContent = 'Cargando archivo de diagrama…';
+      contenedor.textContent = 'Cargando diagrama…';
       const raw = await ctx.adapter.readText(ctx.root, archivo.relPath);
       const ext = String(archivo.ext || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
       const isExcalidraw = ext === '.excalidraw';
       contenedor.textContent = '';
 
-      let suiteCtrl = null;
-      let unbindDiagFit = () => {};
-      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuite === 'function') {
-        const host = el('div', { style: { flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '8px', overflow: 'auto' } });
-        contenedor.appendChild(host);
-        suiteCtrl = await global.Click2ReadPacksUI.openSuite('diagram-studio', host, {
-          root: ctx.root,
-          relPath: archivo.relPath,
-          fileName: archivo.name,
-          initialTool: isExcalidraw ? 'excalidraw' : 'mermaid',
-          initialDiagram: isExcalidraw ? undefined : raw,
-          initialExcalidraw: isExcalidraw ? raw : undefined,
-          adapter: ctx.adapter,
-          onRefresh: ctx.onRefresh,
-          toast: ctx.notificar
-        });
-        unbindDiagFit = V.observeAutoFit ? V.observeAutoFit(host, () => {
-          host.querySelectorAll('svg, canvas').forEach((node) => {
-            node.style.maxWidth = '100%';
-            node.style.height = 'auto';
+      const bar = el('div', { className: 'v-toolbar' });
+      const bVisual = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Diagrama');
+      const bSource = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Código fuente');
+      const status = el('span', { className: 'muted-note' }, isExcalidraw ? 'Excalidraw offline' : 'Mermaid offline (strict)');
+      bar.append(bVisual, bSource, status);
+
+      const stage = el('div', { className: 'c2r-mermaid-stage' });
+      const srcPre = el('pre', { className: 'v-pre hidden', style: { flex: '1', overflow: 'auto' } }, raw);
+      contenedor.append(bar, stage, srcPre);
+
+      let showingSource = false;
+      function toggleMode(src) {
+        showingSource = !!src;
+        stage.classList.toggle('hidden', showingSource);
+        srcPre.classList.toggle('hidden', !showingSource);
+        bVisual.className = 'pill-btn sm ' + (!showingSource ? 'blue' : 'silver');
+        bSource.className = 'pill-btn sm ' + (showingSource ? 'blue' : 'silver');
+      }
+      bVisual.onclick = () => toggleMode(false);
+      bSource.onclick = () => toggleMode(true);
+
+      let destroyed = false;
+      function mountCleanSvg(svgMarkup) {
+        stage.textContent = '';
+        if (typeof DOMParser !== 'function') { stage.textContent = svgMarkup; return; }
+        const parsed = new DOMParser().parseFromString(String(svgMarkup || ''), 'image/svg+xml');
+        const svgRoot = parsed && parsed.documentElement && parsed.documentElement.tagName.toLowerCase() === 'svg'
+          ? parsed.documentElement
+          : null;
+        if (!svgRoot) { stage.textContent = 'No se pudo interpretar el SVG.'; return; }
+        svgRoot.querySelectorAll('script, iframe, object, embed, animate, set, animateTransform').forEach((n) => n.remove());
+        svgRoot.querySelectorAll('*').forEach((n) => {
+          Array.from(n.attributes || []).forEach((at) => {
+            const nm = at.name.toLowerCase();
+            const vl = String(at.value || '').trim().toLowerCase();
+            const isRef = nm === 'href' || nm === 'xlink:href' || nm === 'src';
+            if (nm.startsWith('on') || (isRef && (vl.startsWith('javascript:') || vl.startsWith('data:') || /^https?:/i.test(vl)))) {
+              n.removeAttribute(at.name);
+            }
           });
-        }) : () => {};
+        });
+        svgRoot.style.maxWidth = '100%';
+        svgRoot.style.height = 'auto';
+        stage.appendChild(typeof document.importNode === 'function' ? document.importNode(svgRoot, true) : svgRoot);
+      }
+
+      if (isExcalidraw) {
+        try {
+          const parsed = JSON.parse(raw);
+          const elems = Array.isArray(parsed && parsed.elements) ? parsed.elements.filter((it) => it && !it.isDeleted) : [];
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          elems.forEach((it) => {
+            const x = Number(it.x) || 0, y = Number(it.y) || 0;
+            const w = Number(it.width) || 0, h = Number(it.height) || 0;
+            minX = Math.min(minX, x, x + w); minY = Math.min(minY, y, y + h);
+            maxX = Math.max(maxX, x, x + w); maxY = Math.max(maxY, y, y + h);
+          });
+          if (!Number.isFinite(minX)) { minX = 0; minY = 0; maxX = 400; maxY = 240; }
+          const pad = 28;
+          const vbX = Math.floor(minX - pad), vbY = Math.floor(minY - pad);
+          const vbW = Math.max(120, Math.ceil((maxX - minX) + pad * 2));
+          const vbH = Math.max(100, Math.ceil((maxY - minY) + pad * 2));
+          const ns = 'http://www.w3.org/2000/svg';
+          const svg = document.createElementNS(ns, 'svg');
+          svg.setAttribute('viewBox', vbX + ' ' + vbY + ' ' + vbW + ' ' + vbH);
+          svg.setAttribute('width', String(vbW));
+          svg.setAttribute('height', String(vbH));
+          svg.style.background = (parsed && parsed.appState && parsed.appState.viewBackgroundColor) || '#ffffff';
+          const roughLib = (global.Click2ReadVendor && typeof global.Click2ReadVendor.loadRough === 'function')
+            ? await global.Click2ReadVendor.loadRough().catch(() => null)
+            : null;
+          if (destroyed) return { irA() {}, cerrar() {} };
+          const rc = roughLib && typeof roughLib.svg === 'function' ? roughLib.svg(svg) : null;
+          elems.forEach((it) => {
+            const stroke = it.strokeColor || '#1e1e1e';
+            const fill = (it.backgroundColor && it.backgroundColor !== 'transparent') ? it.backgroundColor : undefined;
+            const sw = Number(it.strokeWidth) || 2;
+            const opts = { stroke, strokeWidth: sw, roughness: 1 };
+            if (fill) { opts.fill = fill; opts.fillStyle = 'solid'; }
+            const x = Number(it.x) || 0, y = Number(it.y) || 0, w = Number(it.width) || 0, h = Number(it.height) || 0;
+            if (it.type === 'rectangle') {
+              if (rc) svg.appendChild(rc.rectangle(x, y, w, h, opts));
+              else { const r = document.createElementNS(ns, 'rect'); r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', h); r.setAttribute('stroke', stroke); r.setAttribute('fill', fill || 'none'); r.setAttribute('stroke-width', sw); svg.appendChild(r); }
+            } else if (it.type === 'ellipse') {
+              if (rc) svg.appendChild(rc.ellipse(x + w / 2, y + h / 2, Math.abs(w), Math.abs(h), opts));
+              else { const e = document.createElementNS(ns, 'ellipse'); e.setAttribute('cx', x + w / 2); e.setAttribute('cy', y + h / 2); e.setAttribute('rx', Math.abs(w) / 2); e.setAttribute('ry', Math.abs(h) / 2); e.setAttribute('stroke', stroke); e.setAttribute('fill', fill || 'none'); e.setAttribute('stroke-width', sw); svg.appendChild(e); }
+            } else if (it.type === 'diamond') {
+              const pts = [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]];
+              if (rc) svg.appendChild(rc.polygon(pts, opts));
+              else { const pg = document.createElementNS(ns, 'polygon'); pg.setAttribute('points', pts.map((p) => p.join(',')).join(' ')); pg.setAttribute('stroke', stroke); pg.setAttribute('fill', fill || 'none'); pg.setAttribute('stroke-width', sw); svg.appendChild(pg); }
+            } else if ((it.type === 'line' || it.type === 'arrow') && Array.isArray(it.points) && it.points.length >= 2) {
+              const pts = it.points.map((pt) => [x + (Number(pt[0]) || 0), y + (Number(pt[1]) || 0)]);
+              if (rc) svg.appendChild(rc.linearPath(pts, { stroke, strokeWidth: sw, roughness: 0.8 }));
+              else { const pl = document.createElementNS(ns, 'polyline'); pl.setAttribute('points', pts.map((p) => p.join(',')).join(' ')); pl.setAttribute('stroke', stroke); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke-width', sw); svg.appendChild(pl); }
+            } else if (it.type === 'text' && it.text) {
+              const t = document.createElementNS(ns, 'text');
+              const fs = Number(it.fontSize) || 18;
+              t.setAttribute('x', x);
+              t.setAttribute('y', y + fs);
+              t.setAttribute('fill', stroke);
+              t.setAttribute('font-size', fs);
+              t.setAttribute('font-family', 'sans-serif');
+              t.textContent = String(it.text);
+              svg.appendChild(t);
+            }
+          });
+          stage.textContent = '';
+          stage.appendChild(svg);
+          status.textContent = 'Excalidraw · ' + elems.length + ' elemento(s)';
+        } catch (err) {
+          status.textContent = 'Error leyendo Excalidraw: ' + (err && err.message || err);
+          toggleMode(true);
+        }
       } else {
-        contenedor.appendChild(el('pre', { className: 'v-pre' }, raw));
+        try {
+          stage.textContent = 'Renderizando diagrama Mermaid…';
+          const mmd = await global.Click2ReadVendor.loadMermaid();
+          if (destroyed) return { irA() {}, cerrar() {} };
+          if (typeof mmd.initialize === 'function') {
+            mmd.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' });
+          }
+          const out = await mmd.render('c2r-mmd-' + Date.now() + '-' + Math.floor(Math.random() * 1000), raw);
+          if (destroyed) return { irA() {}, cerrar() {} };
+          mountCleanSvg(typeof out === 'string' ? out : (out && out.svg ? out.svg : ''));
+          status.textContent = 'Mermaid · render offline listo';
+        } catch (err) {
+          status.textContent = 'Error Mermaid: ' + (err && err.message || err);
+          toggleMode(true);
+        }
       }
 
       return {
         irA() {},
-        cerrar() {
-          unbindDiagFit();
-          if (suiteCtrl && typeof suiteCtrl.destroy === 'function') {
-            try { suiteCtrl.destroy(); } catch {}
-            suiteCtrl = null;
-          }
-        }
+        cerrar() { destroyed = true; }
       };
     }
   });

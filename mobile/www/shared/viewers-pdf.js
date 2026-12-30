@@ -78,8 +78,11 @@
     let thumbObserver = null;
     let unbindSwipe = null;
     let keyHandler = null;
-    let lastStageW = 0;
-    let lastStageH = 0;
+    let lastOuterW = 0;
+    let lastOuterH = 0;
+    let defaultPageAspect = 1.414; // A4 fallback hasta medir página 1
+    let renderSeq = 0;
+    let resizeTimer = null;
     const renderedCards = new Map(); // pageNum -> card
     const textCache = new Map(); // pageNum -> string
     let searchMatches = []; // [{ pageNum, snippet }]
@@ -98,28 +101,6 @@
     // Botones extra (p. ej. toggles del puente LibreOffice)
     if (Array.isArray(o.extraButtons)) {
       o.extraButtons.forEach((btn) => { if (btn) bar.appendChild(btn); });
-    }
-    if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
-      const btnPdfOCR = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'ocr-studio', title: 'Extraer texto de esta página PDF con OCR Studio' }, 'OCR');
-      btnPdfOCR.onclick = () => {
-        let pageDataUrl = '';
-        try {
-          const cv = stage.querySelector('[data-page="' + currentPage + '"] canvas') || stage.querySelector('canvas');
-          if (cv && typeof cv.toDataURL === 'function') pageDataUrl = cv.toDataURL('image/png');
-        } catch (_) {}
-        global.Click2ReadPacksUI.openSuiteOverlay('ocr-studio', {
-          root: ctx.root,
-          relPath: archivo.relPath,
-          fileName: archivo.name,
-          fileUrl: archivo.url,
-          pageNumber: currentPage,
-          imageDataUrl: pageDataUrl || undefined,
-          adapter: ctx.adapter,
-          onRefresh: ctx.onRefresh,
-          toast: ctx.notificar
-        });
-      };
-      bar.appendChild(btnPdfOCR);
     }
 
     // Estudio cliente pdf-lib (reordenar, extraer, anotar, rotar -> siempre copia nueva, nunca sobrescribe original)
@@ -439,9 +420,19 @@
     const floatPill = createFloatingIndicator(contenedor);
     contenedor.append(bar, searchBar, warnBanner, studioPanel, mainLayout);
 
+    function measureOuterWidth() {
+      const r = stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
+      return Math.round((r && r.width) || stage.clientWidth || contenedor.clientWidth || global.innerWidth || 360);
+    }
+
+    function measureOuterHeight() {
+      const r = stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
+      return Math.round((r && r.height) || stage.clientHeight || Math.max(320, (global.innerHeight || 680) - 96));
+    }
+
     function measurePdfAvailWidth() {
       const rawW = stage.clientWidth || contenedor.clientWidth || global.innerWidth || 360;
-      const pad = rawW <= 560 ? 4 : 16;
+      const pad = rawW <= 560 ? 6 : 20;
       return Math.max(240, rawW - pad);
     }
 
@@ -462,32 +453,31 @@
       if (singlePage) return;
       const maxRendered = isCompact() ? 10 : 14;
       const toEvict = (VC && typeof VC.selectPdfPagesToEvict === 'function')
-        ? VC.selectPdfPagesToEvict(renderedCards.keys(), currentPage, maxRendered, 6)
+        ? VC.selectPdfPagesToEvict(renderedCards.keys(), currentPage, maxRendered, Math.max(6, Math.floor(maxRendered / 2)))
         : [];
       toEvict.forEach((pNum) => {
         const card = renderedCards.get(pNum);
         renderedCards.delete(pNum);
         if (!card) return;
-        const h = card.offsetHeight || 280;
+        const h = Math.max(120, Math.round(parseFloat(card.style.height || '') || card.offsetHeight || 280));
         const cv = card.querySelector('canvas');
         if (cv) { try { cv.width = 0; cv.height = 0; } catch {} }
         card.textContent = 'Página ' + pNum + ' / ' + (pdfDoc ? pdfDoc.numPages : '?');
         card.style.minHeight = h + 'px';
+        card.style.height = h + 'px';
         card.dataset.rendered = '0';
       });
     }
 
-    async function renderPageToCard(pageNum, card) {
-      if (destroyed || !pdfDoc || card.dataset.rendered === '1') return;
-      card.dataset.rendered = '1';
+    async function renderPageToCard(pageNum, card, seq) {
+      if (destroyed || !pdfDoc || seq !== renderSeq || card.dataset.rendered === '1' || card.dataset.rendering === '1') return;
+      card.dataset.rendering = '1';
       try {
         const page = await pdfDoc.getPage(pageNum);
-        if (destroyed) return;
+        if (destroyed || seq !== renderSeq) return;
         const baseVp = page.getViewport({ scale: 1 });
         const availW = measurePdfAvailWidth();
         const availH = measurePdfAvailHeight();
-        lastStageW = availW;
-        lastStageH = availH;
         const fitScaleW = Math.min(2.4, availW / baseVp.width);
         const fitScale = fitMode === 'fit-page'
           ? Math.min(fitScaleW, availH / baseVp.height)
@@ -511,6 +501,7 @@
         card.style.maxWidth = zoomScale <= 1.02 ? '100%' : 'none';
         card.style.width = Math.floor(vp.width) + 'px';
         card.style.minHeight = Math.floor(vp.height) + 'px';
+        card.style.height = Math.floor(vp.height) + 'px';
         card.textContent = '';
 
         const textLayer = el('div', { className: 'v-pdf-text-layer' });
@@ -520,11 +511,16 @@
 
         const c2d = canvas.getContext('2d', { alpha: false });
         await page.render({ canvasContext: c2d, viewport: hiVp }).promise;
+        if (destroyed || seq !== renderSeq) {
+          try { canvas.width = 0; canvas.height = 0; } catch {}
+          return;
+        }
+        card.dataset.rendered = '1';
         renderedCards.set(pageNum, card);
         evictFarCanvases();
 
         // Capa seleccionable de texto (no falla el render visual si una fuente es defectuosa).
-        if (pdfjsRef && typeof pdfjsRef.renderTextLayer === 'function' && !destroyed) {
+        if (pdfjsRef && typeof pdfjsRef.renderTextLayer === 'function' && !destroyed && seq === renderSeq) {
           try {
             const textSource = typeof page.streamTextContent === 'function'
               ? page.streamTextContent()
@@ -536,12 +532,16 @@
               textDivs: []
             });
             if (task && task.promise) await task.promise;
-            if (activeSearchQuery) highlightMatchesInTextLayer(textLayer, activeSearchQuery);
+            if (activeSearchQuery && seq === renderSeq) highlightMatchesInTextLayer(textLayer, activeSearchQuery);
           } catch (_) {}
         }
       } catch (err) {
-        card.dataset.rendered = '0';
-        card.textContent = 'Error renderizando página ' + pageNum + ': ' + (err && err.message || err);
+        if (seq === renderSeq) {
+          card.dataset.rendered = '0';
+          card.textContent = 'Error renderizando página ' + pageNum + ': ' + (err && err.message || err);
+        }
+      } finally {
+        card.dataset.rendering = '0';
       }
     }
 
@@ -742,26 +742,47 @@
 
     async function redrawStage() {
       if (!pdfDoc || destroyed) return;
+      const mySeq = ++renderSeq;
+      const targetPage = currentPage;
       if (observer) { observer.disconnect(); observer = null; }
       renderedCards.clear();
+      lastOuterW = measureOuterWidth();
+      lastOuterH = measureOuterHeight();
       stageInner.textContent = '';
       stageInner.style.transform = '';
+      stageInner.classList.toggle('is-zoomed', zoomScale > 1.02);
       syncPageControls();
 
+      const availW = measurePdfAvailWidth();
+      const availH = measurePdfAvailHeight();
+      const estW = fitMode === 'fit-page'
+        ? Math.max(120, Math.min(Math.floor(availW * zoomScale), Math.floor((availH / defaultPageAspect) * zoomScale)))
+        : Math.max(120, Math.floor(availW * zoomScale));
+      const estH = Math.max(120, Math.floor(estW * defaultPageAspect));
+
       if (singlePage) {
-        const card = el('div', { className: 'v-pdf-page-card' }, 'Renderizando página ' + currentPage + '…');
+        const card = el('div', {
+          className: 'v-pdf-page-card',
+          style: { width: estW + 'px', minHeight: estH + 'px', height: estH + 'px', display: 'grid', placeItems: 'center', color: '#8fa6bb', fontSize: '13px' }
+        }, 'Renderizando página ' + targetPage + '…');
         stageInner.appendChild(card);
-        await renderPageToCard(currentPage, card);
+        await renderPageToCard(targetPage, card, mySeq);
         return;
       }
 
       const total = pdfDoc.numPages;
       const cards = [];
-      const zoomedCardW = zoomScale > 1.02 ? Math.floor(measurePdfAvailWidth() * zoomScale) : 0;
       for (let i = 1; i <= total; i++) {
-        const cardStyle = zoomedCardW > 0
-          ? { minHeight: Math.round(280 * zoomScale) + 'px', width: zoomedCardW + 'px', maxWidth: 'none', display: 'grid', placeItems: 'center', color: '#8fa6bb', fontSize: '13px' }
-          : { minHeight: '280px', width: '100%', maxWidth: '100%', display: 'grid', placeItems: 'center', color: '#8fa6bb', fontSize: '13px' };
+        const cardStyle = {
+          width: estW + 'px',
+          minHeight: estH + 'px',
+          height: estH + 'px',
+          maxWidth: zoomScale <= 1.02 ? '100%' : 'none',
+          display: 'grid',
+          placeItems: 'center',
+          color: '#8fa6bb',
+          fontSize: '13px'
+        };
         const card = el('div', {
           className: 'v-pdf-page-card',
           'data-page': String(i),
@@ -773,21 +794,22 @@
 
       if (typeof IntersectionObserver !== 'undefined') {
         observer = new IntersectionObserver((entries) => {
+          if (destroyed || mySeq !== renderSeq) return;
           entries.forEach((en) => {
             if (en.isIntersecting) {
               const p = Number(en.target.getAttribute('data-page') || '1');
-              renderPageToCard(p, en.target);
+              renderPageToCard(p, en.target, mySeq);
             }
           });
-        }, { root: stage, rootMargin: '420px 0px' });
+        }, { root: stage, rootMargin: '520px 0px' });
         cards.forEach((c) => observer.observe(c));
       } else {
         for (let i = 0; i < Math.min(cards.length, 15); i++) {
-          await renderPageToCard(i + 1, cards[i]);
+          await renderPageToCard(i + 1, cards[i], mySeq);
         }
       }
       stage.onscroll = () => {
-        if (singlePage || !cards.length) return;
+        if (singlePage || !cards.length || mySeq !== renderSeq) return;
         const refY = stage.scrollTop + 48;
         let bestPage = 1;
         for (let i = 0; i < cards.length; i++) {
@@ -803,11 +825,13 @@
           try { localStorage.setItem(memKey, String(bestPage)); } catch {}
         }
       };
-      if (cards[currentPage - 1]) {
-        renderPageToCard(currentPage, cards[currentPage - 1]);
-        if (currentPage > 1) cards[currentPage - 1].scrollIntoView({ block: 'start' });
+      if (cards[targetPage - 1]) {
+        if (targetPage > 1) {
+          stage.scrollTop = Math.max(0, cards[targetPage - 1].offsetTop - 8);
+        }
+        renderPageToCard(targetPage, cards[targetPage - 1], mySeq);
       }
-      if (cards[currentPage]) renderPageToCard(currentPage + 1, cards[currentPage]);
+      if (cards[targetPage]) renderPageToCard(targetPage + 1, cards[targetPage], mySeq);
     }
 
     function goToPage(n) {
@@ -821,7 +845,7 @@
         syncPageControls();
         const card = stageInner.querySelector('[data-page="' + clamped + '"]');
         if (card) {
-          renderPageToCard(clamped, card);
+          renderPageToCard(clamped, card, renderSeq);
           card.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }
@@ -881,6 +905,7 @@
       minScale: 0.75,
       maxScale: 3.5,
       doubleTapScale: 1.9,
+      disableDoubleTap: true,
       getScale: () => zoomScale,
       onCommit: (nextS, meta) => {
         const anchor = captureZoomAnchor(meta);
@@ -891,11 +916,20 @@
 
     const unbindPdfFit = observeAutoFit(stage, () => {
       if (destroyed || !pdfDoc) return;
-      const nextW = measurePdfAvailWidth();
-      const nextH = measurePdfAvailHeight();
-      if (Math.abs(nextW - lastStageW) > 12 || (fitMode === 'fit-page' && Math.abs(nextH - lastStageH) > 24)) {
-        redrawStage();
-      }
+      const nextOuterW = measureOuterWidth();
+      const nextOuterH = measureOuterHeight();
+      const wChanged = Math.abs(nextOuterW - lastOuterW) > 20;
+      const hChanged = fitMode === 'fit-page' && Math.abs(nextOuterH - lastOuterH) > 48;
+      if (!wChanged && !hChanged) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (destroyed || !pdfDoc) return;
+        const curW = measureOuterWidth();
+        const curH = measureOuterHeight();
+        if (Math.abs(curW - lastOuterW) > 20 || (fitMode === 'fit-page' && Math.abs(curH - lastOuterH) > 48)) {
+          redrawStage();
+        }
+      }, 160);
     });
 
     unbindSwipe = attachSwipe(
@@ -957,6 +991,14 @@
       };
       pdfDoc = await loadingTask.promise;
       if (destroyed) { try { pdfDoc.destroy(); } catch {} return { irA() {}, cerrar() {} }; }
+      try {
+        const p1 = await pdfDoc.getPage(1);
+        const vp1 = p1.getViewport({ scale: 1 });
+        if (vp1 && vp1.width > 0 && vp1.height > 0) {
+          defaultPageAspect = Math.max(0.35, Math.min(3.0, vp1.height / vp1.width));
+        }
+      } catch (_) {}
+      if (destroyed) { try { pdfDoc.destroy(); } catch {} return { irA() {}, cerrar() {} }; }
       const savedP = Number(savedState.page || localStorage.getItem(memKey) || '1');
       currentPage = Math.max(1, Math.min(pdfDoc.numPages, savedP || 1));
       infoLbl.textContent = 'PDF · ' + pdfDoc.numPages + ' pág. (' + (o.badgeText || 'PDF.js offline') + ')';
@@ -1002,6 +1044,8 @@
       },
       cerrar() {
         destroyed = true;
+        renderSeq++;
+        clearTimeout(resizeTimer);
         unbindPdfFit();
         pdfPinch.destroy();
         floatPill.destroy();

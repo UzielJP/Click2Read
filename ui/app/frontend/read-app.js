@@ -1,5 +1,5 @@
-/* Click2Read Desktop Controller — explorador universal offline-first, 29 visores,
- * salas colaborativas QR, herramientas de archivo y Centro de Packs (7 suites).
+/* Click2Read Desktop Controller — explorador universal offline-first, 30 visores,
+ * salas colaborativas QR y herramientas locales integradas.
  * Sin dependencias ni pantallas de publicación web.
  */
 (function (global) {
@@ -25,7 +25,7 @@
   }
 
   function showScreen(name) {
-    const valid = new Set(['explorer', 'tools', 'packs', 'activity', 'settings', 'help']);
+    const valid = new Set(['explorer', 'tools', 'activity', 'settings', 'help']);
     const target = valid.has(name) ? name : 'explorer';
     currentScreen = target;
     valid.forEach((id) => {

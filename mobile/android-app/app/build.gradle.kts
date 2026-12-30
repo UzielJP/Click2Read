@@ -57,6 +57,11 @@ val syncBundledPacksAssets by tasks.registering(Sync::class) {
         from(repoPacksDir) {
             exclude("**/node_modules/**", "**/.git/**", "**/.*", "**/*.key")
         }
+    } else {
+        // Sin carpeta packs/, limpiar salida previa para que no queden packs viejos en el APK.
+        doFirst {
+            delete(destinationDir)
+        }
     }
 }
 

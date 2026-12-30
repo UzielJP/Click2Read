@@ -9,6 +9,7 @@
   const STORAGE_VIEW = KEYS.explorerViewMode || 'click2read_explorer_view_mode';
   const STORAGE_THEME = KEYS.uiTheme || 'click2read_ui_theme';
   const STORAGE_DENSITY = KEYS.uiDensity || 'click2read_ui_density';
+  const STORAGE_UI_SCALE = KEYS.uiScale || 'click2read_ui_scale';
   const STORAGE_LAST_ROOT = KEYS.explorerLastRoot || 'click2read_explorer_last_root';
 
   const st = {
@@ -292,12 +293,17 @@
   function applyAppearance() {
     const theme = loadLS(STORAGE_THEME, 'aero');
     const density = loadLS(STORAGE_DENSITY, 'normal');
+    const rawScale = String(loadLS(STORAGE_UI_SCALE, '100'));
+    const uiScale = ['100', '115', '130', '145'].includes(rawScale) ? rawScale : '100';
     document.documentElement.setAttribute('data-click2read-theme', theme);
     document.documentElement.setAttribute('data-click2read-density', density);
+    document.documentElement.setAttribute('data-ui-scale', uiScale);
     const tSel = $('ex-theme-select');
     if (tSel) tSel.value = theme;
     const dSel = $('ex-density-select');
     if (dSel) dSel.value = density;
+    const sSel = $('ex-ui-scale-select');
+    if (sSel) sSel.value = uiScale;
   }
 
   function pushHistory(snap) {
@@ -674,12 +680,14 @@
       });
       if (seq !== st.listSeq) return true;
       let entries = res.entries || [];
-      if (!uiSettings().showHidden) {
+      const showAll = uiSettings().showHidden !== false;
+      if (!showAll) {
         entries = entries.filter((e) => !isSystemNoise(e.name));
       }
       if (append) st.entries = st.entries.concat(entries);
       else st.entries = entries;
-      st.total = uiSettings().showHidden ? (res.total || st.entries.length) : st.entries.length;
+      const rawTotal = Number(res.total) || st.entries.length;
+      st.total = showAll ? rawTotal : st.entries.length;
       st.offset = st.entries.length;
       st.hasMore = !!res.hasMore;
 
@@ -692,7 +700,10 @@
       if ($('ex-search-input')) $('ex-search-input').placeholder = 'Buscar en ' + folderLabel + '…';
       if ($('click2read-page-title')) $('click2read-page-title').textContent = folderLabel;
       if ($('click2read-page-sub')) $('click2read-page-sub').textContent = fullPath + ' · Usá ↑ o la ruta superior para moverte por tu disco.';
-      if ($('click2read-page-meta')) $('click2read-page-meta').textContent = '🔒 Privado · ' + st.total + (st.total === 1 ? ' elemento' : ' elementos');
+      const metaLabel = (!showAll && rawTotal > st.total)
+        ? ('🔒 Privado · ' + st.total + ' visibles de ' + rawTotal)
+        : ('🔒 Privado · ' + st.total + (st.total === 1 ? ' elemento' : ' elementos'));
+      if ($('click2read-page-meta')) $('click2read-page-meta').textContent = metaLabel;
       if ($('click2read-pane-title')) $('click2read-pane-title').textContent = 'Elementos';
       if ($('titleCaption')) $('titleCaption').textContent = '— Archivos · ' + folderLabel;
       if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos en ' + folderLabel + ' · privado por defecto';
@@ -1231,39 +1242,6 @@
           });
         };
         actions.appendChild(btnSendTo);
-
-        if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
-          const extLow = String(target.ext || (String(target.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
-          const catLow = String(target.category || '').toLowerCase();
-          let quickSuite = null;
-          if (catLow === 'image' || extLow === '.pdf') quickSuite = ['ocr-studio', '🔎 OCR Studio'];
-          else if (catLow === 'audio') quickSuite = ['audio-studio', '🎵 Audio Studio'];
-          else if (catLow === 'video') quickSuite = ['media-studio', '🎬 Media Studio'];
-          else if (extLow === '.mmd' || extLow === '.mermaid' || extLow === '.excalidraw') quickSuite = ['diagram-studio', '📐 Diagram Studio'];
-          else if (catLow === 'text' || catLow === 'markdown' || catLow === 'data' || catLow === 'web' || ['.js', '.ts', '.go', '.py', '.html', '.css', '.json', '.md', '.sql', '.xml', '.cpp', '.txt'].includes(extLow)) {
-            quickSuite = ['code-studio', '💻 CodeMirror 6'];
-          } else if (['.pub', '.doc', '.odt', '.odp'].includes(extLow)) {
-            quickSuite = ['office-wasm', '📄 Office WASM'];
-          }
-          if (quickSuite) {
-            const btnPack = document.createElement('button');
-            btnPack.type = 'button';
-            btnPack.className = 'btn';
-            btnPack.setAttribute('data-pack-launch', quickSuite[0]);
-            btnPack.textContent = quickSuite[1];
-            btnPack.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay(quickSuite[0], {
-              root: targetRoot,
-              relPath: target.relPath,
-              inputRel: target.relPath,
-              fileName: target.name,
-              fileUrl: adapter().fileURL(targetRoot, target.relPath, false),
-              adapter: adapter(),
-              onRefresh: () => loadCurrentDir(false),
-              toast
-            });
-            actions.appendChild(btnPack);
-          }
-        }
       }
     }
 
@@ -1332,6 +1310,14 @@
       onPlayAudio: (a) => startMusicFromEntry(a),
       informarPosicion: (pos) => syncActiveRoomPresenter(st.dir, entry.relPath, pos)
     };
+    if (global.Click2ReadViewers && typeof global.Click2ReadViewers.populateViewerGearTools === 'function') {
+      global.Click2ReadViewers.populateViewerGearTools(
+        $('ex-viewer-gear-menu'),
+        entry,
+        contexto,
+        { onAction: closeViewerGearMenu, downloadUrl: adapter().fileURL(useRoot, entry.relPath, true) }
+      );
+    }
     try {
       st.activeViewerHandle = await mod.abrir(body, archivo, contexto);
       if (st.activeToolbarDock) st.activeToolbarDock.sync();
@@ -2310,6 +2296,7 @@
 
     if ($('ex-theme-select')) $('ex-theme-select').onchange = (ev) => { saveLS(STORAGE_THEME, ev.target.value); applyAppearance(); };
     if ($('ex-density-select')) $('ex-density-select').onchange = (ev) => { saveLS(STORAGE_DENSITY, ev.target.value); applyAppearance(); };
+    if ($('ex-ui-scale-select')) $('ex-ui-scale-select').onchange = (ev) => { saveLS(STORAGE_UI_SCALE, ev.target.value); applyAppearance(); };
 
     // Barra persistente de Modo Música (H9-01)
     const audio = $('click2read-music-audio');

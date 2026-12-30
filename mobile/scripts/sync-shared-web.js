@@ -36,16 +36,6 @@ const SHARED_FILES = [
   'tools/tool-tags.js',
   'tools/tool-devtools.js',
   'tools-suite.js',
-  'packs/packs-client.js',
-  'packs/packs-center.js',
-  'packs/suite-ocr.js',
-  'packs/suite-media.js',
-  'packs/suite-audio.js',
-  'packs/suite-code.js',
-  'packs/suite-diagram.js',
-  'packs/suite-collab.js',
-  'packs/suite-office.js',
-  'packs-ui.js',
   'icons.js'
 ];
 
@@ -87,7 +77,9 @@ const VENDOR_FILES = [
   'vendor/fonts/arimo-latin-700-italic.woff2',
   'vendor/fonts/caladea-latin-400-normal.woff2',
   'vendor/fonts/caladea-latin-700-normal.woff2',
-  'vendor/office-kit-xlsx.min.js'
+  'vendor/office-kit-xlsx.min.js',
+  'vendor/mermaid.min.js',
+  'vendor/rough.min.js'
 ];
 
 const ALL_FILES = SHARED_FILES.concat(VENDOR_FILES);

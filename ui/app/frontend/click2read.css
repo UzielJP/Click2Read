@@ -3132,6 +3132,56 @@ html[data-click2read-theme="night"] .file-row.selected { background: #1e3b63; }
 html[data-click2read-density="compact"] .file-row { min-height: 46px; padding: 5px 12px; }
 html[data-click2read-density="compact"] .nav-item { height: 32px; }
 
+/* Accesibilidad global escritorio: escalado limpio de letra e iconos */
+html[data-ui-scale="115"] .app-shell,
+html[data-ui-scale="130"] .app-shell,
+html[data-ui-scale="145"] .app-shell { font-size: calc(14px * var(--ui-scale, 1)); }
+html[data-ui-scale="115"] .nav-item,
+html[data-ui-scale="130"] .nav-item,
+html[data-ui-scale="145"] .nav-item {
+  height: calc(36px * var(--ui-icon-scale, 1));
+  font-size: calc(13px * var(--ui-scale, 1));
+}
+html[data-ui-scale="115"] .nav-tile svg,
+html[data-ui-scale="130"] .nav-tile svg,
+html[data-ui-scale="145"] .nav-tile svg {
+  width: calc(22px * var(--ui-icon-scale, 1));
+  height: calc(22px * var(--ui-icon-scale, 1));
+}
+html[data-ui-scale="115"] .file-row,
+html[data-ui-scale="130"] .file-row,
+html[data-ui-scale="145"] .file-row {
+  min-height: calc(54px * var(--ui-scale, 1));
+  font-size: calc(13px * var(--ui-scale, 1));
+}
+html[data-ui-scale="115"] .file-name,
+html[data-ui-scale="130"] .file-name,
+html[data-ui-scale="145"] .file-name { font-size: calc(13.5px * var(--ui-scale, 1)); }
+html[data-ui-scale="115"] .file-sub,
+html[data-ui-scale="130"] .file-sub,
+html[data-ui-scale="145"] .file-sub,
+html[data-ui-scale="115"] .file-meta,
+html[data-ui-scale="130"] .file-meta,
+html[data-ui-scale="145"] .file-meta { font-size: calc(11.5px * var(--ui-scale, 1)); }
+html[data-ui-scale="115"] .file-icon,
+html[data-ui-scale="130"] .file-icon,
+html[data-ui-scale="145"] .file-icon,
+html[data-ui-scale="115"] .ex-row-ico,
+html[data-ui-scale="130"] .ex-row-ico,
+html[data-ui-scale="145"] .ex-row-ico {
+  transform: scale(var(--ui-icon-scale, 1));
+  transform-origin: center;
+}
+html[data-ui-scale="115"] .btn,
+html[data-ui-scale="130"] .btn,
+html[data-ui-scale="145"] .btn { font-size: calc(12.5px * var(--ui-scale, 1)); }
+html[data-ui-scale="115"] .setting-row,
+html[data-ui-scale="130"] .setting-row,
+html[data-ui-scale="145"] .setting-row { font-size: calc(13px * var(--ui-scale, 1)); }
+html[data-ui-scale="115"] .ex-viewer-gear-menu button,
+html[data-ui-scale="130"] .ex-viewer-gear-menu button,
+html[data-ui-scale="145"] .ex-viewer-gear-menu button { font-size: calc(13px * var(--ui-scale, 1)); }
+
 .bubble {
   position: fixed;
   z-index: 0;

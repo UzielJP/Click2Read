@@ -23,7 +23,6 @@
       <div class="brand" id="brand-home-btn" role="button" tabindex="0" title="Ir a Esta PC">
         <img class="brand-logo" src="/icon-256.png" width="32" height="32" alt="">
         <span class="brand-name">Click2Read</span>
-        <span class="beta">AERO 2007</span>
         <span class="title-caption" id="titleCaption">— Tus archivos, en un clic</span>
       </div>
       <div class="bar-right">
@@ -57,7 +56,6 @@
         <div class="side-heading">Click2Read</div>
         <button class="nav-item" type="button" data-nav="share" title="Compartir una carpeta con QR"><span class="nav-tile" data-tile="B:link"></span><span class="nav-label">Salas y QR</span></button>
         <button class="nav-item" type="button" data-nav="tools" title="Utilidades locales offline"><span class="nav-tile" data-tile="O:wrench"></span><span class="nav-label">Herramientas</span></button>
-        <button class="nav-item" type="button" data-nav="packs" title="Habilitar o deshabilitar suites extra"><span class="nav-tile" data-tile="G:box"></span><span class="nav-label">Centro de Packs</span></button>
         <button class="nav-item" type="button" data-nav="activity" title="Actividad de la sesión"><span class="nav-tile" data-tile="S:clock"></span><span class="nav-label">Actividad</span></button>
 
         <div class="side-heading">Preferencias</div>
@@ -106,11 +104,6 @@
 
         <div class="workspace" id="workspace" tabindex="-1">
           <section id="view-explorer" class="screen" aria-label="Explorador universal de archivos">
-            <div class="welcome-strip" id="click2read-welcome-strip">
-              <span class="welcome-icon">i</span>
-              <span><b>Bienvenido a Click2Read.</b> Tus archivos se quedan en tu dispositivo. Abrí cualquiera de los 30 formatos sin depender de la nube.</span>
-              <button class="welcome-close" id="click2read-welcome-close" type="button" aria-label="Ocultar aviso" title="Ocultar aviso">×</button>
-            </div>
             <div class="page-heading">
               <div>
                 <h1 id="click2read-page-title">Esta PC</h1>
@@ -147,26 +140,28 @@
 
           <section id="view-activity" class="screen hidden" aria-label="Actividad de la sesión"></section>
           <section id="view-tools" class="screen hidden" aria-label="Herramientas locales"></section>
-          <section id="view-packs" class="screen hidden" aria-label="Centro de Packs"></section>
 
           <section id="view-settings" class="screen hidden" aria-label="Ajustes de Click2Read">
-            <div class="section-intro"><div><h1>Ajustes</h1><p>Apariencia, comportamiento del explorador y motor local en 127.0.0.1.</p></div></div>
+            <div class="section-intro"><div><h1>Ajustes</h1><p>Apariencia, accesibilidad, comportamiento del explorador y motor local en 127.0.0.1.</p></div></div>
             <div class="settings-grid">
               <section class="setting-card">
                 <h3>Explorador</h3>
                 <div class="setting-row"><span>Mostrar extensiones<small>Por ejemplo: libro.epub</small></span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="extensions"></button></div>
-                <div class="setting-row"><span>Mostrar archivos ocultos</span><button class="toggle" type="button" role="switch" aria-checked="false" data-setting="showHidden"></button></div>
+                <div class="setting-row"><span>Mostrar todos los archivos<small>Incluye ocultos, dotfiles y archivos sin lector</small></span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="showHidden"></button></div>
                 <div class="setting-row"><span>Vista previa automática</span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="autoPreview"></button></div>
                 <div class="setting-row"><span>Preguntar antes de compartir salas</span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="confirm"></button></div>
               </section>
               <section class="setting-card">
-                <h3>Aspecto (Aero 2007)</h3>
+                <h3>Aspecto y accesibilidad</h3>
                 <div class="setting-row"><span>Animaciones suaves</span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="animations"></button></div>
                 <div class="setting-row"><span>Tema</span>
-                  <select id="ex-theme-select" class="aero-select sm"><option value="aero">Aero 2007</option><option value="mint">Menta</option><option value="graphite">Grafito</option><option value="night">Noche</option></select>
+                  <select id="ex-theme-select" class="aero-select sm"><option value="aero">Clásico azul</option><option value="mint">Menta</option><option value="graphite">Grafito</option><option value="night">Noche</option></select>
                 </div>
                 <div class="setting-row"><span>Densidad</span>
                   <select id="ex-density-select" class="aero-select sm"><option value="normal">Cómoda</option><option value="compact">Compacta</option></select>
+                </div>
+                <div class="setting-row"><span>Tamaño de letra e iconos</span>
+                  <select id="ex-ui-scale-select" class="aero-select sm"><option value="100">Normal (100%)</option><option value="115">Grande (115%)</option><option value="130">Muy grande (130%)</option><option value="145">Extra (145%)</option></select>
                 </div>
               </section>
               <section class="setting-card">
@@ -320,9 +315,6 @@
   <script src="/tools/tool-tags.js"></script>
   <script src="/tools/tool-devtools.js"></script>
   <script src="/tools-suite.js"></script>
-  <script src="/packs/packs-client.js"></script>
-  <script src="/packs/packs-center.js"></script>
-  <script src="/packs-ui.js"></script>
   <script src="/explorer-viewer-bar.js"></script>
   <script src="/explorer.js"></script>
   <script src="/explorer-modes.js"></script>

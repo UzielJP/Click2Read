@@ -70,7 +70,8 @@ test('Paso 7: mobile-adapter.js (SAF) fue eliminado y mobile/www/index.html usa 
   assert.ok(!combined.includes('mobile-adapter.js'), 'index.html móvil no debe referenciar mobile-adapter.js');
   assert.ok(html.includes('./shared/file-adapter.js'), 'index.html móvil debe usar ./shared/file-adapter.js');
   assert.ok(html.includes('./mobile-app.js'), 'index.html móvil debe cargar ./mobile-app.js');
-  assert.ok(combined.includes('Las salas compartidas se crean desde PC'), 'index.html móvil debe explicar el rol invitado');
+  assert.ok(!combined.includes('data-mtab="guest"') && !combined.includes('data-mtab="tools"'), 'index.html móvil no debe tener Salas ni Herramientas en la barra inferior');
+  assert.ok(combined.includes('m-viewer-gear-menu') && combined.includes('populateViewerGearTools'), 'móvil debe incluir herramientas en la tuerquita del visor');
   assert.ok(combined.includes('modo reducido'), 'index.html móvil debe ofrecer modo reducido si se niega permiso');
   assert.ok(combined.includes('__CLICK2READ_OPEN_STANDALONE__'), 'mobile-app.js debe manejar content:// suelto');
   assert.ok(combined.includes('__CLICK2READ_ON_BACK__'), 'mobile-app.js debe manejar botón atrás');
@@ -178,9 +179,10 @@ test('Click2Read Brand Kit: íconos multiplataforma (Windows/Linux/macOS/Android
     assert.ok(fs.existsSync(path.join(root, rel)), 'falta recurso Click2Read: ' + rel);
   }
   const mHtml = fs.readFileSync(path.join(root, 'mobile/www/index.html'), 'utf8');
-  assert.ok(mHtml.includes('Click2Read') && mHtml.includes('AERO 2007'), 'mobile/www/index.html debe usar la identidad Click2Read AERO 2007');
+  assert.ok(mHtml.includes('Click2Read') && !mHtml.includes('AERO 2007'), 'mobile/www/index.html debe mantener Click2Read sin banner AERO 2007');
+  assert.ok(!mHtml.includes('data-mtab="guest"') && !mHtml.includes('data-mtab="tools"'), 'barra inferior móvil no debe incluir Salas ni Herramientas');
   const dHtml = fs.readFileSync(path.join(root, 'ui/app/frontend/index.html'), 'utf8');
-  assert.ok(dHtml.includes('Click2Read') && dHtml.includes('click2read.css') && dHtml.includes('click2read-shell.js'), 'ui/app/frontend/index.html debe cargar Click2Read AERO 2007');
+  assert.ok(dHtml.includes('Click2Read') && dHtml.includes('click2read.css') && dHtml.includes('click2read-shell.js') && !dHtml.includes('AERO 2007'), 'ui/app/frontend/index.html debe mantener Click2Read sin banner AERO 2007');
 });
 
 test('Factory-Bundled Packs Android: build.gradle.kts, Click2ReadEngineService y LoopbackWebViewClient cableados', () => {

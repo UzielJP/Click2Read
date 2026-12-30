@@ -8,14 +8,14 @@
 ## Qué hace Click2Read
 
 - **Explorador local (`127.0.0.1`):** navegación rápida y virtualizada (probada con 10.000 archivos), búsqueda recursiva, ordenamientos, copiar/mover/renombrar con aviso de conflictos, papelera e historial externos (`<estado>/explorer-meta/`) sin crear dotfiles en tus carpetas.
-- **29 visores integrados (+ fallback seguro `unsupported`):**
+- **30 visores integrados (+ fallback seguro `unsupported`):**
   - **Imágenes y medios:** PNG/JPG/WebP/GIF/BMP/ICO/AVIF/HEIC/TIFF/PSD, Audio (+ ID3v2/v1 y carátula), Video (+ `.srt`/`.vtt`).
-  - **Documentos y oficina:** PDF (`pdf.js` + `pdf-lib` + operaciones Go puras PDF 1.5+ `/ObjStm`/`/XRef`), Excel/Calc (`.xlsx`/`.xls`/`.ods`), Word (`.docx`), PowerPoint (`.pptx`), LibreOffice (`.odt`/`.odp`/`.rtf`), Office legado (`.pub`/`.doc`/`.ppt` + puente LibreOffice local en PC).
-  - **Libros, cómics y archivos:** EPUB, CBZ/CBR/CB7, ZIP/TAR/GZ/RAR/7Z/XZ (WASM + anti Zip-Slip), APK (decodificador binario AXML), Markdown, JSON, CSV/TSV, SQLite (`sql.js`), modelos 3D (`three.js`), Jupyter `.ipynb`, `.diff`/`.patch`, EML, VCF/ICS, fuentes, GPX y HTML/SVG en sandbox aislado.
+  - **Documentos y oficina:** PDF (`pdf.js` + `pdf-lib` + operaciones Go puras PDF 1.5+ `/ObjStm`/`/XRef`), Excel/Calc (`.xlsx`/`.xls`/`.ods`), Word (`.docx`), PowerPoint (`.pptx`/`.ppt`), LibreOffice (`.odt`/`.odp`/`.rtf`), Office legado (`.pub`/`.doc` + puente LibreOffice local en PC).
+  - **Libros, cómics y archivos:** EPUB, CBZ/CBR/CB7, ZIP/TAR/GZ/RAR/7Z/XZ (WASM + anti Zip-Slip), APK (decodificador binario AXML), Markdown, JSON, CSV/TSV, SQLite (`sql.js`), diagramas Mermaid/Excalidraw (`mermaid.min.js`/`rough.min.js` en `vendor/`), modelos 3D (`three.js`), Jupyter `.ipynb`, `.diff`/`.patch`, EML, VCF/ICS, fuentes, GPX y HTML/SVG en sandbox aislado.
 - **«Abrir con Click2Read»** sin imponerse como app predeterminada: `HKCU` reversible en Windows (sin tocar `UserChoice`), `.desktop` `%F` en Linux, `Alternate` en macOS/iOS y `ViewerActivity` en Android (`content://` sin `MANAGE_EXTERNAL_STORAGE`).
-- **Salas colaborativas locales + QR:** puerto separado de invitados en `127.0.0.1`, escaneo obligatorio de secretos antes de compartir, roles Ver/Editar, láser efímero, control remoto QR, cine sincronizado, buzón, encuestas, relé Yjs CRDT y túnel efímero opcional solo con `confirm: true` (`internal/roomtunnel`).
-- **7 suites opcionales de fábrica** (apagadas por defecto, `0 MB` RAM al iniciar, firmadas Ed25519 + SHA-256): `ocr-studio`, `media-studio`, `audio-studio`, `code-studio`, `diagram-studio`, `collab-yjs`, `office-wasm`.
-- **Android nativo (`mobile/android-app/`):** empaqueta `libclick2read.so` (`applicationId: app.click2read.android`) compartiendo los mismos 60 módulos frontend/visores con escritorio.
+- **Salas colaborativas locales + QR (PC):** puerto separado de invitados en `127.0.0.1`, escaneo obligatorio de secretos antes de compartir, roles Ver/Editar, láser efímero, control remoto QR, cine sincronizado, buzón, encuestas y túnel efímero opcional solo con `confirm: true` (`internal/roomtunnel`).
+- **Sin paquetes opt-in que habilitar:** se eliminaron los packs pesados (`office-wasm`, `media-studio`, `ocr-studio`, `collab-yjs`). Todas las librerías incluidas se cargan bajo demanda directamente desde `vendor/`.
+- **Android nativo (`mobile/android-app/`):** empaqueta `libclick2read.so` (`applicationId: app.click2read.android`) compartiendo los mismos módulos frontend/visores con escritorio.
 
 ## Qué NO hace Click2Read
 

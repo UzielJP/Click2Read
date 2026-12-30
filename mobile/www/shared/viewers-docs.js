@@ -372,8 +372,20 @@
         bPrev.onclick = () => showChapter(chIdx - 1);
         bNext.onclick = () => showChapter(chIdx + 1);
         sel.onchange = () => showChapter(Number(sel.value));
-        bDec.onclick = () => { fontPx = Math.max(12, fontPx - 2); reader.style.fontSize = fontPx + 'px'; };
-        bInc.onclick = () => { fontPx = Math.min(28, fontPx + 2); reader.style.fontSize = fontPx + 'px'; };
+        bDec.onclick = () => {
+          fontPx = Math.max(12, fontPx - 2);
+          reader.style.fontSize = fontPx + 'px';
+          if (V.setReaderFontScale) V.setReaderFontScale(Math.round((fontPx / 16) * 100));
+        };
+        bInc.onclick = () => {
+          fontPx = Math.min(34, fontPx + 2);
+          reader.style.fontSize = fontPx + 'px';
+          if (V.setReaderFontScale) V.setReaderFontScale(Math.round((fontPx / 16) * 100));
+        };
+        const unsubEpubFont = V.onReaderFontScaleChange ? V.onReaderFontScaleChange((pct) => {
+          fontPx = Math.max(12, Math.min(36, Math.round(16 * (pct / 100))));
+          reader.style.fontSize = fontPx + 'px';
+        }) : () => {};
 
         const unbindSwipe = V.attachSwipe ? V.attachSwipe(reader, () => {
           if (!book.chapters || chIdx >= book.chapters.length - 1) return false;
@@ -421,6 +433,7 @@
         activeCleanup = () => {
           unbindEpubFallbackFit();
           epubFallbackPinch.destroy();
+          unsubEpubFont();
           if (unbindSwipe) unbindSwipe();
           document.removeEventListener('keydown', keyHandler);
         };
@@ -1069,8 +1082,20 @@
         imgEl.dataset.loaded = '1';
         getPageSrc(idx).then((src) => {
           if (destroyed || !src) return;
+          imgEl.onload = () => {
+            if (destroyed) return;
+            imgEl.style.minHeight = '';
+            if (!loadImgElement._aspect && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+              loadImgElement._aspect = Math.max(0.4, Math.min(3.0, imgEl.naturalHeight / imgEl.naturalWidth));
+              const w = Math.max(200, Math.floor(stage.clientWidth || 360));
+              stage.querySelectorAll('img.v-comic-img').forEach((other) => {
+                if (!other.complete || !other.naturalWidth) {
+                  other.style.minHeight = Math.round(w * loadImgElement._aspect) + 'px';
+                }
+              });
+            }
+          };
           imgEl.setAttribute('src', src);
-          imgEl.style.minHeight = '';
         }).catch(() => {
           imgEl.dataset.loaded = '0';
         });
@@ -1078,6 +1103,7 @@
 
       function draw() {
         if (observer) { observer.disconnect(); observer = null; }
+        stage.onscroll = null;
         stage.textContent = '';
         zoomLbl.textContent = zoomPct <= 0 ? 'Ajustar' : (zoomPct + ' %');
         if (!pageCount) { stage.textContent = 'No se encontraron páginas de imagen en el cómic.'; return; }
@@ -1090,13 +1116,15 @@
 
         if (cascade) {
           const imgs = [];
+          const estW = Math.max(200, Math.floor((stage.clientWidth || global.innerWidth || 360) * (zoomPct > 0 ? zoomPct / 100 : 1)));
+          const estH = Math.round(estW * (loadImgElement._aspect || 1.414));
           for (let i = 0; i < pageCount; i++) {
             const img = el('img', {
               alt: 'Página ' + (i + 1),
               className: 'v-comic-img',
               loading: 'lazy',
               'data-pg': String(i),
-              style: { minHeight: '280px' }
+              style: { minHeight: estH + 'px' }
             });
             applyImgSize(img);
             stage.appendChild(img);
@@ -1104,15 +1132,12 @@
           }
           if (typeof IntersectionObserver !== 'undefined') {
             observer = new IntersectionObserver((entries) => {
+              if (destroyed) return;
               entries.forEach((en) => {
                 if (en.isIntersecting) {
                   const im = en.target;
                   const p = Number(im.getAttribute('data-pg') || '0');
                   loadImgElement(im, p);
-                  page = p;
-                  lbl.textContent = 'Pág. ' + (p + 1) + ' / ' + pageCount;
-                  slider.value = String(p + 1);
-                  try { localStorage.setItem(memKey, String(p)); } catch {}
                 }
               });
             }, { root: stage, rootMargin: '600px 0px' });
@@ -1120,9 +1145,25 @@
           } else {
             imgs.forEach((im, i) => loadImgElement(im, i));
           }
+          stage.onscroll = () => {
+            if (!cascade || !imgs.length || destroyed) return;
+            const refY = stage.scrollTop + 48;
+            let bestPg = 0;
+            for (let i = 0; i < imgs.length; i++) {
+              if (imgs[i].offsetTop <= refY) bestPg = i;
+              else break;
+            }
+            if (bestPg !== page) {
+              page = bestPg;
+              lbl.textContent = 'Pág. ' + (bestPg + 1) + ' / ' + pageCount;
+              slider.value = String(bestPg + 1);
+              floatPill.show((bestPg + 1) + ' / ' + pageCount);
+              try { localStorage.setItem(memKey, String(bestPg)); } catch {}
+            }
+          };
           if (imgs[page]) {
             loadImgElement(imgs[page], page);
-            if (page > 0) imgs[page].scrollIntoView({ block: 'start' });
+            if (page > 0) stage.scrollTop = Math.max(0, imgs[page].offsetTop - 4);
           }
         } else {
           const img = el('img', {
@@ -1165,6 +1206,7 @@
         minScale: 1,
         maxScale: 3.5,
         doubleTapScale: 1.9,
+        disableDoubleTap: true,
         getScale: () => (zoomPct <= 0 ? 1 : zoomPct / 100),
         onLiveScale: (s) => {
           const imgs = stage.querySelectorAll('img.v-comic-img');
@@ -1243,7 +1285,6 @@
       const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
       const isXlsx = String(archivo.ext || archivo.name || '').toLowerCase().endsWith('.xlsx');
       const canSurgicalEdit = isXlsx && ctx.puedeGuardar !== false && !ctx.standalone && ctx.adapter && ctx.adapter.readXLSX;
-      const hasOfficeWasm = !!(global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function');
       let loAvailable = false;
       if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function') {
         try {
@@ -1255,18 +1296,6 @@
       let editMode = false;
       let activeCleanup = () => {};
       let closed = false;
-
-      async function launchOfficeWasm() {
-        if (!hasOfficeWasm) return;
-        const ok = (VC && typeof VC.confirmHeavyWasm === 'function')
-          ? await VC.confirmHeavyWasm({ isAndroid, ramMb: 384 })
-          : true;
-        if (!ok || closed) return;
-        global.Click2ReadPacksUI.openSuiteOverlay('office-wasm', {
-          root: ctx.root, relPath: archivo.relPath, fileName: archivo.name,
-          fileUrl: archivo.url, adapter: ctx.adapter, onRefresh: ctx.onRefresh, toast: ctx.notificar
-        });
-      }
 
       async function openLibreOfficeMode() {
         activeCleanup();
@@ -1319,11 +1348,6 @@
           const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Fidelidad LibreOffice');
           bLO.onclick = () => { openLibreOfficeMode(); };
           bar.appendChild(bLO);
-        }
-        if (hasOfficeWasm) {
-          const bWasm = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Office WASM');
-          bWasm.onclick = () => { launchOfficeWasm(); };
-          bar.appendChild(bWasm);
         }
 
         let hasFormulas = false;
@@ -1707,7 +1731,6 @@
       const stateKey = (keys.docxStatePrefix || 'click2read_docx_state_') + (archivo.relPath || archivo.name || '');
       const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
       const canEdit = ctx.puedeGuardar !== false && !ctx.standalone && ctx.adapter && ctx.adapter.readDOCX;
-      const hasOfficeWasm = !!(global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function');
       let loAvailable = false;
       if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function') {
         try {
@@ -1727,18 +1750,6 @@
         if (VC && VC.ViewerState) {
           VC.ViewerState.save(stateKey, { layoutMode, zoomPct, scrollPct: savedScrollPct });
         }
-      }
-
-      async function launchOfficeWasm() {
-        if (!hasOfficeWasm) return;
-        const ok = (VC && typeof VC.confirmHeavyWasm === 'function')
-          ? await VC.confirmHeavyWasm({ isAndroid, ramMb: 384 })
-          : true;
-        if (!ok || closed) return;
-        global.Click2ReadPacksUI.openSuiteOverlay('office-wasm', {
-          root: ctx.root, relPath: archivo.relPath, fileName: archivo.name,
-          fileUrl: archivo.url, adapter: ctx.adapter, onRefresh: ctx.onRefresh, toast: ctx.notificar
-        });
       }
 
       async function openLibreOfficeMode() {
@@ -1788,11 +1799,6 @@
           const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Fidelidad LibreOffice');
           bLO.onclick = () => openLibreOfficeMode();
           bar.appendChild(bLO);
-        }
-        if (hasOfficeWasm) {
-          const bWasm = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Office WASM');
-          bWasm.onclick = () => launchOfficeWasm();
-          bar.appendChild(bWasm);
         }
 
         const stage = el('div', { className: 'v-docx-render' });
@@ -1856,7 +1862,19 @@
           const stageH = Math.max(240, Math.floor(stage.clientHeight || (global.innerHeight || 640) - 56));
           frame.style.width = zoomPct > 100 ? (zoomPct + '%') : '100%';
           frame.style.minHeight = Math.round(stageH * Math.max(1, zoomPct / 100)) + 'px';
+          try {
+            const docZoom = frame.contentDocument && frame.contentDocument.getElementById('doc-zoom');
+            if (docZoom) {
+              const rfs = V.getReaderFontScale ? V.getReaderFontScale() : 100;
+              docZoom.style.fontSize = rfs === 100 ? '' : (rfs + '%');
+            }
+          } catch (_) {}
         }
+        const unsubDocxFont = V.onReaderFontScaleChange ? V.onReaderFontScaleChange((pct) => {
+          zoomPct = Math.max(80, Math.min(300, pct));
+          applyZoom();
+          persistDocxState();
+        }) : () => {};
         applyZoom();
         if (savedScrollPct > 0) {
           setTimeout(() => {
@@ -1885,6 +1903,7 @@
           stage.onscroll = null;
           unbindDocxFit();
           docxPinch.destroy();
+          unsubDocxFont();
         };
         bLayout.onclick = () => {
           layoutMode = layoutMode === 'page' ? 'mobile' : 'page';
@@ -1913,7 +1932,6 @@
         if (fallbackReason && VC && typeof VC.showFallbackNotice === 'function') {
           const acts = [{ label: 'Reintentar docx-preview', primary: true, onClick: () => openMain() }];
           if (loAvailable) acts.push({ label: 'Fidelidad LibreOffice', onClick: () => openLibreOfficeMode() });
-          if (hasOfficeWasm) acts.push({ label: 'Office WASM (~384 MB)', onClick: () => launchOfficeWasm() });
           VC.showFallbackNotice(contenedor, { title: 'Se abrió en editor simple de párrafos (Go)', detail: fallbackReason, actions: acts });
         }
 
@@ -2015,7 +2033,6 @@
       const stateKey = (keys.pptxStatePrefix || 'click2read_pptx_state_') + (archivo.relPath || archivo.name || '');
       const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
       const canEdit = ctx.puedeGuardar !== false && !ctx.standalone && ctx.adapter && typeof ctx.adapter.readPPTX === 'function';
-      const hasOfficeWasm = !!(global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function');
 
       let loAvailable = false;
       if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function') {
@@ -2048,23 +2065,6 @@
         }
       }
 
-      async function launchOfficeWasm() {
-        if (!hasOfficeWasm) return;
-        const ok = (VC && typeof VC.confirmHeavyWasm === 'function')
-          ? await VC.confirmHeavyWasm({ isAndroid, ramMb: 384 })
-          : true;
-        if (!ok || closed) return;
-        global.Click2ReadPacksUI.openSuiteOverlay('office-wasm', {
-          root: ctx.root,
-          relPath: archivo.relPath,
-          fileName: archivo.name,
-          fileUrl: archivo.url,
-          adapter: ctx.adapter,
-          onRefresh: ctx.onRefresh,
-          toast: ctx.notificar
-        });
-      }
-
       function attachFallbackBanner(targetEl, title, detail, retryCanvasFn) {
         if (!VC || typeof VC.showFallbackNotice !== 'function') return;
         const actions = [];
@@ -2073,9 +2073,6 @@
         }
         if (loAvailable) {
           actions.push({ label: 'Fidelidad LibreOffice', onClick: () => { openLibreOfficeMode(); } });
-        }
-        if (hasOfficeWasm) {
-          actions.push({ label: 'Office WASM (~384 MB)', onClick: () => { launchOfficeWasm(); } });
         }
         VC.showFallbackNotice(targetEl, { title, detail, actions });
       }
@@ -2165,11 +2162,6 @@
           const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Fidelidad LibreOffice');
           bLO.onclick = () => { openLibreOfficeMode(); };
           bar.appendChild(bLO);
-        }
-        if (hasOfficeWasm) {
-          const bWasm = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'LibreOffice WebAssembly (~384 MiB RAM)' }, 'Office WASM');
-          bWasm.onclick = () => { launchOfficeWasm(); };
-          bar.appendChild(bWasm);
         }
 
         const stageWrap = el('div', { className: 'v-pptx-wrap' });
@@ -2426,11 +2418,6 @@
           const bLO = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Renderizar con LibreOffice local en PC' }, 'Fidelidad LibreOffice');
           bLO.onclick = () => { openLibreOfficeMode(); };
           bar.appendChild(bLO);
-        }
-        if (hasOfficeWasm) {
-          const bWasm = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Renderizar con LibreOffice WebAssembly (~384 MiB RAM)' }, 'Office WASM');
-          bWasm.onclick = () => { launchOfficeWasm(); };
-          bar.appendChild(bWasm);
         }
 
         const stageWrap = el('div', { className: 'v-pptx-wrap' });
@@ -2927,13 +2914,29 @@
       wrap.appendChild(hdr);
       let unbindFit = () => {};
       let emlPinch = { destroy() {} };
+      let unsubEmlFont = () => {};
       if (msg.textBody) {
         const pre = el('pre', { className: 'v-pre', style: { flex: 'none', minHeight: '0' } }, msg.textBody);
+        const emlFontCtrl = V.createFontScaleControl ? V.createFontScaleControl((pct) => {
+          pre.style.fontSize = pct === 100 ? '' : Math.round(12.5 * (pct / 100)) + 'px';
+        }) : null;
+        if (emlFontCtrl) {
+          const emlBar = el('div', { className: 'v-toolbar' });
+          emlBar.appendChild(emlFontCtrl.el);
+          wrap.insertBefore(emlBar, hdr);
+          unsubEmlFont = () => emlFontCtrl.destroy();
+        }
+        const emlInit = V.getReaderFontScale ? V.getReaderFontScale() : 100;
+        if (emlInit !== 100) pre.style.fontSize = Math.round(12.5 * (emlInit / 100)) + 'px';
         wrap.appendChild(pre);
         emlPinch = V.attachPinchZoom ? V.attachPinchZoom(wrap, pre, {
-          minScale: 0.85, maxScale: 2.5, doubleTapScale: 1.5,
+          minScale: 0.8, maxScale: 2.2, disableDoubleTap: true,
+          getScale: () => (V.getReaderFontScale ? V.getReaderFontScale() / 100 : 1),
           onLiveScale: (s) => { pre.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(12.5 * s) + 'px'; },
-          onCommit: (s) => { pre.style.fontSize = Math.abs(s - 1) <= 0.03 ? '' : Math.round(12.5 * s) + 'px'; }
+          onCommit: (s) => {
+            const pct = V.setReaderFontScale ? V.setReaderFontScale(Math.round(s * 100)) : Math.round(s * 100);
+            pre.style.fontSize = pct === 100 ? '' : Math.round(12.5 * (pct / 100)) + 'px';
+          }
         }) : { destroy() {} };
       } else if (msg.htmlBody) {
         const safeSrc = V.buildResponsiveIframeSrcdoc ? V.buildResponsiveIframeSrcdoc(msg.htmlBody) : msg.htmlBody;
@@ -2962,7 +2965,7 @@
         wrap.appendChild(box);
       }
       contenedor.appendChild(wrap);
-      return { irA() {}, cerrar() { unbindFit(); emlPinch.destroy(); } };
+      return { irA() {}, cerrar() { unbindFit(); emlPinch.destroy(); unsubEmlFont(); } };
     }
   });
 

@@ -160,8 +160,13 @@ test('regresión estructural Sprints B–F en visores, Android manifest y viewer
   }
 
   const viewerHtml = fs.readFileSync(path.join(REPO, 'mobile/www/viewer.html'), 'utf8');
-  assert.ok(viewerHtml.includes('./shared/packs-ui.js'), 'viewer.html Android debe cargar packs-ui.js perezoso');
+  assert.ok(!viewerHtml.includes('./shared/packs-ui.js'), 'viewer.html Android no debe cargar packs opt-in eliminados');
+  assert.ok(viewerHtml.includes('populateViewerGearTools'), 'viewer.html Android debe cargar herramientas locales en la tuerquita');
   assert.ok(viewerHtml.includes('v-ext-btn'), 'viewer.html Android debe exponer botón app externa');
+
+  assert.ok(viewers.includes('createFontScaleControl') && viewers.includes('populateViewerGearTools'), 'viewers.js debe exportar control de fuente y herramientas de tuerquita');
+  assert.ok(pdf.includes('defaultPageAspect') && pdf.includes('disableDoubleTap: true'), 'viewers-pdf.js debe preasignar aspecto y evitar zoom accidental en cascada');
+  assert.ok(extra.includes('loadMermaid') && extra.includes('loadRough'), 'viewers-extra.js debe cargar Mermaid/Rough directo desde vendor/');
 
   const manifest = fs.readFileSync(path.join(REPO, 'mobile/android-app/app/src/main/AndroidManifest.xml'), 'utf8');
   assert.ok(manifest.includes('androidx.core.content.FileProvider'), 'AndroidManifest debe declarar FileProvider');

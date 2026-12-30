@@ -302,6 +302,23 @@
     return global.Click2ReadOfficeKitXlsx;
   }
 
+  async function loadMermaid() {
+    if (!global.mermaid) {
+      await loadScriptOnce('mermaid.min.js');
+    }
+    if (!global.mermaid || typeof global.mermaid.render !== 'function') {
+      throw new Error('Mermaid no se inicializó correctamente.');
+    }
+    return global.mermaid;
+  }
+
+  async function loadRough() {
+    if (!global.rough) {
+      await loadScriptOnce('rough.min.js');
+    }
+    return global.rough || null;
+  }
+
   global.Click2ReadVendor = {
     vendorBase,
     ensureOfficeMetricFonts,
@@ -320,6 +337,8 @@
     loadHeic2Any,
     loadUTIF,
     loadAgPsd,
-    loadSQLJS
+    loadSQLJS,
+    loadMermaid,
+    loadRough
   };
 })(window);

@@ -81,6 +81,8 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
   -webkit-overflow-scrolling: touch;
   display: block;
   padding: 10px 6px;
@@ -138,7 +140,7 @@
   box-sizing: border-box;
 }
 .v-pdf-inner {
-  width: max-content;
+  width: 100%;
   min-width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
@@ -147,6 +149,9 @@
   align-items: center;
   gap: 12px;
   transform-origin: center top;
+}
+.v-pdf-inner.is-zoomed {
+  width: max-content;
 }
 .v-wrap-on .v-pre, .v-wrap-on pre, .v-wrap-on code {
   white-space: pre-wrap;
@@ -843,5 +848,96 @@
 @media (max-width: 720px) {
   .c2r-pptx-thumb { padding: 2px; }
   .c2r-xsheet-tab { min-height: 36px; padding: 6px 12px; }
+}
+
+/* === Controles de tamaño de lectura (A− / % / A+) y herramientas en tuerquita (⚙) === */
+.c2r-font-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.c2r-font-ctrl .c2r-font-lbl {
+  min-width: 40px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.c2r-gear-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: rgba(255, 255, 255, 0.14);
+}
+[data-vtheme="light"] .c2r-gear-sep {
+  background: #d5e4f0;
+}
+.c2r-gear-heading {
+  padding: 4px 10px 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(235, 242, 250, 0.65);
+}
+[data-vtheme="light"] .c2r-gear-heading {
+  color: #557591;
+}
+.c2r-gear-font-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+}
+.c2r-gear-font-row button {
+  min-height: 34px !important;
+  min-width: 36px;
+  padding: 4px 9px !important;
+  text-align: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: inherit !important;
+  font-weight: 700;
+  font-size: 12.5px !important;
+}
+[data-vtheme="light"] .c2r-gear-font-row button {
+  border-color: #b7d2e8 !important;
+  background: #eef6fd !important;
+  color: #164468 !important;
+}
+.c2r-gear-font-row span {
+  min-width: 42px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.c2r-gear-tools-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.m-viewer-gear-menu,
+.ex-viewer-gear-menu {
+  max-height: 76dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.c2r-mermaid-stage {
+  flex: 1 1 auto;
+  min-height: 180px;
+  overflow: auto;
+  padding: 12px;
+  background: #fff;
+  border-radius: 8px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+.c2r-mermaid-stage svg {
+  max-width: 100%;
+  height: auto;
 }
 

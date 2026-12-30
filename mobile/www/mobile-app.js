@@ -16,7 +16,7 @@
     const state = {
       root: (window.__CLICK2READ_ENGINE__ && window.__CLICK2READ_ENGINE__.defaultRoot) || saved.root || '',
       dir: saved.dir || '',
-      tab: 'files', // 'files' | 'recent' | 'guest' | 'tools'
+      tab: 'files', // 'files' | 'recent'
       viewMode: saved.viewMode || 'list',
       sortBy: saved.sortBy || 'name',
       offset: 0,
@@ -44,14 +44,16 @@
       appearance: (() => {
         try {
           const ap = JSON.parse(localStorage.getItem('click2read_mobile_appearance_v1') || '{}');
+          const rawScale = String(ap.uiScale || localStorage.getItem('click2read_ui_scale') || '100');
           return {
             theme: ['aero', 'mint', 'graphite', 'night'].includes(ap.theme) ? ap.theme : 'aero',
             density: ap.density === 'compact' ? 'compact' : 'normal',
+            uiScale: ['100', '115', '130', '145'].includes(rawScale) ? rawScale : '100',
             extensions: ap.extensions !== false,
-            showHidden: !!ap.showHidden
+            showHidden: ap.showHidden !== false
           };
         } catch {
-          return { theme: 'aero', density: 'normal', extensions: true, showHidden: false };
+          return { theme: 'aero', density: 'normal', uiScale: '100', extensions: true, showHidden: true };
         }
       })(),
       listSeq: 0
@@ -63,9 +65,13 @@
       const ap = state.appearance;
       document.documentElement.setAttribute('data-click2read-theme', ap.theme || 'aero');
       document.documentElement.setAttribute('data-click2read-density', ap.density || 'normal');
+      document.documentElement.setAttribute('data-ui-scale', ['100', '115', '130', '145'].includes(String(ap.uiScale)) ? String(ap.uiScale) : '100');
     }
     function saveMobileAppearance() {
-      try { localStorage.setItem('click2read_mobile_appearance_v1', JSON.stringify(state.appearance)); } catch {}
+      try {
+        localStorage.setItem('click2read_mobile_appearance_v1', JSON.stringify(state.appearance));
+        localStorage.setItem('click2read_ui_scale', String(state.appearance.uiScale || '100'));
+      } catch {}
       applyMobileAppearance();
     }
     applyMobileAppearance();
@@ -901,8 +907,6 @@
       const explorerVisible = state.tab === 'files' || state.tab === 'recent';
       $('m-toolbar').hidden = !explorerVisible && !state.viewing;
       $('m-actions-bar').hidden = state.tab !== 'files' || state.viewing;
-      $('m-guest-panel').hidden = state.tab !== 'guest';
-      $('m-tools-panel').hidden = state.tab !== 'tools';
       $('m-list-pane').hidden = !explorerVisible || state.viewing;
       $('m-heading').hidden = !explorerVisible || state.viewing;
       $('m-space-info').hidden = state.tab !== 'files' || state.viewing;
@@ -982,18 +986,22 @@
           : await ad.list(state.root, { dir: state.dir, sortBy: state.sortBy, offset: append ? state.offset : 0, limit: PAGE_LIMIT });
         if (seq !== state.listSeq) return;
         let batch = res.entries || [];
-        if (!state.appearance.showHidden) {
+        const showAll = state.appearance.showHidden !== false;
+        if (!showAll) {
           batch = batch.filter((x) => !String(x.name || '').startsWith('.'));
         }
         if (append) state.entries = state.entries.concat(batch);
         else state.entries = batch;
-        state.total = res.total || state.entries.length;
+        const rawTotal = Number(res.total) || state.entries.length;
+        state.total = showAll ? rawTotal : state.entries.length;
         state.offset = state.entries.length;
         state.hasMore = !!res.hasMore;
         $('m-load-more-wrap').hidden = !state.hasMore;
         const dirs = state.entries.filter((x) => x.isDir).length;
         const files = state.entries.length - dirs;
-        $('m-meta').textContent = '🔒 Privado · ' + state.total + (state.total === 1 ? ' elemento' : ' elementos');
+        $('m-meta').textContent = (!showAll && rawTotal > state.total)
+          ? ('🔒 Privado · ' + state.total + ' visibles de ' + rawTotal)
+          : ('🔒 Privado · ' + state.total + (state.total === 1 ? ' elemento' : ' elementos'));
         $('m-stat-dirs').textContent = String(dirs);
         $('m-stat-files').textContent = String(files);
         $('m-space-summary').textContent = dirs + ' carpetas · ' + files + ' archivos · privado';
@@ -1032,9 +1040,18 @@
         (core ? core.fmtSize(e.size || 0) : ((e.size || 0) + ' B')) + ' · ' + mod.nombre;
 
       const rootToUse = e._standaloneRoot || state.root;
+      const dlUrl = ad.fileURL(rootToUse, e.relPath, true);
+      if (window.Click2ReadViewers && typeof window.Click2ReadViewers.populateViewerGearTools === 'function') {
+        window.Click2ReadViewers.populateViewerGearTools(
+          $('m-viewer-gear-menu'),
+          e,
+          { root: rootToUse, adapter: ad, standalone: !!isStandalone, notificar: toast },
+          { onAction: closeViewerGearMenu, downloadUrl: dlUrl }
+        );
+      }
       const dlLink = $('m-viewer-dl');
       if (dlLink) {
-        dlLink.href = ad.fileURL(rootToUse, e.relPath, true);
+        dlLink.href = dlUrl;
         dlLink.setAttribute('download', e.name || 'archivo');
         dlLink.hidden = false;
       }
@@ -1145,28 +1162,36 @@
           '</label>' +
         '</div>' +
         '<div class="m-settings-row">' +
-          '<strong>Apariencia y lista</strong>' +
-          '<small>Tema visual, densidad y visibilidad de extensiones u ocultos.</small>' +
+          '<strong>Apariencia, accesibilidad y lista</strong>' +
+          '<small>Tema visual, tamaño de letra e iconos, densidad y visibilidad de archivos.</small>' +
           '<select id="m-set-theme" class="m-input" aria-label="Tema">' +
-            '<option value="aero">Aero 2007</option>' +
+            '<option value="aero">Clásico azul</option>' +
             '<option value="mint">Menta</option>' +
             '<option value="graphite">Grafito</option>' +
             '<option value="night">Noche</option>' +
+          '</select>' +
+          '<select id="m-set-scale" class="m-input" aria-label="Tamaño de letra e iconos">' +
+            '<option value="100">Letra e iconos: Normal (100%)</option>' +
+            '<option value="115">Letra e iconos: Grande (115%)</option>' +
+            '<option value="130">Letra e iconos: Muy grande (130%)</option>' +
+            '<option value="145">Letra e iconos: Extra (145%)</option>' +
           '</select>' +
           '<select id="m-set-density" class="m-input" aria-label="Densidad">' +
             '<option value="normal">Densidad cómoda</option>' +
             '<option value="compact">Densidad compacta</option>' +
           '</select>' +
           '<label class="m-exit-check"><input id="m-set-ext" type="checkbox"><span>Mostrar extensiones (.jpg, .pdf)</span></label>' +
-          '<label class="m-exit-check"><input id="m-set-hidden" type="checkbox"><span>Mostrar archivos ocultos (dotfiles)</span></label>' +
+          '<label class="m-exit-check"><input id="m-set-hidden" type="checkbox"><span>Mostrar todos los archivos (incluidos ocultos y dotfiles)</span></label>' +
         '</div>' +
         '<button id="m-set-reset-exit" class="m-btn" type="button" style="width:100%">Restaurar «Preguntar siempre al salir»</button>'
       );
       const selTheme = $('m-set-theme');
+      const selScale = $('m-set-scale');
       const selDens = $('m-set-density');
       const chkExt = $('m-set-ext');
       const chkHidden = $('m-set-hidden');
       if (selTheme) { selTheme.value = state.appearance.theme; selTheme.onchange = () => { state.appearance.theme = selTheme.value; saveMobileAppearance(); toast('Tema actualizado.'); }; }
+      if (selScale) { selScale.value = state.appearance.uiScale || '100'; selScale.onchange = () => { state.appearance.uiScale = selScale.value; saveMobileAppearance(); toast('Tamaño actualizado.'); }; }
       if (selDens) { selDens.value = state.appearance.density; selDens.onchange = () => { state.appearance.density = selDens.value; saveMobileAppearance(); toast('Densidad actualizada.'); }; }
       if (chkExt) { chkExt.checked = !!state.appearance.extensions; chkExt.onchange = () => { state.appearance.extensions = !!chkExt.checked; saveMobileAppearance(); renderVirtualizedRows($('m-list-view'), state.tab === 'recent' ? state.recent : state.entries); }; }
       if (chkHidden) { chkHidden.checked = !!state.appearance.showHidden; chkHidden.onchange = () => { state.appearance.showHidden = !!chkHidden.checked; saveMobileAppearance(); renderList(false); }; }
@@ -1427,131 +1452,80 @@
         renderList(false);
       }
     };
-    $('m-guest-close').onclick = () => { state.tab = 'files'; renderList(false); };
-    $('m-guest-open').onclick = () => {
-      const raw = ($('m-guest-url').value || '').trim();
-      if (!/^https?:\/\//i.test(raw)) {
-        toast('Ingresá un enlace válido que empiece con https:// o http://');
-        return;
+    async function openTrashSheet() {
+      if (!state.root) { toast('Concedé acceso a carpetas primero.'); return; }
+      openSheet('Papelera · Click2Read', '<p class="m-empty">Cargando papelera…</p>');
+      const out = $('m-sheet-body');
+      try {
+        const res = await ad.listTrash(state.root);
+        const items = res.items || [];
+        out.textContent = '';
+        if (!items.length) { out.innerHTML = '<p class="m-empty">La papelera está vacía.</p>'; return; }
+        const head = document.createElement('div');
+        head.className = 'm-trash-head';
+        const cnt = document.createElement('span');
+        cnt.textContent = items.length + ' elemento(s) en papelera';
+        const bEmpty = document.createElement('button');
+        bEmpty.type = 'button'; bEmpty.className = 'm-btn danger'; bEmpty.textContent = '🗑️ Vaciar papelera';
+        bEmpty.onclick = async () => {
+          if (!await confirmSheet('Vaciar papelera', `¿Eliminar definitivamente los ${items.length} elemento(s)? Esta acción no se puede deshacer.`, 'Vaciar todo')) return;
+          await ad.purgeAllTrash(state.root);
+          toast('Papelera vaciada');
+          openTrashSheet();
+        };
+        head.append(cnt, bEmpty);
+        out.appendChild(head);
+        items.forEach((it) => {
+          const row = document.createElement('div');
+          row.className = 'm-trash-row';
+          const info = document.createElement('div');
+          info.className = 'm-trash-info';
+          info.innerHTML = '<b>' + (it.isDir ? '📁 ' : '📄 ') + esc(it.originalRelPath) + '</b><small>' + esc(it.deletedAt) + '</small>';
+          const acts = document.createElement('div');
+          acts.className = 'm-trash-acts';
+          const bRest = document.createElement('button');
+          bRest.type = 'button'; bRest.className = 'm-btn success'; bRest.textContent = '↺ Restaurar';
+          bRest.onclick = async () => {
+            try { await ad.restoreTrash(state.root, it.id, false); } catch (err) {
+              if (err && err.status === 409 && await confirmSheet('Archivo existente', 'Ya existe un elemento en esa ruta. ¿Sobrescribir guardando respaldo?', 'Sobrescribir')) {
+                await ad.restoreTrash(state.root, it.id, true);
+              } else { toast(err.message); return; }
+            }
+            toast('Restaurado');
+            renderList(false);
+            openTrashSheet();
+          };
+          const bDel = document.createElement('button');
+          bDel.type = 'button'; bDel.className = 'm-btn danger'; bDel.textContent = '✕ Eliminar';
+          bDel.onclick = async () => {
+            if (!await confirmSheet('Eliminar definitivamente', `¿Eliminar definitivamente “${it.name}”?`, 'Eliminar')) return;
+            await ad.purgeTrash(state.root, it.id);
+            toast('Eliminado definitivamente');
+            openTrashSheet();
+          };
+          acts.append(bRest, bDel);
+          row.append(info, acts);
+          out.appendChild(row);
+        });
+      } catch (err) {
+        out.textContent = err.message;
       }
-      if (nativeBridge && typeof nativeBridge.openExternalUrl === 'function') {
-        nativeBridge.openExternalUrl(raw);
-      } else {
-        window.open(raw, '_blank', 'noopener,noreferrer');
-      }
-    };
+    }
 
-    // Herramientas locales (Música, Fotos, Lectura, Video, Papelera, Utilidades, Packs)
-    document.querySelectorAll('[data-mtool]').forEach((btn) => {
-      btn.onclick = async () => {
-        const kind = btn.getAttribute('data-mtool');
-        const out = $('m-tools-results');
-        if (kind === 'packs') {
-          out.textContent = '';
-          if (window.Click2ReadPacksUI && typeof window.Click2ReadPacksUI.renderPackCenter === 'function') {
-            await window.Click2ReadPacksUI.renderPackCenter(out, {
-              root: state.root,
-              toast,
-              confirm: (msg) => confirmSheet('Confirmar paquete opcional', msg, 'Confirmar')
-            });
-          } else {
-            out.textContent = 'Centro de Packs no disponible.';
-          }
-          return;
-        }
-        if (kind === 'suite') {
-          if (window.Click2ReadToolsSuite && typeof window.Click2ReadToolsSuite.openHub === 'function') {
-            window.Click2ReadToolsSuite.openHub({ root: state.root, dir: state.dir });
-          } else {
-            out.textContent = 'Utilidades locales no disponibles.';
-          }
-          return;
-        }
-        if (!state.root) { out.innerHTML = '<p class="m-empty">Concedé acceso a carpetas primero.</p>'; return; }
-        out.textContent = 'Cargando…';
-        try {
-          if (kind === 'trash') {
-            const res = await ad.listTrash(state.root);
-            const items = res.items || [];
-            out.textContent = '';
-            if (!items.length) { out.innerHTML = '<p class="m-empty">La papelera está vacía.</p>'; return; }
-            const head = document.createElement('div');
-            head.className = 'm-trash-head';
-            const cnt = document.createElement('span');
-            cnt.textContent = items.length + ' elemento(s) en papelera';
-            const bEmpty = document.createElement('button');
-            bEmpty.type = 'button'; bEmpty.className = 'm-btn danger'; bEmpty.textContent = '🗑️ Vaciar papelera';
-            bEmpty.onclick = async () => {
-              if (!await confirmSheet('Vaciar papelera', `¿Eliminar definitivamente los ${items.length} elemento(s)? Esta acción no se puede deshacer.`, 'Vaciar todo')) return;
-              await ad.purgeAllTrash(state.root);
-              toast('Papelera vaciada');
-              btn.click();
-            };
-            head.append(cnt, bEmpty);
-            out.appendChild(head);
-            items.forEach((it) => {
-              const row = document.createElement('div');
-              row.className = 'm-trash-row';
-              const info = document.createElement('div');
-              info.className = 'm-trash-info';
-              info.innerHTML = '<b>' + (it.isDir ? '📁 ' : '📄 ') + esc(it.originalRelPath) + '</b><small>' + esc(it.deletedAt) + '</small>';
-              const acts = document.createElement('div');
-              acts.className = 'm-trash-acts';
-              const bRest = document.createElement('button');
-              bRest.type = 'button'; bRest.className = 'm-btn success'; bRest.textContent = '↺ Restaurar';
-              bRest.onclick = async () => {
-                try { await ad.restoreTrash(state.root, it.id, false); } catch (err) {
-                  if (err && err.status === 409 && await confirmSheet('Archivo existente', 'Ya existe un elemento en esa ruta. ¿Sobrescribir guardando respaldo?', 'Sobrescribir')) {
-                    await ad.restoreTrash(state.root, it.id, true);
-                  } else { toast(err.message); return; }
-                }
-                toast('Restaurado');
-                btn.click();
-              };
-              const bDel = document.createElement('button');
-              bDel.type = 'button'; bDel.className = 'm-btn danger'; bDel.textContent = '✕ Eliminar';
-              bDel.onclick = async () => {
-                if (!await confirmSheet('Eliminar definitivamente', `¿Eliminar definitivamente “${it.name}”?`, 'Eliminar')) return;
-                await ad.purgeTrash(state.root, it.id);
-                toast('Eliminado definitivamente');
-                btn.click();
-              };
-              acts.append(bRest, bDel);
-              row.append(info, acts);
-              out.appendChild(row);
-            });
-            return;
-          }
-          const res = await ad.search(state.root, { dir: state.dir, category: kind, limit: 150 });
-          const items = res.entries || [];
-          out.textContent = '';
-          if (!items.length) { out.innerHTML = '<p class="m-empty">No encontramos archivos de esa categoría.</p>'; return; }
-          items.forEach((e) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'm-choice';
-            b.innerHTML = '<span class="m-choice-ico">' + (kind === 'audio' ? '🎵' : kind === 'image' ? '🖼️' : kind === 'video' ? '🎬' : '📕') + '</span><span><b>' + esc(e.name) + '</b><small>' + esc(e.relPath) + '</small></span><span>›</span>';
-            b.onclick = () => openEntry(e, false);
-            out.appendChild(b);
-          });
-        } catch (err) { out.textContent = err.message; }
-      };
-    });
-
-    // Barra inferior de 5 accesos
+    // Barra inferior limpia de 3 accesos (Archivos, Recientes, Más)
     document.querySelectorAll('[data-mtab]').forEach((btn) => {
       btn.onclick = () => {
         const t = btn.getAttribute('data-mtab');
         if (t === 'more') {
           openSheet('Más opciones · Click2Read',
-            '<button class="m-choice" type="button" data-mm-settings><span class="m-choice-ico">⚙</span><span><b>Configuración</b><small>Qué hacer al salir y autorización del aviso 127.0.0.1.</small></span><span>›</span></button>' +
+            '<button class="m-choice" type="button" data-mm-settings><span class="m-choice-ico">⚙</span><span><b>Configuración y accesibilidad</b><small>Letra e iconos, tema, ocultos y comportamiento al salir.</small></span><span>›</span></button>' +
+            '<button class="m-choice" type="button" data-mm-trash><span class="m-choice-ico">🗑️</span><span><b>Papelera recuperable</b><small>Restaurar o eliminar archivos borrados.</small></span><span>›</span></button>' +
             '<button class="m-choice" type="button" data-mm-perm><span class="m-choice-ico">🔐</span><span><b>Permisos de almacenamiento</b><small>Cambiar entre acceso completo y modo reducido.</small></span><span>›</span></button>' +
-            '<button class="m-choice green" type="button" data-mm-guest><span class="m-choice-ico">🔗</span><span><b>Unirse a sala de PC (Invitado)</b><small>Las salas se crean desde PC; acá te unís con enlace.</small></span><span>›</span></button>' +
-            '<div class="m-privacy-box"><span>✓</span><div><b>Click2Read Móvil · Motor Go en 127.0.0.1</b><small>Cero telemetría, cero CDN. Verificá siempre el SHA-256 al instalar actualizaciones del APK.</small></div></div>'
+            '<div class="m-privacy-box"><span>✓</span><div><b>Click2Read Móvil · Motor local en 127.0.0.1</b><small>Sin internet, sin telemetría ni paquetes opt-in. Todos los visores cargan bajo demanda.</small></div></div>'
           );
           $('m-sheet-body').querySelector('[data-mm-settings]').onclick = () => { closeSheet(); openSettingsSheet(); };
+          $('m-sheet-body').querySelector('[data-mm-trash]').onclick = () => { closeSheet(); openTrashSheet(); };
           $('m-sheet-body').querySelector('[data-mm-perm]').onclick = () => { closeSheet(); $('m-perm-explainer').hidden = false; };
-          $('m-sheet-body').querySelector('[data-mm-guest]').onclick = () => { closeSheet(); pushNavState(); state.tab = 'guest'; renderList(false); };
           return;
         }
         if (t !== state.tab) pushNavState();

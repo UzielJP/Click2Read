@@ -221,8 +221,10 @@
     let pinchStartDist = 0;
     let pinchStartScale = 1;
     let pinchAnchor = null;
+    let pinchEngaged = false;
     let liveScale = scale;
     let lastTapTs = 0, lastTapX = 0, lastTapY = 0;
+    let singleStartX = 0, singleStartY = 0, singleMoved = false;
 
     function curScale() {
       return o.getScale ? Number(o.getScale() || 1) : scale;
@@ -267,6 +269,8 @@
       if (!ev.touches) return;
       if (ev.touches.length === 2) {
         pinching = true;
+        pinchEngaged = false;
+        lastTapTs = 0;
         stageEl.__click2readLastPinchTs = Date.now();
         const midX = (ev.touches[0].clientX + ev.touches[1].clientX) / 2;
         const midY = (ev.touches[0].clientY + ev.touches[1].clientY) / 2;
@@ -284,31 +288,53 @@
         );
         pinchStartScale = curScale();
         liveScale = pinchStartScale;
-      } else if (ev.touches.length === 1 && !o.disableDoubleTap) {
-        const now = Date.now();
+      } else if (ev.touches.length === 1) {
         const tx = ev.touches[0].clientX, ty = ev.touches[0].clientY;
-        if (now - lastTapTs < 300 && Math.hypot(tx - lastTapX, ty - lastTapY) < 28) {
-          lastTapTs = 0;
-          if (typeof o.onDoubleTap === 'function') {
-            o.onDoubleTap(curScale());
+        singleStartX = tx;
+        singleStartY = ty;
+        singleMoved = false;
+        const tgtTag = (ev.target && ev.target.closest)
+          ? ev.target.closest('button, input, select, textarea, a, summary, label')
+          : null;
+        if (!o.disableDoubleTap && !tgtTag) {
+          const now = Date.now();
+          if (now - lastTapTs < 290 && Math.hypot(tx - lastTapX, ty - lastTapY) < 26) {
+            lastTapTs = 0;
+            if (typeof o.onDoubleTap === 'function') {
+              o.onDoubleTap(curScale());
+            } else {
+              commit(curScale() > 1.05 ? 1 : (o.doubleTapScale || 2));
+            }
+            stageEl.__click2readLastPinchTs = Date.now();
           } else {
-            commit(curScale() > 1.05 ? 1 : (o.doubleTapScale || 2));
+            lastTapTs = now; lastTapX = tx; lastTapY = ty;
           }
-          stageEl.__click2readLastPinchTs = Date.now();
         } else {
-          lastTapTs = now; lastTapX = tx; lastTapY = ty;
+          lastTapTs = 0;
         }
       }
     };
 
     const onTouchMove = (ev) => {
-      if (!pinching || !ev.touches || ev.touches.length !== 2 || pinchStartDist < 10) return;
-      ev.preventDefault();
-      stageEl.__click2readLastPinchTs = Date.now();
+      if (!ev.touches) return;
+      if (ev.touches.length === 1 && !pinching) {
+        if (Math.hypot(ev.touches[0].clientX - singleStartX, ev.touches[0].clientY - singleStartY) > 10) {
+          singleMoved = true;
+          lastTapTs = 0;
+        }
+        return;
+      }
+      if (!pinching || ev.touches.length !== 2 || pinchStartDist < 12) return;
       const d = Math.hypot(
         ev.touches[0].clientX - ev.touches[1].clientX,
         ev.touches[0].clientY - ev.touches[1].clientY
       );
+      if (!pinchEngaged) {
+        if (Math.abs(d - pinchStartDist) < 14) return;
+        pinchEngaged = true;
+      }
+      ev.preventDefault();
+      stageEl.__click2readLastPinchTs = Date.now();
       liveScale = Math.max(minScale, Math.min(maxScale, pinchStartScale * (d / pinchStartDist)));
       if (typeof o.onLiveScale === 'function') {
         o.onLiveScale(liveScale);
@@ -324,13 +350,18 @@
     };
 
     const onTouchEnd = (ev) => {
-      if (!pinching) return;
+      if (!pinching) {
+        if (singleMoved) { lastTapTs = 0; singleMoved = false; }
+        return;
+      }
       if (ev.touches && ev.touches.length >= 2) return;
+      const wasEngaged = pinchEngaged;
       pinching = false;
+      pinchEngaged = false;
       stageEl.__click2readLastPinchTs = Date.now();
       const committedAnchor = pinchAnchor;
       pinchAnchor = null;
-      commit(liveScale, { anchor: committedAnchor });
+      if (wasEngaged) commit(liveScale, { anchor: committedAnchor });
     };
 
     const onWheel = (ev) => {
@@ -738,21 +769,11 @@
         tableFitCtrls.push(attachTableAutoFit(tw, { minScale: 0.58 }));
       });
     }
-    if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
-      const btnCM = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-pack-launch': 'code-studio', title: 'Abrir en Code Studio (CodeMirror 6)' }, 'CodeMirror');
-      btnCM.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('code-studio', {
-        root: ctx.root,
-        relPath: archivo.relPath,
-        fileName: archivo.name,
-        initialCode: editArea.value,
-        version: currentVersion,
-        adapter: ctx.adapter,
-        onRefresh: ctx.onRefresh,
-        toast: ctx.notificar
-      });
-      bar.appendChild(btnCM);
-    }
-    bar.appendChild(info);
+    const textFontCtrl = createFontScaleControl((pct) => {
+      viewInner.style.fontSize = pct === 100 ? '' : (pct + '%');
+      tableFitCtrls.forEach((c) => { try { c.setUserScale(pct / 100); } catch {} });
+    });
+    bar.append(textFontCtrl.el, info);
 
     // Barra de búsqueda interna en lectura
     const searchBar = el('div', { className: 'v-subpanel hidden' });
@@ -1192,19 +1213,23 @@
       tableFitCtrls.forEach((c) => { try { c.refit(); } catch {} });
     });
 
+    const initialFontPct = getReaderFontScale();
+    if (initialFontPct !== 100) viewInner.style.fontSize = initialFontPct + '%';
+
     const pinchCtrl = attachPinchZoom(viewPane, viewInner, {
-      minScale: 0.85,
-      maxScale: 3.0,
-      doubleTapScale: 1.6,
+      minScale: 0.8,
+      maxScale: 2.2,
+      disableDoubleTap: true,
+      getScale: () => getReaderFontScale() / 100,
       onLiveScale: (s) => {
-        if (Math.abs(s - 1) <= 0.03) viewInner.style.fontSize = '';
-        else viewInner.style.fontSize = Math.round(s * 100) + '%';
+        const pct = Math.max(80, Math.min(220, Math.round(s * 100)));
+        viewInner.style.fontSize = pct === 100 ? '' : (pct + '%');
         tableFitCtrls.forEach((c) => { try { c.setUserScale(s); } catch {} });
       },
       onCommit: (s) => {
-        if (Math.abs(s - 1) <= 0.03) viewInner.style.fontSize = '';
-        else viewInner.style.fontSize = Math.round(s * 100) + '%';
-        tableFitCtrls.forEach((c) => { try { c.setUserScale(s); } catch {} });
+        const pct = setReaderFontScale(Math.round(s * 100));
+        viewInner.style.fontSize = pct === 100 ? '' : (pct + '%');
+        tableFitCtrls.forEach((c) => { try { c.setUserScale(pct / 100); } catch {} });
       }
     });
 
@@ -1348,6 +1373,7 @@
         unbindTextFit();
         clearTableFits();
         pinchCtrl.destroy();
+        textFontCtrl.destroy();
         document.removeEventListener('keydown', onViewerCtrlF);
         editArea.removeEventListener('keydown', onTextKeyDown);
         window.removeEventListener('beforeunload', onBeforeUnload);
@@ -1904,6 +1930,170 @@
     };
   }
 
+  const READER_FONT_KEY = ((global.Click2ReadStorageKeys && global.Click2ReadStorageKeys.readerFontScale) || 'click2read_reader_font_scale');
+  const READER_FONT_EVENT = 'click2read:reader-font-scale';
+
+  function clampReaderFontScale(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return 100;
+    return Math.max(80, Math.min(220, Math.round(n / 5) * 5));
+  }
+
+  function getReaderFontScale() {
+    try {
+      const raw = global.localStorage ? global.localStorage.getItem(READER_FONT_KEY) : null;
+      return raw ? clampReaderFontScale(raw) : 100;
+    } catch {
+      return 100;
+    }
+  }
+
+  function setReaderFontScale(pct) {
+    const next = clampReaderFontScale(pct);
+    try {
+      if (global.localStorage) global.localStorage.setItem(READER_FONT_KEY, String(next));
+    } catch {}
+    if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      global.dispatchEvent(new CustomEvent(READER_FONT_EVENT, { detail: { scale: next } }));
+    }
+    return next;
+  }
+
+  function onReaderFontScaleChange(cb) {
+    if (typeof cb !== 'function' || typeof global.addEventListener !== 'function') return () => {};
+    const fn = (ev) => cb(clampReaderFontScale(ev && ev.detail ? ev.detail.scale : getReaderFontScale()));
+    global.addEventListener(READER_FONT_EVENT, fn);
+    return () => {
+      try { global.removeEventListener(READER_FONT_EVENT, fn); } catch {}
+    };
+  }
+
+  function createFontScaleControl(onChange) {
+    const wrap = el('div', { className: 'c2r-font-ctrl', role: 'group', 'aria-label': 'Tamaño de letra' });
+    const bDec = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Achicar letra', 'aria-label': 'Achicar letra' }, 'A−');
+    const lbl = el('span', { className: 'c2r-font-lbl muted-note', title: 'Restablecer tamaño (100 %)' }, getReaderFontScale() + '%');
+    const bInc = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Agrandar letra', 'aria-label': 'Agrandar letra' }, 'A+');
+    lbl.style.cursor = 'pointer';
+    function sync(val) {
+      const s = clampReaderFontScale(val != null ? val : getReaderFontScale());
+      lbl.textContent = s + '%';
+      bDec.disabled = s <= 80;
+      bInc.disabled = s >= 220;
+    }
+    bDec.onclick = () => setReaderFontScale(getReaderFontScale() - 15);
+    bInc.onclick = () => setReaderFontScale(getReaderFontScale() + 15);
+    lbl.onclick = () => setReaderFontScale(100);
+    const unsub = onReaderFontScaleChange((s) => {
+      sync(s);
+      if (typeof onChange === 'function') onChange(s);
+    });
+    sync();
+    wrap.append(bDec, lbl, bInc);
+    return { el: wrap, sync, destroy: unsub };
+  }
+
+  const TEXT_SIZE_VIEWER_IDS = new Set([
+    'text', 'markdown', 'json', 'yaml', 'xml', 'bibtex', 'csv',
+    'odt', 'odp', 'rtf', 'xps', 'legacy-office', 'diff', 'notebook',
+    'eml', 'epub', 'docx', 'vcard', 'ics'
+  ]);
+
+  function populateViewerGearTools(menuEl, archivo, ctx, opts) {
+    if (!menuEl) return;
+    let host = menuEl.querySelector('.c2r-gear-dynamic');
+    if (host) host.remove();
+    if (!archivo) return;
+    const o = opts || {};
+    const onAction = typeof o.onAction === 'function' ? o.onAction : () => {};
+    const mod = findForEntry(archivo);
+    const viewerId = String((mod && mod.id) || archivo.viewerId || '').toLowerCase();
+    const ext = String(archivo.ext || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
+    const mime = String(archivo.mime || '').toLowerCase();
+    const suite = global.Click2ReadToolsSuite || null;
+    const sendTo = global.Click2ReadSendTo || null;
+    const VC = global.Click2ReadViewerCommon || null;
+
+    host = el('div', { className: 'c2r-gear-dynamic' });
+
+    if (TEXT_SIZE_VIEWER_IDS.has(viewerId)) {
+      host.appendChild(el('div', { className: 'c2r-gear-sep' }));
+      host.appendChild(el('div', { className: 'c2r-gear-heading' }, 'Tamaño de letra'));
+      const row = el('div', { className: 'c2r-gear-font-row' });
+      const bDec = el('button', { type: 'button', 'aria-label': 'Achicar letra' }, 'A−');
+      const bRst = el('button', { type: 'button', title: 'Restablecer a 100 %', style: { flex: '1' } }, getReaderFontScale() + '%');
+      const bInc = el('button', { type: 'button', 'aria-label': 'Agrandar letra' }, 'A+');
+      const updateLbl = () => { bRst.textContent = getReaderFontScale() + '%'; };
+      bDec.onclick = (ev) => { ev.stopPropagation(); setReaderFontScale(getReaderFontScale() - 15); updateLbl(); };
+      bInc.onclick = (ev) => { ev.stopPropagation(); setReaderFontScale(getReaderFontScale() + 15); updateLbl(); };
+      bRst.onclick = (ev) => { ev.stopPropagation(); setReaderFontScale(100); updateLbl(); };
+      row.append(bDec, bRst, bInc);
+      host.appendChild(row);
+    }
+
+    const toolList = el('div', { className: 'c2r-gear-tools-list' });
+    const addTool = (label, fn) => {
+      const btn = el('button', { type: 'button', role: 'menuitem' }, label);
+      btn.onclick = () => { onAction(); fn(); };
+      toolList.appendChild(btn);
+    };
+
+    const payload = {
+      root: (ctx && ctx.root) || '',
+      relPath: archivo.relPath || archivo.name || '',
+      name: archivo.name || '',
+      mime: archivo.mime || '',
+      source: 'viewer-gear'
+    };
+
+    if (sendTo && typeof sendTo.openMenu === 'function' && payload.root) {
+      addTool('↗ Enviar a…', () => sendTo.openMenu(payload));
+    }
+    if (suite && payload.root) {
+      if (typeof suite.openEncryptor === 'function') {
+        const isEnc = ext === '.c2renc';
+        addTool(isEnc ? '🔓 Descifrar (.c2renc)' : '🔒 Cifrar copia (.c2renc)', () => suite.openEncryptor({ payload, root: payload.root }));
+      }
+      if ((viewerId === 'image' || mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(archivo.name || '')) && typeof suite.openRedactor === 'function') {
+        addTool('🖍️ Tapar datos (EXIF)', () => suite.openRedactor({ payload, root: payload.root }));
+      }
+      if ((viewerId === 'video' || ext === '.srt' || ext === '.vtt') && typeof suite.openSubtitleEditor === 'function') {
+        addTool('💬 Editor de subtítulos', () => suite.openSubtitleEditor({ payload, root: payload.root }));
+      }
+      if (['text', 'markdown', 'json', 'yaml', 'xml', 'bibtex', 'csv', 'diff'].includes(viewerId) && typeof suite.openDevTools === 'function') {
+        addTool('🧰 Dev Tools / Base64', () => suite.openDevTools({ tab: 'base64', payload, root: payload.root }));
+      }
+      if (typeof suite.openTagsManager === 'function' && !(ctx && ctx.standalone)) {
+        addTool('★ Etiquetas y favoritos', () => suite.openTagsManager({ root: payload.root, dir: parentDir(payload.relPath), entry: archivo }));
+      }
+      if (typeof suite.openDuplicates === 'function' && !(ctx && ctx.standalone)) {
+        addTool('🔍 Buscar duplicados', () => suite.openDuplicates({ root: payload.root, dir: parentDir(payload.relPath) }));
+      }
+    }
+    if (o.downloadUrl) {
+      addTool('↓ Guardar / Descargar', () => {
+        const a = document.createElement('a');
+        a.href = o.downloadUrl;
+        a.download = archivo.name || 'archivo';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+    }
+    if (VC && typeof VC.canOpenExternal === 'function' && VC.canOpenExternal(ctx, archivo)) {
+      addTool('↗ Abrir con app externa', () => VC.openExternalAction(ctx, archivo));
+    }
+
+    if (toolList.children.length > 0) {
+      host.appendChild(el('div', { className: 'c2r-gear-sep' }));
+      host.appendChild(el('div', { className: 'c2r-gear-heading' }, 'Herramientas del archivo'));
+      host.appendChild(toolList);
+    }
+
+    if (host.children.length > 0) {
+      menuEl.appendChild(host);
+    }
+  }
+
   const __viewersAPI = {
     register,
     findForEntry,
@@ -1933,7 +2123,12 @@
     dockViewerToolbars,
     pickFileInFolder,
     pickFolderInRoot,
-    parentDir
+    parentDir,
+    getReaderFontScale,
+    setReaderFontScale,
+    onReaderFontScaleChange,
+    createFontScaleControl,
+    populateViewerGearTools
   };
   if (global.Click2Read && typeof global.Click2Read.register === 'function') {
     global.Click2Read.register('viewers', __viewersAPI, ['Click2ReadViewers']);

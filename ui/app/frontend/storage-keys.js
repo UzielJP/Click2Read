@@ -14,6 +14,8 @@
     explorerViewMode: 'click2read_explorer_view_mode',
     uiTheme: 'click2read_ui_theme',
     uiDensity: 'click2read_ui_density',
+    uiScale: 'click2read_ui_scale',
+    readerFontScale: 'click2read_reader_font_scale',
     explorerLastRoot: 'click2read_explorer_last_root',
     viewerAllTypes: 'click2read_viewer_all_types',
     freeEditorDraft: 'click2read_free_editor_draft_v1',

@@ -1,5 +1,5 @@
-/* Click2Read Shell Controller — estética Aero Zafiro de lectura (escritorio + móvil)
- * para explorador universal offline, 29 visores, salas QR, herramientas y 7 packs.
+/* Click2Read Shell Controller — explorador universal offline, 30 visores,
+ * salas QR y herramientas locales (escritorio + móvil).
  */
 (function (global) {
   'use strict';
@@ -21,7 +21,7 @@
     currentScreen: 'explorer',
     settings: {
       extensions: true,
-      showHidden: false,
+      showHidden: true,
       autoPreview: true,
       animations: true,
       confirm: true,
@@ -65,7 +65,7 @@
   }
 
   function logActivity(text, area) {
-    const icons = { Salas: '🔗', Herramientas: '🧰', Packs: '📦', Lectura: '📚' };
+    const icons = { Salas: '🔗', Herramientas: '🧰', Lectura: '📚' };
     state.activity.unshift({
       text,
       area: area || 'Archivos',
@@ -228,7 +228,6 @@
       item('pick', 'Y', 'folder', 'Abrir carpeta…') +
       item('open-path', 'B', 'home', 'Abrir ruta manual…') +
       item('tools', 'O', 'wrench', 'Herramientas locales') +
-      item('packs', 'G', 'box', 'Centro de Packs') +
       '<hr><div class="lb">Operaciones de archivo</div>' +
       item('new-folder', 'G', 'plus', 'Nueva carpeta', false, !inFolder) +
       item('new-file', 'B', 'doc', 'Nuevo archivo', false, !inFolder) +
@@ -281,7 +280,6 @@
           const val = await promptDialog('Abrir carpeta por ruta', 'Pegá la ruta local de tu carpeta (ej. C:\\Users\\...\\Documentos):', exSt.root || '', 'C:\\ruta\\a\\tu\\carpeta');
           if (val && val.trim() && ex && ex.openFolder) ex.openFolder(val.trim());
         } else if (act === 'tools' && global.__CLICK2READ_APP__) global.__CLICK2READ_APP__.showScreen('tools');
-        else if (act === 'packs' && global.__CLICK2READ_APP__) global.__CLICK2READ_APP__.showScreen('packs');
         else if (act === 'new-folder' && ex && ex.actions) ex.actions.newFolder();
         else if (act === 'new-file' && ex && ex.actions && ex.actions.newFile) ex.actions.newFile();
         else if (act === 'copy-clip' && ex && ex.actions && ex.actions.copyClip) ex.actions.copyClip();
@@ -514,55 +512,9 @@
     mountSection(activeToolSection);
   }
 
-  async function renderPacksView() {
-    const host = $('view-packs');
-    if (!host) return;
-    host.textContent = '';
-
-    const intro = document.createElement('div');
-    intro.className = 'section-intro';
-    const introLeft = document.createElement('div');
-    const h1 = document.createElement('h1');
-    h1.textContent = 'Centro de Packs';
-    const p = document.createElement('p');
-    p.textContent = 'Las 7 suites de lectura y multimedia vienen incluidas de fábrica y verificadas con Ed25519 + SHA-256, desactivadas por defecto (0 MB RAM). Habilitá solo las que necesites.';
-    introLeft.append(h1, p);
-    intro.appendChild(introLeft);
-    host.appendChild(intro);
-
-    const mount = document.createElement('div');
-    host.appendChild(mount);
-
-    if (!global.Click2ReadPacksUI || typeof global.Click2ReadPacksUI.renderPackCenter !== 'function') {
-      const note = document.createElement('div');
-      note.className = 'info-note';
-      note.textContent = 'El módulo Click2ReadPacksUI no está cargado en esta vista.';
-      mount.appendChild(note);
-      return;
-    }
-
-    const currentRoot = (global.Click2ReadExplorer && global.Click2ReadExplorer.getCurrentRoot && global.Click2ReadExplorer.getCurrentRoot()) || '';
-    await global.Click2ReadPacksUI.renderPackCenter(mount, {
-      root: currentRoot,
-      toast,
-      confirm: (msg) => confirmDialog('Confirmar paquete opcional', msg, 'Confirmar', false)
-    });
-  }
-
   function onScreenChanged(name) {
     if (state.currentScreen === 'tools' && name !== 'tools') {
       cleanupToolsView();
-    }
-    if (state.currentScreen === 'packs' && name !== 'packs' && global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.destroyAllSuites === 'function') {
-      const mount = $('click2read-packs-mount');
-      const hasOpenSuite = mount && !!mount.querySelector('[data-suite-active="1"], .click2read-suite-host, iframe');
-      if (hasOpenSuite && global.confirm && !global.confirm('¿Salir del Centro de Packs y cerrar las suites activas para liberar RAM?')) {
-        if (global.__CLICK2READ_APP__ && global.__CLICK2READ_APP__.showScreen) {
-          state.currentScreen = 'packs';
-          return;
-        }
-      }
-      global.Click2ReadPacksUI.destroyAllSuites();
     }
     if (!state._handlingPop && global.history && typeof global.history.pushState === 'function' && (!global.location || global.location.hash !== '#' + name)) {
       try { global.history.pushState({ screen: name }, '', '#' + name); } catch (_) {}
@@ -575,7 +527,6 @@
     const names = {
       explorer: 'Archivos',
       tools: 'Herramientas',
-      packs: 'Centro de Packs',
       activity: 'Actividad',
       settings: 'Ajustes',
       help: 'Ayuda'
@@ -611,7 +562,6 @@
     if (name === 'builder') renderBuilderView();
     if (name === 'editor' && global.Click2ReadVisualEditor) global.Click2ReadVisualEditor.render();
     if (name === 'tools') renderToolsView();
-    if (name === 'packs') renderPacksView();
     if (name === 'activity') renderActivity();
   }
 
@@ -728,7 +678,6 @@
           '<div class="choice-grid">' +
             '<button class="choice" type="button" data-more="tools"><b>⚙ Acciones y modos</b><small>Copiar, mover, ZIP, papelera, música, fotos y pizarra.</small></button>' +
             '<button class="choice" type="button" data-more="tools-suite"><b>🧰 Herramientas locales</b><small>Renombrado en lote, duplicados, AES-GCM, subtítulos y Dev Tools.</small></button>' +
-            '<button class="choice" type="button" data-more="packs"><b>📦 Centro de Packs</b><small>7 suites de lectura y multimedia verificadas con Ed25519.</small></button>' +
             '<button class="choice" type="button" data-more="share"><b>🔗 Salas y QR</b><small>Compartir carpetas con Ver / Editar.</small></button>' +
             '<button class="choice" type="button" data-more="activity"><b>◴ Actividad</b><small>Ver cambios de esta sesión.</small></button>' +
             '<button class="choice" type="button" data-more="settings"><b>⚙ Ajustes</b><small>Preferencias y motor local en 127.0.0.1.</small></button>' +
@@ -816,21 +765,6 @@
     if ($('click2read-win-close')) {
       $('click2read-win-close').onclick = () => handleExitRequest();
     }
-
-    // Banner de bienvenida descartable (persistido en localStorage)
-    try {
-      const ws = $('click2read-welcome-strip');
-      if (ws && localStorage.getItem('click2read_welcome_dismissed_v1') === '1') {
-        ws.classList.add('hidden');
-      }
-      const wc = $('click2read-welcome-close');
-      if (wc) {
-        wc.onclick = () => {
-          if (ws) ws.classList.add('hidden');
-          try { localStorage.setItem('click2read_welcome_dismissed_v1', '1'); } catch (_) {}
-        };
-      }
-    } catch (_) {}
 
     // Sincronizar botón atrás del navegador / mouse con pantallas internas
     window.addEventListener('popstate', (ev) => {
@@ -929,7 +863,6 @@
     getPrimaryHome: () => state.primaryHome || state.home,
     logActivity,
     renderToolsView,
-    renderPacksView,
     openFolderActions,
     openDialog,
     closeDialog,

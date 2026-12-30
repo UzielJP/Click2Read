@@ -200,20 +200,6 @@
           toast('Sala cerrada.');
         };
         head.append(info, bSync, bTun, bClose);
-        if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
-          const bYjs = document.createElement('button');
-          bYjs.type = 'button';
-          bYjs.className = 'pill-btn silver sm';
-          bYjs.setAttribute('data-pack-launch', 'collab-yjs');
-          bYjs.textContent = 'Edición simultánea (Yjs)';
-          bYjs.title = 'Abrir Markdown, Kanban y Pizarra colaborativos en vivo sobre el relé Yjs de esta sala';
-          bYjs.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay('collab-yjs', {
-            docId: 'room-' + rm.id,
-            root: currentFolderPath(),
-            toast
-          });
-          head.insertBefore(bYjs, bTun);
-        }
         card.appendChild(head);
 
         if (global.Click2ReadShareLive && typeof global.Click2ReadShareLive.renderOwnerDashboard === 'function') {

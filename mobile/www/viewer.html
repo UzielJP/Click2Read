@@ -76,9 +76,6 @@
   <script src="./shared/viewers-media.js"></script>
   <script src="./shared/viewers-docs.js"></script>
   <script src="./shared/viewers-extra.js"></script>
-  <script src="./shared/packs/packs-client.js"></script>
-  <script src="./shared/packs/packs-center.js"></script>
-  <script src="./shared/packs-ui.js"></script>
   <script>
   (function () {
     const $ = (id) => document.getElementById(id);
@@ -219,6 +216,17 @@
       };
       const mod = window.Click2ReadViewers.findForEntry(entry);
       applyTheme(window.Click2ReadViewers.viewerSurfaceTheme ? window.Click2ReadViewers.viewerSurfaceTheme(mod.id) : 'dark');
+      if (window.Click2ReadViewers && typeof window.Click2ReadViewers.populateViewerGearTools === 'function') {
+        const gearMenu = $('v-gear-menu');
+        const rootDirForTools = item.cacheDir || '';
+        const dlUrl = (ad && typeof ad.fileURL === 'function' && rootDirForTools) ? ad.fileURL(rootDirForTools, fileName, true) : '';
+        window.Click2ReadViewers.populateViewerGearTools(
+          gearMenu,
+          entry,
+          { root: rootDirForTools, adapter: ad, standalone: true, notificar: toast },
+          { onAction: closeGearMenu, downloadUrl: dlUrl }
+        );
+      }
 
       $('v-title').textContent = fileName;
       $('v-sub').textContent = (core ? core.fmtSize(entry.size) : (entry.size + ' B')) + ' · ' + mod.nombre + ' · Solo lectura';
