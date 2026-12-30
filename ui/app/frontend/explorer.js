@@ -627,10 +627,15 @@
   function navigateToDir(relDir) {
     hideViewerDrawer();
     st.dir = relDir || '';
+    st.filterCat = '';
+    st.minSize = 0;
+    st.scopeAll = false;
     st.selected.clear();
     st.lastClickedIdx = -1;
     st.focusedEntry = null;
     clearSearchBox();
+    syncDesktopScopeAndSort();
+    renderDesktopFilterChips();
     pushHistory({ virtualMode: 'folder', root: st.root, dir: st.dir });
     loadCurrentDir(false);
     if (shell() && shell().syncSidebarPath) shell().syncSidebarPath(currentFolderPath());
@@ -769,11 +774,21 @@
       b.className = 'ex-filter-chip' + (st.filterCat === c.id ? ' active' : '');
       b.textContent = c.label;
       b.onclick = () => {
-        st.filterCat = (st.filterCat === c.id && c.id !== '') ? '' : c.id;
-        if (st.filterCat && !st.scopeAll) st.scopeAll = true;
+        const hasText = !!(($('ex-search-input') && $('ex-search-input').value || '').trim() || ($('ex-ext-input') && $('ex-ext-input').value || '').trim());
+        if (c.id === '') {
+          st.filterCat = '';
+          st.minSize = 0;
+          if (!hasText) st.scopeAll = false;
+        } else if (st.filterCat === c.id) {
+          st.filterCat = '';
+          if (!st.minSize && !hasText) st.scopeAll = false;
+        } else {
+          st.filterCat = c.id;
+          if (!st.dir) st.scopeAll = true;
+        }
         syncDesktopScopeAndSort();
         renderDesktopFilterChips();
-        runSearch();
+        runSearch(false);
       };
       row.appendChild(b);
     });
@@ -782,28 +797,37 @@
     heavy.className = 'ex-filter-chip is-heavy' + (st.minSize >= 50 * 1024 * 1024 ? ' active' : '');
     heavy.textContent = '> 50 MB';
     heavy.onclick = () => {
+      const hasText = !!(($('ex-search-input') && $('ex-search-input').value || '').trim() || ($('ex-ext-input') && $('ex-ext-input').value || '').trim());
       if (st.minSize >= 50 * 1024 * 1024) {
         st.minSize = 0;
+        if (!st.filterCat && !hasText) st.scopeAll = false;
       } else {
         st.minSize = 50 * 1024 * 1024;
         st.sortBy = 'size';
         st.desc = true;
-        st.scopeAll = true;
+        if (!st.dir) st.scopeAll = true;
         if ($('ex-sort-select')) $('ex-sort-select').value = 'size';
       }
       syncDesktopScopeAndSort();
       renderDesktopFilterChips();
-      runSearch();
+      runSearch(false);
     };
     row.appendChild(heavy);
   }
 
-  async function runSearch() {
+  function hasActiveDesktopFilter() {
+    const query = ($('ex-search-input') && $('ex-search-input').value || '').trim();
+    const ext = ($('ex-ext-input') && $('ex-ext-input').value || '').trim();
+    return !!(query || ext || st.filterCat || st.minSize > 0 || st.scopeAll);
+  }
+
+  async function runSearch(append) {
     if (st.virtualMode === 'thispc') { renderThisPC(); return; }
     if (st.virtualMode === 'recent') { renderRecent(); return; }
     if (!st.root) { toast('Elegí una carpeta primero.'); return; }
-    const query = ($('ex-search-input').value || '').trim();
+    const query = ($('ex-search-input') && $('ex-search-input').value || '').trim();
     const ext = ($('ex-ext-input') && $('ex-ext-input').value || '').trim();
+    const hasTypeOrSize = !!(st.filterCat || st.minSize > 0 || ext);
     if (!query && !ext && !st.filterCat && !st.minSize && !st.scopeAll) {
       await loadCurrentDir(false);
       return;
@@ -815,18 +839,23 @@
         ext,
         category: st.filterCat,
         minSize: st.minSize,
+        filesOnly: hasTypeOrSize,
         sortBy: st.sortBy,
         desc: st.desc,
-        limit: 300
+        offset: append ? st.entries.length : 0,
+        limit: 200
       });
-      st.entries = res.entries || [];
-      st.total = res.total || 0;
+      const batch = res.entries || [];
+      st.entries = append ? st.entries.concat(batch) : batch;
+      st.total = Number(res.total) || st.entries.length;
+      st.offset = st.entries.length;
       st.hasMore = !!res.hasMore;
       const scopeTxt = st.scopeAll ? 'todo el dispositivo' : (st.dir || 'esta carpeta');
-      const hdr = 'Resultados (' + st.total + ') en ' + scopeTxt;
+      const partialTxt = res.truncated ? ' (parcial)' : '';
+      const hdr = 'Resultados (' + st.total + ')' + partialTxt + ' en ' + scopeTxt;
       if ($('click2read-pane-title')) $('click2read-pane-title').textContent = hdr;
-      if ($('click2read-page-meta')) $('click2read-page-meta').textContent = '🔒 Privado · ' + st.total + (st.total === 1 ? ' coincidencia' : ' coincidencias');
-      renderEntries(hdr);
+      if ($('click2read-page-meta')) $('click2read-page-meta').textContent = '🔒 Privado · ' + st.total + (st.total === 1 ? ' coincidencia' : ' coincidencias') + partialTxt;
+      renderEntries(hdr, { preserveScroll: !!append });
       renderDetailPane();
     } catch (err) {
       toast('Error buscando: ' + err.message);
@@ -977,11 +1006,12 @@
       const typeTxt = (core && core.friendlyFileTypeLabel) ? core.friendlyFileTypeLabel(entry) : extBadge(entry);
       const sizeTxt = isFolder ? folderMetaTxt : fmtSize(entry.size || 0);
       const iconNode = isFolder ? buildFolderNode(entry, true) : buildFileChip(entry);
+      const showSubDir = hasActiveDesktopFilter();
       const subText = isFolder
         ? (entry._isLocation && typeof entry.entries === 'number'
             ? (entry.kind === 'drive' ? 'Unidad' : entry.kind === 'home' ? 'Carpeta de usuario' : 'Carpeta')
-            : ('Carpeta' + (entry.relPath && st.scopeAll && entry.relPath.includes('/') ? (' · ' + entry.relPath.split('/').slice(0, -1).join('/')) : '')))
-        : (typeTxt + (entry.relPath && st.scopeAll && entry.relPath.includes('/') ? (' · ' + entry.relPath.split('/').slice(0, -1).join('/')) : ''));
+            : ('Carpeta' + (entry.relPath && showSubDir && entry.relPath.includes('/') ? (' · ' + entry.relPath.split('/').slice(0, -1).join('/')) : '')))
+        : (typeTxt + (entry.relPath && showSubDir && entry.relPath.includes('/') ? (' · ' + entry.relPath.split('/').slice(0, -1).join('/')) : ''));
 
       const makeFileMoreBtn = () => {
         const mb = document.createElement('button');
@@ -2374,14 +2404,14 @@
       if (box && inp) box.classList.toggle('has', !!inp.value);
     };
     if ($('ex-search-input')) {
-      $('ex-search-input').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { clearTimeout(searchDebounce); runSearch(); } });
+      $('ex-search-input').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { clearTimeout(searchDebounce); runSearch(false); } });
       $('ex-search-input').addEventListener('input', () => {
         syncSearchClear();
         clearTimeout(searchDebounce);
         if (st.virtualMode === 'thispc') renderThisPC();
         else if (st.virtualMode === 'recent') renderRecent();
-        else if (!$('ex-search-input').value.trim()) loadCurrentDir(false);
-        else searchDebounce = setTimeout(runSearch, 320);
+        else if (!$('ex-search-input').value.trim()) runSearch(false);
+        else searchDebounce = setTimeout(() => runSearch(false), 320);
       });
     }
     const clearSearchAction = () => {
@@ -2390,7 +2420,7 @@
       syncSearchClear();
       if (st.virtualMode === 'thispc') renderThisPC();
       else if (st.virtualMode === 'recent') renderRecent();
-      else loadCurrentDir(false);
+      else runSearch(false);
       if ($('ex-search-input')) $('ex-search-input').focus();
     };
     if ($('ex-search-clear')) $('ex-search-clear').onclick = clearSearchAction;
@@ -2426,7 +2456,7 @@
     }
     syncDesktopScopeAndSort();
     renderDesktopFilterChips();
-    if ($('ex-btn-load-more')) $('ex-btn-load-more').onclick = () => loadCurrentDir(true);
+    if ($('ex-btn-load-more')) $('ex-btn-load-more').onclick = () => (hasActiveDesktopFilter() ? runSearch(true) : loadCurrentDir(true));
 
     if ($('ex-btn-mkdir')) $('ex-btn-mkdir').onclick = actionNewFolder;
     if ($('ex-btn-newfile')) $('ex-btn-newfile').onclick = actionNewFile;

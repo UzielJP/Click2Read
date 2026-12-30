@@ -215,7 +215,7 @@ class LoopbackWebViewClient(
                 "Access-Control-Allow-Origin" to allowOrigin,
                 "Vary" to "Origin",
                 "Access-Control-Allow-Methods" to "GET, HEAD, POST, OPTIONS",
-                "Access-Control-Allow-Headers" to "X-Click2Read-Token, X-Click2Read-Token, X-Click2Read-Token, Authorization, Content-Type, Range",
+                "Access-Control-Allow-Headers" to "X-Click2Read-Token, Authorization, Content-Type, Range",
                 "Access-Control-Expose-Headers" to "Content-Length, Content-Range, Accept-Ranges, Content-Type"
             )
             return WebResourceResponse("text/plain", "utf-8", 204, "No Content", respHeaders, null)
@@ -260,7 +260,6 @@ class LoopbackWebViewClient(
             val hdrs = req.requestHeaders
             val cookieHdr = cookieHeaderFor(uri, hdrs)
             val hasMediaAuth = cookieHdr.contains("click2read_media_tok=") ||
-                !headerIgnoreCase(hdrs, "X-Click2Read-Token").isNullOrEmpty() ||
                 !headerIgnoreCase(hdrs, "X-Click2Read-Token").isNullOrEmpty()
             if (path != "/qr" && hasMediaAuth && uri.port == ep.port) {
                 return null
@@ -286,7 +285,6 @@ class LoopbackWebViewClient(
         return try {
             conn = (URL(liveUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                setRequestProperty("X-Click2Read-Token", token)
                 setRequestProperty("X-Click2Read-Token", token)
                 headerIgnoreCase(reqHeaders, "Range")?.let { setRequestProperty("Range", it) }
                 headerIgnoreCase(reqHeaders, "Accept")?.let { setRequestProperty("Accept", it) }

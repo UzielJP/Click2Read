@@ -14,6 +14,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -109,23 +110,25 @@ type SearchOptions struct {
 	Ext        string // ej. ".pdf" o "pdf"
 	Category   string // categoría simple, grupo (docs, code, other) o lista separada por comas
 	MinSize    int64  // filtro opcional de tamaño mínimo en bytes (excluye carpetas)
+	FilesOnly  bool   // excluir carpetas de los resultados (filtros por tipo/peso)
 	RelDir     string // subcarpeta inicial opcional
 	SortBy     string
 	Desc       bool
 	Offset     int
 	Limit      int
-	MaxScanned int // 0 => sin límite duro razonable (200000)
+	MaxScanned int // 0 => tope razonable (500000)
 }
 
 // SearchResult devuelve coincidencias paginadas.
 type SearchResult struct {
-	Query   string  `json:"query"`
-	Ext     string  `json:"ext,omitempty"`
-	Entries []Entry `json:"entries"`
-	Total   int     `json:"total"`
-	Offset  int     `json:"offset"`
-	Limit   int     `json:"limit"`
-	HasMore bool    `json:"hasMore"`
+	Query     string  `json:"query"`
+	Ext       string  `json:"ext,omitempty"`
+	Entries   []Entry `json:"entries"`
+	Total     int     `json:"total"`
+	Offset    int     `json:"offset"`
+	Limit     int     `json:"limit"`
+	HasMore   bool    `json:"hasMore"`
+	Truncated bool    `json:"truncated,omitempty"`
 }
 
 // ConflictInfo informa al usuario cuando una operación pisaría algo existente.
@@ -214,9 +217,19 @@ func (s *Store) Root() string { return s.root }
 // MetaDir devuelve la carpeta externa donde viven papelera e historial.
 func (s *Store) MetaDir() string { return s.metaDir }
 
+func isASCIIAlpha(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
+}
+
 // CleanRelPath valida y normaliza una ruta relativa usando barras '/'.
 // Rechaza NUL, '..', rutas absolutas POSIX/Windows, letras de unidad y rutas UNC/dispositivo (\\?\).
+// En Windows también rechaza ':' dentro de segmentos (flujos alternativos NTFS); en Android/Linux/macOS
+// permite ':' porque capturas de pantalla y archivos de cámara suelen incluir la hora en el nombre.
 func CleanRelPath(raw string) (string, error) {
+	return cleanRelPathForOS(raw, runtime.GOOS == "windows")
+}
+
+func cleanRelPathForOS(raw string, isWindows bool) (string, error) {
 	if strings.ContainsRune(raw, 0) {
 		return "", ErrOutsideRoot
 	}
@@ -229,11 +242,11 @@ func CleanRelPath(raw string) (string, error) {
 		return "", ErrOutsideRoot
 	}
 	p = strings.ReplaceAll(p, "\\", "/")
-	if len(p) >= 2 && p[1] == ':' {
+	if len(p) >= 2 && isASCIIAlpha(p[0]) && p[1] == ':' {
 		return "", ErrOutsideRoot
 	}
 	for _, seg := range strings.Split(p, "/") {
-		if seg == ".." || strings.ContainsRune(seg, ':') {
+		if seg == ".." || (isWindows && strings.ContainsRune(seg, ':')) {
 			return "", ErrOutsideRoot
 		}
 	}
@@ -391,9 +404,22 @@ func fileVersion(info os.FileInfo) string {
 func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, isolated bool, mimeType string) {
 	mimeType = mime.TypeByExtension(ext)
 	switch ext {
-	case ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".ico", ".avif":
-		if mimeType == "" {
-			mimeType = "image/" + strings.TrimPrefix(ext, ".")
+	case ".png", ".jpg", ".jpeg", ".jfif", ".jpe", ".pjpeg", ".webp", ".gif", ".bmp", ".ico", ".avif":
+		switch ext {
+		case ".jpg", ".jpeg", ".jfif", ".jpe", ".pjpeg":
+			mimeType = "image/jpeg"
+		case ".png":
+			mimeType = "image/png"
+		case ".webp":
+			mimeType = "image/webp"
+		case ".gif":
+			mimeType = "image/gif"
+		case ".bmp":
+			mimeType = "image/bmp"
+		case ".ico":
+			mimeType = "image/x-icon"
+		case ".avif":
+			mimeType = "image/avif"
 		}
 		return "image", "image", true, true, false, mimeType
 	case ".heic":
@@ -449,14 +475,38 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 			mimeType = "text/plain; charset=utf-8"
 		}
 		return "text", "text", true, true, false, mimeType
-	case ".mp3", ".wav", ".ogg", ".oga", ".m4a", ".flac", ".aac", ".opus":
-		if mimeType == "" {
-			mimeType = "audio/mpeg"
+	case ".mp3", ".wav", ".ogg", ".oga", ".m4a", ".m4b", ".flac", ".aac", ".opus", ".amr", ".wma", ".aiff":
+		switch ext {
+		case ".m4a", ".m4b":
+			if mimeType == "" {
+				mimeType = "audio/mp4"
+			}
+		case ".amr":
+			mimeType = "audio/amr"
+		case ".wma":
+			mimeType = "audio/x-ms-wma"
+		case ".aiff":
+			mimeType = "audio/aiff"
+		default:
+			if mimeType == "" {
+				mimeType = "audio/mpeg"
+			}
 		}
 		return "audio", "audio", true, false, false, mimeType
-	case ".mp4", ".webm", ".ogv", ".mov", ".mkv":
-		if mimeType == "" {
+	case ".mp4", ".m4v", ".webm", ".ogv", ".mov", ".mkv", ".3gp", ".avi", ".wmv":
+		switch ext {
+		case ".m4v":
 			mimeType = "video/mp4"
+		case ".3gp":
+			mimeType = "video/3gpp"
+		case ".avi":
+			mimeType = "video/x-msvideo"
+		case ".wmv":
+			mimeType = "video/x-ms-wmv"
+		default:
+			if mimeType == "" {
+				mimeType = "video/mp4"
+			}
 		}
 		return "video", "video", true, false, false, mimeType
 	case ".zip", ".tar", ".gz", ".tgz":
@@ -484,10 +534,16 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 		return "office", "xlsx", true, true, false, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 	case ".xls", ".xlsm", ".xlsb", ".ods", ".fods":
 		return "office", "xlsx", true, false, false, "application/vnd.ms-excel"
-	case ".docx":
-		return "office", "docx", true, true, false, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-	case ".pptx":
-		return "office", "pptx", true, true, false, "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+	case ".docx", ".docm", ".dotx":
+		if mimeType == "" {
+			mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+		}
+		return "office", "docx", true, ext == ".docx", false, mimeType
+	case ".pptx", ".pptm", ".ppsx", ".potx":
+		if mimeType == "" {
+			mimeType = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+		}
+		return "office", "pptx", true, ext == ".pptx", false, mimeType
 	case ".ppt", ".pps", ".pot":
 		return "office", "pptx", true, false, false, "application/vnd.ms-powerpoint"
 	case ".odt":
@@ -645,9 +701,9 @@ func sortEntries(entries []Entry, sortBy string, desc bool) {
 // seguras de servir inline sin Content-Security-Policy: sandbox.
 func IsPassiveInlineExt(name string) bool {
 	switch strings.ToLower(path.Ext(name)) {
-	case ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".ico", ".avif",
-		".mp3", ".wav", ".ogg", ".oga", ".m4a", ".flac", ".aac", ".opus",
-		".mp4", ".webm", ".ogv", ".mov", ".mkv",
+	case ".png", ".jpg", ".jpeg", ".jfif", ".jpe", ".pjpeg", ".webp", ".gif", ".bmp", ".ico", ".avif",
+		".mp3", ".wav", ".ogg", ".oga", ".m4a", ".m4b", ".flac", ".aac", ".opus", ".amr", ".wma", ".aiff",
+		".mp4", ".m4v", ".webm", ".ogv", ".mov", ".mkv", ".3gp", ".avi", ".wmv",
 		".pdf", ".ttf", ".otf", ".woff", ".woff2",
 		".txt", ".log", ".md", ".markdown", ".mdx", ".mdown", ".mkd", ".rmd", ".qmd", ".json", ".jsonl", ".csv", ".tsv":
 		return true

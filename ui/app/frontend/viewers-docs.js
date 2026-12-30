@@ -1711,7 +1711,7 @@
   register({
     id: 'docx',
     nombre: 'Word (.docx)',
-    extensiones: ['.docx'],
+    extensiones: ['.docx', '.docm', '.dotx'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       if (!ctx.legacyEngine && global.Click2ReadUnifiedViewer && global.Click2ReadOfficeReaders) {
@@ -2839,7 +2839,7 @@
   register({
     id: 'pptx',
     nombre: 'PowerPoint (.pptx/.ppt)',
-    extensiones: ['.pptx', '.ppt', '.pps', '.pot'],
+    extensiones: ['.pptx', '.pptm', '.ppsx', '.potx', '.ppt', '.pps', '.pot'],
     puedeEditar: false,
     abrir: abrirPptx
   });

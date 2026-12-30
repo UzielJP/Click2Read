@@ -43,7 +43,7 @@ var executableExts = map[string]bool{
 }
 
 var standaloneViewerMap = map[string]string{
-	".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", ".gif": "image", ".bmp": "image", ".ico": "image", ".avif": "image",
+	".png": "image", ".jpg": "image", ".jpeg": "image", ".jfif": "image", ".jpe": "image", ".pjpeg": "image", ".webp": "image", ".gif": "image", ".bmp": "image", ".ico": "image", ".avif": "image",
 	".heic": "image", ".heif": "image", ".tif": "image", ".tiff": "image", ".psd": "image",
 	".txt": "text", ".log": "text", ".js": "text", ".mjs": "text", ".cjs": "text", ".ts": "text", ".tsx": "text", ".jsx": "text",
 	".go": "text", ".py": "text", ".css": "text", ".scss": "text", ".less": "text", ".sass": "text", ".styl": "text", ".pcss": "text",
@@ -76,16 +76,16 @@ var standaloneViewerMap = map[string]string{
 	".json": "json", ".jsonl": "json",
 	".csv": "csv", ".tsv": "csv",
 	".pdf": "pdf",
-	".mp3": "audio", ".wav": "audio", ".ogg": "audio", ".oga": "audio", ".m4a": "audio", ".flac": "audio", ".aac": "audio", ".opus": "audio",
-	".mp4": "video", ".webm": "video", ".ogv": "video", ".mov": "video", ".mkv": "video",
+	".mp3": "audio", ".wav": "audio", ".ogg": "audio", ".oga": "audio", ".m4a": "audio", ".m4b": "audio", ".flac": "audio", ".aac": "audio", ".opus": "audio", ".amr": "audio", ".wma": "audio", ".aiff": "audio",
+	".mp4": "video", ".m4v": "video", ".webm": "video", ".ogv": "video", ".mov": "video", ".mkv": "video", ".3gp": "video", ".avi": "video", ".wmv": "video",
 	".html": "isolated-web", ".htm": "isolated-web", ".svg": "isolated-web",
 	".zip": "archive", ".tar": "archive", ".gz": "archive", ".tgz": "archive", ".rar": "archive", ".7z": "archive", ".xz": "archive",
 	".apk":  "apk",
 	".epub": "epub",
 	".cbz":  "cbz", ".cbr": "cbz", ".cb7": "cbz",
 	".xlsx": "xlsx", ".xls": "xlsx", ".ods": "xlsx", ".xlsm": "xlsx", ".xlsb": "xlsx", ".fods": "xlsx",
-	".docx": "docx",
-	".pptx": "pptx", ".ppt": "pptx", ".pps": "pptx", ".pot": "pptx",
+	".docx": "docx", ".docm": "docx", ".dotx": "docx",
+	".pptx": "pptx", ".pptm": "pptx", ".ppsx": "pptx", ".potx": "pptx", ".ppt": "pptx", ".pps": "pptx", ".pot": "pptx",
 	".odt": "odt",
 	".odp": "odp",
 	".rtf": "rtf",
@@ -426,9 +426,9 @@ func (s *Server) handleStandaloneFile(w http.ResponseWriter, r *http.Request) {
 
 func isPassiveStandaloneExt(name string) bool {
 	switch strings.ToLower(filepath.Ext(name)) {
-	case ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".ico", ".avif",
-		".mp3", ".wav", ".ogg", ".oga", ".m4a", ".flac", ".aac", ".opus",
-		".mp4", ".webm", ".ogv", ".mov", ".mkv",
+	case ".png", ".jpg", ".jpeg", ".jfif", ".jpe", ".pjpeg", ".webp", ".gif", ".bmp", ".ico", ".avif",
+		".mp3", ".wav", ".ogg", ".oga", ".m4a", ".m4b", ".flac", ".aac", ".opus", ".amr", ".wma", ".aiff",
+		".mp4", ".m4v", ".webm", ".ogv", ".mov", ".mkv", ".3gp", ".avi", ".wmv",
 		".pdf", ".ttf", ".otf", ".woff", ".woff2",
 		".txt", ".log", ".md", ".markdown", ".json", ".jsonl", ".csv", ".tsv":
 		return true

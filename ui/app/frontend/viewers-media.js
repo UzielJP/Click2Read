@@ -17,7 +17,7 @@
   register({
     id: 'image',
     nombre: 'Imagen',
-    extensiones: ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.ico', '.avif', '.heic', '.heif', '.tif', '.tiff', '.psd'],
+    extensiones: ['.png', '.jpg', '.jpeg', '.jfif', '.jpe', '.pjpeg', '.webp', '.gif', '.bmp', '.ico', '.avif', '.heic', '.heif', '.tif', '.tiff', '.psd'],
     puedeEditar: true,
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = '';
@@ -40,6 +40,80 @@
       const img = el('img', { alt: archivo.name, className: 'v-image-preview', draggable: 'false' });
       img.draggable = false;
       img.addEventListener('dragstart', (ev) => ev.preventDefault());
+      let fallbackBlobUrl = '';
+      let fallbackTried = false;
+      let imgClosed = false;
+
+      function detectImageMagic(bytes) {
+        if (!bytes || bytes.length < 4) return { kind: '', mime: '', ext: '' };
+        if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return { kind: 'native', mime: 'image/jpeg', ext: '.jpg' };
+        if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 && bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A) return { kind: 'native', mime: 'image/png', ext: '.png' };
+        if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return { kind: 'native', mime: 'image/webp', ext: '.webp' };
+        if (bytes.length >= 6 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) return { kind: 'native', mime: 'image/gif', ext: '.gif' };
+        if (bytes[0] === 0x42 && bytes[1] === 0x4D) return { kind: 'native', mime: 'image/bmp', ext: '.bmp' };
+        if (bytes[0] === 0x00 && bytes[1] === 0x00 && bytes[2] === 0x01 && bytes[3] === 0x00) return { kind: 'native', mime: 'image/x-icon', ext: '.ico' };
+        if ((bytes[0] === 0x49 && bytes[1] === 0x49 && bytes[2] === 0x2A && bytes[3] === 0x00) || (bytes[0] === 0x4D && bytes[1] === 0x4D && bytes[2] === 0x00 && bytes[3] === 0x2A)) return { kind: 'special', mime: 'image/tiff', ext: '.tiff' };
+        if (bytes[0] === 0x38 && bytes[1] === 0x42 && bytes[2] === 0x50 && bytes[3] === 0x53) return { kind: 'special', mime: 'image/vnd.adobe.photoshop', ext: '.psd' };
+        if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+          const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]).toLowerCase();
+          if (brand === 'avif' || brand === 'avis') return { kind: 'native', mime: 'image/avif', ext: '.avif' };
+          if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'].includes(brand)) return { kind: 'special', mime: 'image/heic', ext: '.heic' };
+        }
+        return { kind: '', mime: '', ext: '' };
+      }
+
+      function showImageFallbackError(detailMsg) {
+        status.textContent = detailMsg || 'No se pudo visualizar esta imagen.';
+        const VC = global.Click2ReadViewerCommon || null;
+        if (VC && typeof VC.showFallbackNotice === 'function' && !contenedor.querySelector('.c2r-fallback-notice')) {
+          VC.showFallbackNotice(contenedor, {
+            title: 'No se pudo cargar la imagen',
+            detail: detailMsg || 'El archivo puede estar dañado, incompleto o usar una variante de códec no soportada por este navegador.',
+            actions: VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)
+              ? [{ label: 'Abrir con app externa', primary: true, onClick: () => VC.openExternalAction(ctx, archivo) }]
+              : []
+          });
+        }
+      }
+
+      img.onerror = async () => {
+        if (imgClosed) return;
+        if (fallbackTried || isSpecial) {
+          showImageFallbackError('Formato o archivo de imagen no compatible con el visor integrado.');
+          return;
+        }
+        fallbackTried = true;
+        status.textContent = 'Reintentando lectura de imagen…';
+        try {
+          const buf = await fetchFileBuffer(archivo.url);
+          if (imgClosed) return;
+          const bytes = new Uint8Array(buf);
+          const magic = detectImageMagic(bytes);
+          if (magic.kind === 'special' && global.Click2ReadViewers && typeof global.Click2ReadViewers.decodeSpecialImage === 'function') {
+            status.textContent = 'Detectado ' + magic.ext.toUpperCase().slice(1) + ' real; decodificando offline…';
+            const decoded = await global.Click2ReadViewers.decodeSpecialImage(archivo, ctx, {
+              ext: magic.ext,
+              img,
+              bar,
+              status,
+              specialBox,
+              applyImgZoom
+            });
+            if (decoded && typeof decoded.cleanup === 'function') {
+              specialCleanup = decoded.cleanup;
+            }
+            return;
+          }
+          const mime = magic.mime || archivo.mime || 'image/jpeg';
+          if (fallbackBlobUrl) URL.revokeObjectURL(fallbackBlobUrl);
+          fallbackBlobUrl = URL.createObjectURL(new Blob([buf], { type: mime }));
+          img.src = fallbackBlobUrl;
+        } catch (err) {
+          if (imgClosed) return;
+          showImageFallbackError((err && err.message) ? err.message : 'No se pudo leer la imagen local.');
+        }
+      };
+
       if (!isSpecial) {
         img.src = archivo.url;
       }
@@ -269,10 +343,15 @@
       return {
         irA() {},
         cerrar() {
+          imgClosed = true;
           document.removeEventListener('mousemove', onPanMove);
           document.removeEventListener('mouseup', onPanEnd);
           unbindImgFit();
           pinchCtrl.destroy();
+          if (fallbackBlobUrl) {
+            try { URL.revokeObjectURL(fallbackBlobUrl); } catch {}
+            fallbackBlobUrl = '';
+          }
           if (specialCleanup) {
             try { specialCleanup(); } catch {}
             specialCleanup = null;
@@ -289,7 +368,7 @@
   register({
     id: 'audio',
     nombre: 'Audio',
-    extensiones: ['.mp3', '.wav', '.ogg', '.oga', '.m4a', '.flac', '.aac', '.opus'],
+    extensiones: ['.mp3', '.wav', '.ogg', '.oga', '.m4a', '.m4b', '.flac', '.aac', '.opus', '.amr', '.wma', '.aiff'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = '';
@@ -380,7 +459,7 @@
   register({
     id: 'video',
     nombre: 'Video',
-    extensiones: ['.mp4', '.webm', '.ogv', '.mov', '.mkv'],
+    extensiones: ['.mp4', '.m4v', '.webm', '.ogv', '.mov', '.mkv', '.3gp', '.avi', '.wmv'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = '';

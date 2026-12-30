@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -51,15 +52,16 @@ func (d *Daemon) handleExplorerSearch(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	minSize, _ := strconv.ParseInt(r.URL.Query().Get("minSize"), 10, 64)
 	res, err := st.Search(r.Context(), explorer.SearchOptions{
-		Query:    r.URL.Query().Get("q"),
-		Ext:      r.URL.Query().Get("ext"),
-		Category: r.URL.Query().Get("category"),
-		MinSize:  minSize,
-		RelDir:   r.URL.Query().Get("dir"),
-		SortBy:   r.URL.Query().Get("sort"),
-		Desc:     r.URL.Query().Get("desc") == "1",
-		Offset:   offset,
-		Limit:    limit,
+		Query:     r.URL.Query().Get("q"),
+		Ext:       r.URL.Query().Get("ext"),
+		Category:  r.URL.Query().Get("category"),
+		MinSize:   minSize,
+		FilesOnly: r.URL.Query().Get("filesOnly") == "1",
+		RelDir:    r.URL.Query().Get("dir"),
+		SortBy:    r.URL.Query().Get("sort"),
+		Desc:      r.URL.Query().Get("desc") == "1",
+		Offset:    offset,
+		Limit:     limit,
 	})
 	if err != nil {
 		writeExplorerStatus(w, err)
@@ -156,8 +158,17 @@ func (d *Daemon) handleExplorerFile(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Query().Get("download") == "1" {
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", entry.Name))
-	} else if entry.Mime != "" {
-		w.Header().Set("Content-Type", entry.Mime)
+	} else {
+		mimeType := entry.Mime
+		if entry.Category == "image" {
+			var head [512]byte
+			n, _ := io.ReadFull(f, head[:])
+			_, _ = f.Seek(0, io.SeekStart)
+			mimeType = detectRealImageMIME(head[:n], mimeType)
+		}
+		if mimeType != "" {
+			w.Header().Set("Content-Type", mimeType)
+		}
 	}
 	rc := http.NewResponseController(w)
 	_ = rc.SetWriteDeadline(time.Time{})

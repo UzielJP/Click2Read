@@ -185,7 +185,28 @@ func rootDisplayName(root string) string {
 	return base
 }
 
-// Search busca archivos y carpetas recursivamente dentro de Root (FG-103 / H1-03).
+func shouldSkipRootSystemDir(startRel, childRel, name string) bool {
+	if startRel != "" {
+		return false
+	}
+	lowerRel := strings.ToLower(childRel)
+	if lowerRel == "android/data" || lowerRel == "android/obb" {
+		return true
+	}
+	switch strings.ToLower(name) {
+	case ".thumbnails", ".trash", ".trash-1000", "lost+found":
+		return true
+	}
+	return false
+}
+
+func isDeferredSearchDir(name string) bool {
+	return strings.HasPrefix(name, ".") || strings.EqualFold(name, "node_modules")
+}
+
+// Search busca archivos y carpetas recursivamente dentro de Root (FG-103 / H1-03)
+// usando BFS con dos colas para evitar que cachés enormes (p. ej. Android/data o
+// node_modules) agoten el límite antes de llegar a las carpetas visibles del usuario.
 func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, error) {
 	startAbs, startRel, err := s.Resolve(opts.RelDir)
 	if err != nil {
@@ -199,35 +220,50 @@ func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, e
 	catFilter := strings.ToLower(strings.TrimSpace(opts.Category))
 	maxScanned := opts.MaxScanned
 	if maxScanned <= 0 {
-		maxScanned = 200000
+		maxScanned = 500000
 	}
 
+	type dirNode struct {
+		abs string
+		rel string
+	}
+	primaryQueue := []dirNode{{abs: startAbs, rel: startRel}}
+	var deferredQueue []dirNode
 	matches := make([]Entry, 0, 64)
 	scanned := 0
+	truncated := false
 
-	var walk func(curAbs, curRel string) error
-	walk = func(curAbs, curRel string) error {
+	for len(primaryQueue) > 0 || len(deferredQueue) > 0 {
 		if ctx != nil && ctx.Err() != nil {
-			return ctx.Err()
+			return SearchResult{}, ctx.Err()
 		}
-		items, rerr := os.ReadDir(curAbs)
+		var cur dirNode
+		if len(primaryQueue) > 0 {
+			cur = primaryQueue[0]
+			primaryQueue = primaryQueue[1:]
+		} else {
+			cur = deferredQueue[0]
+			deferredQueue = deferredQueue[1:]
+		}
+		items, rerr := os.ReadDir(cur.abs)
 		if rerr != nil {
-			return nil
+			continue
 		}
 		for _, de := range items {
 			if ctx != nil && ctx.Err() != nil {
-				return ctx.Err()
+				return SearchResult{}, ctx.Err()
 			}
 			scanned++
 			if scanned > maxScanned {
-				return nil
+				truncated = true
+				break
 			}
 			name := de.Name()
 			childRel := name
-			if curRel != "" {
-				childRel = curRel + "/" + name
+			if cur.rel != "" {
+				childRel = cur.rel + "/" + name
 			}
-			childAbs := filepath.Join(curAbs, name)
+			childAbs := filepath.Join(cur.abs, name)
 			// Nunca seguir symlinks que escapen de Root ni caer en ciclos de symlinks.
 			if de.Type()&os.ModeSymlink != 0 {
 				if _, _, serr := s.Resolve(childRel); serr != nil {
@@ -239,7 +275,7 @@ func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, e
 					continue
 				}
 				e := buildEntry(name, childRel, info)
-				if entryMatchesSearch(e, q, extFilter, catFilter, opts.MinSize) {
+				if entryMatchesSearch(e, q, extFilter, catFilter, opts.MinSize, opts.FilesOnly) {
 					matches = append(matches, e)
 				}
 				continue
@@ -249,21 +285,25 @@ func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, e
 			if ierr != nil {
 				continue
 			}
-			e := buildEntry(name, childRel, info)
-			if entryMatchesSearch(e, q, extFilter, catFilter, opts.MinSize) {
-				matches = append(matches, e)
-			}
 			if info.IsDir() {
-				if err := walk(childAbs, childRel); err != nil {
-					return err
+				if shouldSkipRootSystemDir(startRel, childRel, name) {
+					continue
+				}
+				next := dirNode{abs: childAbs, rel: childRel}
+				if isDeferredSearchDir(name) {
+					deferredQueue = append(deferredQueue, next)
+				} else {
+					primaryQueue = append(primaryQueue, next)
 				}
 			}
+			e := buildEntry(name, childRel, info)
+			if entryMatchesSearch(e, q, extFilter, catFilter, opts.MinSize, opts.FilesOnly) {
+				matches = append(matches, e)
+			}
 		}
-		return nil
-	}
-
-	if err := walk(startAbs, startRel); err != nil {
-		return SearchResult{}, err
+		if truncated {
+			break
+		}
 	}
 
 	sortEntries(matches, opts.SortBy, opts.Desc)
@@ -278,13 +318,14 @@ func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, e
 	}
 
 	return SearchResult{
-		Query:   opts.Query,
-		Ext:     extFilter,
-		Entries: matches[offset:end],
-		Total:   total,
-		Offset:  offset,
-		Limit:   limit,
-		HasMore: end < total,
+		Query:     opts.Query,
+		Ext:       extFilter,
+		Entries:   matches[offset:end],
+		Total:     total,
+		Offset:    offset,
+		Limit:     limit,
+		HasMore:   end < total,
+		Truncated: truncated,
 	}, nil
 }
 
@@ -319,15 +360,18 @@ func expandCategoryFilter(catFilter string) map[string]bool {
 	return out
 }
 
-func entryMatchesSearch(e Entry, q, extFilter, catFilter string, minSize int64) bool {
-	if extFilter != "" && (e.IsDir || strings.ToLower(e.Ext) != extFilter) {
+func entryMatchesSearch(e Entry, q, extFilter, catFilter string, minSize int64, filesOnly bool) bool {
+	if e.IsDir && (filesOnly || extFilter != "" || minSize > 0 || catFilter != "") {
 		return false
 	}
-	if minSize > 0 && (e.IsDir || e.Size < minSize) {
+	if extFilter != "" && strings.ToLower(e.Ext) != extFilter {
+		return false
+	}
+	if minSize > 0 && e.Size < minSize {
 		return false
 	}
 	if allowed := expandCategoryFilter(catFilter); allowed != nil {
-		if e.IsDir || !allowed[strings.ToLower(e.Category)] {
+		if !allowed[strings.ToLower(e.Category)] {
 			return false
 		}
 	}

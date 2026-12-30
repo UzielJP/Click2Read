@@ -321,8 +321,18 @@
         b.className = 'm-filter-chip' + (state.filterCat === c.id && !state.minSize ? ' active' : (state.filterCat === c.id && c.id !== '' ? ' active' : ''));
         b.textContent = c.label;
         b.onclick = () => {
-          state.filterCat = (state.filterCat === c.id && c.id !== '') ? '' : c.id;
-          if (state.filterCat && !state.scopeAll) state.scopeAll = true;
+          const hasQuery = !!(($('m-search') && $('m-search').value) || '').trim();
+          if (c.id === '') {
+            state.filterCat = '';
+            state.minSize = 0;
+            if (!hasQuery) state.scopeAll = false;
+          } else if (state.filterCat === c.id) {
+            state.filterCat = '';
+            if (!state.minSize && !hasQuery) state.scopeAll = false;
+          } else {
+            state.filterCat = c.id;
+            if (!state.dir) state.scopeAll = true;
+          }
           syncSearchScopeUI();
           persistState();
           renderFilterChips();
@@ -335,13 +345,15 @@
       heavy.className = 'm-filter-chip is-heavy' + (state.minSize >= 50 * 1024 * 1024 ? ' active' : '');
       heavy.textContent = '> 50 MB';
       heavy.onclick = () => {
+        const hasQuery = !!(($('m-search') && $('m-search').value) || '').trim();
         if (state.minSize >= 50 * 1024 * 1024) {
           state.minSize = 0;
+          if (!state.filterCat && !hasQuery) state.scopeAll = false;
         } else {
           state.minSize = 50 * 1024 * 1024;
           state.sortBy = 'size';
           state.desc = true;
-          state.scopeAll = true;
+          if (!state.dir) state.scopeAll = true;
           if ($('m-sort')) $('m-sort').value = 'size:1';
         }
         syncSearchScopeUI();
@@ -1061,9 +1073,11 @@
         nm.textContent = displayMobileName(e);
         const sb = document.createElement('span');
         sb.className = 'm-row-sub';
+        const qVal = ($('m-search') && $('m-search').value || '').trim();
+        const showRelSub = !!(state.filterCat || state.minSize > 0 || state.scopeAll || qVal);
         sb.textContent = e.isDir
           ? (sizeTxt + (dateShort ? (' · ' + dateShort) : ''))
-          : (typeTxt + (dateShort ? (' · ' + dateShort) : '') + (state.scopeAll && e.relPath && e.relPath.includes('/') ? (' · ' + e.relPath.split('/').slice(0, -1).join('/')) : ''));
+          : (typeTxt + (dateShort ? (' · ' + dateShort) : '') + (showRelSub && e.relPath && e.relPath.includes('/') ? (' · ' + e.relPath.split('/').slice(0, -1).join('/')) : ''));
         body.append(nm, sb);
         const rightWrap = document.createElement('span');
         rightWrap.className = 'm-row-right';
@@ -1230,7 +1244,8 @@
       const seq = ++state.listSeq;
       try {
         const q = ($('m-search').value || '').trim();
-        const isFiltered = !!(q || state.filterCat || state.minSize > 0 || state.scopeAll);
+        const hasTypeOrSizeFilter = !!(state.filterCat || state.minSize > 0);
+        const isFiltered = !!(q || hasTypeOrSizeFilter || state.scopeAll);
         const searchDir = state.scopeAll ? '' : state.dir;
         const catObj = core && core.FILTER_CATEGORIES ? core.FILTER_CATEGORIES.find((c) => c.id === state.filterCat) : null;
         if (isFiltered) {
@@ -1247,6 +1262,7 @@
               query: q,
               category: state.filterCat,
               minSize: state.minSize,
+              filesOnly: hasTypeOrSizeFilter,
               sortBy: state.sortBy,
               desc: state.desc,
               offset: append ? state.offset : 0,
@@ -1274,9 +1290,10 @@
         $('m-load-more-wrap').hidden = !state.hasMore;
         const dirs = state.entries.filter((x) => x.isDir).length;
         const files = state.entries.length - dirs;
+        const partialTxt = res.truncated ? ' (parcial)' : '';
         $('m-meta').textContent = (!showAll && rawTotal > state.total)
-          ? ('🔒 Privado · ' + state.total + ' visibles de ' + rawTotal)
-          : ('🔒 Privado · ' + state.total + (state.total === 1 ? ' elemento' : ' elementos'));
+          ? ('🔒 Privado · ' + state.total + ' visibles de ' + rawTotal + partialTxt)
+          : ('🔒 Privado · ' + state.total + (state.total === 1 ? ' elemento' : ' elementos') + partialTxt);
         $('m-stat-dirs').textContent = String(dirs);
         $('m-stat-files').textContent = String(files);
         $('m-space-summary').textContent = dirs + ' carpetas · ' + files + ' archivos · privado';
@@ -1867,10 +1884,17 @@
         b.disabled = !!isLast;
         if (!isLast) {
           b.onclick = () => {
-            if (targetDir === state.dir) return;
+            if (targetDir === state.dir && !state.filterCat && !state.minSize && !state.scopeAll) return;
             pushNavState();
             state.dir = targetDir;
             state.tab = 'files';
+            state.filterCat = '';
+            state.minSize = 0;
+            state.scopeAll = false;
+            if ($('m-search')) $('m-search').value = '';
+            syncSearchScopeUI();
+            renderFilterChips();
+            persistState();
             renderList(false);
           };
         }

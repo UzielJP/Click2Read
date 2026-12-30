@@ -146,6 +146,7 @@
         ext: o.ext || '',
         category: o.category || '',
         minSize: o.minSize || '',
+        filesOnly: o.filesOnly ? '1' : '',
         dir: o.dir || '',
         sort: o.sortBy || 'name',
         desc: o.desc ? '1' : '',

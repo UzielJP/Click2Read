@@ -12,6 +12,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -295,7 +296,7 @@ func TestExplorerPathTraversalAndSymlinkEscape(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, bad := range []string{
+	badPaths := []string{
 		"..",
 		"../secreto.txt",
 		"a/../../secreto.txt",
@@ -312,8 +313,11 @@ func TestExplorerPathTraversalAndSymlinkEscape(t *testing.T) {
 		"//?/C:/Windows/win.ini",
 		"a\x00b.txt",
 		"\x00",
-		"nota.txt:Zone.Identifier",
-	} {
+	}
+	if runtime.GOOS == "windows" {
+		badPaths = append(badPaths, "nota.txt:Zone.Identifier")
+	}
+	for _, bad := range badPaths {
 		if _, _, err := st.Resolve(bad); !errors.Is(err, ErrOutsideRoot) {
 			t.Errorf("Resolve(%q) debía devolver ErrOutsideRoot, obtuve %v", bad, err)
 		}
