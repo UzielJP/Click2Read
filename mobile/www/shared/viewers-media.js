@@ -37,54 +37,88 @@
       bar.appendChild(status);
 
       const stage = el('div', { className: 'v-image-stage' });
-      const img = el('img', { alt: archivo.name, className: 'v-image-preview' });
+      const img = el('img', { alt: archivo.name, className: 'v-image-preview', draggable: 'false' });
+      img.draggable = false;
+      img.addEventListener('dragstart', (ev) => ev.preventDefault());
       if (!isSpecial) {
         img.src = archivo.url;
       }
       stage.appendChild(img);
       let imgZoom = 0; // 0 = fit
-      function applyImgZoom() {
+      function computeImgFitDims() {
+        const sw = Math.max(1, stage.clientWidth || 1);
+        const sh = Math.max(1, stage.clientHeight || 1);
+        const natW = img.naturalWidth || sw;
+        const natH = img.naturalHeight || sh;
+        const ratio = Math.min(sw / natW, sh / natH);
+        return {
+          sw,
+          sh,
+          fitW: Math.max(1, natW * ratio),
+          fitH: Math.max(1, natH * ratio)
+        };
+      }
+      function applyImgZoom(preserveCenter) {
+        const prevW = img.offsetWidth || stage.scrollWidth || 1;
+        const prevH = img.offsetHeight || stage.scrollHeight || 1;
+        const wasZoomed = imgZoom > 0 && stage.classList.contains('is-zoomed');
+        const cx = wasZoomed ? Math.max(0, Math.min(1, (stage.scrollLeft + stage.clientWidth / 2) / prevW)) : 0.5;
+        const cy = wasZoomed ? Math.max(0, Math.min(1, (stage.scrollTop + stage.clientHeight / 2) / prevH)) : 0.5;
+
         if (imgZoom <= 0) {
+          stage.classList.remove('is-zoomed');
+          img.classList.remove('is-zoomed');
           img.style.width = 'auto';
           img.style.height = 'auto';
           img.style.maxWidth = '100%';
           img.style.maxHeight = '100%';
+          img.style.marginTop = '';
           img.style.objectFit = 'contain';
+          img.style.cursor = '';
           lblZoom.textContent = 'Ajustar';
         } else {
+          stage.classList.add('is-zoomed');
+          img.classList.add('is-zoomed');
+          const { sh, fitW, fitH } = computeImgFitDims();
+          const targetW = Math.max(1, Math.round(fitW * (imgZoom / 100)));
+          const targetH = Math.max(1, Math.round(fitH * (imgZoom / 100)));
           img.style.maxWidth = 'none';
           img.style.maxHeight = 'none';
-          img.style.height = 'auto';
           img.style.objectFit = '';
-          const natW = img.naturalWidth || 0;
-          const baseW = natW > 0 ? Math.min(natW, stage.clientWidth || natW) : (stage.clientWidth || 800);
-          img.style.width = Math.round(Math.max(baseW, natW || 0) * (imgZoom / 100)) + 'px';
+          img.style.width = targetW + 'px';
+          img.style.height = targetH + 'px';
+          img.style.marginTop = targetH < sh ? (Math.floor((sh - targetH) / 2) + 'px') : '0px';
+          img.style.cursor = 'grab';
           lblZoom.textContent = imgZoom + ' %';
+          if (preserveCenter) {
+            stage.scrollLeft = Math.max(0, Math.round(cx * targetW - stage.clientWidth / 2));
+            stage.scrollTop = Math.max(0, Math.round(cy * targetH - stage.clientHeight / 2));
+          }
         }
       }
-      img.addEventListener('load', () => applyImgZoom());
-      const unbindImgFit = observeAutoFit(stage, () => applyImgZoom());
+      img.addEventListener('load', () => applyImgZoom(false));
+      const unbindImgFit = observeAutoFit(stage, () => applyImgZoom(true));
       const pinchCtrl = attachPinchZoom(stage, img, {
         mode: 'callback',
         minScale: 1,
-        maxScale: 4,
+        maxScale: 6,
         doubleTapScale: 2,
         getScale: () => (imgZoom <= 0 ? 1 : imgZoom / 100),
         onCommit: (s) => {
-          imgZoom = s <= 1.03 ? 0 : Math.min(400, Math.round(s * 100));
-          applyImgZoom();
+          imgZoom = s <= 1.03 ? 0 : Math.min(600, Math.round(s * 100));
+          applyImgZoom(true);
         }
       });
-      bZoomIn.onclick = () => { imgZoom = imgZoom <= 0 ? 125 : Math.min(400, imgZoom + 25); applyImgZoom(); };
-      bZoomOut.onclick = () => { imgZoom = imgZoom <= 100 ? 0 : Math.max(0, imgZoom - 25); applyImgZoom(); };
-      bZoomFit.onclick = () => { imgZoom = 0; stage.scrollLeft = 0; stage.scrollTop = 0; applyImgZoom(); };
+      bZoomIn.onclick = () => { imgZoom = imgZoom <= 0 ? 150 : Math.min(600, imgZoom + 50); applyImgZoom(true); };
+      bZoomOut.onclick = () => { imgZoom = imgZoom <= 100 ? 0 : Math.max(0, imgZoom - 50); applyImgZoom(true); };
+      bZoomFit.onclick = () => { imgZoom = 0; stage.scrollLeft = 0; stage.scrollTop = 0; applyImgZoom(false); };
       img.addEventListener('dblclick', () => {
-        imgZoom = imgZoom <= 0 ? 200 : 0;
-        applyImgZoom();
+        imgZoom = imgZoom <= 0 ? 225 : 0;
+        applyImgZoom(imgZoom > 0);
       });
-      // Arrastrar para desplazar cuando hay zoom
+      // Arrastrar libremente con mouse en ambos ejes cuando hay zoom
       let panActive = false, panX = 0, panY = 0, panSL = 0, panST = 0;
-      img.addEventListener('mousedown', (ev) => {
+      stage.addEventListener('mousedown', (ev) => {
         if (imgZoom <= 0 || ev.button !== 0) return;
         panActive = true; panX = ev.clientX; panY = ev.clientY;
         panSL = stage.scrollLeft; panST = stage.scrollTop;
@@ -356,7 +390,19 @@
       bar.append(msg, btnSub);
 
       const videoStage = el('div', { className: 'v-video-stage' });
-      const video = el('video', { controls: 'true', preload: 'metadata', playsinline: '', src: archivo.url, className: 'v-video-player' });
+      const video = el('video', { controls: 'true', autoplay: '', preload: 'auto', playsinline: '', src: archivo.url, className: 'v-video-player' });
+      video.autoplay = true;
+      video.playsInline = true;
+      let videoDestroyed = false;
+      let autoPlayTried = false;
+      function tryAutoPlayVideo() {
+        if (videoDestroyed || autoPlayTried || !video.paused) return;
+        autoPlayTried = true;
+        try {
+          const p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch {}
+      }
       videoStage.appendChild(video);
       function fitVideo() {
         video.style.width = '100%';
@@ -372,7 +418,7 @@
         if (VC && typeof VC.showFallbackNotice === 'function') {
           VC.showFallbackNotice(contenedor, {
             title: 'Códec de video no soportado por el visor nativo',
-            detail: 'Podés abrirlo con tu reproductor externo o convertirlo con Media Studio (pack opcional).',
+            detail: 'Podés abrirlo con tu reproductor externo si este formato o códec no es compatible.',
             actions: VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)
               ? [{ label: 'Abrir con app externa', primary: true, onClick: () => VC.openExternalAction(ctx, archivo) }]
               : []
@@ -435,14 +481,16 @@
           const t = Number(localStorage.getItem(resumeKey) || '0');
           if (t > 2 && t < (video.duration || 0) - 2) video.currentTime = t;
         } catch {}
+        tryAutoPlayVideo();
       };
+      video.oncanplay = () => tryAutoPlayVideo();
       video.ontimeupdate = () => {
         try { localStorage.setItem(resumeKey, String(Math.floor(video.currentTime))); } catch {}
       };
       contenedor.append(bar, videoStage);
       return {
         irA(pos) { if (String(pos).startsWith('t=')) video.currentTime = Number(String(pos).slice(2)) || 0; },
-        cerrar() { unbindVideoFit(); video.pause(); if (trackObjectUrl) URL.revokeObjectURL(trackObjectUrl); }
+        cerrar() { videoDestroyed = true; unbindVideoFit(); video.pause(); video.removeAttribute('src'); video.load(); if (trackObjectUrl) URL.revokeObjectURL(trackObjectUrl); }
       };
     }
   });

@@ -6,11 +6,8 @@
     const { st, $, clearSearchBox, openFile, openStandaloneSibling, toast, saveLS } = ctx;
 
   function updateViewerToolsBadge(count) {
-    const badge = $('ex-viewer-tools-count');
-    if (!badge) return;
-    const n = Number(count || 0);
-    badge.textContent = String(n);
-    badge.classList.toggle('hidden', n <= 0);
+    const sec = $('ex-viewer-controls-sec');
+    if (sec) sec.classList.toggle('hidden', Number(count || 0) <= 0);
   }
 
   function applyViewerSurfaceTheme(autoTheme) {
@@ -27,26 +24,11 @@
   }
 
   function closeViewerToolsDrawer() {
-    const dr = $('ex-viewer-tools-drawer');
-    const bd = $('ex-viewer-tools-bd');
-    const btn = $('ex-viewer-menu-btn');
-    if (dr) dr.classList.add('hidden');
-    if (bd) bd.classList.add('hidden');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
+    closeViewerGearMenu();
   }
 
   function toggleViewerToolsDrawer() {
-    const dr = $('ex-viewer-tools-drawer');
-    if (!dr) return;
-    closeViewerGearMenu();
-    const opening = dr.classList.contains('hidden');
-    if (opening) {
-      dr.classList.remove('hidden');
-      if ($('ex-viewer-tools-bd')) $('ex-viewer-tools-bd').classList.remove('hidden');
-      if ($('ex-viewer-menu-btn')) $('ex-viewer-menu-btn').setAttribute('aria-expanded', 'true');
-    } else {
-      closeViewerToolsDrawer();
-    }
+    toggleViewerGearMenu();
   }
 
   function closeViewerGearMenu() {
@@ -59,7 +41,6 @@
   function toggleViewerGearMenu() {
     const m = $('ex-viewer-gear-menu');
     if (!m) return;
-    closeViewerToolsDrawer();
     const opening = m.classList.contains('hidden');
     m.classList.toggle('hidden', !opening);
     if ($('ex-viewer-gear-btn')) $('ex-viewer-gear-btn').setAttribute('aria-expanded', String(opening));
@@ -168,26 +149,10 @@
     }
     const goBtn = $('ex-viewer-go-explorer');
     if (goBtn) goBtn.classList.add('hidden');
-    const sendBtn = $('ex-viewer-sendto');
-    if (sendBtn) {
-      sendBtn.classList.add('hidden');
-      sendBtn.onclick = null;
-    }
   }
 
-  function wireViewerSendTo(payload) {
-    const sendBtn = $('ex-viewer-sendto');
-    if (!sendBtn) return;
-    if (payload && global.Click2ReadSendTo && typeof global.Click2ReadSendTo.openMenu === 'function') {
-      sendBtn.classList.remove('hidden');
-      sendBtn.onclick = () => {
-        closeViewerToolsDrawer();
-        global.Click2ReadSendTo.openMenu(payload);
-      };
-    } else {
-      sendBtn.classList.add('hidden');
-      sendBtn.onclick = null;
-    }
+  function wireViewerSendTo() {
+    // Unificado dentro de la tuerquita (⚙) por populateViewerGearTools.
   }
 
   function showViewerDrawer(isStandalone) {

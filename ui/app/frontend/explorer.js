@@ -717,7 +717,7 @@
       if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos en ' + folderLabel + ' · privado por defecto';
       if ($('statusRight')) $('statusRight').textContent = 'Tus archivos originales no se modifican';
 
-      renderEntries();
+      renderEntries(undefined, { preserveScroll: !!append });
       renderDetailPane();
       syncClipboardBar();
       syncSelectionBar();
@@ -869,12 +869,20 @@
     box.scrollLeft = box.scrollWidth;
   }
 
-  function renderEntries(customHeader) {
+  function renderEntries(customHeader, opts) {
+    const o = opts || {};
     const list = $('ex-file-list');
     const meta = $('ex-list-meta');
     const loadWrap = $('ex-load-more-wrap');
     const loadBtn = $('ex-btn-load-more');
     if (!list) return;
+    const savedListTop = o.preserveScroll ? list.scrollTop : null;
+    const mainPane = list.closest ? (list.closest('.main-pane') || document.querySelector('.main-pane')) : null;
+    const savedMainTop = (o.preserveScroll && mainPane) ? mainPane.scrollTop : null;
+    const prevMinH = list.style.minHeight;
+    if (o.preserveScroll && list.offsetHeight > 0) {
+      list.style.minHeight = list.offsetHeight + 'px';
+    }
     list.textContent = '';
     list.className = st.viewMode === 'grid' ? 'grid-view' : 'file-list';
     if (meta) {
@@ -1137,8 +1145,9 @@
 
     // Virtualización DOM para carpetas con 150..10.000+ elementos
     if (st.viewMode === 'list' && st.entries.length > 150 && global.Click2ReadCore && global.Click2ReadCore.computeVisibleWindow) {
-      const renderSlice = () => {
-        const win = global.Click2ReadCore.computeVisibleWindow(st.entries.length, list.scrollTop, 67, list.clientHeight || 520, 8);
+      const renderSlice = (overrideTop) => {
+        const curTop = typeof overrideTop === 'number' ? overrideTop : list.scrollTop;
+        const win = global.Click2ReadCore.computeVisibleWindow(st.entries.length, curTop, 67, list.clientHeight || 520, 8);
         list.textContent = '';
         if (win.padTop > 0) {
           const topPad = document.createElement('div');
@@ -1152,13 +1161,34 @@
           list.appendChild(botPad);
         }
       };
-      list.onscroll = renderSlice;
-      renderSlice();
+      list.onscroll = () => renderSlice();
+      renderSlice(savedListTop !== null ? savedListTop : undefined);
+      if (savedListTop !== null) {
+        list.scrollTop = savedListTop;
+        requestAnimationFrame(() => {
+          list.scrollTop = savedListTop;
+          if (savedMainTop !== null && mainPane) mainPane.scrollTop = savedMainTop;
+          list.style.minHeight = prevMinH;
+        });
+      } else {
+        list.style.minHeight = prevMinH;
+      }
       return;
     }
 
     list.onscroll = null;
     st.entries.forEach((e, i) => list.appendChild(buildItem(e, i)));
+    if (savedListTop !== null) {
+      list.scrollTop = savedListTop;
+      if (savedMainTop !== null && mainPane) mainPane.scrollTop = savedMainTop;
+      requestAnimationFrame(() => {
+        list.scrollTop = savedListTop;
+        if (savedMainTop !== null && mainPane) mainPane.scrollTop = savedMainTop;
+        list.style.minHeight = prevMinH;
+      });
+    } else {
+      list.style.minHeight = prevMinH;
+    }
   }
 
   function renderDetailPane() {
@@ -1417,7 +1447,12 @@
         $('ex-viewer-gear-menu'),
         entry,
         contexto,
-        { onAction: closeViewerGearMenu, downloadUrl: adapter().fileURL(useRoot, entry.relPath, true) }
+        {
+          onAction: closeViewerGearMenu,
+          downloadUrl: adapter().fileURL(useRoot, entry.relPath, true),
+          fontSlot: $('ex-viewer-font-slot'),
+          toolsSlot: $('ex-viewer-tools-host')
+        }
       );
     }
     try {
@@ -2160,10 +2195,14 @@
         toast(st.viewerAllTypes ? 'Ahora las flechas recorren todos los tipos de archivo.' : 'Ahora las flechas recorren solo el mismo tipo de archivo.');
       };
     }
-    if ($('ex-viewer-menu-btn')) $('ex-viewer-menu-btn').onclick = toggleViewerToolsDrawer;
-    if ($('ex-viewer-tools-close')) $('ex-viewer-tools-close').onclick = closeViewerToolsDrawer;
-    if ($('ex-viewer-tools-bd')) $('ex-viewer-tools-bd').onclick = closeViewerToolsDrawer;
     if ($('ex-viewer-gear-btn')) $('ex-viewer-gear-btn').onclick = toggleViewerGearMenu;
+    document.addEventListener('click', (ev) => {
+      const gm = $('ex-viewer-gear-menu');
+      const gb = $('ex-viewer-gear-btn');
+      if (!gm || gm.classList.contains('hidden')) return;
+      if (gm.contains(ev.target) || (gb && gb.contains(ev.target))) return;
+      closeViewerGearMenu();
+    });
     if ($('ex-viewer-reveal-btn')) $('ex-viewer-reveal-btn').onclick = () => setViewerImmersive(false);
     if ($('ex-gear-fullscreen')) $('ex-gear-fullscreen').onclick = toggleViewerFullscreen;
     if ($('ex-gear-immersive')) $('ex-gear-immersive').onclick = () => { closeViewerGearMenu(); setViewerImmersive(!st.viewerImmersive); };
@@ -2197,9 +2236,7 @@
           }
           ev.preventDefault();
           const gm = $('ex-viewer-gear-menu');
-          const td = $('ex-viewer-tools-drawer');
           if (gm && !gm.classList.contains('hidden')) { closeViewerGearMenu(); return; }
-          if (td && !td.classList.contains('hidden')) { closeViewerToolsDrawer(); return; }
           if (st.viewerImmersive) { setViewerImmersive(false); return; }
           hideViewerDrawer();
           return;

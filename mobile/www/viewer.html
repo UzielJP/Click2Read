@@ -21,37 +21,32 @@
         <span id="v-counter" style="font-size:11px;font-weight:700;opacity:0.85">1/1</span>
         <button id="v-next" class="m-vicon-btn" type="button" aria-label="Archivo siguiente" style="min-width:34px;font-size:17px">›</button>
       </div>
-      <button id="v-menu-btn" class="m-vicon-btn" type="button" aria-expanded="false" aria-controls="v-tools-drawer" aria-label="Herramientas del archivo" title="Herramientas">
-        <span aria-hidden="true">☰</span>
-        <span id="v-tools-count" class="m-vtools-badge hidden">0</span>
-      </button>
-      <button id="v-gear-btn" class="m-vicon-btn" type="button" aria-expanded="false" aria-controls="v-gear-menu" aria-label="Opciones del visor" title="Opciones">⚙</button>
+      <button id="v-gear-btn" class="m-vicon-btn" type="button" aria-expanded="false" aria-controls="v-gear-menu" aria-label="Opciones y herramientas" title="Opciones y herramientas">⚙</button>
     </header>
 
     <div id="v-reveal-bar" class="m-viewer-reveal-pill hidden">
-      <button id="v-reveal-btn" class="m-vicon-btn" type="button" aria-label="Mostrar barra superior">☰</button>
+      <button id="v-reveal-btn" class="m-vicon-btn" type="button" aria-label="Mostrar barra superior">⤡</button>
     </div>
 
-    <div id="v-gear-menu" class="m-viewer-gear-menu hidden" role="menu" aria-label="Opciones del visor">
+    <div id="v-gear-menu" class="m-viewer-gear-menu hidden" role="menu" aria-label="Opciones y herramientas del visor">
+      <div id="v-sub" class="c2r-gear-meta">Click2Read · Visor local sin internet</div>
+      <div class="c2r-gear-sep"></div>
+      <div class="c2r-gear-heading">Vista</div>
       <button id="v-gear-immersive" type="button" role="menuitem">⤢ Ocultar barra superior</button>
       <button id="v-gear-bg" type="button" role="menuitem">◑ Fondo: Automático</button>
+      <div id="v-font-slot"></div>
+      <div id="v-controls-sec" class="c2r-gear-controls-sec hidden">
+        <div class="c2r-gear-sep"></div>
+        <div class="c2r-gear-heading">Controles del archivo</div>
+        <div id="v-tools-slot" class="c2r-gear-tools-slot"></div>
+      </div>
+      <div id="v-tools-host"></div>
+      <div class="c2r-gear-sep"></div>
+      <div class="c2r-gear-heading">Acciones</div>
+      <button id="v-save-btn" type="button" role="menuitem" hidden>💾 Guardar copia en Descargas</button>
+      <button id="v-ext-btn" type="button" role="menuitem">↗ Abrir con app externa</button>
       <button id="v-gear-open-app" type="button" role="menuitem">📁 Abrir explorador Click2Read</button>
     </div>
-
-    <div id="v-tools-bd" class="m-viewer-tools-bd hidden" aria-hidden="true"></div>
-    <aside id="v-tools-drawer" class="m-viewer-tools-drawer hidden" aria-label="Herramientas del archivo">
-      <div class="m-viewer-tools-head">
-        <strong>Herramientas</strong>
-        <button id="v-tools-close" class="m-vicon-btn" type="button" aria-label="Cerrar herramientas">×</button>
-      </div>
-      <div id="v-sub" class="m-viewer-sub">Click2Read · Visor local sin internet</div>
-      <div class="m-viewer-quick-actions">
-        <button id="v-save-btn" class="m-btn primary" type="button" title="Guardar en Descargas" hidden>💾 Guardar copia</button>
-        <button id="v-ext-btn" class="m-btn" type="button" title="Abrir con otra app del sistema">↗ App externa</button>
-        <button id="v-open-app" class="m-btn" type="button" title="Abrir explorador Click2Read">📁 Explorador</button>
-      </div>
-      <div id="v-tools-slot" class="m-viewer-tools-slot"></div>
-    </aside>
 
     <div id="v-body" class="m-viewer-body">
       <p class="m-empty">Preparando visor local…</p>
@@ -113,11 +108,8 @@
     }
 
     function updateToolsBadge(count) {
-      const b = $('v-tools-count');
-      if (!b) return;
-      const n = Number(count || 0);
-      b.textContent = String(n);
-      b.classList.toggle('hidden', n <= 0);
+      const sec = $('v-controls-sec');
+      if (sec) sec.classList.toggle('hidden', Number(count || 0) <= 0);
     }
 
     function applyTheme(nextAuto) {
@@ -129,29 +121,27 @@
     }
 
     function closeToolsDrawer() {
-      $('v-tools-drawer').classList.add('hidden');
-      $('v-tools-bd').classList.add('hidden');
-      $('v-menu-btn').setAttribute('aria-expanded', 'false');
+      closeGearMenu();
     }
 
     function toggleToolsDrawer() {
-      closeGearMenu();
-      const open = $('v-tools-drawer').classList.contains('hidden');
-      $('v-tools-drawer').classList.toggle('hidden', !open);
-      $('v-tools-bd').classList.toggle('hidden', !open);
-      $('v-menu-btn').setAttribute('aria-expanded', String(open));
+      toggleGearMenu();
     }
 
     function closeGearMenu() {
-      $('v-gear-menu').classList.add('hidden');
-      $('v-gear-btn').setAttribute('aria-expanded', 'false');
+      const m = $('v-gear-menu');
+      const b = $('v-gear-btn');
+      if (m) m.classList.add('hidden');
+      if (b) b.setAttribute('aria-expanded', 'false');
     }
 
     function toggleGearMenu() {
-      closeToolsDrawer();
-      const open = $('v-gear-menu').classList.contains('hidden');
-      $('v-gear-menu').classList.toggle('hidden', !open);
-      $('v-gear-btn').setAttribute('aria-expanded', String(open));
+      const m = $('v-gear-menu');
+      const b = $('v-gear-btn');
+      if (!m) return;
+      const open = m.classList.contains('hidden');
+      m.classList.toggle('hidden', !open);
+      if (b) b.setAttribute('aria-expanded', String(open));
     }
 
     function setImmersive(on) {
@@ -224,7 +214,13 @@
           gearMenu,
           entry,
           { root: rootDirForTools, adapter: ad, standalone: true, notificar: toast },
-          { onAction: closeGearMenu, downloadUrl: dlUrl }
+          {
+            onAction: closeGearMenu,
+            downloadUrl: dlUrl,
+            includeExternal: false,
+            fontSlot: $('v-font-slot'),
+            toolsSlot: $('v-tools-host')
+          }
         );
       }
 
@@ -339,15 +335,18 @@
 
     window.__CLICK2READ_VIEWER_BACK__ = function () {
       if (!$('v-gear-menu').classList.contains('hidden')) { closeGearMenu(); return true; }
-      if (!$('v-tools-drawer').classList.contains('hidden')) { closeToolsDrawer(); return true; }
       if (immersive) { setImmersive(false); return true; }
       return false;
     };
 
-    $('v-menu-btn').onclick = toggleToolsDrawer;
-    $('v-tools-close').onclick = closeToolsDrawer;
-    $('v-tools-bd').onclick = closeToolsDrawer;
     $('v-gear-btn').onclick = toggleGearMenu;
+    document.addEventListener('click', (ev) => {
+      const gm = $('v-gear-menu');
+      const gb = $('v-gear-btn');
+      if (!gm || gm.classList.contains('hidden')) return;
+      if (gm.contains(ev.target) || (gb && gb.contains(ev.target))) return;
+      closeGearMenu();
+    });
     $('v-reveal-btn').onclick = () => setImmersive(false);
     $('v-gear-immersive').onclick = () => { closeGearMenu(); setImmersive(!immersive); };
     $('v-gear-bg').onclick = () => {
@@ -372,15 +371,9 @@
       }
     };
 
-    $('v-open-app').onclick = () => {
-      closeToolsDrawer();
-      if (bridge && typeof bridge.openMainExplorer === 'function') {
-        bridge.openMainExplorer();
-      }
-    };
-
     if ($('v-ext-btn')) {
       $('v-ext-btn').onclick = () => {
+        closeGearMenu();
         const item = files[currentIdx];
         if (!item || !ad || typeof ad.openExternal !== 'function') return;
         ad.openExternal(item.cacheDir || '', item.fileName || '')

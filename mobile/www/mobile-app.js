@@ -39,6 +39,7 @@
       selected: new Set(),
       pins: (() => { try { const p = JSON.parse(localStorage.getItem('click2read_mobile_pins_v1') || '[]'); return Array.isArray(p) ? p.slice(0, 20) : []; } catch { return []; } })(),
       folderSizeCache: new Map(),
+      dirScrollMap: new Map(),
       recent: (() => { try { const r = JSON.parse(localStorage.getItem('click2read_mobile_recent_v1') || '[]'); return Array.isArray(r) ? r.slice(0, 15) : []; } catch { return []; } })(),
       navStack: [],
       activeHandle: null,
@@ -121,7 +122,19 @@
       return dot > 0 ? e.name.slice(0, dot) : e.name;
     }
 
+    function currentScrollKey() {
+      return state.tab + '|' + (state.root || '') + '|' + (state.dir || '');
+    }
+
+    function saveCurrentScroll() {
+      const scroller = document.querySelector('.m-main');
+      if (scroller && !state.viewing) {
+        state.dirScrollMap.set(currentScrollKey(), scroller.scrollTop || 0);
+      }
+    }
+
     function pushNavState() {
+      saveCurrentScroll();
       const cur = { tab: state.tab, dir: state.dir };
       const top = state.navStack[state.navStack.length - 1];
       if (top && top.tab === cur.tab && top.dir === cur.dir) return;
@@ -168,11 +181,8 @@
     }
 
     function updateViewerToolsBadge(count) {
-      const b = $('m-viewer-tools-count');
-      if (!b) return;
-      const n = Number(count || 0);
-      b.textContent = String(n);
-      b.classList.toggle('hidden', n <= 0);
+      const sec = $('m-viewer-controls-sec');
+      if (sec) sec.classList.toggle('hidden', Number(count || 0) <= 0);
     }
 
     function applyViewerTheme(nextAuto) {
@@ -184,29 +194,27 @@
     }
 
     function closeViewerToolsDrawer() {
-      $('m-viewer-tools-drawer').classList.add('hidden');
-      $('m-viewer-tools-bd').classList.add('hidden');
-      $('m-viewer-menu-btn').setAttribute('aria-expanded', 'false');
+      closeViewerGearMenu();
     }
 
     function toggleViewerToolsDrawer() {
-      closeViewerGearMenu();
-      const open = $('m-viewer-tools-drawer').classList.contains('hidden');
-      $('m-viewer-tools-drawer').classList.toggle('hidden', !open);
-      $('m-viewer-tools-bd').classList.toggle('hidden', !open);
-      $('m-viewer-menu-btn').setAttribute('aria-expanded', String(open));
+      toggleViewerGearMenu();
     }
 
     function closeViewerGearMenu() {
-      $('m-viewer-gear-menu').classList.add('hidden');
-      $('m-viewer-gear-btn').setAttribute('aria-expanded', 'false');
+      const m = $('m-viewer-gear-menu');
+      const b = $('m-viewer-gear-btn');
+      if (m) m.classList.add('hidden');
+      if (b) b.setAttribute('aria-expanded', 'false');
     }
 
     function toggleViewerGearMenu() {
-      closeViewerToolsDrawer();
-      const open = $('m-viewer-gear-menu').classList.contains('hidden');
-      $('m-viewer-gear-menu').classList.toggle('hidden', !open);
-      $('m-viewer-gear-btn').setAttribute('aria-expanded', String(open));
+      const m = $('m-viewer-gear-menu');
+      const b = $('m-viewer-gear-btn');
+      if (!m) return;
+      const open = m.classList.contains('hidden');
+      m.classList.toggle('hidden', !open);
+      if (b) b.setAttribute('aria-expanded', String(open));
     }
 
     function setViewerImmersive(on) {
@@ -920,8 +928,16 @@
       return chip;
     }
 
-    function renderVirtualizedRows(host, entries) {
+    function renderVirtualizedRows(host, entries, opts) {
+      const o = opts || {};
       const scroller = document.querySelector('.m-main');
+      const savedTop = o.restoreScrollTop != null
+        ? Math.max(0, Number(o.restoreScrollTop) || 0)
+        : (o.preserveScroll && scroller ? scroller.scrollTop : null);
+      const prevMinH = host.style.minHeight;
+      if (savedTop !== null && host.offsetHeight > 0) {
+        host.style.minHeight = host.offsetHeight + 'px';
+      }
       // Limpiar siempre el listener anterior: si no, al salir de una carpeta >120
       // archivos y hacer scroll en otra carpeta o en el menú principal, el cierre
       // viejo repintaba la carpeta anterior.
@@ -929,6 +945,7 @@
       host.textContent = '';
       host.className = state.viewMode === 'grid' ? 'm-grid' : '';
       if (!entries.length) {
+        host.style.minHeight = prevMinH;
         const p = document.createElement('p');
         p.className = 'm-empty';
         p.textContent = state.tab === 'recent'
@@ -960,7 +977,7 @@
               state.selected.add(e.relPath);
               if (navigator.vibrate) try { navigator.vibrate(25); } catch {}
               syncMobileBars();
-              renderVirtualizedRows($('m-list-view'), state.entries);
+              renderVirtualizedRows($('m-list-view'), state.entries, { preserveScroll: true });
             }, 460);
           }, { passive: true });
           const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
@@ -983,12 +1000,21 @@
           mb.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); openItemSheet(e); };
           return mb;
         };
-        const handleTap = () => {
+        const handleTap = (ev) => {
           if (state.selectMode && state.tab === 'files' && e.relPath) {
-            if (state.selected.has(e.relPath)) state.selected.delete(e.relPath);
-            else state.selected.add(e.relPath);
+            const nowSelected = !state.selected.has(e.relPath);
+            if (nowSelected) state.selected.add(e.relPath);
+            else state.selected.delete(e.relPath);
+            const node = ev && ev.currentTarget ? ev.currentTarget : null;
+            if (node && node.classList) {
+              node.classList.toggle('is-selected', nowSelected);
+              const cb = node.querySelector('.m-sel-check');
+              if (cb) {
+                cb.classList.toggle('checked', nowSelected);
+                cb.textContent = nowSelected ? '✓' : '';
+              }
+            }
             syncMobileBars();
-            renderVirtualizedRows($('m-list-view'), state.entries);
             return;
           }
           if (e.isDir) {
@@ -1073,12 +1099,12 @@
         const activeSeq = state.listSeq;
         const activeTab = state.tab;
         const activeDir = state.dir;
-        const paint = () => {
+        const paint = (overrideTop) => {
           if (state.viewing || state.listSeq !== activeSeq || state.tab !== activeTab || state.dir !== activeDir) {
-            if (scroller && scroller.onscroll === paint) scroller.onscroll = null;
+            if (scroller && scroller.onscroll === onScrollPaint) scroller.onscroll = null;
             return;
           }
-          const top = scroller ? scroller.scrollTop : window.scrollY;
+          const top = typeof overrideTop === 'number' ? overrideTop : (scroller ? scroller.scrollTop : window.scrollY);
           const vh = scroller ? scroller.clientHeight : (window.innerHeight || 640);
           const win = core.computeVisibleWindow(entries.length, top, 70, vh, 8);
           host.textContent = '';
@@ -1086,8 +1112,9 @@
           for (let i = win.start; i < win.end; i++) host.appendChild(makeRow(entries[i]));
           if (win.padBottom > 0) { const d = document.createElement('div'); d.style.height = win.padBottom + 'px'; host.appendChild(d); }
         };
-        if (scroller) scroller.onscroll = paint;
-        paint();
+        const onScrollPaint = () => paint();
+        if (scroller) scroller.onscroll = onScrollPaint;
+        paint(savedTop !== null ? savedTop : undefined);
       } else if (shouldGroupDate) {
         let lastGrp = '';
         entries.forEach((e) => {
@@ -1103,6 +1130,15 @@
         });
       } else {
         entries.forEach((e) => host.appendChild(makeRow(e)));
+      }
+      if (savedTop !== null && scroller) {
+        scroller.scrollTop = savedTop;
+        requestAnimationFrame(() => {
+          if (!state.viewing && scroller) scroller.scrollTop = savedTop;
+          host.style.minHeight = prevMinH;
+        });
+      } else {
+        host.style.minHeight = prevMinH;
       }
     }
 
@@ -1121,13 +1157,18 @@
       syncMobileBars();
     }
 
-    async function renderList(append) {
+    async function renderList(append, opts) {
+      const ro = opts || {};
+      const scroller = document.querySelector('.m-main');
+      const appendScrollTop = append && scroller ? scroller.scrollTop : null;
+      const restoreTarget = ro.restoreScroll
+        ? (state.dirScrollMap.get(currentScrollKey()) || 0)
+        : appendScrollTop;
       if (state.activeHandle && typeof state.activeHandle.cerrar === 'function') {
         try { state.activeHandle.cerrar(); } catch {}
         state.activeHandle = null;
       }
-      if (!append) {
-        const scroller = document.querySelector('.m-main');
+      if (!append && !ro.restoreScroll) {
         if (scroller) {
           scroller.onscroll = null;
           scroller.scrollTop = 0;
@@ -1239,7 +1280,10 @@
         $('m-stat-dirs').textContent = String(dirs);
         $('m-stat-files').textContent = String(files);
         $('m-space-summary').textContent = dirs + ' carpetas · ' + files + ' archivos · privado';
-        renderVirtualizedRows($('m-list-view'), state.entries);
+        renderVirtualizedRows($('m-list-view'), state.entries, {
+          preserveScroll: !!append,
+          restoreScrollTop: restoreTarget
+        });
         persistState();
       } catch (err) {
         if (seq !== state.listSeq) return;
@@ -1280,33 +1324,13 @@
           $('m-viewer-gear-menu'),
           e,
           { root: rootToUse, adapter: ad, standalone: !!isStandalone, notificar: toast },
-          { onAction: closeViewerGearMenu, downloadUrl: dlUrl }
+          {
+            onAction: closeViewerGearMenu,
+            downloadUrl: dlUrl,
+            fontSlot: $('m-viewer-font-slot'),
+            toolsSlot: $('m-viewer-tools-host')
+          }
         );
-      }
-      const dlLink = $('m-viewer-dl');
-      if (dlLink) {
-        dlLink.href = dlUrl;
-        dlLink.setAttribute('download', e.name || 'archivo');
-        dlLink.hidden = false;
-      }
-      const sendBtn = $('m-viewer-sendto');
-      if (sendBtn) {
-        if (window.Click2ReadSendTo && typeof window.Click2ReadSendTo.openMenu === 'function' && rootToUse) {
-          sendBtn.hidden = false;
-          sendBtn.onclick = () => {
-            closeViewerToolsDrawer();
-            window.Click2ReadSendTo.openMenu({
-              root: rootToUse,
-              relPath: e.relPath,
-              name: e.name,
-              mime: e.mime || '',
-              source: 'mobile-viewer'
-            });
-          };
-        } else {
-          sendBtn.hidden = true;
-          sendBtn.onclick = null;
-        }
       }
 
       const body = $('m-viewer-body');
@@ -1481,7 +1505,6 @@
       if (!$('m-exit-modal-bd').hidden) { closeExitPrompt(); return true; }
       if ($('m-sheet-backdrop').classList.contains('open')) { closeSheet(); return true; }
       if (!$('m-viewer-gear-menu').classList.contains('hidden')) { closeViewerGearMenu(); return true; }
-      if (!$('m-viewer-tools-drawer').classList.contains('hidden')) { closeViewerToolsDrawer(); return true; }
       if (state.viewing) {
         if (state.viewerImmersive) { setViewerImmersive(false); return true; }
         closeViewerOverlay();
@@ -1494,15 +1517,15 @@
         state.tab = prev.tab || 'files';
         state.dir = prev.dir || '';
         persistState();
-        renderList(false);
+        renderList(false, { restoreScroll: true });
         return true;
       }
-      if (state.tab !== 'files') { state.tab = 'files'; renderList(false); return true; }
+      if (state.tab !== 'files') { state.tab = 'files'; renderList(false, { restoreScroll: true }); return true; }
       if (state.dir) {
         const parts = state.dir.split('/');
         parts.pop();
         state.dir = parts.join('/');
-        renderList(false);
+        renderList(false, { restoreScroll: true });
         return true;
       }
       return false;
@@ -1572,10 +1595,14 @@
         toast(state.viewerAllTypes ? 'Ahora las flechas recorren todos los tipos.' : 'Ahora las flechas recorren solo el mismo tipo.');
       };
     }
-    if ($('m-viewer-menu-btn')) $('m-viewer-menu-btn').onclick = toggleViewerToolsDrawer;
-    if ($('m-viewer-tools-close')) $('m-viewer-tools-close').onclick = closeViewerToolsDrawer;
-    if ($('m-viewer-tools-bd')) $('m-viewer-tools-bd').onclick = closeViewerToolsDrawer;
     if ($('m-viewer-gear-btn')) $('m-viewer-gear-btn').onclick = toggleViewerGearMenu;
+    document.addEventListener('click', (ev) => {
+      const gm = $('m-viewer-gear-menu');
+      const gb = $('m-viewer-gear-btn');
+      if (!gm || gm.classList.contains('hidden')) return;
+      if (gm.contains(ev.target) || (gb && gb.contains(ev.target))) return;
+      closeViewerGearMenu();
+    });
     if ($('m-viewer-reveal-btn')) $('m-viewer-reveal-btn').onclick = () => setViewerImmersive(false);
     if ($('m-gear-immersive')) $('m-gear-immersive').onclick = () => { closeViewerGearMenu(); setViewerImmersive(!state.viewerImmersive); };
     if ($('m-gear-bg')) $('m-gear-bg').onclick = () => {
@@ -1616,7 +1643,7 @@
       parts.pop();
       state.dir = parts.join('/');
       persistState();
-      renderList(false);
+      renderList(false, { restoreScroll: true });
     };
     $('m-search').oninput = () => {
       syncSearchScopeUI();
@@ -1701,7 +1728,7 @@
           state.selectMode = true;
           state.selected.clear();
           syncMobileBars();
-          renderVirtualizedRows($('m-list-view'), state.entries);
+          renderVirtualizedRows($('m-list-view'), state.entries, { preserveScroll: true });
         };
         body.querySelector('[data-mopt="view"]').onclick = () => {
           closeSheet();

@@ -125,39 +125,31 @@
         <span id="m-viewer-file-counter" class="m-vfile-counter">1/1</span>
         <button id="m-viewer-next-file" class="m-vicon-btn" type="button" aria-label="Archivo siguiente">›</button>
       </div>
-      <button id="m-viewer-menu-btn" class="m-vicon-btn" type="button" aria-expanded="false" aria-controls="m-viewer-tools-drawer" aria-label="Herramientas del archivo" title="Herramientas">
-        <span aria-hidden="true">☰</span>
-        <span id="m-viewer-tools-count" class="m-vtools-badge hidden">0</span>
-      </button>
-      <button id="m-viewer-gear-btn" class="m-vicon-btn" type="button" aria-expanded="false" aria-controls="m-viewer-gear-menu" aria-label="Opciones del visor" title="Opciones">⚙</button>
+      <button id="m-viewer-gear-btn" class="m-vicon-btn" type="button" aria-expanded="false" aria-controls="m-viewer-gear-menu" aria-label="Opciones y herramientas" title="Opciones y herramientas">⚙</button>
     </header>
 
     <div id="m-viewer-reveal-bar" class="m-viewer-reveal-pill hidden">
-      <button id="m-viewer-reveal-btn" class="m-vicon-btn" type="button" aria-label="Mostrar barra superior">☰</button>
+      <button id="m-viewer-reveal-btn" class="m-vicon-btn" type="button" aria-label="Mostrar barra superior">⤡</button>
     </div>
 
-    <div id="m-viewer-gear-menu" class="m-viewer-gear-menu hidden" role="menu" aria-label="Opciones del visor">
+    <div id="m-viewer-gear-menu" class="m-viewer-gear-menu hidden" role="menu" aria-label="Opciones y herramientas del visor">
+      <div id="m-viewer-head" class="c2r-gear-meta"></div>
+      <div class="c2r-gear-sep"></div>
+      <div class="c2r-gear-heading">Vista</div>
       <button id="m-gear-immersive" type="button" role="menuitem">⤢ Ocultar barra superior</button>
       <button id="m-gear-bg" type="button" role="menuitem">◑ Fondo: Automático</button>
-    </div>
-
-    <div id="m-viewer-tools-bd" class="m-viewer-tools-bd hidden" aria-hidden="true"></div>
-    <aside id="m-viewer-tools-drawer" class="m-viewer-tools-drawer hidden" aria-label="Herramientas del archivo">
-      <div class="m-viewer-tools-head">
-        <strong>Herramientas</strong>
-        <button id="m-viewer-tools-close" class="m-vicon-btn" type="button" aria-label="Cerrar herramientas">×</button>
-      </div>
-      <div id="m-viewer-head" class="m-viewer-sub"></div>
-      <label class="m-vswitch-row">
+      <label class="c2r-gear-switch">
         <span><b>Visualizar todos los tipos</b><small id="m-viewer-nav-mode-hint">Solo archivos del mismo tipo</small></span>
         <input id="m-viewer-all-types-toggle" type="checkbox">
       </label>
-      <div class="m-viewer-quick-actions">
-        <button id="m-viewer-sendto" class="m-btn" type="button" hidden title="Enviar a otra herramienta local">↗ Enviar a…</button>
-        <a id="m-viewer-dl" class="m-btn primary m-viewer-dl" hidden>↓ Guardar / abrir</a>
+      <div id="m-viewer-font-slot"></div>
+      <div id="m-viewer-controls-sec" class="c2r-gear-controls-sec hidden">
+        <div class="c2r-gear-sep"></div>
+        <div class="c2r-gear-heading">Controles del archivo</div>
+        <div id="m-viewer-tools-slot" class="c2r-gear-tools-slot"></div>
       </div>
-      <div id="m-viewer-tools-slot" class="m-viewer-tools-slot"></div>
-    </aside>
+      <div id="m-viewer-tools-host"></div>
+    </div>
 
     <div id="m-viewer-body" class="m-viewer-body"></div>
   </section>

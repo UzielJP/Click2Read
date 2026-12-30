@@ -770,7 +770,7 @@
       });
     }
     const textFontCtrl = createFontScaleControl((pct) => {
-      viewInner.style.fontSize = pct === 100 ? '' : (pct + '%');
+      applyReaderFontScaleVar(pct);
       tableFitCtrls.forEach((c) => { try { c.setUserScale(pct / 100); } catch {} });
     });
     bar.append(textFontCtrl.el, info);
@@ -1214,7 +1214,7 @@
     });
 
     const initialFontPct = getReaderFontScale();
-    if (initialFontPct !== 100) viewInner.style.fontSize = initialFontPct + '%';
+    applyReaderFontScaleVar(initialFontPct);
 
     const pinchCtrl = attachPinchZoom(viewPane, viewInner, {
       minScale: 0.8,
@@ -1223,12 +1223,11 @@
       getScale: () => getReaderFontScale() / 100,
       onLiveScale: (s) => {
         const pct = Math.max(80, Math.min(220, Math.round(s * 100)));
-        viewInner.style.fontSize = pct === 100 ? '' : (pct + '%');
+        applyReaderFontScaleVar(pct);
         tableFitCtrls.forEach((c) => { try { c.setUserScale(s); } catch {} });
       },
       onCommit: (s) => {
         const pct = setReaderFontScale(Math.round(s * 100));
-        viewInner.style.fontSize = pct === 100 ? '' : (pct + '%');
         tableFitCtrls.forEach((c) => { try { c.setUserScale(pct / 100); } catch {} });
       }
     });
@@ -1867,7 +1866,8 @@
     if (!bodyEl || !toolsSlotEl) {
       return { disconnect() {}, sync() {} };
     }
-    const autoCloseRe = /editar|metadatos|organizar|historial|subt[íi]tulos|ocr|codemirror|media studio|audio studio|office wasm|unir|ver \/ editar|buscar|presentar/i;
+    const autoCloseRe = /editar|metadatos|organizar|historial|subt[íi]tulos|ver \/ editar|buscar|presentar/i;
+    const controlsSec = toolsSlotEl.closest ? toolsSlotEl.closest('.c2r-gear-controls-sec') : null;
     const docked = [];
 
     function countControls() {
@@ -1875,8 +1875,10 @@
     }
 
     function notify() {
+      const cnt = countControls();
+      if (controlsSec) controlsSec.classList.toggle('hidden', cnt <= 0);
       if (typeof onCountChange === 'function') {
-        try { onCountChange(countControls()); } catch {}
+        try { onCountChange(cnt); } catch {}
       }
     }
 
@@ -1939,6 +1941,16 @@
     return Math.max(80, Math.min(220, Math.round(n / 5) * 5));
   }
 
+  function applyReaderFontScaleVar(pct) {
+    const next = clampReaderFontScale(pct);
+    try {
+      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.style) {
+        document.documentElement.style.setProperty('--c2r-reader-font-scale', String(next / 100));
+      }
+    } catch {}
+    return next;
+  }
+
   function getReaderFontScale() {
     try {
       const raw = global.localStorage ? global.localStorage.getItem(READER_FONT_KEY) : null;
@@ -1949,7 +1961,7 @@
   }
 
   function setReaderFontScale(pct) {
-    const next = clampReaderFontScale(pct);
+    const next = applyReaderFontScaleVar(pct);
     try {
       if (global.localStorage) global.localStorage.setItem(READER_FONT_KEY, String(next));
     } catch {}
@@ -1958,6 +1970,8 @@
     }
     return next;
   }
+
+  applyReaderFontScaleVar(getReaderFontScale());
 
   function onReaderFontScaleChange(cb) {
     if (typeof cb !== 'function' || typeof global.addEventListener !== 'function') return () => {};
@@ -2000,10 +2014,14 @@
 
   function populateViewerGearTools(menuEl, archivo, ctx, opts) {
     if (!menuEl) return;
-    let host = menuEl.querySelector('.c2r-gear-dynamic');
-    if (host) host.remove();
-    if (!archivo) return;
     const o = opts || {};
+    const fontSlot = o.fontSlot || null;
+    const toolsSlot = o.toolsSlot || null;
+    if (fontSlot) fontSlot.textContent = '';
+    if (toolsSlot) toolsSlot.textContent = '';
+    const prevHost = menuEl.querySelector('.c2r-gear-dynamic');
+    if (prevHost) prevHost.remove();
+    if (!archivo) return;
     const onAction = typeof o.onAction === 'function' ? o.onAction : () => {};
     const mod = findForEntry(archivo);
     const viewerId = String((mod && mod.id) || archivo.viewerId || '').toLowerCase();
@@ -2013,11 +2031,13 @@
     const sendTo = global.Click2ReadSendTo || null;
     const VC = global.Click2ReadViewerCommon || null;
 
-    host = el('div', { className: 'c2r-gear-dynamic' });
+    applyReaderFontScaleVar(getReaderFontScale());
+    const fallbackHost = (!fontSlot || !toolsSlot) ? el('div', { className: 'c2r-gear-dynamic' }) : null;
 
     if (TEXT_SIZE_VIEWER_IDS.has(viewerId)) {
-      host.appendChild(el('div', { className: 'c2r-gear-sep' }));
-      host.appendChild(el('div', { className: 'c2r-gear-heading' }, 'Tamaño de letra'));
+      const targetFont = fontSlot || fallbackHost;
+      targetFont.appendChild(el('div', { className: 'c2r-gear-sep' }));
+      targetFont.appendChild(el('div', { className: 'c2r-gear-heading' }, 'Tamaño de letra'));
       const row = el('div', { className: 'c2r-gear-font-row' });
       const bDec = el('button', { type: 'button', 'aria-label': 'Achicar letra' }, 'A−');
       const bRst = el('button', { type: 'button', title: 'Restablecer a 100 %', style: { flex: '1' } }, getReaderFontScale() + '%');
@@ -2027,7 +2047,7 @@
       bInc.onclick = (ev) => { ev.stopPropagation(); setReaderFontScale(getReaderFontScale() + 15); updateLbl(); };
       bRst.onclick = (ev) => { ev.stopPropagation(); setReaderFontScale(100); updateLbl(); };
       row.append(bDec, bRst, bInc);
-      host.appendChild(row);
+      targetFont.appendChild(row);
     }
 
     const toolList = el('div', { className: 'c2r-gear-tools-list' });
@@ -2045,7 +2065,7 @@
       source: 'viewer-gear'
     };
 
-    if (sendTo && typeof sendTo.openMenu === 'function' && payload.root) {
+    if (o.includeSendTo !== false && sendTo && typeof sendTo.openMenu === 'function' && payload.root) {
       addTool('↗ Enviar a…', () => sendTo.openMenu(payload));
     }
     if (suite && payload.root) {
@@ -2079,18 +2099,19 @@
         a.remove();
       });
     }
-    if (VC && typeof VC.canOpenExternal === 'function' && VC.canOpenExternal(ctx, archivo)) {
+    if (o.includeExternal !== false && VC && typeof VC.canOpenExternal === 'function' && VC.canOpenExternal(ctx, archivo)) {
       addTool('↗ Abrir con app externa', () => VC.openExternalAction(ctx, archivo));
     }
 
     if (toolList.children.length > 0) {
-      host.appendChild(el('div', { className: 'c2r-gear-sep' }));
-      host.appendChild(el('div', { className: 'c2r-gear-heading' }, 'Herramientas del archivo'));
-      host.appendChild(toolList);
+      const targetTools = toolsSlot || fallbackHost;
+      targetTools.appendChild(el('div', { className: 'c2r-gear-sep' }));
+      targetTools.appendChild(el('div', { className: 'c2r-gear-heading' }, 'Herramientas del archivo'));
+      targetTools.appendChild(toolList);
     }
 
-    if (host.children.length > 0) {
-      menuEl.appendChild(host);
+    if (fallbackHost && fallbackHost.children.length > 0) {
+      menuEl.appendChild(fallbackHost);
     }
   }
 

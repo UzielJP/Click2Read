@@ -238,40 +238,34 @@
           <button id="ex-viewer-next-file" class="ex-vicon-btn" type="button" aria-label="Archivo siguiente">›</button>
         </div>
         <div class="ex-viewer-controls">
-          <button id="ex-viewer-menu-btn" class="ex-vicon-btn" type="button" aria-expanded="false" aria-controls="ex-viewer-tools-drawer" title="Herramientas del archivo">
-            <span aria-hidden="true">☰</span>
-            <span id="ex-viewer-tools-count" class="ex-vtools-badge hidden">0</span>
-          </button>
-          <button id="ex-viewer-gear-btn" class="ex-vicon-btn" type="button" aria-expanded="false" aria-controls="ex-viewer-gear-menu" title="Opciones">⚙</button>
+          <button id="ex-viewer-gear-btn" class="ex-vicon-btn" type="button" aria-expanded="false" aria-controls="ex-viewer-gear-menu" title="Opciones y herramientas">⚙</button>
           <button id="ex-viewer-close" class="ex-vicon-btn ex-vicon-close" type="button" aria-label="Cerrar visor">✕</button>
         </div>
       </header>
       <button id="ex-viewer-edge-prev" class="ex-vedge-btn left" type="button" aria-label="Archivo anterior">‹</button>
       <button id="ex-viewer-edge-next" class="ex-vedge-btn right" type="button" aria-label="Archivo siguiente">›</button>
-      <div id="ex-viewer-reveal-bar" class="ex-viewer-reveal-pill hidden"><button id="ex-viewer-reveal-btn" class="ex-vicon-btn" type="button">☰</button></div>
-      <div id="ex-viewer-gear-menu" class="ex-viewer-gear-menu hidden" role="menu">
+      <div id="ex-viewer-reveal-bar" class="ex-viewer-reveal-pill hidden"><button id="ex-viewer-reveal-btn" class="ex-vicon-btn" type="button" aria-label="Mostrar barra superior">⤡</button></div>
+      <div id="ex-viewer-gear-menu" class="ex-viewer-gear-menu hidden" role="menu" aria-label="Opciones y herramientas">
+        <div id="ex-viewer-sub" class="c2r-gear-meta">Sin internet · solo lectura</div>
+        <div id="ex-viewer-standalone-note" class="ex-viewer-standalone-note hidden"></div>
+        <div class="c2r-gear-sep"></div>
+        <div class="c2r-gear-heading">Vista</div>
         <button id="ex-gear-fullscreen" type="button" role="menuitem">⛶ Pantalla completa</button>
         <button id="ex-gear-immersive" type="button" role="menuitem">⤢ Ocultar barra superior</button>
         <button id="ex-gear-bg-toggle" type="button" role="menuitem">◑ Fondo: Automático</button>
-      </div>
-      <div id="ex-viewer-tools-bd" class="ex-viewer-tools-bd hidden" aria-hidden="true"></div>
-      <aside id="ex-viewer-tools-drawer" class="ex-viewer-tools-drawer hidden" aria-label="Herramientas del archivo">
-        <div class="ex-viewer-tools-head"><strong>Herramientas</strong><button id="ex-viewer-tools-close" class="ex-vicon-btn" type="button" aria-label="Cerrar">×</button></div>
-        <div id="ex-viewer-tools-meta" class="ex-viewer-tools-meta">
-          <div id="ex-viewer-sub" class="ex-viewer-sub">Sin internet · solo lectura</div>
-          <div id="ex-viewer-standalone-note" class="ex-viewer-standalone-note hidden"></div>
-        </div>
-        <label class="ex-vswitch-row">
+        <label class="c2r-gear-switch">
           <span><b>Visualizar todos los tipos</b><small id="ex-viewer-nav-mode-hint">Solo archivos del mismo tipo</small></span>
           <input id="ex-viewer-all-types-toggle" type="checkbox">
         </label>
-        <div class="ex-viewer-quick-actions">
-          <button id="ex-viewer-sendto" class="btn small hidden" type="button">↗ Enviar a…</button>
-          <button id="ex-viewer-go-explorer" class="btn small hidden" type="button">📁 Explorador</button>
-          <button id="ex-viewer-fullscreen" class="btn small" type="button">⛶ Pantalla completa</button>
+        <div id="ex-viewer-font-slot"></div>
+        <div id="ex-viewer-controls-sec" class="c2r-gear-controls-sec hidden">
+          <div class="c2r-gear-sep"></div>
+          <div class="c2r-gear-heading">Controles del archivo</div>
+          <div id="ex-viewer-tools-slot" class="c2r-gear-tools-slot"></div>
         </div>
-        <div id="ex-viewer-tools-slot" class="ex-viewer-tools-slot"></div>
-      </aside>
+        <div id="ex-viewer-tools-host"></div>
+        <button id="ex-viewer-go-explorer" class="hidden" type="button" role="menuitem">📁 Abrir carpeta en el explorador</button>
+      </div>
       <div id="ex-viewer-body" class="ex-viewer-body"></div>
     </section>
   </div>

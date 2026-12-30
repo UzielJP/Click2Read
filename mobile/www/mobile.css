@@ -1680,29 +1680,82 @@ html[data-ui-scale="130"] .m-row-name,
 html[data-ui-scale="145"] .m-row-name { font-size: calc(13.5px * var(--ui-scale, 1)); line-height: 1.3; }
 html[data-ui-scale="115"] .m-row-sub,
 html[data-ui-scale="130"] .m-row-sub,
-html[data-ui-scale="145"] .m-row-sub { font-size: calc(11px * var(--ui-scale, 1)); }
+html[data-ui-scale="145"] .m-row-sub,
+html[data-ui-scale="115"] .m-row-size,
+html[data-ui-scale="130"] .m-row-size,
+html[data-ui-scale="145"] .m-row-size { font-size: calc(11.5px * var(--ui-scale, 1)); }
 html[data-ui-scale="115"] .m-row,
 html[data-ui-scale="130"] .m-row,
 html[data-ui-scale="145"] .m-row {
-  grid-template-columns: calc(44px * var(--ui-icon-scale, 1)) minmax(0, 1fr) calc(40px * var(--ui-icon-scale, 1));
+  grid-template-columns: calc(44px * var(--ui-icon-scale, 1)) minmax(0, 1fr) auto;
   min-height: calc(58px * var(--ui-scale, 1));
 }
 html[data-ui-scale="115"] .m-ico,
 html[data-ui-scale="130"] .m-ico,
-html[data-ui-scale="145"] .m-ico {
-  width: calc(38px * var(--ui-icon-scale, 1));
-  height: calc(38px * var(--ui-icon-scale, 1));
-  font-size: calc(19px * var(--ui-icon-scale, 1));
+html[data-ui-scale="145"] .m-ico,
+html[data-ui-scale="115"] .folder-icon,
+html[data-ui-scale="130"] .folder-icon,
+html[data-ui-scale="145"] .folder-icon,
+html[data-ui-scale="115"] .file-chip,
+html[data-ui-scale="130"] .file-chip,
+html[data-ui-scale="145"] .file-chip {
+  transform: scale(var(--ui-icon-scale, 1));
+  transform-origin: left center;
 }
+html[data-ui-scale="115"] .m-row-arrow,
+html[data-ui-scale="130"] .m-row-arrow,
+html[data-ui-scale="145"] .m-row-arrow,
+html[data-ui-scale="115"] .m-item-more,
+html[data-ui-scale="130"] .m-item-more,
+html[data-ui-scale="145"] .m-item-more { font-size: calc(16px * var(--ui-scale, 1)); }
+html[data-ui-scale="115"] .m-crumbs,
+html[data-ui-scale="130"] .m-crumbs,
+html[data-ui-scale="145"] .m-crumbs,
+html[data-ui-scale="115"] .m-crumb-btn,
+html[data-ui-scale="130"] .m-crumb-btn,
+html[data-ui-scale="145"] .m-crumb-btn { font-size: calc(13px * var(--ui-scale, 1)); }
+html[data-ui-scale="115"] .m-searchbox input,
+html[data-ui-scale="130"] .m-searchbox input,
+html[data-ui-scale="145"] .m-searchbox input,
+html[data-ui-scale="115"] .m-scope-pill,
+html[data-ui-scale="130"] .m-scope-pill,
+html[data-ui-scale="145"] .m-scope-pill,
+html[data-ui-scale="115"] .m-filter-chip,
+html[data-ui-scale="130"] .m-filter-chip,
+html[data-ui-scale="145"] .m-filter-chip { font-size: calc(12.5px * var(--ui-scale, 1)); }
+html[data-ui-scale="115"] .m-heading p,
+html[data-ui-scale="130"] .m-heading p,
+html[data-ui-scale="145"] .m-heading p,
+html[data-ui-scale="115"] .m-heading-meta,
+html[data-ui-scale="130"] .m-heading-meta,
+html[data-ui-scale="145"] .m-heading-meta,
+html[data-ui-scale="115"] .m-pane-head,
+html[data-ui-scale="130"] .m-pane-head,
+html[data-ui-scale="145"] .m-pane-head,
+html[data-ui-scale="115"] .m-pane-head select,
+html[data-ui-scale="130"] .m-pane-head select,
+html[data-ui-scale="145"] .m-pane-head select,
+html[data-ui-scale="115"] .m-date-group-head,
+html[data-ui-scale="130"] .m-date-group-head,
+html[data-ui-scale="145"] .m-date-group-head { font-size: calc(12px * var(--ui-scale, 1)); }
 html[data-ui-scale="115"] .m-btn,
 html[data-ui-scale="130"] .m-btn,
 html[data-ui-scale="145"] .m-btn,
 html[data-ui-scale="115"] .m-choice b,
 html[data-ui-scale="130"] .m-choice b,
 html[data-ui-scale="145"] .m-choice b { font-size: calc(12.5px * var(--ui-scale, 1)); }
+html[data-ui-scale="115"] .m-choice small,
+html[data-ui-scale="130"] .m-choice small,
+html[data-ui-scale="145"] .m-choice small,
+html[data-ui-scale="115"] .m-empty,
+html[data-ui-scale="130"] .m-empty,
+html[data-ui-scale="145"] .m-empty { font-size: calc(11.5px * var(--ui-scale, 1)); }
 html[data-ui-scale="115"] .m-heading h1,
 html[data-ui-scale="130"] .m-heading h1,
-html[data-ui-scale="145"] .m-heading h1 { font-size: calc(19px * var(--ui-scale, 1)); }
+html[data-ui-scale="145"] .m-heading h1,
+html[data-ui-scale="115"] .m-sheet-head h2,
+html[data-ui-scale="130"] .m-sheet-head h2,
+html[data-ui-scale="145"] .m-sheet-head h2 { font-size: calc(19px * var(--ui-scale, 1)); }
 html[data-ui-scale="115"] .m-viewer-titles strong,
 html[data-ui-scale="130"] .m-viewer-titles strong,
 html[data-ui-scale="145"] .m-viewer-titles strong { font-size: calc(13.5px * var(--ui-scale, 1)); }
@@ -1721,5 +1774,24 @@ html[data-ui-scale="145"] .m-viewer-gear-menu button { font-size: calc(13px * va
 html[data-ui-scale="115"] .m-bottom-nav,
 html[data-ui-scale="130"] .m-bottom-nav,
 html[data-ui-scale="145"] .m-bottom-nav { height: calc(62px * var(--ui-icon-scale, 1) + env(safe-area-inset-bottom)); }
+html[data-ui-scale="115"] .m-bottom-nav button,
+html[data-ui-scale="130"] .m-bottom-nav button,
+html[data-ui-scale="145"] .m-bottom-nav button { font-size: calc(11.5px * var(--ui-scale, 1)); }
+html[data-ui-scale="115"] .m-bottom-nav .mi,
+html[data-ui-scale="130"] .m-bottom-nav .mi,
+html[data-ui-scale="145"] .m-bottom-nav .mi { font-size: calc(17px * var(--ui-icon-scale, 1)); }
+html[data-ui-scale="115"] .m-circle,
+html[data-ui-scale="130"] .m-circle,
+html[data-ui-scale="145"] .m-circle {
+  width: calc(36px * var(--ui-icon-scale, 1));
+  height: calc(36px * var(--ui-icon-scale, 1));
+  font-size: calc(16px * var(--ui-icon-scale, 1));
+}
+html[data-ui-scale="115"] .m-sheet-body,
+html[data-ui-scale="130"] .m-sheet-body,
+html[data-ui-scale="145"] .m-sheet-body,
+html[data-ui-scale="115"] .m-card p,
+html[data-ui-scale="130"] .m-card p,
+html[data-ui-scale="145"] .m-card p { font-size: calc(13px * var(--ui-scale, 1)); }
 .m-toolbar { padding-top: 8px; }
 .m-shell { padding-top: env(safe-area-inset-top); }
