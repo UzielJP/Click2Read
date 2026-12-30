@@ -62,6 +62,10 @@
       fallbackHandle = h || null;
     }
 
+    const inputExtLow = String(input.ext || '').toLowerCase();
+    const isInputLegacyPpt = inputExtLow === '.ppt' || inputExtLow === '.pps' || inputExtLow === '.pot';
+    const warnFallbackLabel = isInputLegacyPpt ? 'Solo texto (respaldo)' : 'Abrir con PptxViewJS';
+
     const bar = el('div', { className: 'v-toolbar c2r-unified-bar' });
     const badge = el('span', { className: 'v-lang-badge' }, String(input.ext || '').replace('.', '').toUpperCase() || 'OFFICE');
     const readOnlyPill = el('span', { className: 'muted-note c2r-ro-pill' }, 'Solo lectura');
@@ -109,7 +113,7 @@
             if (VC && typeof VC.showFallbackNotice === 'function') {
               const actions = [];
               if (ctx && typeof ctx.onCompatibilityFallback === 'function') {
-                actions.push({ label: 'Abrir con PptxViewJS', primary: true, onClick: switchToFallback });
+                actions.push({ label: warnFallbackLabel, primary: true, onClick: switchToFallback });
               }
               if (VC.canOpenExternal && VC.canOpenExternal(ctx, input)) {
                 actions.push({ label: 'Abrir externamente', primary: actions.length === 0, onClick: () => VC.openExternalAction(ctx, input) });
@@ -131,8 +135,11 @@
       warnHost.textContent = '';
       if (VC && typeof VC.showFallbackNotice === 'function') {
         const actions = [];
+        if (ctx && typeof ctx.onCompatibilityFallback === 'function') {
+          actions.push({ label: warnFallbackLabel, primary: true, onClick: switchToFallback });
+        }
         if (VC.canOpenExternal && VC.canOpenExternal(ctx, input)) {
-          actions.push({ label: 'Abrir externamente', primary: true, onClick: () => VC.openExternalAction(ctx, input) });
+          actions.push({ label: 'Abrir externamente', primary: actions.length === 0, onClick: () => VC.openExternalAction(ctx, input) });
         }
         VC.showFallbackNotice(warnHost, {
           title: err && err.name === 'ZipBombError'
@@ -203,7 +210,7 @@
       bar.append(bMode, btnOut, lblZoom, btnIn);
       btnOut.onclick = () => { const z = Math.max(50, reader.getZoom() - 15); reader.setZoom(z); lblZoom.textContent = z + ' %'; persistPos(); };
       btnIn.onclick = () => { const z = Math.min(250, reader.getZoom() + 15); reader.setZoom(z); lblZoom.textContent = z + ' %'; persistPos(); };
-    } else if (fmt === 'pptx' && typeof reader.nextSlide === 'function') {
+    } else if ((fmt === 'pptx' || fmt === 'ppt') && typeof reader.nextSlide === 'function') {
       const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Diapositiva anterior' }, '‹');
       const jumpInp = el('input', { type: 'number', min: '1', max: String(reader.getSlideCount()), value: String(reader.getSlideIndex() + 1), className: 'aero-input sm c2r-slide-jump', 'aria-label': 'Número de diapositiva' });
       const slideTotal = el('span', { className: 'muted-note' }, `/ ${reader.getSlideCount()}`);
@@ -215,7 +222,11 @@
       const bNotes = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Notas');
       const bPres = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Presentar');
       const bCanvas = (ctx && typeof ctx.onCompatibilityFallback === 'function')
-        ? el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Cambiar al motor PptxViewJS (Canvas)' }, 'Motor: Canvas')
+        ? el('button', {
+            className: 'pill-btn silver sm',
+            type: 'button',
+            title: fmt === 'ppt' ? 'Ver texto e imágenes extraídos por el motor Go (respaldo)' : 'Cambiar al motor PptxViewJS (Canvas)'
+          }, fmt === 'ppt' ? 'Solo texto (respaldo)' : 'Motor: Canvas')
         : null;
 
       updateSlideLabel = () => {
@@ -318,7 +329,7 @@
     if (!warnHost.querySelector('.v-fallback-banner') && Array.isArray(meta.warnings) && meta.warnings.length && VC && typeof VC.showFallbackNotice === 'function') {
       const actions = [];
       if (ctx && typeof ctx.onCompatibilityFallback === 'function') {
-        actions.push({ label: 'Abrir con PptxViewJS', primary: true, onClick: switchToFallback });
+        actions.push({ label: fmt === 'ppt' ? 'Solo texto (respaldo)' : 'Abrir con PptxViewJS', primary: true, onClick: switchToFallback });
       }
       if (VC.canOpenExternal && VC.canOpenExternal(ctx, input)) {
         actions.push({ label: 'Abrir externamente', primary: actions.length === 0, onClick: () => VC.openExternalAction(ctx, input) });
@@ -381,7 +392,7 @@
         sClose.click();
         return;
       }
-      if (fmt === 'pptx' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+      if ((fmt === 'pptx' || fmt === 'ppt') && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
         if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); reader.nextSlide(); if (updateSlideLabel) updateSlideLabel(); persistPos(); }
         else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); reader.prevSlide(); if (updateSlideLabel) updateSlideLabel(); persistPos(); }
       }

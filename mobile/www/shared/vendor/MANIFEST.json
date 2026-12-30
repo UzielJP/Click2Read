@@ -329,6 +329,15 @@
       "origin": "https://fontsource.org/",
       "bytes": 32816,
       "sha256": "6a1a91c76b1834bcf97e03657376e7e89395201909c2ad8221d2f2ab9c3ba475"
+    },
+    {
+      "file": "ppt-legacy.min.js",
+      "package": "@file-viewer/ppt",
+      "version": "1.0.2",
+      "license": "Apache-2.0",
+      "origin": "https://github.com/flyfish-dev/pptjs",
+      "bytes": 229059,
+      "sha256": "fb845d0c30048f974d23e61ca27d4ad49c380e9f6281c1ef781cd3c1651b198d"
     }
   ]
 }

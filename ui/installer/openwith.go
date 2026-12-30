@@ -91,7 +91,7 @@ func OpenWithGroups() []OpenWithGroup {
 		},
 		{
 			ID: "office", Label: "Oficina (Excel, Word, PowerPoint, LibreOffice, RTF, Publisher)", DefaultSelected: false,
-			Extensions: []string{".xlsx", ".xls", ".ods", ".docx", ".pptx", ".odt", ".odp", ".rtf", ".pub", ".doc", ".ppt"},
+			Extensions: []string{".xlsx", ".xls", ".ods", ".docx", ".pptx", ".odt", ".odp", ".rtf", ".pub", ".doc", ".ppt", ".pps", ".pot"},
 			MIMETypes: []string{
 				"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 				"application/vnd.ms-excel",

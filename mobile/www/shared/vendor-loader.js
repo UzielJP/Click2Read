@@ -281,6 +281,17 @@
     return global.Click2ReadPptxRenderer;
   }
 
+  async function loadPptLegacy() {
+    ensureOfficeMetricFonts();
+    if (!global.Click2ReadPptLegacy) {
+      await loadScriptOnce('ppt-legacy.min.js');
+    }
+    if (!global.Click2ReadPptLegacy || typeof global.Click2ReadPptLegacy.parsePpt !== 'function' || typeof global.Click2ReadPptLegacy.renderSlide !== 'function') {
+      throw new Error('@file-viewer/ppt no se inicializó correctamente.');
+    }
+    return global.Click2ReadPptLegacy;
+  }
+
   async function loadOfficeKitXlsx() {
     if (!global.Click2ReadOfficeKitXlsx) {
       await loadScriptOnce('office-kit-xlsx.min.js');
@@ -302,6 +313,7 @@
     loadOfficeKitXlsx,
     loadPptxViewJS,
     loadPptxRenderer,
+    loadPptLegacy,
     loadEpubJS,
     loadLibArchive,
     loadThreeJS,

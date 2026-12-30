@@ -75,6 +75,7 @@ const VENDOR_FILES = [
   'vendor/utif.js',
   'vendor/ag-psd.bundle.js',
   'vendor/pptx-renderer.min.js',
+  'vendor/ppt-legacy.min.js',
   'vendor/office-fonts.css',
   'vendor/fonts/carlito-latin-400-normal.woff2',
   'vendor/fonts/carlito-latin-700-normal.woff2',

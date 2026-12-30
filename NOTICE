@@ -149,6 +149,12 @@ SHA-256 in ui/app/frontend/vendor/MANIFEST.json; core Go motor remains
     https://github.com/office-kit/xlsx
     (Tree-shaken read-only browser IIFE build excluding workbook writers; zero CDN, zero SharedArrayBuffer.)
 
+19. @file-viewer/ppt (pinned version 1.0.2, browser IIFE bundle)
+    License: Apache License 2.0
+    Attribution: Copyright Flyfish (https://github.com/flyfish-dev/pptjs)
+    https://github.com/flyfish-dev/pptjs
+    (Pure TypeScript legacy binary PowerPoint .ppt/.pps/.pot parser and SVG renderer; zero runtime dependencies, zero WASM, zero CDN, zero SharedArrayBuffer.)
+
 ---------------------------------------------------------------------------
 
 Factory-Bundled Opt-In Third-Party Packs (PL-13 / Step 9 & Stage 3 — stored

@@ -1242,7 +1242,7 @@
           else if (extLow === '.mmd' || extLow === '.mermaid' || extLow === '.excalidraw') quickSuite = ['diagram-studio', '📐 Diagram Studio'];
           else if (catLow === 'text' || catLow === 'markdown' || catLow === 'data' || catLow === 'web' || ['.js', '.ts', '.go', '.py', '.html', '.css', '.json', '.md', '.sql', '.xml', '.cpp', '.txt'].includes(extLow)) {
             quickSuite = ['code-studio', '💻 CodeMirror 6'];
-          } else if (['.pub', '.doc', '.ppt', '.odt', '.odp'].includes(extLow)) {
+          } else if (['.pub', '.doc', '.odt', '.odp'].includes(extLow)) {
             quickSuite = ['office-wasm', '📄 Office WASM'];
           }
           if (quickSuite) {

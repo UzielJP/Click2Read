@@ -1,7 +1,7 @@
 /* Visores adicionales universales:
  * - OpenDocument (.odt, .odp)
  * - Rich Text Format (.rtf)
- * - Binarios legados OLE2 (.pub, .doc, .ppt) — vista previa de texto e imágenes
+ * - Binarios legados OLE2 (.pub, .doc) — vista previa de texto e imágenes
  * - Modelos 3D interactivos (.glb, .gltf, .stl, .obj)
  * - Bases de datos SQLite (.sqlite, .sqlite3, .db) con sql.js offline
  * - Jupyter Notebooks (.ipynb)
@@ -390,6 +390,7 @@
       }
     };
   }
+  V.renderRichDocument = renderRichDocument;
 
   // 1. LIBREOFFICE WRITER (.odt) — natural PC bridge + offline Go parser
   register({
@@ -614,11 +615,11 @@
     }
   });
 
-  // 4. BINARIOS LEGADOS OLE2 (.pub Publisher, .doc, .ppt) — natural PC bridge + offline Go extractor
+  // 4. BINARIOS LEGADOS OLE2 (.pub Publisher, .doc) — natural PC bridge + offline Go extractor
   register({
     id: 'legacy-office',
-    nombre: 'Documento legado (.pub/.doc/.ppt)',
-    extensiones: ['.pub', '.doc', '.ppt'],
+    nombre: 'Documento legado (.pub/.doc)',
+    extensiones: ['.pub', '.doc'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       return openWithNaturalLibreOffice(contenedor, archivo, ctx, async (backBtn) => {

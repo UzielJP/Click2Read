@@ -796,6 +796,15 @@
 .c2r-pptx-slide-surface { position: relative; transform-origin: 0 0; background: #fff; user-select: text; }
 .c2r-pptx-slide-surface mark.c2r-hit { background: #fff066; color: #111; border-radius: 2px; padding: 0 1px; }
 .c2r-pptx-pres-host { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.pptjs-slide { display: block; width: 100%; height: 100%; user-select: text; }
+.pptjs-slide * { box-sizing: border-box; }
+.pptjs-slide a:focus { outline: 2px solid #2563eb; outline-offset: 2px; }
+.c2r-pptx-slide-surface > svg.pptjs-slide, .c2r-pptx-thumb-stage > svg.pptjs-slide { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+.c2r-ppt-pw-box { max-width: 420px; margin: 40px auto; padding: 20px; border-radius: 12px; border: 1px solid #b5d2e8; background: #fff; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 24px rgba(14, 52, 84, 0.14); }
+.c2r-ppt-pw-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.c2r-ppt-pw-err { margin: 0; font-size: 12.5px; color: #b91c1c; min-height: 16px; }
+[data-vtheme="dark"] .c2r-ppt-pw-box { background: #182330; border-color: #344a62; color: #eaf2fa; }
+[data-vtheme="dark"] .c2r-ppt-pw-err { color: #fca5a5; }
 .c2r-pptx-frame { border: 0; display: block; background: #fff; }
 .c2r-pptx-touch-shield { position: absolute; inset: 0; z-index: 2; background: transparent; pointer-events: none; }
 .c2r-pptx-notes { flex: 0 0 auto; max-height: 120px; overflow: auto; padding: 8px 12px; border-radius: 8px; background: #fffbe6; border: 1px solid #e6d58e; color: #40360f; font-size: 12.5px; white-space: pre-wrap; }

@@ -1969,17 +1969,43 @@
       if (!ctx.legacyEngine && global.Click2ReadUnifiedViewer && global.Click2ReadOfficeReaders) {
         contenedor.textContent = 'Abriendo presentación…';
         const buf = await V.fetchFileBuffer(archivo, ctx);
+        const magic = typeof global.Click2ReadOfficeReaders.detectPresentationMagic === 'function'
+          ? global.Click2ReadOfficeReaders.detectPresentationMagic(buf)
+          : 'unknown';
+        const nameLow = String(archivo.name || archivo.relPath || '').toLowerCase();
+        const isLegacyExt = nameLow.endsWith('.ppt') || nameLow.endsWith('.pps') || nameLow.endsWith('.pot');
+        const effectiveExt = magic === 'ole2' ? '.ppt' : (magic === 'zip' ? '.pptx' : (isLegacyExt ? '.ppt' : '.pptx'));
         const fallbackCtx = Object.assign({}, ctx, {
-          onCompatibilityFallback: () => abrirPptx(
-            contenedor,
-            archivo,
-            Object.assign({}, ctx, { legacyEngine: true, puedeGuardar: false })
-          ),
+          onCompatibilityFallback: effectiveExt === '.ppt'
+            ? async () => {
+                if (!ctx.adapter || typeof ctx.adapter.readLegacyDoc !== 'function') {
+                  throw new Error('Extractor de respaldo no disponible.');
+                }
+                contenedor.textContent = 'Extrayendo vista previa de texto e imágenes…';
+                const doc = await ctx.adapter.readLegacyDoc(ctx.root, archivo.relPath);
+                const backBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Volver a presentación');
+                backBtn.onclick = () => { abrirPptx(contenedor, archivo, ctx); };
+                if (typeof V.renderRichDocument === 'function') {
+                  return V.renderRichDocument(contenedor, doc, backBtn);
+                }
+                contenedor.textContent = '';
+                const bar = el('div', { className: 'v-toolbar' });
+                bar.appendChild(backBtn);
+                const page = el('div', { className: 'v-epub-reader', style: { overflowWrap: 'anywhere' } });
+                (doc.blocks || []).forEach((b) => page.appendChild(el('p', {}, b.text)));
+                contenedor.append(bar, page);
+                return { irA() {}, cerrar() {} };
+              }
+            : () => abrirPptx(
+                contenedor,
+                archivo,
+                Object.assign({}, ctx, { legacyEngine: true, puedeGuardar: false })
+              ),
         });
         return global.Click2ReadUnifiedViewer.openUnifiedOffice(contenedor, {
           buffer: buf,
           name: archivo.name,
-          ext: '.pptx',
+          ext: effectiveExt,
           size: archivo.size || buf.byteLength,
           relPath: archivo.relPath,
         }, fallbackCtx);
@@ -2825,8 +2851,8 @@
   }
   register({
     id: 'pptx',
-    nombre: 'PowerPoint (.pptx)',
-    extensiones: ['.pptx'],
+    nombre: 'PowerPoint (.pptx/.ppt)',
+    extensiones: ['.pptx', '.ppt', '.pps', '.pot'],
     puedeEditar: false,
     abrir: abrirPptx
   });

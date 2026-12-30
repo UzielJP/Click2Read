@@ -477,6 +477,8 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 		return "office", "docx", true, true, false, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 	case ".pptx":
 		return "office", "pptx", true, true, false, "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+	case ".ppt", ".pps", ".pot":
+		return "office", "pptx", true, false, false, "application/vnd.ms-powerpoint"
 	case ".odt":
 		return "office", "odt", true, false, false, "application/vnd.oasis.opendocument.text"
 	case ".odp":
@@ -485,7 +487,7 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 		return "office", "rtf", true, false, false, "application/rtf"
 	case ".xps", ".oxps":
 		return "office", "xps", true, false, false, "application/vnd.ms-xpsdocument"
-	case ".pub", ".doc", ".ppt":
+	case ".pub", ".doc":
 		return "office", "legacy-office", true, false, false, "application/octet-stream"
 	case ".glb", ".gltf", ".stl", ".obj":
 		return "extra", "model3d", true, false, false, "model/gltf-binary"

@@ -530,6 +530,7 @@
         if (!p) return NodeFilter.FILTER_REJECT;
         const tag = p.tagName ? p.tagName.toLowerCase() : '';
         if (tag === 'script' || tag === 'style' || tag === 'mark') return NodeFilter.FILTER_REJECT;
+        if (p.namespaceURI === 'http://www.w3.org/2000/svg' && (tag === 'text' || tag === 'tspan')) return NodeFilter.FILTER_REJECT;
         return node.nodeValue.toLowerCase().includes(qLow) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       },
     });
@@ -1049,6 +1050,677 @@
         if (scratchHost) { scratchHost.remove(); scratchHost = null; }
         if (layout) { layout.remove(); layout = null; }
         notesMap.clear();
+        slideCount = 0;
+        host = null;
+      },
+    };
+  }
+
+  // ============================================================================
+  // 2b. Lector PPT binario 97–2003 (@file-viewer/ppt 1.0.2, Apache-2.0)
+  //     Renderizado SVG directo sin iframe, 100 % offline e idéntico PC/Android.
+  // ============================================================================
+  function detectPresentationMagic(buffer) {
+    if (!buffer) return 'unknown';
+    const u8 = buffer instanceof Uint8Array
+      ? buffer
+      : (ArrayBuffer.isView(buffer) ? new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength) : new Uint8Array(buffer));
+    if (u8.length < 4) return 'unknown';
+    if (u8[0] === 0x50 && u8[1] === 0x4B && u8[2] === 0x03 && u8[3] === 0x04) return 'zip';
+    if (u8[0] === 0xD0 && u8[1] === 0xCF && u8[2] === 0x11 && u8[3] === 0xE0) return 'ole2';
+    return 'unknown';
+  }
+
+  const UNSAFE_SVG_TAGS = new Set([
+    'script', 'iframe', 'object', 'embed', 'audio', 'video',
+    'form', 'input', 'button', 'textarea', 'select',
+    'link', 'meta', 'base', 'animate', 'animatetransform', 'set',
+  ]);
+
+  function isAllowedSvgUrl(rawUrl, attrName) {
+    const val = String(rawUrl || '').trim();
+    if (!val) return false;
+    if (val.startsWith('#')) return true;
+    const low = val.toLowerCase().replace(/\s+/g, '');
+    if (low.startsWith('javascript:') || low.startsWith('vbscript:')) return false;
+    if (low.startsWith('data:')) {
+      return /^data:image\/(?:png|jpe?g|gif|webp|bmp);base64,/i.test(val);
+    }
+    if (low.startsWith('blob:')) return true;
+    if (attrName === 'href' || attrName === 'xlink:href') {
+      return low.startsWith('http://') || low.startsWith('https://');
+    }
+    return false;
+  }
+
+  function sanitizeSvgElementTree(svgRoot) {
+    if (!svgRoot || !svgRoot.querySelectorAll) return svgRoot;
+    const all = Array.from(svgRoot.querySelectorAll('*'));
+    const nodes = [svgRoot].concat(all);
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      if (!node || node.nodeType !== 1 || !node.parentNode && node !== svgRoot) continue;
+      const tag = String(node.localName || node.tagName || '').toLowerCase();
+      if (UNSAFE_SVG_TAGS.has(tag)) {
+        if (node !== svgRoot && node.parentNode) node.parentNode.removeChild(node);
+        continue;
+      }
+      const attrs = node.attributes ? Array.from(node.attributes) : [];
+      let isExternalLink = false;
+      for (let j = 0; j < attrs.length; j++) {
+        const attr = attrs[j];
+        const aName = String(attr.name || '').toLowerCase();
+        const aVal = attr.value || '';
+        if (aName.startsWith('on') || aName === 'srcdoc') {
+          node.removeAttribute(attr.name);
+          continue;
+        }
+        if (aName === 'href' || aName === 'xlink:href' || aName === 'src') {
+          const isImageRef = tag === 'image' || tag === 'img';
+          const allowed = isImageRef
+            ? (aVal.startsWith('#') || /^data:image\/(?:png|jpe?g|gif|webp|bmp|svg\+xml);base64,/i.test(aVal) || aVal.toLowerCase().startsWith('blob:'))
+            : isAllowedSvgUrl(aVal, aName);
+          if (!allowed) {
+            node.removeAttribute(attr.name);
+          } else if (tag === 'a' && /^https?:\/\//i.test(String(aVal).trim())) {
+            isExternalLink = true;
+          }
+          continue;
+        }
+        if (aName === 'style' && /url\s*\(\s*['"]?\s*(?:https?:|javascript:|vbscript:|data:text|data:image\/svg)/i.test(aVal)) {
+          node.removeAttribute(attr.name);
+        }
+      }
+      if (isExternalLink && typeof node.setAttribute === 'function') {
+        node.setAttribute('target', '_blank');
+        node.setAttribute('rel', 'noopener noreferrer');
+      }
+    }
+    return svgRoot;
+  }
+
+  function mountSanitizedSvg(targetEl, svgMarkup) {
+    if (!targetEl) return null;
+    targetEl.textContent = '';
+    if (!svgMarkup || typeof DOMParser !== 'function') return null;
+    const parser = new DOMParser();
+    const parsed = parser.parseFromString(String(svgMarkup), 'image/svg+xml');
+    if (!parsed || parsed.querySelector('parsererror')) {
+      throw new Error('La diapositiva SVG generada no es válida.');
+    }
+    const root = parsed.documentElement;
+    if (!root || String(root.localName || root.tagName || '').toLowerCase() !== 'svg') {
+      throw new Error('El contenido renderizado no es un SVG válido.');
+    }
+    sanitizeSvgElementTree(root);
+    const adopted = typeof document.importNode === 'function' ? document.importNode(root, true) : root;
+    targetEl.appendChild(adopted);
+    return adopted;
+  }
+
+  function extractPptTextFramesText(frames) {
+    if (!Array.isArray(frames)) return '';
+    const parts = [];
+    for (let i = 0; i < frames.length; i++) {
+      const f = frames[i];
+      if (!f || !Array.isArray(f.paragraphs)) continue;
+      for (let p = 0; p < f.paragraphs.length; p++) {
+        const para = f.paragraphs[p];
+        if (!para || !Array.isArray(para.runs)) continue;
+        let line = '';
+        for (let r = 0; r < para.runs.length; r++) {
+          if (para.runs[r] && para.runs[r].text) line += String(para.runs[r].text);
+        }
+        const trimmed = line.replace(/\r/g, '\n').trim();
+        if (trimmed) parts.push(trimmed);
+      }
+    }
+    return parts.join('\n');
+  }
+
+  function extractPptShapesText(shapes) {
+    if (!Array.isArray(shapes)) return '';
+    const parts = [];
+    function walk(list) {
+      for (let i = 0; i < list.length; i++) {
+        const sh = list[i];
+        if (!sh) continue;
+        if (sh.text) {
+          const t = extractPptTextFramesText([sh.text]);
+          if (t) parts.push(t);
+        }
+        if (Array.isArray(sh.children) && sh.children.length) walk(sh.children);
+      }
+    }
+    walk(shapes);
+    return parts.join('\n');
+  }
+
+  function createPptLegacyReader() {
+    let closed = false;
+    let host = null;
+    let lib = null;
+    let doc = null;
+    let rawBytes = null;
+    let limits = null;
+    let slideCount = 0;
+    let slideWidth = 960;
+    let slideHeight = 540;
+    let curIdx = 0;
+    let fitMode = 'screen';
+    let zoomPct = 100;
+    let showNotes = false;
+    let showThumbs = true;
+    let isMobileMode = false;
+    let activeSearchQuery = '';
+    let notesMap = new Map();
+    let slideTextCache = [];
+    let callbacks = {};
+
+    let layout = null;
+    let stage = null;
+    let frameWrap = null;
+    let slideSurface = null;
+    let thumbStrip = null;
+    let thumbObs = null;
+    let thumbRecords = [];
+    let notesPanel = null;
+    let resizeObs = null;
+    let unbindSwipe = null;
+    let pinchCtrl = null;
+    let thumbHydrateTimer = null;
+
+    let meta = {
+      format: 'ppt',
+      engine: '@file-viewer/ppt',
+      engineVersion: '1.0.2',
+      title: '',
+      author: '',
+      unitLabel: 'diapositivas',
+      count: 0,
+      details: '',
+      warnings: [],
+    };
+
+    function applyScale() {
+      if (!stage || !frameWrap || !slideSurface) return;
+      const availW = Math.max(180, (stage.clientWidth || global.innerWidth || 360) - 24);
+      const availH = Math.max(140, (stage.clientHeight || (global.innerHeight || 640) - 200) - 24);
+      const baseScale = fitMode === 'width'
+        ? (availW / Math.max(1, slideWidth))
+        : Math.min(availW / Math.max(1, slideWidth), availH / Math.max(1, slideHeight));
+      const effScale = Math.max(0.15, Math.min(3.5, baseScale * (zoomPct / 100)));
+      const dispW = Math.max(1, Math.round(slideWidth * effScale));
+      const dispH = Math.max(1, Math.round(slideHeight * effScale));
+      frameWrap.style.width = dispW + 'px';
+      frameWrap.style.height = dispH + 'px';
+      slideSurface.style.width = slideWidth + 'px';
+      slideSurface.style.height = slideHeight + 'px';
+      slideSurface.style.transformOrigin = '0 0';
+      slideSurface.style.transform = `scale(${effScale.toFixed(4)})`;
+    }
+
+    function renderActiveSlide() {
+      if (closed || !doc || !lib || slideCount <= 0 || !slideSurface) return;
+      curIdx = Math.max(0, Math.min(slideCount - 1, curIdx));
+      const sl = doc.slides[curIdx];
+      slideWidth = Math.max(100, Number((sl && sl.size && sl.size.width) || (doc.size && doc.size.width)) || 960);
+      slideHeight = Math.max(100, Number((sl && sl.size && sl.size.height) || (doc.size && doc.size.height)) || 540);
+      try {
+        const res = lib.renderSlide(doc, curIdx, { mediaControls: false });
+        mountSanitizedSvg(slideSurface, res && res.html);
+        if (activeSearchQuery) applyDomHighlights(slideSurface, activeSearchQuery);
+        if (res && Array.isArray(res.warnings)) {
+          for (let i = 0; i < res.warnings.length && meta.warnings.length < 20; i++) {
+            const w = res.warnings[i];
+            const msg = w && w.message ? String(w.message) : String(w || '');
+            if (msg && !meta.warnings.includes(msg) && w.severity === 'error') {
+              meta.warnings.push(`Diapositiva ${curIdx + 1}: ${msg}`);
+            }
+          }
+        }
+        if (typeof callbacks.onClearWarning === 'function') callbacks.onClearWarning();
+      } catch (err) {
+        const msg = `Diapositiva ${curIdx + 1}: ${err && err.message ? err.message : String(err)}`;
+        if (meta.warnings.length < 20 && !meta.warnings.includes(msg)) meta.warnings.push(msg);
+        if (typeof callbacks.onWarning === 'function') callbacks.onWarning(msg);
+        slideSurface.textContent = '';
+        const box = el('div', {
+          style: {
+            width: slideWidth + 'px',
+            height: slideHeight + 'px',
+            boxSizing: 'border-box',
+            padding: '40px',
+            background: '#fff4f4',
+            color: '#6f1d1b',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: '12px',
+            fontFamily: 'system-ui, sans-serif',
+          },
+        });
+        box.append(
+          el('strong', { style: { fontSize: '24px' } }, `No se pudo renderizar la diapositiva ${curIdx + 1}`),
+          el('p', { style: { margin: '0', fontSize: '16px' } }, String(err && err.message ? err.message : err))
+        );
+        slideSurface.appendChild(box);
+      }
+
+      if (notesPanel) {
+        const noteText = notesMap.get(curIdx + 1) || '';
+        notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
+        notesPanel.classList.toggle('hidden', !showNotes);
+      }
+      if (thumbStrip) {
+        let activeBtn = null;
+        thumbStrip.querySelectorAll('.c2r-pptx-thumb').forEach((btn, i) => {
+          const isAct = i === curIdx;
+          btn.classList.toggle('active', isAct);
+          if (isAct) activeBtn = btn;
+        });
+        if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+          try { activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (_) {}
+        }
+        hydrateThumb(curIdx);
+        pruneDistantThumbs();
+      }
+      applyScale();
+      if (typeof callbacks.onStateChange === 'function') {
+        callbacks.onStateChange({ slideIndex: curIdx, total: slideCount, hasNotes: !!notesMap.get(curIdx + 1) });
+      }
+    }
+
+    function thumbDimensions() {
+      const thumbW = isMobileMode ? 96 : 116;
+      const aspect = Math.max(0.45, Math.min(2.4, slideWidth / Math.max(1, slideHeight)));
+      const thumbH = Math.max(42, Math.min(110, Math.round(thumbW / aspect)));
+      return { thumbW, thumbH };
+    }
+
+    function hydrateThumb(idx) {
+      if (closed || !doc || !lib || idx < 0 || idx >= thumbRecords.length) return;
+      const rec = thumbRecords[idx];
+      if (!rec || rec.loaded) return;
+      try {
+        const res = lib.renderSlide(doc, idx, { mediaControls: false });
+        mountSanitizedSvg(rec.stageBox, res && res.html);
+        rec.loaded = true;
+      } catch (_) {}
+    }
+
+    function pruneDistantThumbs() {
+      if (slideCount <= 24) return;
+      for (let i = 0; i < thumbRecords.length; i++) {
+        const rec = thumbRecords[i];
+        if (rec && rec.loaded && Math.abs(i - curIdx) > 10) {
+          rec.stageBox.textContent = '';
+          rec.loaded = false;
+        }
+      }
+    }
+
+    function buildThumbStrip() {
+      if (!thumbStrip) return;
+      if (thumbObs) { try { thumbObs.disconnect(); } catch (_) {} thumbObs = null; }
+      if (thumbHydrateTimer) { clearTimeout(thumbHydrateTimer); thumbHydrateTimer = null; }
+      thumbStrip.textContent = '';
+      thumbRecords = [];
+      const { thumbW, thumbH } = thumbDimensions();
+      for (let i = 0; i < slideCount; i++) {
+        const stageBox = el('span', {
+          className: 'c2r-pptx-thumb-stage',
+          style: { width: thumbW + 'px', height: thumbH + 'px' },
+        });
+        const numBadge = el('span', { className: 'c2r-pptx-thumb-num' }, String(i + 1));
+        const b = el('button', {
+          type: 'button',
+          className: 'c2r-pptx-thumb' + (i === curIdx ? ' active' : ''),
+          'data-slide-idx': String(i),
+          title: `Ir a diapositiva ${i + 1}`,
+          'aria-label': `Diapositiva ${i + 1}`,
+        });
+        b.append(stageBox, numBadge);
+        b.onclick = () => { curIdx = i; renderActiveSlide(); };
+        thumbStrip.appendChild(b);
+        thumbRecords.push({ btn: b, stageBox, loaded: false });
+      }
+      if (typeof IntersectionObserver === 'function') {
+        thumbObs = new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            if (!en.isIntersecting) return;
+            const idx = parseInt(en.target.getAttribute('data-slide-idx') || '-1', 10);
+            if (idx >= 0) hydrateThumb(idx);
+          });
+        }, { root: thumbStrip, rootMargin: '160px', threshold: 0.01 });
+        thumbRecords.forEach((rec) => thumbObs.observe(rec.btn));
+      }
+      thumbHydrateTimer = setTimeout(() => {
+        thumbHydrateTimer = null;
+        if (closed) return;
+        const maxWarm = Math.min(thumbRecords.length, 8);
+        for (let i = 0; i < maxWarm; i++) hydrateThumb(i);
+      }, 60);
+    }
+
+    function isEncryptedPptError(err) {
+      if (!err) return false;
+      const code = String(err.code || '').toUpperCase();
+      const msg = String(err.message || '');
+      return code.includes('ENCRYPT') || code.includes('PASSWORD') || /encrypt|password/i.test(msg);
+    }
+
+    function mountParsedDocument() {
+      if (closed || !host || !doc) return;
+      slideCount = Array.isArray(doc.slides) ? doc.slides.length : 0;
+      if (slideCount <= 0) {
+        throw new Error('La presentación .ppt no contiene diapositivas.');
+      }
+      slideWidth = Math.max(100, Number(doc.size && doc.size.width) || 960);
+      slideHeight = Math.max(100, Number(doc.size && doc.size.height) || 540);
+      meta.count = slideCount;
+      meta.author = (doc.metadata && doc.metadata.author) || '';
+      if (doc.metadata && doc.metadata.title) meta.title = doc.metadata.title;
+      meta.details = `${slideCount} diapositivas · SVG offline (MS-PPT)`;
+
+      notesMap = new Map();
+      slideTextCache = [];
+      for (let i = 0; i < slideCount; i++) {
+        const sl = doc.slides[i];
+        const nt = extractPptTextFramesText(sl && sl.notes);
+        if (nt) notesMap.set(i + 1, nt);
+        slideTextCache.push(extractPptShapesText(sl && sl.shapes));
+      }
+
+      if (Array.isArray(doc.diagnostics)) {
+        for (let i = 0; i < doc.diagnostics.length && meta.warnings.length < 10; i++) {
+          const d = doc.diagnostics[i];
+          if (d && d.severity === 'error' && d.message) {
+            const msg = String(d.message);
+            if (!meta.warnings.includes(msg)) meta.warnings.push(msg);
+          }
+        }
+      }
+
+      layout = el('div', { className: 'c2r-pptx-v2-layout' });
+      thumbStrip = el('div', { className: 'c2r-pptx-thumbs' });
+      stage = el('div', { className: 'c2r-pptx-stage' });
+      frameWrap = el('div', { className: 'c2r-pptx-frame-wrap' });
+      slideSurface = el('div', {
+        className: 'c2r-pptx-slide-surface',
+        role: 'region',
+        'aria-label': 'Diapositiva PowerPoint 97–2003 (solo lectura)',
+      });
+      frameWrap.appendChild(slideSurface);
+      stage.appendChild(frameWrap);
+      notesPanel = el('div', { className: 'c2r-pptx-notes hidden' });
+
+      layout.append(thumbStrip, stage, notesPanel);
+      host.textContent = '';
+      host.appendChild(layout);
+
+      curIdx = 0;
+      renderActiveSlide();
+      buildThumbStrip();
+
+      if (typeof ResizeObserver === 'function') {
+        resizeObs = new ResizeObserver(() => applyScale());
+        resizeObs.observe(stage);
+      }
+      const viewersMod = global.Click2ReadViewers;
+      if (viewersMod && typeof viewersMod.attachSwipe === 'function') {
+        unbindSwipe = viewersMod.attachSwipe(stage, () => {
+          if (curIdx + 1 < slideCount) { curIdx++; renderActiveSlide(); return true; }
+          return false;
+        }, () => {
+          if (curIdx > 0) { curIdx--; renderActiveSlide(); return true; }
+          return false;
+        });
+      }
+      if (viewersMod && typeof viewersMod.attachPinchZoom === 'function') {
+        pinchCtrl = viewersMod.attachPinchZoom(stage, frameWrap, {
+          mode: 'callback',
+          minScale: 0.5,
+          maxScale: 3.0,
+          doubleTapScale: 1.8,
+          getScale: () => zoomPct / 100,
+          onCommit: (s) => {
+            zoomPct = Math.max(50, Math.min(300, Math.round(s * 100)));
+            applyScale();
+            if (typeof callbacks.onStateChange === 'function') {
+              callbacks.onStateChange({ slideIndex: curIdx, total: slideCount, zoomPct });
+            }
+          },
+        });
+      }
+    }
+
+    function showPasswordPrompt(initialErrMsg) {
+      return new Promise((resolve, reject) => {
+        if (!host) { reject(new Error(initialErrMsg || 'Presentación protegida con contraseña.')); return; }
+        host.textContent = '';
+        const box = el('div', { className: 'c2r-ppt-pw-box' });
+        const title = el('strong', {}, 'Esta presentación .ppt está protegida con contraseña');
+        const msg = el('p', { className: 'muted-note' }, initialErrMsg || 'Ingresá la contraseña para abrirla en memoria (nunca se guarda ni se envía).');
+        const inp = el('input', { type: 'password', className: 'aero-input sm', placeholder: 'Contraseña del documento', 'aria-label': 'Contraseña del documento' });
+        const row = el('div', { className: 'c2r-ppt-pw-actions' });
+        const btnOpen = el('button', { type: 'button', className: 'pill-btn blue sm' }, 'Desbloquear y ver');
+        const btnCancel = el('button', { type: 'button', className: 'pill-btn silver sm' }, 'Cancelar');
+        const errEl = el('p', { className: 'c2r-ppt-pw-err', role: 'alert' });
+        row.append(btnOpen, btnCancel);
+        box.append(title, msg, inp, row, errEl);
+        host.appendChild(box);
+        setTimeout(() => { try { inp.focus(); } catch (_) {} }, 20);
+
+        const tryUnlock = () => {
+          if (closed) return;
+          const pw = inp.value;
+          if (!pw) { errEl.textContent = 'Ingresá la contraseña.'; return; }
+          try {
+            doc = lib.parsePpt(rawBytes, { limits, password: pw });
+            mountParsedDocument();
+            resolve();
+          } catch (err2) {
+            errEl.textContent = err2 && err2.message ? String(err2.message) : 'Contraseña incorrecta.';
+          }
+        };
+        btnOpen.onclick = tryUnlock;
+        inp.onkeydown = (ev) => {
+          if (ev.key === 'Enter') { ev.preventDefault(); tryUnlock(); }
+        };
+        btnCancel.onclick = () => {
+          reject(new Error('Presentación protegida con contraseña cancelada por el usuario.'));
+        };
+      });
+    }
+
+    return {
+      async open(input, hostEl, cbs) {
+        closed = false;
+        host = hostEl;
+        callbacks = cbs || {};
+        const platform = input.platform || 'desktop';
+        const isMobile = platform === 'android' || (global.innerWidth && global.innerWidth <= 760);
+        isMobileMode = isMobile;
+        showThumbs = true;
+        activeSearchQuery = '';
+        meta.title = input.name || 'presentacion.ppt';
+        meta.warnings = [];
+
+        if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadPptLegacy !== 'function') {
+          throw new Error('Cargador @file-viewer/ppt no disponible.');
+        }
+        lib = await global.Click2ReadVendor.loadPptLegacy();
+        if (closed) return;
+
+        rawBytes = input.buffer instanceof Uint8Array
+          ? input.buffer
+          : (ArrayBuffer.isView(input.buffer) ? new Uint8Array(input.buffer.buffer, input.buffer.byteOffset, input.buffer.byteLength) : new Uint8Array(input.buffer));
+
+        limits = isMobile
+          ? {
+              maxFileBytes: 96 * 1024 * 1024,
+              maxStreamBytes: 96 * 1024 * 1024,
+              maxRecords: 400000,
+              maxDepth: 48,
+              maxSlides: 1000,
+              maxShapes: 60000,
+              maxAssetBytes: 48 * 1024 * 1024,
+              maxTextLength: 8 * 1024 * 1024,
+            }
+          : {
+              maxFileBytes: 256 * 1024 * 1024,
+              maxStreamBytes: 256 * 1024 * 1024,
+              maxRecords: 1000000,
+              maxDepth: 64,
+              maxSlides: 5000,
+              maxShapes: 200000,
+              maxAssetBytes: 128 * 1024 * 1024,
+              maxTextLength: 16 * 1024 * 1024,
+            };
+
+        try {
+          doc = lib.parsePpt(rawBytes, { limits });
+        } catch (err) {
+          if (isEncryptedPptError(err)) {
+            await showPasswordPrompt('Ingresá la contraseña para abrir esta presentación .ppt en memoria (nunca se guarda ni se envía).');
+            return;
+          }
+          throw err;
+        }
+        if (closed) return;
+        mountParsedDocument();
+      },
+      goToSlide(idx) {
+        if (closed || slideCount <= 0) return;
+        curIdx = Math.max(0, Math.min(slideCount - 1, Number(idx) || 0));
+        renderActiveSlide();
+      },
+      nextSlide() { if (curIdx + 1 < slideCount) { curIdx++; renderActiveSlide(); } },
+      prevSlide() { if (curIdx > 0) { curIdx--; renderActiveSlide(); } },
+      getSlideIndex() { return curIdx; },
+      getSlideCount() { return slideCount; },
+      setFitMode(mode) {
+        fitMode = mode === 'width' ? 'width' : 'screen';
+        applyScale();
+      },
+      getFitMode() { return fitMode; },
+      setZoom(pct) {
+        zoomPct = Math.max(50, Math.min(300, Number(pct) || 100));
+        applyScale();
+      },
+      getZoom() { return zoomPct; },
+      toggleNotes() {
+        showNotes = !showNotes;
+        if (notesPanel) {
+          const noteText = notesMap.get(curIdx + 1) || '';
+          notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
+          notesPanel.classList.toggle('hidden', !showNotes);
+        }
+        return showNotes;
+      },
+      toggleThumbs() {
+        showThumbs = !showThumbs;
+        if (thumbStrip) thumbStrip.classList.toggle('hidden', !showThumbs);
+        applyScale();
+        return showThumbs;
+      },
+      isThumbsVisible() { return showThumbs; },
+      getDimensions() { return { width: slideWidth, height: slideHeight }; },
+      getActiveSlideInfo() {
+        return {
+          number: curIdx + 1,
+          width: slideWidth,
+          height: slideHeight,
+          notes: notesMap.get(curIdx + 1) || '',
+        };
+      },
+      mountPresentationSlide(targetEl) {
+        if (closed || !doc || !lib || !targetEl) return null;
+        targetEl.textContent = '';
+        const availW = Math.max(200, (targetEl.clientWidth || global.innerWidth || 960) - 24);
+        const availH = Math.max(160, (targetEl.clientHeight || global.innerHeight || 540) - 24);
+        const scale = Math.max(0.15, Math.min(availW / Math.max(1, slideWidth), availH / Math.max(1, slideHeight)));
+        const holder = el('div', {
+          className: 'c2r-pptx-pres-host',
+          style: { width: Math.round(slideWidth * scale) + 'px', height: Math.round(slideHeight * scale) + 'px' },
+        });
+        targetEl.appendChild(holder);
+        try {
+          const res = lib.renderSlide(doc, curIdx, { mediaControls: false });
+          mountSanitizedSvg(holder, res && res.html);
+        } catch (err) {
+          holder.textContent = String(err && err.message ? err.message : err);
+        }
+        return {
+          notes: notesMap.get(curIdx + 1) || '',
+          dispose() { holder.textContent = ''; },
+        };
+      },
+      disposePresentationSlide() {},
+      getStage() { return stage; },
+      metadata() { return Object.assign({}, meta); },
+      search(query) {
+        const q = String(query || '').trim();
+        if (!q) {
+          const had = !!activeSearchQuery;
+          activeSearchQuery = '';
+          if (had && slideSurface) clearDomHighlights(slideSurface);
+          return { total: 0, matches: [], goToMatch() {} };
+        }
+        if (!doc || slideCount <= 0) return { total: 0, matches: [], goToMatch() {} };
+        const qLow = q.toLowerCase();
+        const matches = [];
+        for (let i = 0; i < slideTextCache.length; i++) {
+          const text = slideTextCache[i] || '';
+          const low = text.toLowerCase();
+          let pos = low.indexOf(qLow);
+          while (pos >= 0 && matches.length < 200) {
+            const start = Math.max(0, pos - 28);
+            const end = Math.min(text.length, pos + q.length + 32);
+            matches.push({
+              slideIndex: i,
+              slideNumber: i + 1,
+              snippet: `Diap. ${i + 1}: ${text.slice(start, end).replace(/\s+/g, ' ').trim()}`,
+            });
+            pos = low.indexOf(qLow, pos + q.length);
+          }
+        }
+        return {
+          total: matches.length,
+          matches,
+          goToMatch(idx) {
+            const m = matches[idx];
+            if (!m) return;
+            activeSearchQuery = q;
+            curIdx = m.slideIndex;
+            renderActiveSlide();
+          },
+        };
+      },
+      currentPosition() {
+        return { slideIndex: curIdx, zoomPct, fitMode };
+      },
+      restorePosition(pos) {
+        if (!pos) return;
+        if (pos.fitMode === 'width' || pos.fitMode === 'screen') fitMode = pos.fitMode;
+        if (pos.zoomPct) zoomPct = Math.max(50, Math.min(300, Number(pos.zoomPct) || 100));
+        if (Number.isFinite(Number(pos.slideIndex))) curIdx = Math.max(0, Math.min(slideCount - 1, Number(pos.slideIndex)));
+        renderActiveSlide();
+      },
+      close() {
+        closed = true;
+        if (thumbHydrateTimer) { clearTimeout(thumbHydrateTimer); thumbHydrateTimer = null; }
+        if (thumbObs) { try { thumbObs.disconnect(); } catch (_) {} thumbObs = null; }
+        thumbRecords = [];
+        if (unbindSwipe) { try { unbindSwipe(); } catch (_) {} unbindSwipe = null; }
+        if (pinchCtrl) { try { pinchCtrl.destroy(); } catch (_) {} pinchCtrl = null; }
+        if (resizeObs) { try { resizeObs.disconnect(); } catch (_) {} resizeObs = null; }
+        if (layout) { layout.remove(); layout = null; }
+        notesMap.clear();
+        slideTextCache = [];
+        doc = null;
+        rawBytes = null;
         slideCount = 0;
         host = null;
       },
@@ -1881,6 +2553,14 @@
     factory: createPptxRendererReader,
   });
 
+  register('ppt', {
+    engine: '@file-viewer/ppt',
+    version: '1.0.2',
+    license: 'Apache-2.0',
+    extensions: ['.ppt', '.pps', '.pot'],
+    factory: createPptLegacyReader,
+  });
+
   register('xlsx', {
     engine: '@office-kit/xlsx (+ SheetJS CE fallback .xls/.ods)',
     version: '0.28.1',
@@ -1899,6 +2579,10 @@
     buildSafeDocxSrcdoc,
     highlightHtmlText,
     buildSafePptxSlideSrcdoc,
+    detectPresentationMagic,
+    sanitizeSvgElementTree,
+    extractPptTextFramesText,
+    extractPptShapesText,
     sanitizeCssColor,
   };
 
