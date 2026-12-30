@@ -177,12 +177,13 @@ class LoopbackWebViewClient(
                     lower.endsWith(".json") -> "application/json"
                     lower.endsWith(".html") -> "text/html"
                     lower.endsWith(".png") -> "image/png"
+                    lower.endsWith(".woff2") -> "font/woff2"
                     lower.endsWith(".svg") -> "image/svg+xml"
                     lower.endsWith(".ico") -> "image/x-icon"
                     else -> "application/octet-stream"
                 }
                 val enc = when {
-                    mime == "application/wasm" || mime == "application/octet-stream" -> null
+                    mime == "application/wasm" || mime == "application/octet-stream" || mime == "font/woff2" -> null
                     mime.startsWith("image/") && mime != "image/svg+xml" -> null
                     else -> "utf-8"
                 }

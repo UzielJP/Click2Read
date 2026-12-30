@@ -211,25 +211,6 @@
       "sha256": "c9faa0df30ee75fad48054bbf494db9ce495a965caa396429c0bcd88434abaac"
     },
     {
-      "file": "pptxjs-v2.min.js",
-      "package": "@meshesha/pptxjs",
-      "version": "2.0.0",
-      "license": "MIT",
-      "origin": "https://github.com/meshesha/PPTXjs",
-      "note": "Read-only tree-shaken browser IIFE bundle (no PptxEditor, no exportPptx/exportOdp, dep: fflate MIT). Patched null-safe <a:tblPr> attrs and tableStyles lookup in table parser (jm). Zero CDN, zero SharedArrayBuffer.",
-      "bytes": 259996,
-      "sha256": "fee869067a7b997ce6098d22dd6a0420e6f92ced3abbcf55dbaef38c0b058dfd"
-    },
-    {
-      "file": "pptxjs-v2.css",
-      "package": "@meshesha/pptxjs",
-      "version": "2.0.0",
-      "license": "MIT",
-      "origin": "https://github.com/meshesha/PPTXjs",
-      "bytes": 11305,
-      "sha256": "3cd3bd07f0d3607b6bf0c78e3fcc673ca3cfdea9e19fbe3b824bc662a828bbab"
-    },
-    {
       "file": "office-kit-xlsx.min.js",
       "package": "@office-kit/xlsx",
       "version": "0.28.1",
@@ -238,6 +219,116 @@
       "note": "Read-only tree-shaken browser IIFE bundle (io/loadWorkbook + streaming/loadWorkbookStream + styles/cell helpers, deps: fflate MIT, saxes ISC). Zero writer, zero CDN, zero SharedArrayBuffer.",
       "bytes": 283179,
       "sha256": "dc59e70a5e6cdddef88446588bb1959dd73bc98a9379517db429cf8960b0ea43"
+    },
+    {
+      "file": "pptx-renderer.min.js",
+      "package": "@aiden0z/pptx-renderer",
+      "version": "1.4.0",
+      "license": "Apache-2.0",
+      "origin": "https://github.com/aiden0z/pptx-renderer",
+      "bytes": 1443531,
+      "sha256": "a38e0b792bd01570f1fa5ab240d32f3683efb5cad27de63f786d336a56a3029f",
+      "note": "Self-contained browser IIFE bundle (includes jszip MIT, echarts 6 Apache-2.0, mtx-decompressor). Zero CDN, zero SharedArrayBuffer, identical on PC and Android."
+    },
+    {
+      "file": "office-fonts.css",
+      "package": "click2read-office-fonts",
+      "version": "1.0.0",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 4595,
+      "sha256": "cb36e0a021c244e747c2736bcbd57c1d9bdbae93974dd760b5eee6e9c92ed7b6",
+      "note": "Local @font-face mappings: Carlito->Calibri, Arimo->Arial/Helvetica, Caladea->Cambria."
+    },
+    {
+      "file": "fonts/arimo-latin-400-italic.woff2",
+      "package": "@fontsource/arimo",
+      "version": "6.0.1",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 13360,
+      "sha256": "0d3636915b21000307a6cc0209a925ac03a50515aeefa1596a50b6a4520b40cd"
+    },
+    {
+      "file": "fonts/arimo-latin-400-normal.woff2",
+      "package": "@fontsource/arimo",
+      "version": "6.0.1",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 12156,
+      "sha256": "def78d375e531acc7bd733c6309bcaeba2c2aa53ffbfcf3faadd86b38515685c"
+    },
+    {
+      "file": "fonts/arimo-latin-700-italic.woff2",
+      "package": "@fontsource/arimo",
+      "version": "6.0.1",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 13344,
+      "sha256": "1c412c5165ab6240d470d64453359731c849b544d51c2ed5954dee9620574c4c"
+    },
+    {
+      "file": "fonts/arimo-latin-700-normal.woff2",
+      "package": "@fontsource/arimo",
+      "version": "6.0.1",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 12216,
+      "sha256": "2f28ec0956004544016b08d39968de0b1002182cab11db7fcfa70f0f6490fc6f"
+    },
+    {
+      "file": "fonts/caladea-latin-400-normal.woff2",
+      "package": "@fontsource/caladea",
+      "version": "6.0.1",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 20640,
+      "sha256": "d321db5311a19730e5b15145154ca389070065aa75446b924039b56b98dc4bf8"
+    },
+    {
+      "file": "fonts/caladea-latin-700-normal.woff2",
+      "package": "@fontsource/caladea",
+      "version": "6.0.1",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 20620,
+      "sha256": "093ea18d8593e3dd6df3d3685129c3abe7fa7500a64cb5e7074d1d4cd651e467"
+    },
+    {
+      "file": "fonts/carlito-latin-400-italic.woff2",
+      "package": "@fontsource/carlito",
+      "version": "6.0.1",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 31856,
+      "sha256": "a96af779d09cf13f036a805b43973a197139ab4678149067a1ce28b2ea957b49"
+    },
+    {
+      "file": "fonts/carlito-latin-400-normal.woff2",
+      "package": "@fontsource/carlito",
+      "version": "6.0.1",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 31436,
+      "sha256": "6dd0ce9ce6be98ddbc129087e566d5f8bf952622034ad44e3d18fef59c2d2e38"
+    },
+    {
+      "file": "fonts/carlito-latin-700-italic.woff2",
+      "package": "@fontsource/carlito",
+      "version": "6.0.1",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 32292,
+      "sha256": "9e9083b1f103d7179e8f26f6ac6aaae7eaaa433440ae7b0d22381724ca57d251"
+    },
+    {
+      "file": "fonts/carlito-latin-700-normal.woff2",
+      "package": "@fontsource/carlito",
+      "version": "6.0.1",
+      "license": "OFL-1.1",
+      "origin": "https://fontsource.org/",
+      "bytes": 32816,
+      "sha256": "6a1a91c76b1834bcf97e03657376e7e89395201909c2ad8221d2f2ab9c3ba475"
     }
   ]
 }

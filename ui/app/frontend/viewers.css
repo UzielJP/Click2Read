@@ -793,6 +793,9 @@
 .c2r-pptx-thumb.active .c2r-pptx-thumb-num { background: #1688d8; }
 .c2r-pptx-stage { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; background: #0e1722; border-radius: 8px; padding: 8px; touch-action: pan-y pinch-zoom; }
 .c2r-pptx-frame-wrap { position: relative; flex: none; overflow: hidden; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42); background: #fff; }
+.c2r-pptx-slide-surface { position: relative; transform-origin: 0 0; background: #fff; user-select: text; }
+.c2r-pptx-slide-surface mark.c2r-hit { background: #fff066; color: #111; border-radius: 2px; padding: 0 1px; }
+.c2r-pptx-pres-host { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
 .c2r-pptx-frame { border: 0; display: block; background: #fff; }
 .c2r-pptx-touch-shield { position: absolute; inset: 0; z-index: 2; background: transparent; pointer-events: none; }
 .c2r-pptx-notes { flex: 0 0 auto; max-height: 120px; overflow: auto; padding: 8px 12px; border-radius: 8px; background: #fffbe6; border: 1px solid #e6d58e; color: #40360f; font-size: 12.5px; white-space: pre-wrap; }

@@ -253,16 +253,36 @@ func (d *Daemon) handleSharedVendor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rel := strings.TrimPrefix(r.URL.Path, "/shared/vendor/")
-	if rel == "" || strings.Contains(rel, "\x00") || strings.Contains(rel, "\\") || strings.Contains(rel, "/") || strings.Contains(rel, "..") {
+	if rel == "" || strings.Contains(rel, "\x00") || strings.Contains(rel, "\\") || strings.Contains(rel, "..") {
 		http.Error(w, "ruta no permitida", http.StatusBadRequest)
 		return
+	}
+	isFontSubpath := false
+	if strings.Contains(rel, "/") {
+		if !strings.HasPrefix(rel, "fonts/") {
+			http.Error(w, "ruta no permitida", http.StatusBadRequest)
+			return
+		}
+		rest := strings.TrimPrefix(rel, "fonts/")
+		if rest == "" || strings.Contains(rest, "/") || !strings.HasSuffix(strings.ToLower(rest), ".woff2") {
+			http.Error(w, "ruta no permitida", http.StatusBadRequest)
+			return
+		}
+		isFontSubpath = true
 	}
 	absBase, err := filepath.Abs(vendorDir)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	absTarget := filepath.Clean(filepath.Join(absBase, rel))
+	if isFontSubpath {
+		fontsDir := filepath.Join(absBase, "fonts")
+		if dfi, derr := os.Lstat(fontsDir); derr != nil || dfi.Mode()&os.ModeSymlink != 0 || !dfi.IsDir() {
+			http.NotFound(w, r)
+			return
+		}
+	}
+	absTarget := filepath.Clean(filepath.Join(absBase, filepath.FromSlash(rel)))
 	if absTarget != absBase && !strings.HasPrefix(absTarget, absBase+string(os.PathSeparator)) {
 		http.Error(w, "ruta no permitida", http.StatusForbidden)
 		return
@@ -283,6 +303,8 @@ func (d *Daemon) handleSharedVendor(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasSuffix(lower, ".wasm"):
 		w.Header().Set("Content-Type", "application/wasm")
+	case strings.HasSuffix(lower, ".woff2"):
+		w.Header().Set("Content-Type", "font/woff2")
 	case strings.HasSuffix(lower, ".js"), strings.HasSuffix(lower, ".mjs"):
 		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 	case strings.HasSuffix(lower, ".css"):

@@ -95,7 +95,7 @@ test('ZipGuard acepta paquetes OOXML válidos y bloquea bombas ZIP y traversal',
 test('OfficeReaderRegistry resuelve DOCX/PPTX/XLSX/ODS y permanece independiente de FileAdapter', () => {
   const reg = OR.OfficeReaderRegistry;
   assert.equal(reg.resolve('.docx').engine, 'docx-preview');
-  assert.equal(reg.resolve('deck.pptx').engine, '@meshesha/pptxjs');
+  assert.equal(reg.resolve('deck.pptx').engine, '@aiden0z/pptx-renderer');
   assert.equal(reg.resolve('libro.xlsx').id, 'xlsx');
   assert.equal(reg.resolve('viejo.ods').id, 'xlsx');
   assert.equal(reg.resolve('viejo.xls').id, 'xlsx');
@@ -162,8 +162,9 @@ test('srcdoc de DOCX y PPTXjs v2 incluye CSP estricto y elimina scripts', () => 
   assert.equal(OR.stripHtmlToText('<div>Hola <b>mundo</b> &amp; más</div>'), 'Hola mundo & más');
 
   const readersSrc = fs.readFileSync(path.join(__dirname, 'office-readers.js'), 'utf8');
-  assert.ok(readersSrc.includes('escapeHtmlText(entry.error)'), 'error de diapositiva debe escaparse y mostrarse');
-  assert.ok(readersSrc.includes("callbacks.onWarning"), 'error de diapositiva debe notificarse sin silencio');
+  assert.ok(readersSrc.includes('callbacks.onWarning'), 'error de diapositiva debe notificarse sin silencio');
+  assert.ok(readersSrc.includes('renderSlideToContainer'), 'lector PPTX debe usar @aiden0z/pptx-renderer DOM directo sin iframe');
+  assert.ok(readersSrc.includes('renderThumbnailToContainer'), 'lector PPTX debe generar miniaturas visuales reales');
   const unifiedSrc = fs.readFileSync(path.join(__dirname, 'unified-viewer.js'), 'utf8');
   assert.ok(unifiedSrc.includes('onCompatibilityFallback'), 'unified-viewer debe soportar botón explícito de compatibilidad');
   assert.ok(!/presCtrl\.(isActive|enter|exit|destroy)\(/.test(unifiedSrc), 'unified-viewer debe usar la API real open/close/isOpen/getStage de createPresentationController');
@@ -206,7 +207,12 @@ test('regresión estructural: solo lectura en viewers-docs.js y file-adapter.js 
   assert.ok(docsSrc.includes('openUnifiedOffice'), 'viewers-docs.js debe delegar a UnifiedViewer');
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'ui/app/frontend/vendor/MANIFEST.json'), 'utf8'));
   const names = manifest.files.map((f) => f.file);
-  assert.ok(names.includes('pptxjs-v2.min.js'));
+  assert.ok(names.includes('pptx-renderer.min.js'));
+  assert.ok(names.includes('office-fonts.css'));
+  assert.ok(names.includes('fonts/carlito-latin-400-normal.woff2'));
+  assert.ok(names.includes('fonts/arimo-latin-400-normal.woff2'));
+  assert.ok(names.includes('fonts/caladea-latin-400-normal.woff2'));
+  assert.ok(!names.includes('pptxjs-v2.min.js'), 'pptxjs-v2 debe haber sido reemplazado');
   assert.ok(names.includes('office-kit-xlsx.min.js'));
   assert.equal(manifest.files.find((f) => f.file === 'docx-preview.min.js').version, '0.4.1');
 });

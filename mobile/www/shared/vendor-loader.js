@@ -257,32 +257,28 @@
     return sqlPromise;
   }
 
-  let pptxV2CssPromise = null;
-  async function loadPptxJsV2() {
-    if (!global.Click2ReadPptxV2) {
-      await loadScriptOnce('pptxjs-v2.min.js');
-    }
-    if (!global.Click2ReadPptxV2 || typeof global.Click2ReadPptxV2.loadPptx !== 'function') {
-      throw new Error('PPTXjs v2 no se inicializó correctamente.');
-    }
-    return global.Click2ReadPptxV2;
+  let officeFontsLoaded = false;
+  function ensureOfficeMetricFonts() {
+    if (officeFontsLoaded || typeof document === 'undefined') return;
+    officeFontsLoaded = true;
+    const href = vendorBase() + 'office-fonts.css';
+    if (document.querySelector('link[data-c2r-office-fonts="1"]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.setAttribute('data-c2r-office-fonts', '1');
+    document.head.appendChild(link);
   }
 
-  async function loadPptxJsV2CssText() {
-    if (pptxV2CssPromise) return pptxV2CssPromise;
-    pptxV2CssPromise = fetch(vendorBase() + 'pptxjs-v2.css', { cache: 'force-cache' })
-      .then((res) => {
-        if (!res.ok) {
-          pptxV2CssPromise = null;
-          return '';
-        }
-        return res.text();
-      })
-      .catch(() => {
-        pptxV2CssPromise = null;
-        return '';
-      });
-    return pptxV2CssPromise;
+  async function loadPptxRenderer() {
+    ensureOfficeMetricFonts();
+    if (!global.Click2ReadPptxRenderer) {
+      await loadScriptOnce('pptx-renderer.min.js');
+    }
+    if (!global.Click2ReadPptxRenderer || typeof global.Click2ReadPptxRenderer.PptxViewer !== 'function') {
+      throw new Error('@aiden0z/pptx-renderer no se inicializó correctamente.');
+    }
+    return global.Click2ReadPptxRenderer;
   }
 
   async function loadOfficeKitXlsx() {
@@ -297,6 +293,7 @@
 
   global.Click2ReadVendor = {
     vendorBase,
+    ensureOfficeMetricFonts,
     loadPDFJS,
     loadPDFLib,
     loadJSZip,
@@ -304,8 +301,7 @@
     loadSheetJS,
     loadOfficeKitXlsx,
     loadPptxViewJS,
-    loadPptxJsV2,
-    loadPptxJsV2CssText,
+    loadPptxRenderer,
     loadEpubJS,
     loadLibArchive,
     loadThreeJS,

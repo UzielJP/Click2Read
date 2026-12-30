@@ -62,17 +62,6 @@
       fallbackHandle = h || null;
     }
 
-    async function switchToLibreOffice() {
-      if (switchTriggered || !ctx || typeof ctx.onLibreOfficePdf !== 'function') return;
-      switchTriggered = true;
-      closed = true;
-      if (onKeyDown) { document.removeEventListener('keydown', onKeyDown, true); onKeyDown = null; }
-      if (presCtrl) { try { presCtrl.close(); } catch (_) {} presCtrl = null; }
-      try { reader.close(); } catch (_) {}
-      const h = await ctx.onLibreOfficePdf();
-      fallbackHandle = h || null;
-    }
-
     const bar = el('div', { className: 'v-toolbar c2r-unified-bar' });
     const badge = el('span', { className: 'v-lang-badge' }, String(input.ext || '').replace('.', '').toUpperCase() || 'OFFICE');
     const readOnlyPill = el('span', { className: 'muted-note c2r-ro-pill' }, 'Solo lectura');
@@ -224,15 +213,9 @@
         ? el('button', { className: 'pill-btn blue sm', type: 'button', title: 'Mostrar u ocultar miniaturas' }, 'Miniaturas')
         : null;
       const bNotes = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Notas');
-      const bSelect = (typeof reader.toggleTextSelectMode === 'function' && typeof reader.isMobile === 'function' && reader.isMobile())
-        ? el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alternar entre gestos táctiles y selección de texto' }, 'Sel. texto')
-        : null;
       const bPres = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Presentar');
       const bCanvas = (ctx && typeof ctx.onCompatibilityFallback === 'function')
         ? el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Cambiar al motor PptxViewJS (Canvas)' }, 'Motor: Canvas')
-        : null;
-      const bLO = (!isAndroid && ctx && ctx.libreOfficeAvailable && typeof ctx.onLibreOfficePdf === 'function')
-        ? el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Convertir localmente con LibreOffice a PDF' }, 'Fidelidad LibreOffice (PDF)')
         : null;
 
       updateSlideLabel = () => {
@@ -262,16 +245,7 @@
           bThumbs.classList.toggle('silver', !on);
         };
       }
-      if (bSelect) {
-        bSelect.onclick = () => {
-          const on = reader.toggleTextSelectMode();
-          bSelect.classList.toggle('blue', on);
-          bSelect.classList.toggle('silver', !on);
-          bSelect.textContent = on ? 'Gestos' : 'Sel. texto';
-        };
-      }
       if (bCanvas) bCanvas.onclick = switchToFallback;
-      if (bLO) bLO.onclick = switchToLibreOffice;
       bNotes.onclick = () => {
         const on = reader.toggleNotes();
         bNotes.classList.toggle('blue', on);
@@ -281,33 +255,14 @@
       btnIn.onclick = () => { const z = Math.min(300, reader.getZoom() + 25); reader.setZoom(z); lblZoom.textContent = z + ' %'; persistPos(); };
 
       if (VC && typeof VC.createPresentationController === 'function') {
-        let presFrame = null;
         const renderPresSlide = () => {
           if (!presCtrl || !presCtrl.isOpen()) return;
           const pStage = presCtrl.getStage();
-          if (!pStage || typeof reader.getActiveSlideInfo !== 'function') return;
-          const sl = reader.getActiveSlideInfo();
-          if (!presFrame || presFrame.parentNode !== pStage) {
-            pStage.textContent = '';
-            presFrame = el('iframe', {
-              className: 'c2r-pptx-frame',
-              sandbox: '',
-              title: 'Presentación PowerPoint (solo lectura)',
-            });
-            pStage.appendChild(presFrame);
+          if (!pStage) return;
+          if (typeof reader.mountPresentationSlide === 'function') {
+            const mounted = reader.mountPresentationSlide(pStage);
+            presCtrl.update(reader.getSlideIndex(), reader.getSlideCount(), (mounted && mounted.notes) || '');
           }
-          const sw = Math.max(100, Number(sl.width) || 960);
-          const sh = Math.max(100, Number(sl.height) || 540);
-          const availW = Math.max(200, (pStage.clientWidth || global.innerWidth || 960) - 24);
-          const availH = Math.max(160, (pStage.clientHeight || global.innerHeight || 540) - 24);
-          const scale = Math.max(0.15, Math.min(availW / sw, availH / sh));
-          presFrame.style.width = sw + 'px';
-          presFrame.style.height = sh + 'px';
-          presFrame.style.transformOrigin = 'center center';
-          presFrame.style.transform = `scale(${scale.toFixed(4)})`;
-          presFrame.style.flex = 'none';
-          presFrame.srcdoc = sl.srcdoc || '';
-          presCtrl.update(reader.getSlideIndex(), reader.getSlideCount(), sl.notes || '');
         };
         presCtrl = VC.createPresentationController({
           title: meta.title || 'Presentación',
@@ -319,7 +274,7 @@
           },
           onResize: () => renderPresSlide(),
           onClose: () => {
-            if (presFrame) { presFrame.srcdoc = ''; presFrame.remove(); presFrame = null; }
+            if (typeof reader.disposePresentationSlide === 'function') reader.disposePresentationSlide();
             bPres.textContent = 'Presentar';
           },
         });
@@ -336,11 +291,8 @@
       }
       bar.append(bPrev, jumpInp, slideTotal, bNext, bFit);
       if (bThumbs) bar.appendChild(bThumbs);
-      bar.append(btnOut, lblZoom, btnIn, bNotes);
-      if (bSelect) bar.appendChild(bSelect);
-      bar.appendChild(bPres);
+      bar.append(btnOut, lblZoom, btnIn, bNotes, bPres);
       if (bCanvas) bar.appendChild(bCanvas);
-      if (bLO) bar.appendChild(bLO);
       updateSlideLabel();
     } else if (fmt === 'xlsx' || fmt === 'xlsm' || fmt === 'xls' || fmt === 'xlsb' || fmt === 'ods' || fmt === 'fods') {
       const fInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Filtrar filas…', style: { maxWidth: '160px', minHeight: '30px' } });

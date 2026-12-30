@@ -393,12 +393,25 @@ func TestDaemonSharedVendorServesLoopbackWorkersAndBlocksTraversalAndForeignOrig
 	if err := os.WriteFile(filepath.Join(vendorDir, "worker-bundle.js"), []byte("export const ok = true;\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	fontsDir := filepath.Join(vendorDir, "fonts")
+	if err := os.MkdirAll(filepath.Join(fontsDir, "nested"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fontsDir, "test-metric.woff2"), []byte("wOF2test"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fontsDir, "evil.js"), []byte("alert(1)"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fontsDir, "nested", "a.woff2"), []byte("wOF2nested"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("CLICK2READ_TEMPLATE_VENDOR_DIR", vendorDir)
 
 	d := &Daemon{token: "tok-vendor-loopback", stateDir: t.TempDir()}
 	h := d.api()
 
-	// GET sin token desde loopback sirve WASM/JS con MIME correcto y CORP/CORS.
+	// GET sin token desde loopback sirve WASM/JS/woff2 con MIME correcto y CORP/CORS.
 	reqWasm := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210/shared/vendor/libarchive.wasm", nil)
 	recWasm := httptest.NewRecorder()
 	h.ServeHTTP(recWasm, reqWasm)
@@ -414,6 +427,16 @@ func TestDaemonSharedVendorServesLoopbackWorkersAndBlocksTraversalAndForeignOrig
 	h.ServeHTTP(recJS, reqJS)
 	if recJS.Code != http.StatusOK || !strings.Contains(recJS.Header().Get("Content-Type"), "application/javascript") {
 		t.Fatalf("GET /shared/vendor/worker-bundle.js dio %d ct=%q", recJS.Code, recJS.Header().Get("Content-Type"))
+	}
+
+	reqFont := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210/shared/vendor/fonts/test-metric.woff2", nil)
+	recFont := httptest.NewRecorder()
+	h.ServeHTTP(recFont, reqFont)
+	if recFont.Code != http.StatusOK || recFont.Header().Get("Content-Type") != "font/woff2" {
+		t.Fatalf("GET /shared/vendor/fonts/test-metric.woff2 dio %d ct=%q", recFont.Code, recFont.Header().Get("Content-Type"))
+	}
+	if recFont.Header().Get("X-Content-Type-Options") != "nosniff" || recFont.Header().Get("Cross-Origin-Resource-Policy") != "cross-origin" {
+		t.Fatalf("faltan cabeceras de seguridad en /shared/vendor/fonts/: %+v", recFont.Header())
 	}
 
 	// GET con Origin ajeno o Host ajeno se bloquea con 403.
@@ -432,10 +455,13 @@ func TestDaemonSharedVendorServesLoopbackWorkersAndBlocksTraversalAndForeignOrig
 		t.Fatalf("Host ajeno en /shared/vendor/ debía dar 403, dio %d", recBadHost.Code)
 	}
 
-	// Traversal y subdirectorios se rechazan.
+	// Traversal, subdirectorios arbitrarios y extensiones no permitidas bajo fonts/ se rechazan.
 	for _, bad := range []string{
 		"/shared/vendor/../secret.txt",
 		"/shared/vendor/%2e%2e/secret.txt",
+		"/shared/vendor/fonts/../secret.txt",
+		"/shared/vendor/fonts/evil.js",
+		"/shared/vendor/fonts/nested/a.woff2",
 		"/shared/vendor/sub/a.js",
 		"/shared/vendor/a%5cb.js",
 	} {

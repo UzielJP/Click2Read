@@ -74,8 +74,18 @@ const VENDOR_FILES = [
   'vendor/pako_inflate.min.js',
   'vendor/utif.js',
   'vendor/ag-psd.bundle.js',
-  'vendor/pptxjs-v2.min.js',
-  'vendor/pptxjs-v2.css',
+  'vendor/pptx-renderer.min.js',
+  'vendor/office-fonts.css',
+  'vendor/fonts/carlito-latin-400-normal.woff2',
+  'vendor/fonts/carlito-latin-700-normal.woff2',
+  'vendor/fonts/carlito-latin-400-italic.woff2',
+  'vendor/fonts/carlito-latin-700-italic.woff2',
+  'vendor/fonts/arimo-latin-400-normal.woff2',
+  'vendor/fonts/arimo-latin-700-normal.woff2',
+  'vendor/fonts/arimo-latin-400-italic.woff2',
+  'vendor/fonts/arimo-latin-700-italic.woff2',
+  'vendor/fonts/caladea-latin-400-normal.woff2',
+  'vendor/fonts/caladea-latin-700-normal.woff2',
   'vendor/office-kit-xlsx.min.js'
 ];
 

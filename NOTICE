@@ -131,13 +131,19 @@ SHA-256 in ui/app/frontend/vendor/MANIFEST.json; core Go motor remains
     Attribution: Copyright (c) 2016 Agamnentzar and ag-psd contributors
     https://github.com/Agamnentzar/ag-psd
 
-16. @meshesha/pptxjs (pinned version 2.0.0, read-only viewer bundle; bundles fflate)
-    License: MIT License (fflate: MIT License)
-    Attribution: Copyright (c) meshesha / PPTXjs contributors; Copyright (c) 2023 Arjun Barrett (fflate)
-    https://github.com/meshesha/PPTXjs
-    (Tree-shaken read-only browser IIFE build excluding PptxEditor, exportPptx and exportOdp; zero CDN, zero SharedArrayBuffer.)
+16. @aiden0z/pptx-renderer (pinned version 1.4.0, browser bundle; includes jszip, echarts 6, mtx-decompressor)
+    License: Apache License 2.0 (jszip: MIT License; echarts: Apache License 2.0; mtx-decompressor: MIT License)
+    Attribution: Copyright (c) aiden0z / pptx-renderer contributors; Apache ECharts contributors; JSZip contributors
+    https://github.com/aiden0z/pptx-renderer
+    (Self-contained browser IIFE build; zero CDN, zero SharedArrayBuffer, identical on PC and Android.)
 
-17. @office-kit/xlsx (pinned version 0.28.1, read-only parser bundle; bundles fflate and saxes)
+17. Metric-compatible Office Fonts (@fontsource/carlito 6.0.1, @fontsource/arimo 6.0.1, @fontsource/caladea 6.0.1)
+    License: SIL Open Font License 1.1 (OFL-1.1)
+    Attribution: Google / Crosextra (Carlito, Arimo, Caladea) via Fontsource
+    https://fontsource.org/
+    (Local .woff2 latin subsets providing exact Calibri/Arial/Cambria metrics offline.)
+
+18. @office-kit/xlsx (pinned version 0.28.1, read-only parser bundle; bundles fflate and saxes)
     License: MIT License (fflate: MIT License; saxes: ISC License)
     Attribution: Copyright (c) office-kit contributors; Copyright (c) 2023 Arjun Barrett (fflate); Copyright (c) 2018 Louis-Dominique Dubeau (saxes)
     https://github.com/office-kit/xlsx

@@ -397,6 +397,9 @@
         if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadDocxPreview !== 'function') {
           throw new Error('Cargador docx-preview no disponible.');
         }
+        if (typeof global.Click2ReadVendor.ensureOfficeMetricFonts === 'function') {
+          global.Click2ReadVendor.ensureOfficeMetricFonts();
+        }
         docxLib = await global.Click2ReadVendor.loadDocxPreview();
         if (closed) return;
 
@@ -501,48 +504,99 @@
   }
 
   // ============================================================================
-  // 2. Lector PPTX (@meshesha/pptxjs 2.0.0 HTML/SVG, MIT, solo visor perezoso)
+  // 2. Lector PPTX (@aiden0z/pptx-renderer 1.4.0, Apache-2.0 — 100 % autocontenido,
+  //    idéntico en PC y Android, DOM/SVG/ECharts directo sin iframe ni LibreOffice)
   // ============================================================================
-  function createPptxV2Reader() {
+  function clearDomHighlights(rootEl) {
+    if (!rootEl) return;
+    const marks = rootEl.querySelectorAll('mark.c2r-hit');
+    marks.forEach((m) => {
+      const parent = m.parentNode;
+      if (!parent) return;
+      parent.replaceChild(document.createTextNode(m.textContent || ''), m);
+      if (typeof parent.normalize === 'function') parent.normalize();
+    });
+  }
+
+  function applyDomHighlights(rootEl, query) {
+    clearDomHighlights(rootEl);
+    const q = String(query || '').trim();
+    if (!q || !rootEl || typeof document.createTreeWalker !== 'function') return 0;
+    const qLow = q.toLowerCase();
+    const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node || !node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const p = node.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        const tag = p.tagName ? p.tagName.toLowerCase() : '';
+        if (tag === 'script' || tag === 'style' || tag === 'mark') return NodeFilter.FILTER_REJECT;
+        return node.nodeValue.toLowerCase().includes(qLow) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    const hits = [];
+    let cur = walker.nextNode();
+    while (cur) { hits.push(cur); cur = walker.nextNode(); }
+    let total = 0;
+    hits.forEach((txtNode) => {
+      const val = txtNode.nodeValue || '';
+      const low = val.toLowerCase();
+      let idx = low.indexOf(qLow);
+      if (idx < 0) return;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      while (idx >= 0) {
+        if (idx > last) frag.appendChild(document.createTextNode(val.slice(last, idx)));
+        const mk = document.createElement('mark');
+        mk.className = 'c2r-hit';
+        mk.textContent = val.slice(idx, idx + q.length);
+        frag.appendChild(mk);
+        total++;
+        last = idx + q.length;
+        idx = low.indexOf(qLow, last);
+      }
+      if (last < val.length) frag.appendChild(document.createTextNode(val.slice(last)));
+      if (txtNode.parentNode) txtNode.parentNode.replaceChild(frag, txtNode);
+    });
+    return total;
+  }
+
+  function createPptxRendererReader() {
     let closed = false;
     let host = null;
-    let pptxLib = null;
-    let pkg = null;
-    let cssBase = '';
-    let slidesList = [];
-    let slideWidth = 960;
-    let slideHeight = 540;
+    let viewer = null;
+    let scratchHost = null;
+    let slideCount = 0;
+    let slideWidth = 1280;
+    let slideHeight = 720;
     let curIdx = 0;
     let fitMode = 'screen';
     let zoomPct = 100;
     let showNotes = false;
-    let slideCache = null;
-    let slideTextCache = new Map();
+    let showThumbs = true;
+    let isMobileMode = false;
+    let activeSearchQuery = '';
+    let activeSlideHandle = null;
+    let presHandle = null;
+    let notesMap = new Map();
     let callbacks = {};
 
     let layout = null;
     let stage = null;
     let frameWrap = null;
-    let slideFrame = null;
-    let touchShield = null;
+    let slideSurface = null;
     let thumbStrip = null;
     let thumbObs = null;
-    let thumbFrames = [];
+    let thumbRecords = [];
     let notesPanel = null;
-    let slideCounter = null;
     let resizeObs = null;
     let unbindSwipe = null;
     let pinchCtrl = null;
-    let showThumbs = true;
-    let textSelectMode = false;
-    let isMobileMode = false;
-    let activeSearchQuery = '';
     let thumbHydrateTimer = null;
 
     let meta = {
       format: 'pptx',
-      engine: 'pptxjs-v2',
-      engineVersion: '2.0.0',
+      engine: '@aiden0z/pptx-renderer',
+      engineVersion: '1.4.0',
       title: '',
       author: '',
       unitLabel: 'diapositivas',
@@ -551,81 +605,70 @@
       warnings: [],
     };
 
-    function getRenderedSlide(index) {
-      const info = slidesList[index];
-      if (!info || !pkg || !pptxLib) return null;
-      const cached = slideCache.get(index);
-      if (cached) return cached;
-      const res = pptxLib.renderPresentation(pkg, {
-        slides: [info.number],
-        externalMedia: false,
-        mediaProcess: true,
-        themeProcess: true,
-        onWarning: (w) => {
-          const msg = w && w.message ? String(w.message) : '';
-          if (msg && meta.warnings.length < 10 && !meta.warnings.includes(msg)) meta.warnings.push(msg);
-        },
-      });
-      if (res.width > 0 && res.height > 0) {
-        slideWidth = res.width;
-        slideHeight = res.height;
+    function disposeActiveSlide() {
+      if (activeSlideHandle && typeof activeSlideHandle.dispose === 'function') {
+        try { activeSlideHandle.dispose(); } catch (_) {}
       }
-      const sl = res.slides && res.slides[0];
-      if (!sl) return null;
-      const entry = {
-        number: sl.number,
-        html: sl.html || '',
-        css: res.css || '',
-        notes: sl.notes || '',
-        error: sl.error ? String(sl.error.message || sl.error) : '',
-        plainText: stripHtmlToText(sl.html || ''),
-      };
-      slideTextCache.set(index, entry.plainText);
-      slideCache.set(index, entry);
-      return entry;
+      activeSlideHandle = null;
+      if (slideSurface) slideSurface.textContent = '';
     }
 
     function applyScale() {
-      if (!stage || !frameWrap || !slideFrame) return;
-      const availW = Math.max(200, (stage.clientWidth || global.innerWidth || 360) - 24);
-      const availH = Math.max(160, (stage.clientHeight || (global.innerHeight || 640) - 180) - 24);
+      if (!stage || !frameWrap || !slideSurface) return;
+      const availW = Math.max(180, (stage.clientWidth || global.innerWidth || 360) - 24);
+      const availH = Math.max(140, (stage.clientHeight || (global.innerHeight || 640) - 200) - 24);
       const baseScale = fitMode === 'width'
-        ? (availW / slideWidth)
-        : Math.min(availW / slideWidth, availH / slideHeight);
+        ? (availW / Math.max(1, slideWidth))
+        : Math.min(availW / Math.max(1, slideWidth), availH / Math.max(1, slideHeight));
       const effScale = Math.max(0.15, Math.min(3.5, baseScale * (zoomPct / 100)));
-      const dispW = Math.round(slideWidth * effScale);
-      const dispH = Math.round(slideHeight * effScale);
+      const dispW = Math.max(1, Math.round(slideWidth * effScale));
+      const dispH = Math.max(1, Math.round(slideHeight * effScale));
       frameWrap.style.width = dispW + 'px';
       frameWrap.style.height = dispH + 'px';
-      slideFrame.style.width = slideWidth + 'px';
-      slideFrame.style.height = slideHeight + 'px';
-      slideFrame.style.transformOrigin = '0 0';
-      slideFrame.style.transform = `scale(${effScale.toFixed(4)})`;
+      slideSurface.style.width = slideWidth + 'px';
+      slideSurface.style.height = slideHeight + 'px';
+      slideSurface.style.transformOrigin = '0 0';
+      slideSurface.style.transform = `scale(${effScale.toFixed(4)})`;
     }
 
     function renderActiveSlide() {
-      if (closed || !slidesList.length) return;
-      curIdx = Math.max(0, Math.min(slidesList.length - 1, curIdx));
-      const entry = getRenderedSlide(curIdx);
-      if (!entry) return;
-      if (entry.error) {
-        const msg = `Diapositiva ${entry.number}: ${entry.error}`;
+      if (closed || !viewer || slideCount <= 0 || !slideSurface) return;
+      curIdx = Math.max(0, Math.min(slideCount - 1, curIdx));
+      disposeActiveSlide();
+      try {
+        activeSlideHandle = viewer.renderSlideToContainer(curIdx, slideSurface, 1);
+        if (activeSearchQuery) applyDomHighlights(slideSurface, activeSearchQuery);
+        if (typeof callbacks.onClearWarning === 'function') callbacks.onClearWarning();
+      } catch (err) {
+        const msg = `Diapositiva ${curIdx + 1}: ${err && err.message ? err.message : String(err)}`;
         if (meta.warnings.length < 20 && !meta.warnings.includes(msg)) meta.warnings.push(msg);
         if (typeof callbacks.onWarning === 'function') callbacks.onWarning(msg);
-        const safeBox =
-          `<div style="box-sizing:border-box;width:${slideWidth}px;height:${slideHeight}px;padding:36px;background:#fff4f4;color:#6f1d1b;display:flex;flex-direction:column;justify-content:center;gap:10px;border:2px solid #e0a3a1;font-family:system-ui,-apple-system,sans-serif">` +
-          `<strong style="font-size:20px">No se pudo renderizar la diapositiva ${entry.number}</strong>` +
-          `<p style="margin:0;font-size:14px;line-height:1.45">${escapeHtmlText(entry.error)}</p>` +
-          `<p style="margin:0;font-size:12px;opacity:.85">Podés continuar navegando o abrir el archivo externamente.</p>` +
-          `</div>`;
-        slideFrame.srcdoc = buildSafePptxSlideSrcdoc(cssBase, '', safeBox, slideWidth, slideHeight, '');
-      } else {
-        if (typeof callbacks.onClearWarning === 'function') callbacks.onClearWarning();
-        slideFrame.srcdoc = buildSafePptxSlideSrcdoc(cssBase, entry.css, entry.html, slideWidth, slideHeight, activeSearchQuery);
+        slideSurface.textContent = '';
+        const box = el('div', {
+          style: {
+            width: slideWidth + 'px',
+            height: slideHeight + 'px',
+            boxSizing: 'border-box',
+            padding: '40px',
+            background: '#fff4f4',
+            color: '#6f1d1b',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: '12px',
+            fontFamily: 'system-ui, sans-serif',
+          },
+        });
+        box.append(
+          el('strong', { style: { fontSize: '24px' } }, `No se pudo renderizar la diapositiva ${curIdx + 1}`),
+          el('p', { style: { margin: '0', fontSize: '16px' } }, String(err && err.message ? err.message : err))
+        );
+        slideSurface.appendChild(box);
       }
-      if (slideCounter) slideCounter.textContent = `${curIdx + 1} / ${slidesList.length}`;
+
       if (notesPanel) {
-        notesPanel.textContent = entry.notes ? entry.notes : 'Esta diapositiva no tiene notas del presentador.';
+        const noteText = notesMap.get(curIdx + 1) || '';
+        notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
         notesPanel.classList.toggle('hidden', !showNotes);
       }
       if (thumbStrip) {
@@ -643,59 +686,40 @@
       }
       applyScale();
       if (typeof callbacks.onStateChange === 'function') {
-        callbacks.onStateChange({ slideIndex: curIdx, total: slidesList.length, hasNotes: !!entry.notes });
+        callbacks.onStateChange({ slideIndex: curIdx, total: slideCount, hasNotes: !!notesMap.get(curIdx + 1) });
       }
     }
 
-    function applyTouchShield() {
-      if (!touchShield) return;
-      const intercept = isMobileMode && !textSelectMode;
-      touchShield.style.pointerEvents = intercept ? 'auto' : 'none';
-      touchShield.style.touchAction = intercept ? 'pan-y pinch-zoom' : 'auto';
-    }
-
     function thumbDimensions() {
-      const thumbW = isMobileMode ? 92 : 112;
+      const thumbW = isMobileMode ? 96 : 116;
       const aspect = Math.max(0.45, Math.min(2.4, slideWidth / Math.max(1, slideHeight)));
-      const thumbH = Math.max(40, Math.min(110, Math.round(thumbW / aspect)));
+      const thumbH = Math.max(42, Math.min(110, Math.round(thumbW / aspect)));
       return { thumbW, thumbH };
     }
 
     function hydrateThumb(idx) {
-      if (closed || idx < 0 || idx >= thumbFrames.length) return;
-      const rec = thumbFrames[idx];
+      if (closed || !viewer || idx < 0 || idx >= thumbRecords.length) return;
+      const rec = thumbRecords[idx];
       if (!rec || rec.loaded) return;
       try {
-        const entry = getRenderedSlide(idx);
-        if (!entry) return;
         const { thumbW, thumbH } = thumbDimensions();
         const scale = Math.min(thumbW / Math.max(1, slideWidth), thumbH / Math.max(1, slideHeight));
-        rec.frame.style.width = slideWidth + 'px';
-        rec.frame.style.height = slideHeight + 'px';
-        rec.frame.style.transformOrigin = '0 0';
-        rec.frame.style.transform = `scale(${scale.toFixed(4)})`;
-        if (entry.error) {
-          rec.frame.srcdoc = buildSafePptxSlideSrcdoc(
-            cssBase,
-            '',
-            `<div style="width:${slideWidth}px;height:${slideHeight}px;display:flex;align-items:center;justify-content:center;background:#fff4f4;color:#8b1e1e;font-size:48px;font-family:sans-serif">!</div>`,
-            slideWidth,
-            slideHeight,
-            ''
-          );
-        } else {
-          rec.frame.srcdoc = buildSafePptxSlideSrcdoc(cssBase, entry.css, entry.html, slideWidth, slideHeight, '');
-        }
+        rec.stageBox.textContent = '';
+        rec.handle = viewer.renderThumbnailToContainer(idx, rec.stageBox, { scale });
         rec.loaded = true;
       } catch (_) {}
     }
 
     function pruneDistantThumbs() {
-      if (slidesList.length <= 24) return;
-      for (let i = 0; i < thumbFrames.length; i++) {
-        const rec = thumbFrames[i];
+      if (slideCount <= 24) return;
+      for (let i = 0; i < thumbRecords.length; i++) {
+        const rec = thumbRecords[i];
         if (rec && rec.loaded && Math.abs(i - curIdx) > 10) {
-          rec.frame.srcdoc = '';
+          if (rec.handle && typeof rec.handle.dispose === 'function') {
+            try { rec.handle.dispose(); } catch (_) {}
+          }
+          rec.handle = null;
+          rec.stageBox.textContent = '';
           rec.loaded = false;
         }
       }
@@ -705,36 +729,32 @@
       if (!thumbStrip) return;
       if (thumbObs) { try { thumbObs.disconnect(); } catch (_) {} thumbObs = null; }
       if (thumbHydrateTimer) { clearTimeout(thumbHydrateTimer); thumbHydrateTimer = null; }
+      thumbRecords.forEach((rec) => {
+        if (rec.handle && typeof rec.handle.dispose === 'function') {
+          try { rec.handle.dispose(); } catch (_) {}
+        }
+      });
       thumbStrip.textContent = '';
-      thumbFrames = [];
+      thumbRecords = [];
       const { thumbW, thumbH } = thumbDimensions();
-      slidesList.forEach((info, i) => {
+      for (let i = 0; i < slideCount; i++) {
         const stageBox = el('span', {
           className: 'c2r-pptx-thumb-stage',
           style: { width: thumbW + 'px', height: thumbH + 'px' },
         });
-        const tFrame = el('iframe', {
-          className: 'c2r-pptx-thumb-frame',
-          sandbox: '',
-          tabindex: '-1',
-          'aria-hidden': 'true',
-          title: `Miniatura ${info.number}`,
-        });
-        stageBox.appendChild(tFrame);
-        const numBadge = el('span', { className: 'c2r-pptx-thumb-num' }, String(info.number));
+        const numBadge = el('span', { className: 'c2r-pptx-thumb-num' }, String(i + 1));
         const b = el('button', {
           type: 'button',
           className: 'c2r-pptx-thumb' + (i === curIdx ? ' active' : ''),
           'data-slide-idx': String(i),
-          title: `Ir a diapositiva ${info.number}`,
-          'aria-label': `Diapositiva ${info.number}`,
+          title: `Ir a diapositiva ${i + 1}`,
+          'aria-label': `Diapositiva ${i + 1}`,
         });
         b.append(stageBox, numBadge);
         b.onclick = () => { curIdx = i; renderActiveSlide(); };
         thumbStrip.appendChild(b);
-        thumbFrames.push({ btn: b, frame: tFrame, loaded: false });
-      });
-
+        thumbRecords.push({ btn: b, stageBox, handle: null, loaded: false });
+      }
       if (typeof IntersectionObserver === 'function') {
         thumbObs = new IntersectionObserver((entries) => {
           entries.forEach((en) => {
@@ -743,17 +763,30 @@
             if (idx >= 0) hydrateThumb(idx);
           });
         }, { root: thumbStrip, rootMargin: '160px', threshold: 0.01 });
-        thumbFrames.forEach((rec) => thumbObs.observe(rec.btn));
-      } else {
-        const initialCount = Math.min(thumbFrames.length, 8);
-        for (let i = 0; i < initialCount; i++) hydrateThumb(i);
+        thumbRecords.forEach((rec) => thumbObs.observe(rec.btn));
       }
       thumbHydrateTimer = setTimeout(() => {
         thumbHydrateTimer = null;
         if (closed) return;
-        const maxWarm = Math.min(thumbFrames.length, 8);
+        const maxWarm = Math.min(thumbRecords.length, 8);
         for (let i = 0; i < maxWarm; i++) hydrateThumb(i);
       }, 60);
+    }
+
+    async function extractNotesSafe(buffer) {
+      if (!VC || typeof VC.extractPptxNotesFromZip !== 'function') return;
+      if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadJSZip !== 'function') return;
+      try {
+        const JSZip = await global.Click2ReadVendor.loadJSZip();
+        const zip = await JSZip.loadAsync(buffer);
+        const extracted = await VC.extractPptxNotesFromZip(zip);
+        if (extracted && typeof extracted === 'object') {
+          Object.keys(extracted).forEach((k) => {
+            const num = parseInt(k, 10);
+            if (Number.isFinite(num) && extracted[k]) notesMap.set(num, String(extracted[k]));
+          });
+        }
+      } catch (_) {}
     }
 
     return {
@@ -761,14 +794,12 @@
         closed = false;
         host = hostEl;
         callbacks = cbs || {};
+        notesMap = new Map();
         const platform = input.platform || 'desktop';
         const isMobile = platform === 'android' || (global.innerWidth && global.innerWidth <= 760);
         isMobileMode = isMobile;
-        textSelectMode = false;
         showThumbs = true;
         activeSearchQuery = '';
-        slideCache = makeSimpleLRU(isMobile ? 12 : 24);
-        slideTextCache = new Map();
         meta.title = input.name || 'presentacion.pptx';
         meta.warnings = [];
 
@@ -776,49 +807,60 @@
         const zipInfo = checkZipSafety(input.buffer, platform);
         const limits = ZG ? ZG.defaultLimits(platform) : { maxTotalUncompressedBytes: 256 * 1024 * 1024, maxEntries: 5000 };
 
-        if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadPptxJsV2 !== 'function') {
-          throw new Error('Cargador PPTXjs v2 no disponible.');
+        if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadPptxRenderer !== 'function') {
+          throw new Error('Cargador @aiden0z/pptx-renderer no disponible.');
         }
-        const [lib, cssText] = await Promise.all([
-          global.Click2ReadVendor.loadPptxJsV2(),
-          global.Click2ReadVendor.loadPptxJsV2CssText ? global.Click2ReadVendor.loadPptxJsV2CssText() : Promise.resolve(''),
-        ]);
+        const lib = await global.Click2ReadVendor.loadPptxRenderer();
         if (closed) return;
-        pptxLib = lib;
-        cssBase = (lib.BASE_CSS || '') + '\n' + (cssText || '');
 
-        pkg = await pptxLib.loadPptx(new Uint8Array(input.buffer), {
-          limits: {
-            maxUncompressedSize: limits.maxTotalUncompressedBytes,
-            maxEntries: limits.maxEntries,
+        scratchHost = el('div', { style: { display: 'none' } });
+        viewer = new lib.PptxViewer(scratchHost, {
+          externalMedia: 'block',
+          pdfjs: false,
+          lazyMedia: true,
+          lazySlides: false,
+          zipLimits: {
+            maxTotalUncompressedBytes: limits.maxTotalUncompressedBytes,
+            maxFiles: limits.maxEntries,
+            maxEntryUncompressedBytes: limits.maxSingleEntryBytes || Math.min(limits.maxTotalUncompressedBytes, 64 * 1024 * 1024),
+          },
+          onSlideError: (idx, err) => {
+            const msg = `Diapositiva ${idx + 1}: ${err && err.message ? err.message : String(err)}`;
+            if (meta.warnings.length < 20 && !meta.warnings.includes(msg)) meta.warnings.push(msg);
+          },
+          onNodeError: (nodeId, err) => {
+            const msg = `Elemento ${nodeId}: ${err && err.message ? err.message : String(err)}`;
+            if (meta.warnings.length < 20 && !meta.warnings.includes(msg)) meta.warnings.push(msg);
           },
         });
-        if (closed) return;
-        slidesList = pptxLib.listSlides(pkg) || [];
-        if (!slidesList.length) {
+
+        await viewer.open(input.buffer, { renderMode: 'slide', lazyMedia: true, lazySlides: false });
+        if (closed) {
+          try { viewer.destroy(); } catch (_) {}
+          viewer = null;
+          return;
+        }
+        slideCount = Number(viewer.slideCount) || 0;
+        if (slideCount <= 0) {
           throw new Error('La presentación PPTX no contiene diapositivas.');
         }
-        meta.count = slidesList.length;
-        meta.details = `${slidesList.length} diapositivas` + (zipInfo ? ` · ${zipInfo.entryCount} partes` : '') + ' · HTML/SVG vectorial';
+        slideWidth = Math.max(100, Number(viewer.slideWidth) || 1280);
+        slideHeight = Math.max(100, Number(viewer.slideHeight) || 720);
+        meta.count = slideCount;
+        meta.details = `${slideCount} diapositivas` + (zipInfo ? ` · ${zipInfo.entryCount} partes` : '') + ' · HTML/SVG + ECharts offline';
 
         layout = el('div', { className: 'c2r-pptx-v2-layout' });
         thumbStrip = el('div', { className: 'c2r-pptx-thumbs' });
         stage = el('div', { className: 'c2r-pptx-stage' });
         frameWrap = el('div', { className: 'c2r-pptx-frame-wrap' });
-        slideFrame = el('iframe', {
-          className: 'c2r-pptx-frame',
-          sandbox: '',
-          title: 'Diapositiva PowerPoint (solo lectura, SVG/HTML aislado)',
+        slideSurface = el('div', {
+          className: 'c2r-pptx-slide-surface',
+          role: 'region',
+          'aria-label': 'Diapositiva PowerPoint (solo lectura)',
         });
-        touchShield = el('div', {
-          className: 'c2r-pptx-touch-shield',
-          'aria-hidden': 'true',
-        });
-        applyTouchShield();
-        frameWrap.append(slideFrame, touchShield);
+        frameWrap.appendChild(slideSurface);
         stage.appendChild(frameWrap);
         notesPanel = el('div', { className: 'c2r-pptx-notes hidden' });
-        slideCounter = el('span', { className: 'muted-note' });
 
         layout.append(thumbStrip, stage, notesPanel);
         host.textContent = '';
@@ -828,6 +870,14 @@
         renderActiveSlide();
         buildThumbStrip();
 
+        // Extraer notas del presentador sin bloquear el primer render.
+        extractNotesSafe(input.buffer).then(() => {
+          if (!closed && notesPanel && showNotes) {
+            const noteText = notesMap.get(curIdx + 1) || '';
+            notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
+          }
+        });
+
         if (typeof ResizeObserver === 'function') {
           resizeObs = new ResizeObserver(() => applyScale());
           resizeObs.observe(stage);
@@ -835,7 +885,7 @@
         const viewersMod = global.Click2ReadViewers;
         if (viewersMod && typeof viewersMod.attachSwipe === 'function') {
           unbindSwipe = viewersMod.attachSwipe(stage, () => {
-            if (curIdx + 1 < slidesList.length) { curIdx++; renderActiveSlide(); return true; }
+            if (curIdx + 1 < slideCount) { curIdx++; renderActiveSlide(); return true; }
             return false;
           }, () => {
             if (curIdx > 0) { curIdx--; renderActiveSlide(); return true; }
@@ -853,21 +903,21 @@
               zoomPct = Math.max(50, Math.min(300, Math.round(s * 100)));
               applyScale();
               if (typeof callbacks.onStateChange === 'function') {
-                callbacks.onStateChange({ slideIndex: curIdx, total: slidesList.length, zoomPct });
+                callbacks.onStateChange({ slideIndex: curIdx, total: slideCount, zoomPct });
               }
             },
           });
         }
       },
       goToSlide(idx) {
-        if (closed || !slidesList.length) return;
-        curIdx = Math.max(0, Math.min(slidesList.length - 1, Number(idx) || 0));
+        if (closed || slideCount <= 0) return;
+        curIdx = Math.max(0, Math.min(slideCount - 1, Number(idx) || 0));
         renderActiveSlide();
       },
-      nextSlide() { if (curIdx + 1 < slidesList.length) { curIdx++; renderActiveSlide(); } },
+      nextSlide() { if (curIdx + 1 < slideCount) { curIdx++; renderActiveSlide(); } },
       prevSlide() { if (curIdx > 0) { curIdx--; renderActiveSlide(); } },
       getSlideIndex() { return curIdx; },
-      getSlideCount() { return slidesList.length; },
+      getSlideCount() { return slideCount; },
       setFitMode(mode) {
         fitMode = mode === 'width' ? 'width' : 'screen';
         applyScale();
@@ -880,7 +930,11 @@
       getZoom() { return zoomPct; },
       toggleNotes() {
         showNotes = !showNotes;
-        if (notesPanel) notesPanel.classList.toggle('hidden', !showNotes);
+        if (notesPanel) {
+          const noteText = notesMap.get(curIdx + 1) || '';
+          notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
+          notesPanel.classList.toggle('hidden', !showNotes);
+        }
         return showNotes;
       },
       toggleThumbs() {
@@ -890,54 +944,66 @@
         return showThumbs;
       },
       isThumbsVisible() { return showThumbs; },
-      toggleTextSelectMode() {
-        textSelectMode = !textSelectMode;
-        applyTouchShield();
-        return textSelectMode;
-      },
-      isTextSelectMode() { return textSelectMode; },
-      isMobile() { return isMobileMode; },
       getDimensions() { return { width: slideWidth, height: slideHeight }; },
       getActiveSlideInfo() {
-        const entry = slideCache ? slideCache.get(curIdx) : null;
         return {
-          number: slidesList[curIdx] ? slidesList[curIdx].number : curIdx + 1,
+          number: curIdx + 1,
           width: slideWidth,
           height: slideHeight,
-          notes: entry ? entry.notes : '',
-          srcdoc: slideFrame ? slideFrame.srcdoc : '',
+          notes: notesMap.get(curIdx + 1) || '',
         };
       },
-      getSlideFrame() { return slideFrame; },
+      mountPresentationSlide(targetEl) {
+        if (closed || !viewer || !targetEl) return null;
+        if (presHandle && typeof presHandle.dispose === 'function') {
+          try { presHandle.dispose(); } catch (_) {}
+          presHandle = null;
+        }
+        targetEl.textContent = '';
+        const availW = Math.max(200, (targetEl.clientWidth || global.innerWidth || 960) - 24);
+        const availH = Math.max(160, (targetEl.clientHeight || global.innerHeight || 540) - 24);
+        const scale = Math.max(0.15, Math.min(availW / Math.max(1, slideWidth), availH / Math.max(1, slideHeight)));
+        const holder = el('div', { className: 'c2r-pptx-pres-host' });
+        targetEl.appendChild(holder);
+        presHandle = viewer.renderThumbnailToContainer(curIdx, holder, { scale });
+        return {
+          notes: notesMap.get(curIdx + 1) || '',
+          dispose() {
+            if (presHandle && typeof presHandle.dispose === 'function') {
+              try { presHandle.dispose(); } catch (_) {}
+              presHandle = null;
+            }
+          },
+        };
+      },
+      disposePresentationSlide() {
+        if (presHandle && typeof presHandle.dispose === 'function') {
+          try { presHandle.dispose(); } catch (_) {}
+          presHandle = null;
+        }
+      },
       getStage() { return stage; },
       metadata() { return Object.assign({}, meta); },
       search(query) {
         const q = String(query || '').trim();
-        const qLow = q.toLowerCase();
-        if (!qLow) {
-          const hadQuery = !!activeSearchQuery;
+        if (!q) {
+          const had = !!activeSearchQuery;
           activeSearchQuery = '';
-          if (hadQuery && !closed && slidesList.length) renderActiveSlide();
+          if (had && slideSurface) clearDomHighlights(slideSurface);
           return { total: 0, matches: [], goToMatch() {} };
         }
-        if (!pkg || !slidesList.length) return { total: 0, matches: [], goToMatch() {} };
-        const matches = [];
-        for (let i = 0; i < slidesList.length; i++) {
-          let txt = slideTextCache.get(i);
-          if (txt === undefined) {
-            const sl = getRenderedSlide(i);
-            txt = sl ? sl.plainText : '';
-          }
-          const pos = txt.toLowerCase().indexOf(qLow);
-          if (pos >= 0) {
-            const start = Math.max(0, pos - 24);
-            matches.push({
-              slideIndex: i,
-              slideNumber: slidesList[i].number,
-              snippet: `Diap. ${slidesList[i].number}: ${txt.slice(start, pos + qLow.length + 36)}`,
-            });
-          }
+        if (!viewer || slideCount <= 0) return { total: 0, matches: [], goToMatch() {} };
+        let results = [];
+        try {
+          results = viewer.searchText(q) || [];
+        } catch (_) {
+          results = [];
         }
+        const matches = results.map((r) => ({
+          slideIndex: r.slideIndex,
+          slideNumber: r.slideIndex + 1,
+          snippet: `Diap. ${r.slideIndex + 1}: ${r.snippet || r.text || ''}`,
+        }));
         return {
           total: matches.length,
           matches,
@@ -957,28 +1023,33 @@
         if (!pos) return;
         if (pos.fitMode === 'width' || pos.fitMode === 'screen') fitMode = pos.fitMode;
         if (pos.zoomPct) zoomPct = Math.max(50, Math.min(300, Number(pos.zoomPct) || 100));
-        if (Number.isFinite(Number(pos.slideIndex))) curIdx = Math.max(0, Math.min(slidesList.length - 1, Number(pos.slideIndex)));
+        if (Number.isFinite(Number(pos.slideIndex))) curIdx = Math.max(0, Math.min(slideCount - 1, Number(pos.slideIndex)));
         renderActiveSlide();
       },
       close() {
         closed = true;
         if (thumbHydrateTimer) { clearTimeout(thumbHydrateTimer); thumbHydrateTimer = null; }
         if (thumbObs) { try { thumbObs.disconnect(); } catch (_) {} thumbObs = null; }
-        thumbFrames.forEach((rec) => {
-          try { rec.frame.srcdoc = ''; rec.frame.remove(); } catch (_) {}
+        thumbRecords.forEach((rec) => {
+          if (rec.handle && typeof rec.handle.dispose === 'function') {
+            try { rec.handle.dispose(); } catch (_) {}
+          }
+          rec.handle = null;
         });
-        thumbFrames = [];
+        thumbRecords = [];
+        if (presHandle && typeof presHandle.dispose === 'function') {
+          try { presHandle.dispose(); } catch (_) {}
+          presHandle = null;
+        }
+        disposeActiveSlide();
         if (unbindSwipe) { try { unbindSwipe(); } catch (_) {} unbindSwipe = null; }
         if (pinchCtrl) { try { pinchCtrl.destroy(); } catch (_) {} pinchCtrl = null; }
         if (resizeObs) { try { resizeObs.disconnect(); } catch (_) {} resizeObs = null; }
-        if (slideCache) { slideCache.clear(); slideCache = null; }
-        slideTextCache.clear();
-        if (touchShield) { touchShield.remove(); touchShield = null; }
-        if (slideFrame) { slideFrame.srcdoc = ''; slideFrame.remove(); slideFrame = null; }
+        if (viewer) { try { viewer.destroy(); } catch (_) {} viewer = null; }
+        if (scratchHost) { scratchHost.remove(); scratchHost = null; }
         if (layout) { layout.remove(); layout = null; }
-        pkg = null;
-        pptxLib = null;
-        slidesList = [];
+        notesMap.clear();
+        slideCount = 0;
         host = null;
       },
     };
@@ -1803,11 +1874,11 @@
   });
 
   register('pptx', {
-    engine: '@meshesha/pptxjs',
-    version: '2.0.0',
-    license: 'MIT',
+    engine: '@aiden0z/pptx-renderer',
+    version: '1.4.0',
+    license: 'Apache-2.0',
     extensions: ['.pptx'],
-    factory: createPptxV2Reader,
+    factory: createPptxRendererReader,
   });
 
   register('xlsx', {
