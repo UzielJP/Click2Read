@@ -1090,8 +1090,10 @@ body.kb-open .m-bottom-nav { display: none; }
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(72px + env(safe-area-inset-bottom));
-  z-index: 90;
+  top: calc(60px + env(safe-area-inset-top));
+  bottom: auto;
+  z-index: 100;
+  pointer-events: none;
   padding: 11px 16px;
   border: 1px solid #d9bd50;
   border-radius: 11px;
@@ -1352,3 +1354,106 @@ body.kb-open .m-bottom-nav { display: none; }
   #m-viewer-prev-file, #m-viewer-next-file, #v-prev, #v-next { display: none !important; }
   .m-viewer-body > .v-pptx-thumbs, #v-body > .v-pptx-thumbs { display: none !important; }
 }
+
+/* === Filesystem completo Android: ••• en archivos y carpetas, portapapeles, selección múltiple y papelera === */
+.m-row {
+  grid-template-columns: 48px minmax(0, 1fr) 44px;
+}
+.m-row.is-selected {
+  background: #e3f4ff;
+  box-shadow: inset 3px 0 #1688d8;
+}
+.m-row.is-cut, .m-grid-card.is-cut { opacity: 0.5; }
+.m-grid-card { position: relative; }
+.m-grid-card.is-selected { border-color: #1688d8; background: linear-gradient(#f0f9ff, #dceffc); }
+.m-item-more {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #2f6c96;
+  font-size: 14px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.m-item-more:active { background: #d4ecfc; border-color: #8abce0; }
+.m-grid-card .m-item-more { position: absolute; right: 2px; top: 2px; width: 34px; height: 34px; min-width: 34px; font-size: 12px; }
+.m-sel-check {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #8ab0cb;
+  background: #fff;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 900;
+  justify-self: center;
+}
+.m-sel-check.checked { background: #1688d8; border-color: #0e639e; }
+.m-grid-card .m-sel-check { position: absolute; left: 7px; top: 7px; width: 24px; height: 24px; font-size: 12px; }
+.m-clipboard-bar,
+.m-select-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid #9cc4e0;
+  background: linear-gradient(#eef8ff, #d7ecfc);
+  font-size: 12px;
+  color: #164468;
+}
+.m-select-bar {
+  background: linear-gradient(#fffbe6, #fff0ba);
+  border-bottom-color: #dec36a;
+  color: #544312;
+}
+.m-clipboard-bar::-webkit-scrollbar, .m-select-bar::-webkit-scrollbar { display: none; }
+.m-clip-msg, .m-sel-count { font-weight: 750; white-space: nowrap; margin-right: auto; }
+.m-btn.danger {
+  color: #fff;
+  border-color: #a6261d;
+  background: linear-gradient(#f06358, #cf3529 52%, #b8291e);
+}
+.m-trash-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #d1e1ec;
+  font-size: 12px;
+  font-weight: 700;
+  color: #355e7c;
+}
+.m-trash-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  margin-bottom: 8px;
+  border: 1px solid #cfe0ec;
+  border-radius: 10px;
+  background: #f8fcff;
+}
+.m-trash-info { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: #204664; word-break: break-all; }
+.m-trash-info small { color: #6f889c; font-size: 10.5px; }
+.m-trash-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.m-props-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 12.5px; color: #274b66; }
+.m-props-grid b { color: #164468; }
+html[data-click2read-theme="night"] .m-clipboard-bar { background: #182b3f; border-color: #2f4e6d; color: #e1eef9; }
+html[data-click2read-theme="night"] .m-select-bar { background: #362e14; border-color: #6b5a24; color: #f8ebbb; }
+html[data-click2read-theme="night"] .m-row.is-selected { background: #1e3b63; }
+html[data-click2read-theme="night"] .m-item-more { color: #b9d5ed; }
+html[data-click2read-theme="night"] .m-trash-row { background: #162433; border-color: #2d4660; }
+html[data-click2read-theme="night"] .m-trash-info { color: #e2edf8; }
+html[data-click2read-theme="night"] .m-props-grid { color: #d8e7f5; }
+html[data-click2read-theme="night"] .m-props-grid b { color: #8bc6fa; }

@@ -26,6 +26,8 @@
     selected: new Set(),
     focusedEntry: null,
     activeFile: null,
+    clipboard: null, // { mode: 'copy'|'cut', root, items: [{ relPath, name, isDir }] }
+    lastClickedIdx: -1,
     activeViewerHandle: null,
     activeToolbarDock: null,
     viewerThemeOverride: 'auto', // 'auto' | 'dark' | 'light'
@@ -270,11 +272,10 @@
             navigateToDir(entry.relPath);
           }
         },
-        onPublish: !isWholeDrivePath(absPath) ? () => {
-          if (typeof global.__FG_PUBLISH_FOLDER__ === 'function') {
-            global.__FG_PUBLISH_FOLDER__(absPath);
-          }
-        } : null,
+        onCopy: !entry._isLocation ? () => setClipboard('copy', [entry]) : null,
+        onCut: !entry._isLocation ? () => setClipboard('cut', [entry]) : null,
+        onMove: !entry._isLocation ? () => actionCopyOrMove(true, [entry]) : null,
+        onDuplicate: !entry._isLocation ? () => actionDuplicate([entry]) : null,
         onShare: !isWholeDrivePath(absPath) ? async () => {
           await openFolder(absPath);
           st.mode = 'share';
@@ -282,6 +283,7 @@
         } : null,
         onRename: !entry._isLocation ? () => { st.selected.clear(); st.selected.add(entry.relPath); actionRename(); } : null,
         onZip: !entry._isLocation ? () => { st.selected.clear(); st.selected.add(entry.relPath); actionCreateZip(); } : null,
+        onProperties: () => actionShowProperties(entry),
         onTrash: !entry._isLocation ? () => { st.selected.clear(); st.selected.add(entry.relPath); actionTrashSelected(); } : null
       });
     }
@@ -358,6 +360,12 @@
     if (box) box.classList.remove('has');
   }
 
+  function isCutEntry(entry) {
+    if (!st.clipboard || st.clipboard.mode !== 'cut' || !entry || entry._isLocation) return false;
+    if (String(st.clipboard.root || '').toLowerCase() !== String(st.root || '').toLowerCase()) return false;
+    return st.clipboard.items.some((x) => x.relPath === entry.relPath);
+  }
+
   function updateSelectionClasses() {
     const list = $('ex-file-list');
     if (!list) return;
@@ -367,9 +375,71 @@
       : (st.activeFile ? ((st.activeFile.absPath || '') + '|' + (st.activeFile.relPath || '')) : '');
     rows.forEach((row) => {
       const hit = curKey && row.getAttribute('data-entry-key') === curKey;
-      row.classList.toggle('selected', !!hit);
-      row.setAttribute('aria-pressed', String(!!hit));
+      const rel = row.getAttribute('data-rel-path') || '';
+      const isChecked = !!(rel && st.selected.has(rel));
+      row.classList.toggle('selected', !!(hit || isChecked));
+      row.setAttribute('aria-pressed', String(!!(hit || isChecked)));
+      row.classList.toggle('is-cut', !!(st.clipboard && st.clipboard.mode === 'cut' && rel && String(st.clipboard.root || '').toLowerCase() === String(st.root || '').toLowerCase() && st.clipboard.items.some((x) => x.relPath === rel)));
+      const cb = row.querySelector('.file-check');
+      if (cb && rel) cb.checked = isChecked;
     });
+    syncSelectionBar();
+  }
+
+  function syncClipboardBar() {
+    const bar = $('ex-clipboard-bar');
+    if (!bar) return;
+    const cb = st.clipboard;
+    if (!cb || !cb.items || !cb.items.length || st.virtualMode !== 'folder') {
+      bar.classList.add('hidden');
+      bar.textContent = '';
+      return;
+    }
+    const verb = cb.mode === 'cut' ? 'Cortado' : 'Copiado';
+    const label = cb.items.length === 1 ? ('“' + cb.items[0].name + '”') : (cb.items.length + ' elementos');
+    bar.classList.remove('hidden');
+    bar.textContent = '';
+    const msg = document.createElement('span');
+    msg.className = 'ex-clip-msg';
+    msg.textContent = (cb.mode === 'cut' ? '✂ ' : '📋 ') + verb + ': ' + label;
+    const bPaste = document.createElement('button');
+    bPaste.type = 'button'; bPaste.className = 'btn small primary'; bPaste.textContent = 'Pegar aquí';
+    bPaste.onclick = () => actionPaste();
+    const bCancel = document.createElement('button');
+    bCancel.type = 'button'; bCancel.className = 'btn small'; bCancel.textContent = 'Cancelar';
+    bCancel.onclick = () => { st.clipboard = null; syncClipboardBar(); updateSelectionClasses(); };
+    bar.append(msg, bPaste, bCancel);
+  }
+
+  function syncSelectionBar() {
+    const bar = $('ex-selection-bar');
+    if (!bar) return;
+    if (st.virtualMode !== 'folder' || st.selected.size === 0) {
+      bar.classList.add('hidden');
+      bar.textContent = '';
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.textContent = '';
+    const cnt = document.createElement('span');
+    cnt.className = 'ex-sel-count';
+    cnt.textContent = st.selected.size + ' seleccionado(s)';
+    const mk = (txt, cls, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn small' + (cls ? ' ' + cls : ''); b.textContent = txt; b.onclick = fn;
+      return b;
+    };
+    bar.append(
+      cnt,
+      mk('Todo', '', actionSelectAll),
+      mk('Copiar', '', () => setClipboard('copy', getSelectedEntries())),
+      mk('Cortar', '', () => setClipboard('cut', getSelectedEntries())),
+      mk('Mover a…', '', () => actionCopyOrMove(true, getSelectedEntries())),
+      mk('Duplicar', '', () => actionDuplicate(getSelectedEntries())),
+      mk('ZIP', '', actionCreateZip),
+      mk('Papelera', 'danger', actionTrashSelected),
+      mk('✕', '', clearSelection)
+    );
   }
 
 
@@ -383,6 +453,8 @@
     st.activeFile = null;
     st.mode = 'files';
     renderCurrentMode();
+    syncClipboardBar();
+    syncSelectionBar();
     if (recordHistory !== false) pushHistory({ virtualMode: 'thispc', root: '', dir: '' });
     renderThisPC();
   }
@@ -394,6 +466,8 @@
     st.focusedEntry = null;
     st.mode = 'files';
     renderCurrentMode();
+    syncClipboardBar();
+    syncSelectionBar();
     if (recordHistory !== false) pushHistory({ virtualMode: 'recent', root: '', dir: '' });
     renderRecent();
   }
@@ -540,6 +614,7 @@
     hideViewerDrawer();
     st.dir = relDir || '';
     st.selected.clear();
+    st.lastClickedIdx = -1;
     st.focusedEntry = null;
     clearSearchBox();
     pushHistory({ virtualMode: 'folder', root: st.root, dir: st.dir });
@@ -625,6 +700,8 @@
 
       renderEntries();
       renderDetailPane();
+      syncClipboardBar();
+      syncSelectionBar();
       syncNavButtons();
       syncActiveRoomPresenter(st.dir, st.activeFile ? st.activeFile.relPath : '', '');
       return true;
@@ -739,17 +816,21 @@
     const isMobile = () => global.matchMedia && global.matchMedia('(max-width:650px)').matches;
     const isRealFolder = st.virtualMode === 'folder';
 
-    function buildItem(entry) {
+    function buildItem(entry, entryIdx) {
       const isFolder = !!entry.isDir;
-      const isSel = (st.focusedEntry && st.focusedEntry.relPath === entry.relPath && st.focusedEntry.absPath === entry.absPath) ||
+      const isChecked = !!(isRealFolder && entry.relPath && st.selected.has(entry.relPath));
+      const isSel = isChecked ||
+        (st.focusedEntry && st.focusedEntry.relPath === entry.relPath && st.focusedEntry.absPath === entry.absPath) ||
         (st.activeFile && st.activeFile.relPath === entry.relPath);
 
       const el = document.createElement('div');
       const entryKey = (entry.absPath || '') + '|' + (entry.relPath || '');
       el.setAttribute('data-entry-key', entryKey);
+      if (entry.relPath) el.setAttribute('data-rel-path', entry.relPath);
       el.setAttribute('role', 'button');
       el.tabIndex = 0;
       el.setAttribute('aria-pressed', String(!!isSel));
+      if (isCutEntry(entry)) el.classList.add('is-cut');
       if (isRealFolder && entry.relPath) {
         el.draggable = true;
         el.ondragstart = (ev) => {
@@ -800,8 +881,26 @@
             : 'Carpeta')
         : (extBadge(entry) + ' · ' + fmtSize(entry.size || 0));
 
+      const makeFileMoreBtn = () => {
+        const mb = document.createElement('button');
+        mb.type = 'button';
+        mb.className = 'row-more-btn';
+        mb.setAttribute('aria-label', 'Más opciones de ' + entry.name);
+        mb.title = 'Opciones de ' + entry.name;
+        mb.textContent = '•••';
+        mb.onclick = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          st.focusedEntry = entry;
+          updateSelectionClasses();
+          renderDetailPane();
+          openContextMenu(ev, entry, mb);
+        };
+        return mb;
+      };
+
       if (st.viewMode === 'grid') {
-        el.className = 'grid-card' + (isSel ? ' selected' : '');
+        el.className = 'grid-card' + (isSel ? ' selected' : '') + (isCutEntry(entry) ? ' is-cut' : '');
         if (isRealFolder) {
           const cb = document.createElement('input');
           cb.type = 'checkbox';
@@ -810,8 +909,12 @@
           cb.onclick = (ev) => {
             ev.stopPropagation();
             if (cb.checked) st.selected.add(entry.relPath); else st.selected.delete(entry.relPath);
+            st.lastClickedIdx = entryIdx;
+            updateSelectionClasses();
+            if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
           };
           el.appendChild(cb);
+          if (!isFolder) el.appendChild(makeFileMoreBtn());
         }
         const b = document.createElement('b');
         b.textContent = displayName(entry);
@@ -822,7 +925,7 @@
         gh.textContent = isFolder ? 'Tocá el nombre para abrir' : 'Tocá para abrir';
         el.append(iconNode, b, sm, gh);
       } else {
-        el.className = 'file-row' + (isRealFolder ? ' with-check' : '') + (isSel ? ' selected' : '');
+        el.className = 'file-row' + (isRealFolder ? ' with-check' : '') + (isSel ? ' selected' : '') + (isCutEntry(entry) ? ' is-cut' : '');
         if (isRealFolder) {
           const cb = document.createElement('input');
           cb.type = 'checkbox';
@@ -831,6 +934,8 @@
           cb.onclick = (ev) => {
             ev.stopPropagation();
             if (cb.checked) st.selected.add(entry.relPath); else st.selected.delete(entry.relPath);
+            st.lastClickedIdx = entryIdx;
+            updateSelectionClasses();
             if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
           };
           el.appendChild(cb);
@@ -856,11 +961,29 @@
         dB.textContent = entry.date || fmtDate(entry.modTime);
         rightMeta.append(dB, document.createTextNode(isFolder ? 'Carpeta' : extBadge(entry)));
 
-        const arrow = document.createElement('span');
-        arrow.className = 'row-arrow';
-        arrow.textContent = '›';
-        el.append(iconNode, body, rightMeta, arrow);
+        const trail = (isRealFolder && !isFolder) ? makeFileMoreBtn() : (() => {
+          const arrow = document.createElement('span');
+          arrow.className = 'row-arrow';
+          arrow.textContent = '›';
+          return arrow;
+        })();
+        el.append(iconNode, body, rightMeta, trail);
       }
+
+      el.addEventListener('contextmenu', (ev) => {
+        if (!isRealFolder && entry._isLocation) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        st.focusedEntry = entry;
+        if (isRealFolder && entry.relPath && !st.selected.has(entry.relPath)) {
+          st.selected.clear();
+          st.selected.add(entry.relPath);
+          st.lastClickedIdx = entryIdx;
+        }
+        updateSelectionClasses();
+        renderDetailPane();
+        openContextMenu(ev, entry);
+      });
 
       const openThis = () => {
         if (isFolder) {
@@ -873,16 +996,29 @@
 
       el.onclick = (ev) => {
         st.focusedEntry = entry;
-        if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey) && isRealFolder && entry.relPath) {
-          if (st.selected.has(entry.relPath)) st.selected.delete(entry.relPath);
-          else st.selected.add(entry.relPath);
-          const cb = el.querySelector('.file-check');
-          if (cb) cb.checked = st.selected.has(entry.relPath);
+        if (ev && ev.shiftKey && isRealFolder && st.lastClickedIdx >= 0 && typeof entryIdx === 'number') {
+          const lo = Math.min(st.lastClickedIdx, entryIdx);
+          const hi = Math.max(st.lastClickedIdx, entryIdx);
+          if (!(ev.ctrlKey || ev.metaKey)) st.selected.clear();
+          for (let i = lo; i <= hi; i++) {
+            const it = st.entries[i];
+            if (it && it.relPath && !it._isLocation) st.selected.add(it.relPath);
+          }
           updateSelectionClasses();
           renderDetailPane();
           if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
           return;
         }
+        if (ev && (ev.ctrlKey || ev.metaKey) && isRealFolder && entry.relPath) {
+          if (st.selected.has(entry.relPath)) st.selected.delete(entry.relPath);
+          else st.selected.add(entry.relPath);
+          st.lastClickedIdx = entryIdx;
+          updateSelectionClasses();
+          renderDetailPane();
+          if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
+          return;
+        }
+        st.lastClickedIdx = entryIdx;
         updateSelectionClasses();
         renderDetailPane();
         openThis();
@@ -923,7 +1059,7 @@
           topPad.style.height = win.padTop + 'px';
           list.appendChild(topPad);
         }
-        for (let i = win.start; i < win.end; i++) list.appendChild(buildItem(st.entries[i]));
+        for (let i = win.start; i < win.end; i++) list.appendChild(buildItem(st.entries[i], i));
         if (win.padBottom > 0) {
           const botPad = document.createElement('div');
           botPad.style.height = win.padBottom + 'px';
@@ -936,7 +1072,7 @@
     }
 
     list.onscroll = null;
-    st.entries.forEach((e) => list.appendChild(buildItem(e)));
+    st.entries.forEach((e, i) => list.appendChild(buildItem(e, i)));
   }
 
   function renderDetailPane() {
@@ -1003,9 +1139,9 @@
     const facts = document.createElement('div');
     if (target.isDir) {
       facts.innerHTML =
-        '<div class="detail-fact"><span class="status-dot"></span>Carpeta privada (solo lectura)</div>' +
+        '<div class="detail-fact"><span class="status-dot"></span>Carpeta local privada</div>' +
         '<div class="detail-fact">◷ ' + (target.date || fmtDate(target.modTime)) + '</div>' +
-        '<div class="suggestion"><b>Lista para explorar o publicar</b>Abrila con 21 visores integrados o preparala con cualquiera de los 49 diseños sin IA.</div>';
+        '<div class="suggestion"><b>Gestión completa en tu dispositivo</b>Copiá, cortá, mové, duplicá, comprimí en ZIP o compartí en una sala QR local.</div>';
     } else {
       const viewerMod = global.Click2ReadViewers ? global.Click2ReadViewers.findForEntry(target) : null;
       facts.innerHTML =
@@ -1032,82 +1168,101 @@
     };
     actions.appendChild(btnOpen);
 
+    const mkDetailBtn = (txt, cls, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn' + (cls ? ' ' + cls : '');
+      b.textContent = txt;
+      b.onclick = fn;
+      return b;
+    };
+
     if (target.isDir) {
       const absTarget = fullPathOf(target);
+      if (st.virtualMode === 'folder' && target.relPath && !target._isLocation) {
+        actions.append(
+          mkDetailBtn('📋 Copiar', '', () => setClipboard('copy', [target])),
+          mkDetailBtn('✂ Cortar', '', () => setClipboard('cut', [target])),
+          mkDetailBtn('↪ Mover a…', '', () => actionCopyOrMove(true, [target])),
+          mkDetailBtn('⧉ Duplicar', '', () => actionDuplicate([target])),
+          mkDetailBtn('✎ Renombrar', '', () => { st.selected.clear(); st.selected.add(target.relPath); actionRename(); }),
+          mkDetailBtn('🗜 ZIP', '', () => { st.selected.clear(); st.selected.add(target.relPath); actionCreateZip(); }),
+          mkDetailBtn('🗑 Papelera', 'danger', () => { st.selected.clear(); st.selected.add(target.relPath); actionTrashSelected(); })
+        );
+      }
       if (!isWholeDrivePath(absTarget)) {
-        const btnPub = document.createElement('button');
-        btnPub.type = 'button';
-        btnPub.className = 'btn success';
-        btnPub.textContent = '▶ Preparar para publicar';
-        btnPub.onclick = () => {
-          if (typeof global.__FG_PUBLISH_FOLDER__ === 'function') global.__FG_PUBLISH_FOLDER__(absTarget);
-        };
-        const btnShare = document.createElement('button');
-        btnShare.type = 'button';
-        btnShare.className = 'btn';
-        btnShare.textContent = '🔗 Compartir sala (QR)';
-        btnShare.onclick = async () => {
+        actions.appendChild(mkDetailBtn('🔗 Compartir sala (QR)', '', async () => {
           await openFolder(absTarget);
           st.mode = 'share';
           renderCurrentMode();
-        };
-        actions.append(btnPub, btnShare);
+        }));
       }
-      const btnDesigns = document.createElement('button');
-      btnDesigns.type = 'button';
-      btnDesigns.className = 'btn';
-      btnDesigns.textContent = '✧ Ver 49 diseños';
-      btnDesigns.onclick = () => {
-        if (global.__CLICK2READ_APP__) global.__CLICK2READ_APP__.showScreen('designs');
-      };
-      actions.append(btnDesigns);
-    } else if (global.Click2ReadSendTo && typeof global.Click2ReadSendTo.openMenu === 'function' && (target._root || st.root)) {
+    } else {
       const targetRoot = target._root || st.root;
-      const btnSendTo = document.createElement('button');
-      btnSendTo.type = 'button';
-      btnSendTo.className = 'btn';
-      btnSendTo.textContent = '↗ Enviar a…';
-      btnSendTo.onclick = () => {
-        global.Click2ReadSendTo.openMenu({
-          root: targetRoot,
-          relPath: target.relPath,
-          name: target.name,
-          mime: target.mime || '',
-          source: 'explorer'
-        });
-      };
-      actions.appendChild(btnSendTo);
-
-      if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
-        const extLow = String(target.ext || (String(target.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
-        const catLow = String(target.category || '').toLowerCase();
-        let quickSuite = null;
-        if (catLow === 'image' || extLow === '.pdf') quickSuite = ['ocr-studio', '🔎 OCR Studio'];
-        else if (catLow === 'audio') quickSuite = ['audio-studio', '🎵 Audio Studio'];
-        else if (catLow === 'video') quickSuite = ['media-studio', '🎬 Media Studio'];
-        else if (extLow === '.mmd' || extLow === '.mermaid' || extLow === '.excalidraw') quickSuite = ['diagram-studio', '📐 Diagram Studio'];
-        else if (catLow === 'text' || catLow === 'markdown' || catLow === 'data' || catLow === 'web' || ['.js', '.ts', '.go', '.py', '.html', '.css', '.json', '.md', '.sql', '.xml', '.cpp', '.txt'].includes(extLow)) {
-          quickSuite = ['code-studio', '💻 CodeMirror 6'];
-        } else if (['.pub', '.doc', '.ppt', '.odt', '.odp'].includes(extLow)) {
-          quickSuite = ['office-wasm', '📄 Office WASM'];
+      if (st.virtualMode === 'folder' && target.relPath && !target._isLocation) {
+        actions.append(
+          mkDetailBtn('📋 Copiar', '', () => setClipboard('copy', [target])),
+          mkDetailBtn('✂ Cortar', '', () => setClipboard('cut', [target])),
+          mkDetailBtn('↪ Mover a…', '', () => actionCopyOrMove(true, [target])),
+          mkDetailBtn('⧉ Duplicar', '', () => actionDuplicate([target])),
+          mkDetailBtn('✎ Renombrar', '', () => { st.selected.clear(); st.selected.add(target.relPath); actionRename(); }),
+          mkDetailBtn('🗜 Comprimir ZIP', '', () => { st.selected.clear(); st.selected.add(target.relPath); actionCreateZip(); })
+        );
+        if (isZipEntry(target)) {
+          actions.appendChild(mkDetailBtn('📤 Extraer ZIP', '', () => actionExtractZip(target)));
         }
-        if (quickSuite) {
-          const btnPack = document.createElement('button');
-          btnPack.type = 'button';
-          btnPack.className = 'btn';
-          btnPack.setAttribute('data-pack-launch', quickSuite[0]);
-          btnPack.textContent = quickSuite[1];
-          btnPack.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay(quickSuite[0], {
+        actions.append(
+          mkDetailBtn('↗ Abrir externamente', '', () => actionOpenExternal(target)),
+          mkDetailBtn('🗑 Papelera', 'danger', () => { st.selected.clear(); st.selected.add(target.relPath); actionTrashSelected(); })
+        );
+      }
+      if (global.Click2ReadSendTo && typeof global.Click2ReadSendTo.openMenu === 'function' && targetRoot) {
+        const btnSendTo = document.createElement('button');
+        btnSendTo.type = 'button';
+        btnSendTo.className = 'btn';
+        btnSendTo.textContent = '↗ Enviar a…';
+        btnSendTo.onclick = () => {
+          global.Click2ReadSendTo.openMenu({
             root: targetRoot,
             relPath: target.relPath,
-            inputRel: target.relPath,
-            fileName: target.name,
-            fileUrl: adapter().fileURL(targetRoot, target.relPath, false),
-            adapter: adapter(),
-            onRefresh: () => loadCurrentDir(false),
-            toast
+            name: target.name,
+            mime: target.mime || '',
+            source: 'explorer'
           });
-          actions.appendChild(btnPack);
+        };
+        actions.appendChild(btnSendTo);
+
+        if (global.Click2ReadPacksUI && typeof global.Click2ReadPacksUI.openSuiteOverlay === 'function') {
+          const extLow = String(target.ext || (String(target.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
+          const catLow = String(target.category || '').toLowerCase();
+          let quickSuite = null;
+          if (catLow === 'image' || extLow === '.pdf') quickSuite = ['ocr-studio', '🔎 OCR Studio'];
+          else if (catLow === 'audio') quickSuite = ['audio-studio', '🎵 Audio Studio'];
+          else if (catLow === 'video') quickSuite = ['media-studio', '🎬 Media Studio'];
+          else if (extLow === '.mmd' || extLow === '.mermaid' || extLow === '.excalidraw') quickSuite = ['diagram-studio', '📐 Diagram Studio'];
+          else if (catLow === 'text' || catLow === 'markdown' || catLow === 'data' || catLow === 'web' || ['.js', '.ts', '.go', '.py', '.html', '.css', '.json', '.md', '.sql', '.xml', '.cpp', '.txt'].includes(extLow)) {
+            quickSuite = ['code-studio', '💻 CodeMirror 6'];
+          } else if (['.pub', '.doc', '.ppt', '.odt', '.odp'].includes(extLow)) {
+            quickSuite = ['office-wasm', '📄 Office WASM'];
+          }
+          if (quickSuite) {
+            const btnPack = document.createElement('button');
+            btnPack.type = 'button';
+            btnPack.className = 'btn';
+            btnPack.setAttribute('data-pack-launch', quickSuite[0]);
+            btnPack.textContent = quickSuite[1];
+            btnPack.onclick = () => global.Click2ReadPacksUI.openSuiteOverlay(quickSuite[0], {
+              root: targetRoot,
+              relPath: target.relPath,
+              inputRel: target.relPath,
+              fileName: target.name,
+              fileUrl: adapter().fileURL(targetRoot, target.relPath, false),
+              adapter: adapter(),
+              onRefresh: () => loadCurrentDir(false),
+              toast
+            });
+            actions.appendChild(btnPack);
+          }
         }
       }
     }
@@ -1203,6 +1358,340 @@
     return global.confirm(msg || title);
   }
 
+  function isSafeItemName(raw) {
+    const s = String(raw || '').trim();
+    if (!s || s === '.' || s === '..') return false;
+    return !/[\\/:*?"<>|\x00]/.test(s);
+  }
+
+  function isZipEntry(entry) {
+    if (!entry || entry.isDir) return false;
+    return /\.zip$/i.test(entry.name || entry.relPath || '');
+  }
+
+  function uniqueCopyRel(srcRel, existingSet) {
+    const parts = String(srcRel || '').split('/');
+    const baseName = parts.pop() || 'archivo';
+    const parent = parts.join('/');
+    const dot = baseName.lastIndexOf('.');
+    const hasExt = dot > 0;
+    const stem = hasExt ? baseName.slice(0, dot) : baseName;
+    const ext = hasExt ? baseName.slice(dot) : '';
+    for (let i = 1; i < 200; i++) {
+      const candidate = i === 1 ? `${stem} (copia)${ext}` : `${stem} (copia ${i})${ext}`;
+      const rel = parent ? `${parent}/${candidate}` : candidate;
+      if (!existingSet.has(rel.toLowerCase()) && !existingSet.has(candidate.toLowerCase())) {
+        return rel;
+      }
+    }
+    return parent ? `${parent}/${stem} (copia-${Date.now()})${ext}` : `${stem} (copia-${Date.now()})${ext}`;
+  }
+
+  function getSelectedEntries(fallbackEntry) {
+    if (fallbackEntry && !fallbackEntry._isLocation) return [fallbackEntry];
+    if (st.selected.size > 0) {
+      const out = [];
+      st.selected.forEach((rel) => {
+        const hit = st.entries.find((e) => e.relPath === rel && !e._isLocation);
+        if (hit) out.push(hit);
+        else out.push({ relPath: rel, name: rel.split('/').pop(), isDir: false });
+      });
+      if (out.length) return out;
+    }
+    if (st.focusedEntry && !st.focusedEntry._isLocation && st.focusedEntry.relPath) return [st.focusedEntry];
+    if (st.activeFile && st.activeFile.relPath) return [st.activeFile];
+    return [];
+  }
+
+  function setClipboard(mode, entries) {
+    if (!st.root || st.virtualMode !== 'folder') { toast('Abrí una carpeta primero.'); return; }
+    const list = (entries && entries.length ? entries : getSelectedEntries()).filter((e) => e && e.relPath && !e._isLocation);
+    if (!list.length) { toast('Seleccioná al menos un archivo o carpeta.'); return; }
+    st.clipboard = {
+      mode: mode === 'cut' ? 'cut' : 'copy',
+      root: st.root,
+      items: list.map((e) => ({ relPath: e.relPath, name: e.name || e.relPath.split('/').pop(), isDir: !!e.isDir }))
+    };
+    syncClipboardBar();
+    updateSelectionClasses();
+    const verb = st.clipboard.mode === 'cut' ? 'Cortado(s)' : 'Copiado(s)';
+    toast(`${verb}: ${list.length === 1 ? '“' + list[0].name + '”' : list.length + ' elementos'}. Navegá y pegá con Ctrl+V o «Pegar aquí».`);
+  }
+
+  function clearSelection() {
+    st.selected.clear();
+    updateSelectionClasses();
+    if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · 0 seleccionado(s)';
+  }
+
+  function actionSelectAll() {
+    if (st.virtualMode !== 'folder') return;
+    st.selected.clear();
+    st.entries.forEach((e) => { if (e && e.relPath && !e._isLocation) st.selected.add(e.relPath); });
+    updateSelectionClasses();
+    if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
+  }
+
+  async function actionNewFile() {
+    if (!st.root || st.virtualMode !== 'folder') {
+      toast('Primero entrá a una carpeta para crear un archivo nuevo.');
+      return;
+    }
+    const name = await askPrompt('Nuevo archivo', 'Escribí el nombre del nuevo archivo (ej. notas.txt):', 'notas.txt', 'nombre.txt');
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    if (!isSafeItemName(clean)) { toast('Nombre de archivo inválido.'); return; }
+    const rel = st.dir ? st.dir + '/' + clean : clean;
+    if (st.entries.some((e) => String(e.name || '').toLowerCase() === clean.toLowerCase())) {
+      toast('Ya existe un elemento con ese nombre.');
+      return;
+    }
+    try {
+      await adapter().saveText(st.root, rel, '', { note: 'archivo nuevo' });
+      toast('Archivo creado: ' + clean);
+      logActivity('Creaste el archivo “' + clean + '”', 'Archivos');
+      await loadCurrentDir(false);
+    } catch (err) { toast(err.message); }
+  }
+
+  async function actionDuplicate(explicitEntries) {
+    if (!st.root || st.virtualMode !== 'folder') { toast('Abrí una carpeta primero.'); return; }
+    const targets = getSelectedEntries(explicitEntries && explicitEntries.length === 1 ? explicitEntries[0] : null);
+    const list = (explicitEntries && explicitEntries.length) ? explicitEntries : targets;
+    if (!list.length) { toast('Seleccioná al menos un elemento para duplicar.'); return; }
+    const existingSet = new Set(st.entries.map((e) => String(e.name || '').toLowerCase()));
+    st.entries.forEach((e) => { if (e.relPath) existingSet.add(e.relPath.toLowerCase()); });
+    let okCount = 0;
+    for (const item of list) {
+      let dstRel = uniqueCopyRel(item.relPath, existingSet);
+      for (let attempt = 0; attempt < 5; attempt++) {
+        try {
+          await adapter().copy(st.root, item.relPath, dstRel, false, st.root);
+          existingSet.add(dstRel.toLowerCase());
+          existingSet.add((dstRel.split('/').pop() || '').toLowerCase());
+          okCount++;
+          break;
+        } catch (err) {
+          if (err && err.status === 409) {
+            existingSet.add(dstRel.toLowerCase());
+            dstRel = uniqueCopyRel(item.relPath, existingSet);
+          } else {
+            toast('Error duplicando “' + item.name + '”: ' + err.message);
+            break;
+          }
+        }
+      }
+    }
+    if (okCount > 0) {
+      toast(okCount === 1 ? 'Elemento duplicado.' : `${okCount} elementos duplicados.`);
+      logActivity(`Duplicaste ${okCount} elemento(s)`, 'Archivos');
+      await loadCurrentDir(false);
+    }
+  }
+
+  async function actionPaste() {
+    if (!st.clipboard || !st.clipboard.items.length) { toast('El portapapeles está vacío.'); return; }
+    if (!st.root || st.virtualMode !== 'folder') { toast('Entrá a una carpeta destino antes de pegar.'); return; }
+    const cb = st.clipboard;
+    const isCut = cb.mode === 'cut';
+    const sameRoot = String(cb.root || '').toLowerCase() === String(st.root || '').toLowerCase();
+    const existingSet = new Set(st.entries.map((e) => String(e.name || '').toLowerCase()));
+    st.entries.forEach((e) => { if (e.relPath) existingSet.add(e.relPath.toLowerCase()); });
+    const fn = isCut ? adapter().move.bind(adapter()) : adapter().copy.bind(adapter());
+    let okCount = 0;
+    let hadErr = false;
+
+    for (const item of cb.items) {
+      const baseName = item.name || item.relPath.split('/').pop();
+      const srcDir = item.relPath.includes('/') ? item.relPath.slice(0, item.relPath.lastIndexOf('/')) : '';
+      let dstRel = st.dir ? `${st.dir}/${baseName}` : baseName;
+      if (isCut && sameRoot && dstRel === item.relPath) {
+        okCount++;
+        continue;
+      }
+      if (!isCut && sameRoot && srcDir === st.dir) {
+        dstRel = uniqueCopyRel(item.relPath, existingSet);
+      }
+      try {
+        await fn(cb.root, item.relPath, dstRel, false, st.root);
+        existingSet.add(dstRel.toLowerCase());
+        existingSet.add((dstRel.split('/').pop() || '').toLowerCase());
+        okCount++;
+      } catch (err) {
+        if (err && err.status === 409) {
+          if (!isCut && sameRoot && srcDir === st.dir) {
+            existingSet.add(dstRel.toLowerCase());
+            const retryDst = uniqueCopyRel(item.relPath, existingSet);
+            try {
+              await fn(cb.root, item.relPath, retryDst, false, st.root);
+              existingSet.add(retryDst.toLowerCase());
+              okCount++;
+              continue;
+            } catch (e2) { hadErr = true; toast(e2.message); continue; }
+          }
+          if (await askConfirm('Destino existente', `Ya existe “${dstRel}”. ¿Sobrescribir guardando respaldo?`, 'Sobrescribir', true)) {
+            try {
+              await fn(cb.root, item.relPath, dstRel, true, st.root);
+              okCount++;
+            } catch (e3) { hadErr = true; toast(e3.message); }
+          }
+        } else {
+          hadErr = true;
+          toast(`Error pegando “${baseName}”: ${err.message}`);
+        }
+      }
+    }
+    if (isCut && !hadErr && okCount > 0) {
+      st.clipboard = null;
+    }
+    syncClipboardBar();
+    if (okCount > 0) {
+      toast(`${isCut ? 'Movido(s)' : 'Copiado(s)'} ${okCount} elemento(s) aquí.`);
+      logActivity(`${isCut ? 'Moviste' : 'Pegaste'} ${okCount} elemento(s)`, 'Archivos');
+      await loadCurrentDir(false);
+    }
+  }
+
+  async function actionExtractZip(entry) {
+    if (!st.root || !entry || !entry.relPath) return;
+    const stem = (entry.name || 'archivo.zip').replace(/\.zip$/i, '') || 'extraido';
+    const defDir = st.dir ? `${st.dir}/${stem}` : stem;
+    const destDir = await askPrompt('Extraer ZIP', 'Carpeta destino (relativa a la raíz):', defDir);
+    if (!destDir || !destDir.trim()) return;
+    try {
+      await adapter().archiveExtract(st.root, entry.relPath, destDir.trim(), false);
+      toast('ZIP extraído en: ' + destDir.trim());
+      logActivity(`Extrajiste “${entry.name}” → ${destDir.trim()}`, 'Archivos');
+      await loadCurrentDir(false);
+    } catch (err) {
+      if (err && err.status === 409 && await askConfirm('Destino existente', 'Algunos archivos ya existen en ese destino. ¿Sobrescribir?', 'Sobrescribir', true)) {
+        await adapter().archiveExtract(st.root, entry.relPath, destDir.trim(), true);
+        toast('ZIP extraído (con sobrescritura).');
+        await loadCurrentDir(false);
+      } else {
+        toast(err.message);
+      }
+    }
+  }
+
+  async function actionOpenExternal(entry) {
+    if (!entry || !entry.relPath) return;
+    try {
+      await adapter().openExternal(entry._root || st.root, entry.relPath);
+    } catch (err) { toast(err.message); }
+  }
+
+  function actionShowProperties(entry) {
+    if (!entry) return;
+    const abs = fullPathOf(entry);
+    const kind = entry.isDir ? 'Carpeta' : (extBadge(entry) + ' (' + (entry.category || 'archivo') + ')');
+    const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const body =
+      '<div class="ex-props-grid">' +
+        '<b>Nombre</b><span>' + esc(entry.name) + '</span>' +
+        '<b>Tipo</b><span>' + esc(kind) + '</span>' +
+        '<b>Tamaño</b><span>' + esc(entry.isDir ? (typeof entry.entries === 'number' ? entry.entries + ' elementos' : 'Carpeta') : fmtSize(entry.size || 0)) + '</span>' +
+        '<b>Modificado</b><span>' + esc(entry.modTime || entry.date || '—') + '</span>' +
+        '<b>Ruta</b><span style="word-break:break-all">' + esc(abs || entry.relPath || '—') + '</span>' +
+      '</div>';
+    if (shell() && typeof shell().openDialog === 'function') {
+      shell().openDialog('Propiedades · ' + entry.name, body, '<button class="btn primary" type="button" data-click2read-close>Cerrar</button>', false);
+    } else {
+      toast(`${entry.name} · ${kind} · ${abs}`);
+    }
+  }
+
+  function closeContextMenu() {
+    const m = $('ex-context-menu');
+    if (m) { m.classList.add('hidden'); m.textContent = ''; }
+  }
+
+  function openContextMenu(ev, targetEntry, anchorBtn) {
+    const m = $('ex-context-menu');
+    if (!m) return;
+    m.textContent = '';
+    const isRealFolder = st.virtualMode === 'folder' && !!st.root;
+    const addItem = (label, fn, opts) => {
+      const o = opts || {};
+      const b = document.createElement('button');
+      b.type = 'button';
+      if (o.danger) b.className = 'danger';
+      if (o.disabled) b.disabled = true;
+      b.textContent = label;
+      b.onclick = () => { closeContextMenu(); fn(); };
+      m.appendChild(b);
+    };
+    const addSep = () => m.appendChild(document.createElement('hr'));
+
+    if (!targetEntry) {
+      addItem('📋 Pegar aquí', actionPaste, { disabled: !isRealFolder || !st.clipboard });
+      addSep();
+      addItem('＋ Nueva carpeta', actionNewFolder, { disabled: !isRealFolder });
+      addItem('＋ Nuevo archivo', actionNewFile, { disabled: !isRealFolder });
+      addItem('☑ Seleccionar todo', actionSelectAll, { disabled: !isRealFolder || !st.entries.length });
+      addSep();
+      addItem('↻ Actualizar', () => loadCurrentDir(false));
+    } else if (targetEntry.isDir) {
+      addItem('◉ Abrir carpeta', () => {
+        if (targetEntry._isLocation && targetEntry.absPath) openFolder(targetEntry.absPath);
+        else navigateToDir(targetEntry.relPath);
+      });
+      if (isRealFolder && !targetEntry._isLocation) {
+        addSep();
+        addItem('📋 Copiar', () => setClipboard('copy', getSelectedEntries(targetEntry)));
+        addItem('✂ Cortar', () => setClipboard('cut', getSelectedEntries(targetEntry)));
+        addItem('↪ Mover a…', () => actionCopyOrMove(true, getSelectedEntries(targetEntry)));
+        addItem('⧉ Duplicar', () => actionDuplicate(getSelectedEntries(targetEntry)));
+        addItem('✎ Renombrar', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionRename(); });
+        addItem('🗜 Comprimir ZIP', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionCreateZip(); });
+      }
+      if (!isWholeDrivePath(fullPathOf(targetEntry))) {
+        addSep();
+        addItem('🔗 Compartir sala (QR)', async () => {
+          await openFolder(fullPathOf(targetEntry));
+          st.mode = 'share';
+          renderCurrentMode();
+        });
+      }
+      addSep();
+      addItem('ⓘ Propiedades', () => actionShowProperties(targetEntry));
+      if (isRealFolder && !targetEntry._isLocation) {
+        addItem('🗑 Enviar a papelera', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionTrashSelected(); }, { danger: true });
+      }
+    } else {
+      addItem('◉ Abrir en visor', () => openFile(targetEntry));
+      addItem('↗ Abrir externamente', () => actionOpenExternal(targetEntry));
+      if (isRealFolder && !targetEntry._isLocation) {
+        addSep();
+        addItem('📋 Copiar', () => setClipboard('copy', getSelectedEntries(targetEntry)));
+        addItem('✂ Cortar', () => setClipboard('cut', getSelectedEntries(targetEntry)));
+        addItem('↪ Mover a…', () => actionCopyOrMove(true, getSelectedEntries(targetEntry)));
+        addItem('⧉ Duplicar', () => actionDuplicate(getSelectedEntries(targetEntry)));
+        addItem('✎ Renombrar', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionRename(); });
+        addItem('🗜 Comprimir ZIP', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionCreateZip(); });
+        if (isZipEntry(targetEntry)) addItem('📤 Extraer ZIP', () => actionExtractZip(targetEntry));
+      }
+      addSep();
+      addItem('ⓘ Propiedades', () => actionShowProperties(targetEntry));
+      if (isRealFolder && !targetEntry._isLocation) {
+        addItem('🗑 Enviar a papelera', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionTrashSelected(); }, { danger: true });
+      }
+    }
+
+    m.classList.remove('hidden');
+    let x = ev.clientX || 0;
+    let y = ev.clientY || 0;
+    if (anchorBtn && typeof anchorBtn.getBoundingClientRect === 'function') {
+      const r = anchorBtn.getBoundingClientRect();
+      x = r.right - 210;
+      y = r.bottom + 4;
+    }
+    const mw = m.offsetWidth || 220;
+    const mh = m.offsetHeight || 240;
+    m.style.left = Math.max(8, Math.min(global.innerWidth - mw - 8, x)) + 'px';
+    m.style.top = Math.max(8, Math.min(global.innerHeight - mh - 8, y)) + 'px';
+  }
+
   async function actionNewFolder() {
     if (!st.root) {
       toast('Primero entrá a una carpeta (o importá una) para crear subcarpetas reales.');
@@ -1250,37 +1739,78 @@
     }
   }
 
-  async function actionCopyOrMove(isMove) {
+  async function actionCopyOrMove(isMove, explicitEntries) {
     if (!st.root) { toast('Abrí una carpeta primero.'); return; }
-    const src = singleTarget();
-    if (!src) return;
+    const targets = (explicitEntries && explicitEntries.length)
+      ? explicitEntries.map((e) => e.relPath).filter(Boolean)
+      : (st.selected.size ? Array.from(st.selected) : (() => { const s = singleTarget(); return s ? [s] : []; })());
+    if (!targets.length) return;
     const label = isMove ? 'Mover' : 'Copiar';
-    const srcName = src.split('/').pop();
-    const defName = isMove ? srcName : srcName.replace(/(\.[^/.]+)?$/, '-copia$1');
-    const srcDir = src.includes('/') ? src.slice(0, src.lastIndexOf('/')) : st.dir;
-    const dst = (global.Click2ReadViewers && typeof global.Click2ReadViewers.pickFolderInRoot === 'function')
-      ? await global.Click2ReadViewers.pickFolderInRoot(adapter(), st.root, {
-          startDir: srcDir,
-          title: label + ' “' + srcName + '”',
-          defaultFileName: defName,
-          confirmLabel: label
-        })
-      : await askPrompt(label + ' archivo', label + ' “' + src + '” hacia la ruta relativa:', isMove ? src : src.replace(/(\.[^/.]+)?$/, '-copia$1'));
-    if (!dst || !dst.trim() || dst.trim() === src) return;
     const fn = isMove ? adapter().move.bind(adapter()) : adapter().copy.bind(adapter());
-    try {
-      await fn(st.root, src, dst.trim(), false);
-      toast(label + ' completado: ' + dst.trim());
-      logActivity(label + ': ' + dst.trim(), 'Archivos');
-      await loadCurrentDir(false);
-    } catch (err) {
-      if (err.status === 409 && await askConfirm('Destino existente', 'Ya existe “' + dst.trim() + '”. ¿Sobrescribir guardando respaldo en historial?', 'Sobrescribir', true)) {
-        await fn(st.root, src, dst.trim(), true);
-        toast(label + ' completado con respaldo.');
+
+    if (targets.length === 1) {
+      const src = targets[0];
+      const srcName = src.split('/').pop();
+      const defName = isMove ? srcName : srcName.replace(/(\.[^/.]+)?$/, '-copia$1');
+      const srcDir = src.includes('/') ? src.slice(0, src.lastIndexOf('/')) : st.dir;
+      const dst = (global.Click2ReadViewers && typeof global.Click2ReadViewers.pickFolderInRoot === 'function')
+        ? await global.Click2ReadViewers.pickFolderInRoot(adapter(), st.root, {
+            startDir: srcDir,
+            title: label + ' “' + srcName + '”',
+            defaultFileName: defName,
+            confirmLabel: label
+          })
+        : await askPrompt(label + ' archivo', label + ' “' + src + '” hacia la ruta relativa:', isMove ? src : src.replace(/(\.[^/.]+)?$/, '-copia$1'));
+      if (!dst || !dst.trim() || dst.trim() === src) return;
+      try {
+        await fn(st.root, src, dst.trim(), false, st.root);
+        toast(label + ' completado: ' + dst.trim());
+        logActivity(label + ': ' + dst.trim(), 'Archivos');
         await loadCurrentDir(false);
-      } else {
-        toast(err.message);
+      } catch (err) {
+        if (err.status === 409 && await askConfirm('Destino existente', 'Ya existe “' + dst.trim() + '”. ¿Sobrescribir guardando respaldo en historial?', 'Sobrescribir', true)) {
+          await fn(st.root, src, dst.trim(), true, st.root);
+          toast(label + ' completado con respaldo.');
+          await loadCurrentDir(false);
+        } else {
+          toast(err.message);
+        }
       }
+      return;
+    }
+
+    // Selección múltiple (2+ archivos o carpetas)
+    const destFolder = (global.Click2ReadViewers && typeof global.Click2ReadViewers.pickFolderInRoot === 'function')
+      ? await global.Click2ReadViewers.pickFolderInRoot(adapter(), st.root, {
+          startDir: st.dir,
+          title: `${label} ${targets.length} elementos a carpeta`,
+          defaultFileName: '',
+          confirmLabel: label + ' aquí'
+        })
+      : await askPrompt(`${label} ${targets.length} elementos`, 'Carpeta destino (ruta relativa):', st.dir);
+    if (destFolder === null || destFolder === undefined) return;
+    const cleanFolder = String(destFolder).trim().replace(/^\/+|\/+$/g, '');
+    let okCount = 0;
+    for (const src of targets) {
+      const baseName = src.split('/').pop();
+      const dstRel = cleanFolder ? `${cleanFolder}/${baseName}` : baseName;
+      if (dstRel === src) continue;
+      try {
+        await fn(st.root, src, dstRel, false, st.root);
+        okCount++;
+      } catch (err) {
+        if (err.status === 409 && await askConfirm('Destino existente', `Ya existe “${dstRel}”. ¿Sobrescribir guardando respaldo?`, 'Sobrescribir', true)) {
+          try { await fn(st.root, src, dstRel, true, st.root); okCount++; } catch (e2) { toast(e2.message); }
+        } else {
+          toast(`Error con “${baseName}”: ${err.message}`);
+        }
+      }
+    }
+    if (okCount > 0) {
+      if (isMove) st.selected.clear();
+      toast(`${label} completado (${okCount} elemento(s)).`);
+      logActivity(`${label} ${okCount} elemento(s) → ${cleanFolder || '/'}`, 'Archivos');
+      await loadCurrentDir(false);
     }
   }
 
@@ -1318,6 +1848,20 @@
       body.textContent = 'La papelera está vacía.';
       return;
     }
+    const head = document.createElement('div');
+    head.className = 'ex-trash-head';
+    const cnt = document.createElement('span');
+    cnt.textContent = items.length + ' elemento(s) en papelera';
+    const bEmpty = document.createElement('button');
+    bEmpty.type = 'button'; bEmpty.className = 'btn small danger'; bEmpty.textContent = '🗑 Vaciar papelera';
+    bEmpty.onclick = async () => {
+      if (!await askConfirm('Vaciar papelera', `¿Eliminar definitivamente los ${items.length} elemento(s) de la papelera? Esta acción no se puede deshacer.`, 'Vaciar todo', true)) return;
+      await adapter().purgeAllTrash(st.root);
+      toast('Papelera vaciada.');
+      await actionShowTrash();
+    };
+    head.append(cnt, bEmpty);
+    body.appendChild(head);
     items.forEach((it) => {
       const row = document.createElement('div');
       row.className = 'v-hist-row';
@@ -1338,7 +1882,7 @@
         await actionShowTrash();
       };
       const bDel = document.createElement('button');
-      bDel.type = 'button'; bDel.className = 'btn small danger'; bDel.textContent = 'Vaciar';
+      bDel.type = 'button'; bDel.className = 'btn small danger'; bDel.textContent = 'Eliminar';
       bDel.onclick = async () => {
         if (!await askConfirm('Eliminar definitivamente', '¿Eliminar definitivamente “' + it.name + '” de la papelera?', 'Eliminar', true)) return;
         await adapter().purgeTrash(st.root, it.id);
@@ -1587,6 +2131,36 @@
       const viewEx = $('view-explorer');
       if (!viewEx || viewEx.classList.contains('hidden') || inEditable) return;
       if ($('click2read-dialog-backdrop') && $('click2read-dialog-backdrop').classList.contains('show')) return;
+      if (ev.key === 'Escape') {
+        const cm = $('ex-context-menu');
+        if (cm && !cm.classList.contains('hidden')) { ev.preventDefault(); closeContextMenu(); return; }
+        if (st.selected.size > 0) { ev.preventDefault(); clearSelection(); return; }
+      }
+      if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && ev.key.toLowerCase() === 'n') {
+        ev.preventDefault(); actionNewFolder(); return;
+      }
+      if (st.virtualMode === 'folder' && st.root) {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'c') {
+          const sel = getSelectedEntries();
+          if (sel.length) { ev.preventDefault(); setClipboard('copy', sel); return; }
+        }
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'x') {
+          const sel = getSelectedEntries();
+          if (sel.length) { ev.preventDefault(); setClipboard('cut', sel); return; }
+        }
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'v') {
+          if (st.clipboard) { ev.preventDefault(); actionPaste(); return; }
+        }
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'a') {
+          ev.preventDefault(); actionSelectAll(); return;
+        }
+        if (ev.key === 'F2') {
+          ev.preventDefault(); actionRename(); return;
+        }
+        if (ev.key === 'Delete') {
+          ev.preventDefault(); actionTrashSelected(); return;
+        }
+      }
       if (st.mode !== 'files' || !st.entries.length) return;
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
         ev.preventDefault();
@@ -1617,7 +2191,17 @@
 
     // Drag-and-drop de archivos externos hacia la carpeta abierta
     const fileListEl = $('ex-file-list');
+    document.addEventListener('click', (ev) => {
+      const cm = $('ex-context-menu');
+      if (cm && !cm.classList.contains('hidden') && !cm.contains(ev.target)) closeContextMenu();
+    });
     if (fileListEl) {
+      fileListEl.addEventListener('contextmenu', (ev) => {
+        if (ev.target === fileListEl && st.virtualMode === 'folder' && st.root) {
+          ev.preventDefault();
+          openContextMenu(ev, null);
+        }
+      });
       fileListEl.addEventListener('dragover', (ev) => {
         if (st.virtualMode !== 'folder' || !st.root) return;
         if (ev.dataTransfer && ev.dataTransfer.types && Array.from(ev.dataTransfer.types).includes('Files')) {
@@ -1710,6 +2294,7 @@
     if ($('ex-btn-load-more')) $('ex-btn-load-more').onclick = () => loadCurrentDir(true);
 
     if ($('ex-btn-mkdir')) $('ex-btn-mkdir').onclick = actionNewFolder;
+    if ($('ex-btn-newfile')) $('ex-btn-newfile').onclick = actionNewFile;
     if ($('ex-btn-rename')) $('ex-btn-rename').onclick = actionRename;
     if ($('ex-btn-copy')) $('ex-btn-copy').onclick = () => actionCopyOrMove(false);
     if ($('ex-btn-move')) $('ex-btn-move').onclick = () => actionCopyOrMove(true);
@@ -1930,8 +2515,17 @@
     setMode: (m) => { st.mode = m; renderCurrentMode(); },
     getCurrentRoot: () => currentFolderPath(),
     getCurrentFolderPath: () => currentFolderPath(),
+    hasClipboard: () => !!(st.clipboard && st.clipboard.items && st.clipboard.items.length),
     actions: {
       newFolder: actionNewFolder,
+      newFile: actionNewFile,
+      copyClip: () => setClipboard('copy', getSelectedEntries()),
+      cutClip: () => setClipboard('cut', getSelectedEntries()),
+      paste: actionPaste,
+      duplicate: () => actionDuplicate(getSelectedEntries()),
+      selectAll: actionSelectAll,
+      clearSelection,
+      extractZip: actionExtractZip,
       rename: actionRename,
       copy: () => actionCopyOrMove(false),
       move: () => actionCopyOrMove(true),

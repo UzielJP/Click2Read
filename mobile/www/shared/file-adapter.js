@@ -238,12 +238,16 @@
       return apiFetch('/api/explorer/mkdir', { method: 'POST', body: { root, relPath } });
     },
 
-    copy(root, src, dst, overwrite) {
-      return apiFetch('/api/explorer/copy', { method: 'POST', body: { root, src, dst, overwrite: !!overwrite } });
+    copy(root, src, dst, overwrite, dstRoot) {
+      const body = { root, src, dst, overwrite: !!overwrite };
+      if (dstRoot && dstRoot !== root) body.dstRoot = dstRoot;
+      return apiFetch('/api/explorer/copy', { method: 'POST', body });
     },
 
-    move(root, src, dst, overwrite) {
-      return apiFetch('/api/explorer/move', { method: 'POST', body: { root, src, dst, overwrite: !!overwrite } });
+    move(root, src, dst, overwrite, dstRoot) {
+      const body = { root, src, dst, overwrite: !!overwrite };
+      if (dstRoot && dstRoot !== root) body.dstRoot = dstRoot;
+      return apiFetch('/api/explorer/move', { method: 'POST', body });
     },
 
     rename(root, src, newName, overwrite) {
@@ -264,6 +268,10 @@
 
     purgeTrash(root, id) {
       return apiFetch('/api/explorer/trash/purge', { method: 'POST', body: { root, id } });
+    },
+
+    purgeAllTrash(root) {
+      return apiFetch('/api/explorer/trash/purge-all', { method: 'POST', body: { root } });
     },
 
     history(root, relPath) {

@@ -185,18 +185,22 @@
       '<body><div id="doc-zoom">' + stripScripts(bodyHtml) + '</div></body></html>';
   }
 
-  function buildSafePptxSlideSrcdoc(baseCss, generatedCss, slideHtml, width, height) {
+  function buildSafePptxSlideSrcdoc(baseCss, generatedCss, slideHtml, width, height, highlightQuery) {
     const w = Math.max(100, Math.round(Number(width) || 960));
     const h = Math.max(100, Math.round(Number(height) || 540));
     const csp = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:;";
+    const safeHtml = stripScripts(slideHtml || '');
+    const innerHtml = highlightQuery ? highlightHtmlText(safeHtml, highlightQuery, -1) : safeHtml;
     const resetCss =
-      `html,body{margin:0;padding:0;width:${w}px;height:${h}px;overflow:hidden;background:#fff;font-family:Calibri,Arial,system-ui,sans-serif}` +
-      `.slide,section.slide{margin:0!important;box-shadow:none!important;width:${w}px!important;height:${h}px!important;position:relative!important;overflow:hidden!important}` +
-      `svg{max-width:none}`;
+      `html,body{margin:0;padding:0;width:${w}px;height:${h}px;overflow:hidden;background:#fff;font-family:Calibri,Carlito,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}` +
+      `.pptxjs{width:${w}px;height:${h}px;position:relative;margin:0;padding:0;overflow:hidden}` +
+      `.pptxjs .slide,section.slide{margin:0!important;box-shadow:none!important;width:${w}px!important;height:${h}px!important;position:relative!important;overflow:hidden!important}` +
+      `svg{max-width:none}` +
+      `mark.c2r-hit{background:#fff066;color:#111;border-radius:2px;padding:0 1px}`;
     return '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
       '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' +
       '<style>' + stripScripts(baseCss || '') + '\n' + stripScripts(generatedCss || '') + '\n' + resetCss + '</style></head>' +
-      '<body>' + stripScripts(slideHtml || '') + '</body></html>';
+      '<body><div class="pptxjs">' + innerHtml + '</div></body></html>';
   }
 
   /**
@@ -520,12 +524,20 @@
     let stage = null;
     let frameWrap = null;
     let slideFrame = null;
+    let touchShield = null;
     let thumbStrip = null;
+    let thumbObs = null;
+    let thumbFrames = [];
     let notesPanel = null;
     let slideCounter = null;
     let resizeObs = null;
     let unbindSwipe = null;
     let pinchCtrl = null;
+    let showThumbs = true;
+    let textSelectMode = false;
+    let isMobileMode = false;
+    let activeSearchQuery = '';
+    let thumbHydrateTimer = null;
 
     let meta = {
       format: 'pptx',
@@ -606,10 +618,10 @@
           `<p style="margin:0;font-size:14px;line-height:1.45">${escapeHtmlText(entry.error)}</p>` +
           `<p style="margin:0;font-size:12px;opacity:.85">Podés continuar navegando o abrir el archivo externamente.</p>` +
           `</div>`;
-        slideFrame.srcdoc = buildSafePptxSlideSrcdoc(cssBase, '', safeBox, slideWidth, slideHeight);
+        slideFrame.srcdoc = buildSafePptxSlideSrcdoc(cssBase, '', safeBox, slideWidth, slideHeight, '');
       } else {
         if (typeof callbacks.onClearWarning === 'function') callbacks.onClearWarning();
-        slideFrame.srcdoc = buildSafePptxSlideSrcdoc(cssBase, entry.css, entry.html, slideWidth, slideHeight);
+        slideFrame.srcdoc = buildSafePptxSlideSrcdoc(cssBase, entry.css, entry.html, slideWidth, slideHeight, activeSearchQuery);
       }
       if (slideCounter) slideCounter.textContent = `${curIdx + 1} / ${slidesList.length}`;
       if (notesPanel) {
@@ -617,9 +629,17 @@
         notesPanel.classList.toggle('hidden', !showNotes);
       }
       if (thumbStrip) {
+        let activeBtn = null;
         thumbStrip.querySelectorAll('.c2r-pptx-thumb').forEach((btn, i) => {
-          btn.classList.toggle('active', i === curIdx);
+          const isAct = i === curIdx;
+          btn.classList.toggle('active', isAct);
+          if (isAct) activeBtn = btn;
         });
+        if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+          try { activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (_) {}
+        }
+        hydrateThumb(curIdx);
+        pruneDistantThumbs();
       }
       applyScale();
       if (typeof callbacks.onStateChange === 'function') {
@@ -627,19 +647,113 @@
       }
     }
 
+    function applyTouchShield() {
+      if (!touchShield) return;
+      const intercept = isMobileMode && !textSelectMode;
+      touchShield.style.pointerEvents = intercept ? 'auto' : 'none';
+      touchShield.style.touchAction = intercept ? 'pan-y pinch-zoom' : 'auto';
+    }
+
+    function thumbDimensions() {
+      const thumbW = isMobileMode ? 92 : 112;
+      const aspect = Math.max(0.45, Math.min(2.4, slideWidth / Math.max(1, slideHeight)));
+      const thumbH = Math.max(40, Math.min(110, Math.round(thumbW / aspect)));
+      return { thumbW, thumbH };
+    }
+
+    function hydrateThumb(idx) {
+      if (closed || idx < 0 || idx >= thumbFrames.length) return;
+      const rec = thumbFrames[idx];
+      if (!rec || rec.loaded) return;
+      try {
+        const entry = getRenderedSlide(idx);
+        if (!entry) return;
+        const { thumbW, thumbH } = thumbDimensions();
+        const scale = Math.min(thumbW / Math.max(1, slideWidth), thumbH / Math.max(1, slideHeight));
+        rec.frame.style.width = slideWidth + 'px';
+        rec.frame.style.height = slideHeight + 'px';
+        rec.frame.style.transformOrigin = '0 0';
+        rec.frame.style.transform = `scale(${scale.toFixed(4)})`;
+        if (entry.error) {
+          rec.frame.srcdoc = buildSafePptxSlideSrcdoc(
+            cssBase,
+            '',
+            `<div style="width:${slideWidth}px;height:${slideHeight}px;display:flex;align-items:center;justify-content:center;background:#fff4f4;color:#8b1e1e;font-size:48px;font-family:sans-serif">!</div>`,
+            slideWidth,
+            slideHeight,
+            ''
+          );
+        } else {
+          rec.frame.srcdoc = buildSafePptxSlideSrcdoc(cssBase, entry.css, entry.html, slideWidth, slideHeight, '');
+        }
+        rec.loaded = true;
+      } catch (_) {}
+    }
+
+    function pruneDistantThumbs() {
+      if (slidesList.length <= 24) return;
+      for (let i = 0; i < thumbFrames.length; i++) {
+        const rec = thumbFrames[i];
+        if (rec && rec.loaded && Math.abs(i - curIdx) > 10) {
+          rec.frame.srcdoc = '';
+          rec.loaded = false;
+        }
+      }
+    }
+
     function buildThumbStrip() {
       if (!thumbStrip) return;
+      if (thumbObs) { try { thumbObs.disconnect(); } catch (_) {} thumbObs = null; }
+      if (thumbHydrateTimer) { clearTimeout(thumbHydrateTimer); thumbHydrateTimer = null; }
       thumbStrip.textContent = '';
+      thumbFrames = [];
+      const { thumbW, thumbH } = thumbDimensions();
       slidesList.forEach((info, i) => {
+        const stageBox = el('span', {
+          className: 'c2r-pptx-thumb-stage',
+          style: { width: thumbW + 'px', height: thumbH + 'px' },
+        });
+        const tFrame = el('iframe', {
+          className: 'c2r-pptx-thumb-frame',
+          sandbox: '',
+          tabindex: '-1',
+          'aria-hidden': 'true',
+          title: `Miniatura ${info.number}`,
+        });
+        stageBox.appendChild(tFrame);
+        const numBadge = el('span', { className: 'c2r-pptx-thumb-num' }, String(info.number));
         const b = el('button', {
           type: 'button',
-          className: 'v-pptx-thumb c2r-pptx-thumb' + (i === curIdx ? ' active' : ''),
+          className: 'c2r-pptx-thumb' + (i === curIdx ? ' active' : ''),
           'data-slide-idx': String(i),
           title: `Ir a diapositiva ${info.number}`,
-        }, String(info.number));
+          'aria-label': `Diapositiva ${info.number}`,
+        });
+        b.append(stageBox, numBadge);
         b.onclick = () => { curIdx = i; renderActiveSlide(); };
         thumbStrip.appendChild(b);
+        thumbFrames.push({ btn: b, frame: tFrame, loaded: false });
       });
+
+      if (typeof IntersectionObserver === 'function') {
+        thumbObs = new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            if (!en.isIntersecting) return;
+            const idx = parseInt(en.target.getAttribute('data-slide-idx') || '-1', 10);
+            if (idx >= 0) hydrateThumb(idx);
+          });
+        }, { root: thumbStrip, rootMargin: '160px', threshold: 0.01 });
+        thumbFrames.forEach((rec) => thumbObs.observe(rec.btn));
+      } else {
+        const initialCount = Math.min(thumbFrames.length, 8);
+        for (let i = 0; i < initialCount; i++) hydrateThumb(i);
+      }
+      thumbHydrateTimer = setTimeout(() => {
+        thumbHydrateTimer = null;
+        if (closed) return;
+        const maxWarm = Math.min(thumbFrames.length, 8);
+        for (let i = 0; i < maxWarm; i++) hydrateThumb(i);
+      }, 60);
     }
 
     return {
@@ -649,6 +763,10 @@
         callbacks = cbs || {};
         const platform = input.platform || 'desktop';
         const isMobile = platform === 'android' || (global.innerWidth && global.innerWidth <= 760);
+        isMobileMode = isMobile;
+        textSelectMode = false;
+        showThumbs = true;
+        activeSearchQuery = '';
         slideCache = makeSimpleLRU(isMobile ? 12 : 24);
         slideTextCache = new Map();
         meta.title = input.name || 'presentacion.pptx';
@@ -692,7 +810,12 @@
           sandbox: '',
           title: 'Diapositiva PowerPoint (solo lectura, SVG/HTML aislado)',
         });
-        frameWrap.appendChild(slideFrame);
+        touchShield = el('div', {
+          className: 'c2r-pptx-touch-shield',
+          'aria-hidden': 'true',
+        });
+        applyTouchShield();
+        frameWrap.append(slideFrame, touchShield);
         stage.appendChild(frameWrap);
         notesPanel = el('div', { className: 'c2r-pptx-notes hidden' });
         slideCounter = el('span', { className: 'muted-note' });
@@ -701,9 +824,9 @@
         host.textContent = '';
         host.appendChild(layout);
 
-        buildThumbStrip();
         curIdx = 0;
         renderActiveSlide();
+        buildThumbStrip();
 
         if (typeof ResizeObserver === 'function') {
           resizeObs = new ResizeObserver(() => applyScale());
@@ -760,6 +883,20 @@
         if (notesPanel) notesPanel.classList.toggle('hidden', !showNotes);
         return showNotes;
       },
+      toggleThumbs() {
+        showThumbs = !showThumbs;
+        if (thumbStrip) thumbStrip.classList.toggle('hidden', !showThumbs);
+        applyScale();
+        return showThumbs;
+      },
+      isThumbsVisible() { return showThumbs; },
+      toggleTextSelectMode() {
+        textSelectMode = !textSelectMode;
+        applyTouchShield();
+        return textSelectMode;
+      },
+      isTextSelectMode() { return textSelectMode; },
+      isMobile() { return isMobileMode; },
       getDimensions() { return { width: slideWidth, height: slideHeight }; },
       getActiveSlideInfo() {
         const entry = slideCache ? slideCache.get(curIdx) : null;
@@ -775,8 +912,15 @@
       getStage() { return stage; },
       metadata() { return Object.assign({}, meta); },
       search(query) {
-        const q = String(query || '').trim().toLowerCase();
-        if (!q || !pkg || !slidesList.length) return { total: 0, matches: [], goToMatch() {} };
+        const q = String(query || '').trim();
+        const qLow = q.toLowerCase();
+        if (!qLow) {
+          const hadQuery = !!activeSearchQuery;
+          activeSearchQuery = '';
+          if (hadQuery && !closed && slidesList.length) renderActiveSlide();
+          return { total: 0, matches: [], goToMatch() {} };
+        }
+        if (!pkg || !slidesList.length) return { total: 0, matches: [], goToMatch() {} };
         const matches = [];
         for (let i = 0; i < slidesList.length; i++) {
           let txt = slideTextCache.get(i);
@@ -784,13 +928,13 @@
             const sl = getRenderedSlide(i);
             txt = sl ? sl.plainText : '';
           }
-          const pos = txt.toLowerCase().indexOf(q);
+          const pos = txt.toLowerCase().indexOf(qLow);
           if (pos >= 0) {
             const start = Math.max(0, pos - 24);
             matches.push({
               slideIndex: i,
               slideNumber: slidesList[i].number,
-              snippet: `Diap. ${slidesList[i].number}: ${txt.slice(start, pos + q.length + 36)}`,
+              snippet: `Diap. ${slidesList[i].number}: ${txt.slice(start, pos + qLow.length + 36)}`,
             });
           }
         }
@@ -800,6 +944,7 @@
           goToMatch(idx) {
             const m = matches[idx];
             if (!m) return;
+            activeSearchQuery = q;
             curIdx = m.slideIndex;
             renderActiveSlide();
           },
@@ -817,11 +962,18 @@
       },
       close() {
         closed = true;
+        if (thumbHydrateTimer) { clearTimeout(thumbHydrateTimer); thumbHydrateTimer = null; }
+        if (thumbObs) { try { thumbObs.disconnect(); } catch (_) {} thumbObs = null; }
+        thumbFrames.forEach((rec) => {
+          try { rec.frame.srcdoc = ''; rec.frame.remove(); } catch (_) {}
+        });
+        thumbFrames = [];
         if (unbindSwipe) { try { unbindSwipe(); } catch (_) {} unbindSwipe = null; }
         if (pinchCtrl) { try { pinchCtrl.destroy(); } catch (_) {} pinchCtrl = null; }
         if (resizeObs) { try { resizeObs.disconnect(); } catch (_) {} resizeObs = null; }
         if (slideCache) { slideCache.clear(); slideCache = null; }
         slideTextCache.clear();
+        if (touchShield) { touchShield.remove(); touchShield = null; }
         if (slideFrame) { slideFrame.srcdoc = ''; slideFrame.remove(); slideFrame = null; }
         if (layout) { layout.remove(); layout = null; }
         pkg = null;

@@ -62,6 +62,17 @@
       fallbackHandle = h || null;
     }
 
+    async function switchToLibreOffice() {
+      if (switchTriggered || !ctx || typeof ctx.onLibreOfficePdf !== 'function') return;
+      switchTriggered = true;
+      closed = true;
+      if (onKeyDown) { document.removeEventListener('keydown', onKeyDown, true); onKeyDown = null; }
+      if (presCtrl) { try { presCtrl.close(); } catch (_) {} presCtrl = null; }
+      try { reader.close(); } catch (_) {}
+      const h = await ctx.onLibreOfficePdf();
+      fallbackHandle = h || null;
+    }
+
     const bar = el('div', { className: 'v-toolbar c2r-unified-bar' });
     const badge = el('span', { className: 'v-lang-badge' }, String(input.ext || '').replace('.', '').toUpperCase() || 'OFFICE');
     const readOnlyPill = el('span', { className: 'muted-note c2r-ro-pill' }, 'Solo lectura');
@@ -209,8 +220,20 @@
       const slideTotal = el('span', { className: 'muted-note' }, `/ ${reader.getSlideCount()}`);
       const bNext = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Diapositiva siguiente' }, '›');
       const bFit = el('button', { className: 'pill-btn silver sm', type: 'button' }, reader.getFitMode() === 'width' ? 'Ajustar: Ancho' : 'Ajustar: Pantalla');
+      const bThumbs = typeof reader.toggleThumbs === 'function'
+        ? el('button', { className: 'pill-btn blue sm', type: 'button', title: 'Mostrar u ocultar miniaturas' }, 'Miniaturas')
+        : null;
       const bNotes = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Notas');
+      const bSelect = (typeof reader.toggleTextSelectMode === 'function' && typeof reader.isMobile === 'function' && reader.isMobile())
+        ? el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alternar entre gestos táctiles y selección de texto' }, 'Sel. texto')
+        : null;
       const bPres = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Presentar');
+      const bCanvas = (ctx && typeof ctx.onCompatibilityFallback === 'function')
+        ? el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Cambiar al motor PptxViewJS (Canvas)' }, 'Motor: Canvas')
+        : null;
+      const bLO = (!isAndroid && ctx && ctx.libreOfficeAvailable && typeof ctx.onLibreOfficePdf === 'function')
+        ? el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Convertir localmente con LibreOffice a PDF' }, 'Fidelidad LibreOffice (PDF)')
+        : null;
 
       updateSlideLabel = () => {
         const idx = reader.getSlideIndex();
@@ -232,6 +255,23 @@
         bFit.textContent = next === 'width' ? 'Ajustar: Ancho' : 'Ajustar: Pantalla';
         persistPos();
       };
+      if (bThumbs) {
+        bThumbs.onclick = () => {
+          const on = reader.toggleThumbs();
+          bThumbs.classList.toggle('blue', on);
+          bThumbs.classList.toggle('silver', !on);
+        };
+      }
+      if (bSelect) {
+        bSelect.onclick = () => {
+          const on = reader.toggleTextSelectMode();
+          bSelect.classList.toggle('blue', on);
+          bSelect.classList.toggle('silver', !on);
+          bSelect.textContent = on ? 'Gestos' : 'Sel. texto';
+        };
+      }
+      if (bCanvas) bCanvas.onclick = switchToFallback;
+      if (bLO) bLO.onclick = switchToLibreOffice;
       bNotes.onclick = () => {
         const on = reader.toggleNotes();
         bNotes.classList.toggle('blue', on);
@@ -294,7 +334,13 @@
           }
         };
       }
-      bar.append(bPrev, jumpInp, slideTotal, bNext, bFit, btnOut, lblZoom, btnIn, bNotes, bPres);
+      bar.append(bPrev, jumpInp, slideTotal, bNext, bFit);
+      if (bThumbs) bar.appendChild(bThumbs);
+      bar.append(btnOut, lblZoom, btnIn, bNotes);
+      if (bSelect) bar.appendChild(bSelect);
+      bar.appendChild(bPres);
+      if (bCanvas) bar.appendChild(bCanvas);
+      if (bLO) bar.appendChild(bLO);
       updateSlideLabel();
     } else if (fmt === 'xlsx' || fmt === 'xlsm' || fmt === 'xls' || fmt === 'xlsb' || fmt === 'ods' || fmt === 'fods') {
       const fInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Filtrar filas…', style: { maxWidth: '160px', minHeight: '30px' } });

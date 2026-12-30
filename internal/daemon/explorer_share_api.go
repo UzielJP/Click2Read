@@ -37,6 +37,7 @@ func (d *Daemon) registerExplorerAndShareRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/explorer/trash", d.handleExplorerTrash)
 	mux.HandleFunc("/explorer/trash/restore", d.handleExplorerTrashRestore)
 	mux.HandleFunc("/explorer/trash/purge", d.handleExplorerTrashPurge)
+	mux.HandleFunc("/explorer/trash/purge-all", d.handleExplorerTrashPurgeAll)
 	mux.HandleFunc("/explorer/save", d.handleExplorerSave)
 	mux.HandleFunc("/explorer/save-binary", d.handleExplorerSaveBinary)
 	mux.HandleFunc("/explorer/history", d.handleExplorerHistory)

@@ -93,6 +93,7 @@
         <div class="toolbar-actions" id="fileActions">
           <button class="btn primary" id="ex-btn-pick" type="button">＋ Abrir carpeta</button>
           <button class="btn" id="ex-btn-mkdir" type="button">＋ Nueva carpeta</button>
+          <button class="btn" id="ex-btn-newfile" type="button">＋ Nuevo archivo</button>
           <span class="tool-spacer"></span>
           <div class="view-switch" role="group" aria-label="Modo de vista">
             <button id="click2read-view-list" class="active" type="button" data-view="list" aria-pressed="true">☷ Lista</button>
@@ -100,6 +101,8 @@
           </div>
           <button id="ex-btn-view-mode" type="button" class="hidden" aria-hidden="true">Vista grilla</button>
         </div>
+        <div id="ex-clipboard-bar" class="ex-clipboard-bar hidden" role="status" aria-live="polite"></div>
+        <div id="ex-selection-bar" class="ex-selection-bar hidden" role="region" aria-label="Acciones de selección"></div>
 
         <div class="workspace" id="workspace" tabindex="-1">
           <section id="view-explorer" class="screen" aria-label="Explorador universal de archivos">
@@ -201,6 +204,7 @@
   <div id="toast" class="aero-toast hidden" role="status" aria-live="polite"></div>
   <div id="click2read-pop-bd" class="click2read-pbd hidden" aria-hidden="true"></div>
   <div id="click2read-pop" class="click2read-pop hidden" role="menu" aria-label="Acciones y modos"></div>
+  <div id="ex-context-menu" class="ex-context-menu hidden" role="menu" aria-label="Menú contextual"></div>
 
   <div class="dialog-backdrop" id="click2read-dialog-backdrop" role="presentation">
     <section class="dialog" id="click2read-dialog" role="dialog" aria-modal="true" aria-labelledby="click2read-dialog-title">

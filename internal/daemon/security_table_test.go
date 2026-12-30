@@ -39,6 +39,7 @@ var allExplorerShareEndpoints = []struct {
 	{http.MethodPost, "/explorer/trash"},
 	{http.MethodPost, "/explorer/trash/restore"},
 	{http.MethodPost, "/explorer/trash/purge"},
+	{http.MethodPost, "/explorer/trash/purge-all"},
 	{http.MethodPost, "/explorer/save"},
 	{http.MethodPost, "/explorer/save-binary"},
 	{http.MethodGet, "/explorer/history"},
@@ -128,8 +129,8 @@ var allExplorerShareEndpoints = []struct {
 }
 
 func TestDaemonAll56ExplorerShareEndpointsRejectWithoutToken(t *testing.T) {
-	if len(allExplorerShareEndpoints) != 98 {
-		t.Fatalf("esperaba 98 endpoints en la tabla, hay %d", len(allExplorerShareEndpoints))
+	if len(allExplorerShareEndpoints) != 99 {
+		t.Fatalf("esperaba 99 endpoints en la tabla, hay %d", len(allExplorerShareEndpoints))
 	}
 	d := &Daemon{token: "secreto-valido-12345"}
 	h := d.api()

@@ -281,9 +281,29 @@ func (s *Store) Mkdir(relPath string) (Entry, error) {
 
 // Copy copia un archivo o carpeta dentro de Root avisando antes de pisar (H1-04).
 func (s *Store) Copy(srcRel, dstRel string, overwrite bool) (ConflictInfo, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	return s.CopyTo(s, srcRel, dstRel, overwrite)
+}
 
+// CopyTo copia un archivo o carpeta desde s hacia dstStore (permite copiar entre discos en PC).
+func (s *Store) CopyTo(dstStore *Store, srcRel, dstRel string, overwrite bool) (ConflictInfo, error) {
+	if dstStore == nil || dstStore == s || strings.EqualFold(filepath.Clean(dstStore.root), filepath.Clean(s.root)) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.copyLocked(s, srcRel, dstRel, overwrite)
+	}
+	if strings.Compare(strings.ToLower(filepath.Clean(s.root)), strings.ToLower(filepath.Clean(dstStore.root))) < 0 {
+		s.mu.Lock()
+		dstStore.mu.Lock()
+	} else {
+		dstStore.mu.Lock()
+		s.mu.Lock()
+	}
+	defer s.mu.Unlock()
+	defer dstStore.mu.Unlock()
+	return s.copyLocked(dstStore, srcRel, dstRel, overwrite)
+}
+
+func (s *Store) copyLocked(dstStore *Store, srcRel, dstRel string, overwrite bool) (ConflictInfo, error) {
 	srcAbs, cleanSrc, err := s.Resolve(srcRel)
 	if err != nil {
 		return ConflictInfo{}, err
@@ -291,19 +311,24 @@ func (s *Store) Copy(srcRel, dstRel string, overwrite bool) (ConflictInfo, error
 	if cleanSrc == "" {
 		return ConflictInfo{}, ErrInvalidName
 	}
-	dstAbs, cleanDst, err := s.ResolveNew(dstRel)
+	dstAbs, cleanDst, err := dstStore.ResolveNew(dstRel)
 	if err != nil {
 		return ConflictInfo{}, err
 	}
-	if cleanSrc == cleanDst {
+	sameStore := dstStore == s || strings.EqualFold(filepath.Clean(dstStore.root), filepath.Clean(s.root))
+	if sameStore && cleanSrc == cleanDst {
 		return ConflictInfo{TargetRelPath: cleanDst, Exists: true}, ErrConflict
 	}
 	srcInfo, err := os.Stat(srcAbs)
 	if err != nil {
 		return ConflictInfo{}, err
 	}
-	if srcInfo.IsDir() && strings.HasPrefix(cleanDst+"/", cleanSrc+"/") {
-		return ConflictInfo{}, errors.New("no se puede copiar una carpeta dentro de sí misma")
+	if srcInfo.IsDir() {
+		if rel, rerr := filepath.Rel(srcAbs, dstAbs); rerr == nil {
+			if rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))) {
+				return ConflictInfo{}, errors.New("no se puede copiar una carpeta dentro de sí misma")
+			}
+		}
 	}
 
 	if ci, exists := statConflict(dstAbs, cleanDst); exists {
@@ -311,7 +336,7 @@ func (s *Store) Copy(srcRel, dstRel string, overwrite bool) (ConflictInfo, error
 			return ci, ErrConflict
 		}
 		if !ci.IsDir {
-			_, _ = s.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de copiar")
+			_, _ = dstStore.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de copiar")
 		}
 	}
 
@@ -332,9 +357,29 @@ func (s *Store) Copy(srcRel, dstRel string, overwrite bool) (ConflictInfo, error
 
 // Move mueve o renombra un archivo/carpeta dentro de Root avisando conflictos (H1-04).
 func (s *Store) Move(srcRel, dstRel string, overwrite bool) (ConflictInfo, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	return s.MoveTo(s, srcRel, dstRel, overwrite)
+}
 
+// MoveTo mueve un archivo o carpeta desde s hacia dstStore (permite mover entre discos en PC).
+func (s *Store) MoveTo(dstStore *Store, srcRel, dstRel string, overwrite bool) (ConflictInfo, error) {
+	if dstStore == nil || dstStore == s || strings.EqualFold(filepath.Clean(dstStore.root), filepath.Clean(s.root)) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.moveLocked(s, srcRel, dstRel, overwrite)
+	}
+	if strings.Compare(strings.ToLower(filepath.Clean(s.root)), strings.ToLower(filepath.Clean(dstStore.root))) < 0 {
+		s.mu.Lock()
+		dstStore.mu.Lock()
+	} else {
+		dstStore.mu.Lock()
+		s.mu.Lock()
+	}
+	defer s.mu.Unlock()
+	defer dstStore.mu.Unlock()
+	return s.moveLocked(dstStore, srcRel, dstRel, overwrite)
+}
+
+func (s *Store) moveLocked(dstStore *Store, srcRel, dstRel string, overwrite bool) (ConflictInfo, error) {
 	srcAbs, cleanSrc, err := s.Resolve(srcRel)
 	if err != nil {
 		return ConflictInfo{}, err
@@ -342,19 +387,24 @@ func (s *Store) Move(srcRel, dstRel string, overwrite bool) (ConflictInfo, error
 	if cleanSrc == "" {
 		return ConflictInfo{}, ErrInvalidName
 	}
-	dstAbs, cleanDst, err := s.ResolveNew(dstRel)
+	dstAbs, cleanDst, err := dstStore.ResolveNew(dstRel)
 	if err != nil {
 		return ConflictInfo{}, err
 	}
-	if cleanSrc == cleanDst {
+	sameStore := dstStore == s || strings.EqualFold(filepath.Clean(dstStore.root), filepath.Clean(s.root))
+	if (sameStore && cleanSrc == cleanDst) || strings.EqualFold(filepath.Clean(srcAbs), filepath.Clean(dstAbs)) {
 		return ConflictInfo{}, nil
 	}
 	srcInfo, err := os.Stat(srcAbs)
 	if err != nil {
 		return ConflictInfo{}, err
 	}
-	if srcInfo.IsDir() && strings.HasPrefix(cleanDst+"/", cleanSrc+"/") {
-		return ConflictInfo{}, errors.New("no se puede mover una carpeta dentro de sí misma")
+	if srcInfo.IsDir() {
+		if rel, rerr := filepath.Rel(srcAbs, dstAbs); rerr == nil {
+			if rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))) {
+				return ConflictInfo{}, errors.New("no se puede mover una carpeta dentro de sí misma")
+			}
+		}
 	}
 
 	if ci, exists := statConflict(dstAbs, cleanDst); exists {
@@ -362,7 +412,7 @@ func (s *Store) Move(srcRel, dstRel string, overwrite bool) (ConflictInfo, error
 			return ci, ErrConflict
 		}
 		if !ci.IsDir {
-			_, _ = s.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de mover/renombrar")
+			_, _ = dstStore.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de mover/renombrar")
 		}
 		if err := os.RemoveAll(dstAbs); err != nil {
 			return ConflictInfo{}, err

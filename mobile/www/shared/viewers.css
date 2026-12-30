@@ -782,12 +782,19 @@
 .c2r-office-docx-stage { flex: 1 1 auto; min-height: 0; overflow: auto; }
 
 .c2r-pptx-v2-layout { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
-.c2r-pptx-thumbs { display: flex; gap: 5px; overflow-x: auto; padding: 4px 2px; flex: 0 0 auto; }
-.c2r-pptx-thumb { min-width: 38px; height: 30px; border-radius: 6px; border: 1px solid #8eb6d4; background: #f2f8fd; color: #163d5c; font-weight: 700; font-size: 12px; cursor: pointer; flex: none; }
-.c2r-pptx-thumb.active { background: #1688d8; color: #fff; border-color: #0d5e99; }
-.c2r-pptx-stage { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; background: #0e1722; border-radius: 8px; padding: 8px; }
+.c2r-pptx-thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 6px 4px; flex: 0 0 auto; align-items: center; background: #e8f2fa; border: 1px solid #c3d9ea; border-radius: 8px; scrollbar-width: thin; }
+.c2r-pptx-thumbs.hidden { display: none !important; }
+.c2r-pptx-thumb { position: relative; padding: 2px; border-radius: 6px; border: 2px solid #9abbd4; background: #fff; cursor: pointer; flex: none; display: inline-flex; flex-direction: column; overflow: hidden; transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease; }
+.c2r-pptx-thumb:hover { border-color: #3693db; }
+.c2r-pptx-thumb.active { border-color: #1688d8; box-shadow: 0 0 0 2px rgba(22, 136, 216, 0.35); transform: translateY(-1px); }
+.c2r-pptx-thumb-stage { position: relative; display: block; overflow: hidden; background: #fff; border-radius: 3px; pointer-events: none; }
+.c2r-pptx-thumb-frame { position: absolute; top: 0; left: 0; border: 0; pointer-events: none; background: #fff; }
+.c2r-pptx-thumb-num { position: absolute; left: 5px; bottom: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(12, 32, 54, 0.8); color: #fff; font-size: 10px; font-weight: 700; line-height: 1.3; pointer-events: none; }
+.c2r-pptx-thumb.active .c2r-pptx-thumb-num { background: #1688d8; }
+.c2r-pptx-stage { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; background: #0e1722; border-radius: 8px; padding: 8px; touch-action: pan-y pinch-zoom; }
 .c2r-pptx-frame-wrap { position: relative; flex: none; overflow: hidden; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42); background: #fff; }
 .c2r-pptx-frame { border: 0; display: block; background: #fff; }
+.c2r-pptx-touch-shield { position: absolute; inset: 0; z-index: 2; background: transparent; pointer-events: none; }
 .c2r-pptx-notes { flex: 0 0 auto; max-height: 120px; overflow: auto; padding: 8px 12px; border-radius: 8px; background: #fffbe6; border: 1px solid #e6d58e; color: #40360f; font-size: 12.5px; white-space: pre-wrap; }
 
 .c2r-xlsx-shell { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; background: #fff; border: 1px solid #b5d2e8; border-radius: 10px; }
@@ -813,13 +820,16 @@
 [data-vtheme="dark"] .c2r-unified-search { background: #182330; border-color: #344a62; color: #eaf2fa; }
 [data-vtheme="dark"] .c2r-unified-search .muted-note { color: #b9cde2; }
 [data-vtheme="dark"] .c2r-ro-pill { background: #1c3147; border-color: #3d6285; color: #d6ebff; }
-[data-vtheme="dark"] .c2r-pptx-thumbs { background: #0f1722; border-radius: 8px; padding: 5px 6px; }
-[data-vtheme="dark"] .c2r-pptx-thumb { background: #1e2d3f; border-color: #3d5975; color: #e2eefb; }
-[data-vtheme="dark"] .c2r-pptx-thumb.active { background: #1e88e5; border-color: #6bbcff; color: #fff; }
+[data-vtheme="dark"] .c2r-pptx-thumbs { background: #0f1722; border-color: #26394e; border-radius: 8px; padding: 6px; scrollbar-color: #3f5b78 #0f1722; }
+[data-vtheme="dark"] .c2r-pptx-thumbs::-webkit-scrollbar { height: 8px; }
+[data-vtheme="dark"] .c2r-pptx-thumbs::-webkit-scrollbar-track { background: #0f1722; border-radius: 4px; }
+[data-vtheme="dark"] .c2r-pptx-thumbs::-webkit-scrollbar-thumb { background: #3f5b78; border-radius: 4px; }
+[data-vtheme="dark"] .c2r-pptx-thumb { background: #1e2d3f; border-color: #3d5975; }
+[data-vtheme="dark"] .c2r-pptx-thumb.active { border-color: #6bbcff; box-shadow: 0 0 0 2px rgba(107, 188, 255, 0.35); }
 [data-vtheme="dark"] .c2r-pptx-notes { background: #262317; border-color: #6b5c2b; color: #f7ebbd; }
 
 @media (max-width: 720px) {
-  .c2r-pptx-thumb { min-width: 42px; min-height: 36px; }
+  .c2r-pptx-thumb { padding: 2px; }
   .c2r-xsheet-tab { min-height: 36px; padding: 6px 12px; }
 }
 

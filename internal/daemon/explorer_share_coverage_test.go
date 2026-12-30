@@ -248,4 +248,30 @@ func TestDaemonExplorerAndShareFullEndpointsCoverage(t *testing.T) {
 	if st, _ := doAPI(t, d, http.MethodPost, "/share/close", map[string]any{"roomId": created.Summary.ID}, nil); st != http.StatusOK {
 		t.Fatalf("/share/close status=%d", st)
 	}
+
+	// Cross-root copy/move and purge-all trash.
+	folder2 := t.TempDir()
+	if st, _ := doAPI(t, d, http.MethodPost, "/explorer/copy", map[string]any{
+		"root": folder, "dstRoot": folder2, "src": "a.txt", "dst": "cross-copy.txt",
+	}, nil); st != http.StatusOK {
+		t.Fatalf("cross-root /explorer/copy status=%d", st)
+	}
+	if got, err := os.ReadFile(filepath.Join(folder2, "cross-copy.txt")); err != nil || len(got) == 0 {
+		t.Fatalf("cross-copy.txt missing or empty: err=%v", err)
+	}
+	if st, _ := doAPI(t, d, http.MethodPost, "/explorer/move", map[string]any{
+		"root": folder2, "dstRoot": folder, "src": "cross-copy.txt", "dst": "cross-back.txt",
+	}, nil); st != http.StatusOK {
+		t.Fatalf("cross-root /explorer/move status=%d", st)
+	}
+	if st, _ := doAPI(t, d, http.MethodPost, "/explorer/trash", map[string]any{"root": folder, "relPath": "cross-back.txt"}, nil); st != http.StatusOK {
+		t.Fatalf("/explorer/trash cross-back status=%d", st)
+	}
+	var purgeRes struct {
+		OK     bool `json:"ok"`
+		Purged int  `json:"purged"`
+	}
+	if st, _ := doAPI(t, d, http.MethodPost, "/explorer/trash/purge-all", map[string]any{"root": folder}, &purgeRes); st != http.StatusOK || !purgeRes.OK || purgeRes.Purged < 1 {
+		t.Fatalf("/explorer/trash/purge-all status=%d res=%+v", st, purgeRes)
+	}
 }

@@ -1967,14 +1967,40 @@
 
   async function abrirPptx(contenedor, archivo, ctx) {
       if (!ctx.legacyEngine && global.Click2ReadUnifiedViewer && global.Click2ReadOfficeReaders) {
+        const isAndroidU = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+        let loAvailU = false;
+        if (!isAndroidU && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function') {
+          try {
+            const caps = await ctx.adapter.officeCapabilities();
+            loAvailU = !!(caps && caps.available);
+          } catch {}
+        }
         contenedor.textContent = 'Abriendo presentación…';
         const buf = await V.fetchFileBuffer(archivo, ctx);
         const fallbackCtx = Object.assign({}, ctx, {
+          libreOfficeAvailable: loAvailU,
           onCompatibilityFallback: () => abrirPptx(
             contenedor,
             archivo,
             Object.assign({}, ctx, { legacyEngine: true, puedeGuardar: false })
           ),
+          onLibreOfficePdf: loAvailU ? () => {
+            const bBack = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Volver a PPTXjs v2');
+            bBack.onclick = () => { abrirPptx(contenedor, archivo, Object.assign({}, ctx, { legacyEngine: false })); };
+            return V.renderPDFViewer(contenedor, archivo, ctx, {
+              loadingText: 'Convirtiendo presentación con LibreOffice local…',
+              badgeText: 'Fidelidad LibreOffice local',
+              memKey: 'click2read_pptx_lo_' + archivo.relPath,
+              extraButtons: [bBack],
+              enablePdfLibStudio: false,
+              loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
+              fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
+              onError: async (err) => {
+                if (ctx.notificar) ctx.notificar('LibreOffice local no pudo convertir: ' + (err && err.message ? err.message : err));
+                return abrirPptx(contenedor, archivo, Object.assign({}, ctx, { legacyEngine: true, puedeGuardar: false }));
+              },
+            });
+          } : null,
         });
         return global.Click2ReadUnifiedViewer.openUnifiedOffice(contenedor, {
           buffer: buf,

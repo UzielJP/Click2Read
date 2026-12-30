@@ -177,6 +177,7 @@ func (d *Daemon) handleExplorerCopy(w http.ResponseWriter, r *http.Request) {
 	}
 	req, err := decodeJSON[struct {
 		Root      string `json:"root"`
+		DstRoot   string `json:"dstRoot"`
 		Src       string `json:"src"`
 		Dst       string `json:"dst"`
 		Overwrite bool   `json:"overwrite"`
@@ -190,7 +191,15 @@ func (d *Daemon) handleExplorerCopy(w http.ResponseWriter, r *http.Request) {
 		writeExplorerStatus(w, err)
 		return
 	}
-	ci, err := st.Copy(req.Src, req.Dst, req.Overwrite)
+	dstSt := st
+	if trimmedDst := strings.TrimSpace(req.DstRoot); trimmedDst != "" && trimmedDst != req.Root {
+		dstSt, err = d.openExplorer(trimmedDst)
+		if err != nil {
+			writeExplorerStatus(w, err)
+			return
+		}
+	}
+	ci, err := st.CopyTo(dstSt, req.Src, req.Dst, req.Overwrite)
 	if errors.Is(err, explorer.ErrConflict) {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "conflict": ci})
 		return
@@ -209,6 +218,7 @@ func (d *Daemon) handleExplorerMove(w http.ResponseWriter, r *http.Request) {
 	}
 	req, err := decodeJSON[struct {
 		Root      string `json:"root"`
+		DstRoot   string `json:"dstRoot"`
 		Src       string `json:"src"`
 		Dst       string `json:"dst"`
 		Overwrite bool   `json:"overwrite"`
@@ -222,7 +232,15 @@ func (d *Daemon) handleExplorerMove(w http.ResponseWriter, r *http.Request) {
 		writeExplorerStatus(w, err)
 		return
 	}
-	ci, err := st.Move(req.Src, req.Dst, req.Overwrite)
+	dstSt := st
+	if trimmedDst := strings.TrimSpace(req.DstRoot); trimmedDst != "" && trimmedDst != req.Root {
+		dstSt, err = d.openExplorer(trimmedDst)
+		if err != nil {
+			writeExplorerStatus(w, err)
+			return
+		}
+	}
+	ci, err := st.MoveTo(dstSt, req.Src, req.Dst, req.Overwrite)
 	if errors.Is(err, explorer.ErrConflict) {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "conflict": ci})
 		return
@@ -359,6 +377,31 @@ func (d *Daemon) handleExplorerTrashPurge(w http.ResponseWriter, r *http.Request
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (d *Daemon) handleExplorerTrashPurgeAll(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeAPIError(w, http.StatusMethodNotAllowed, "method_not_allowed", "método no permitido")
+		return
+	}
+	req, err := decodeJSON[struct {
+		Root string `json:"root"`
+	}](r, 16384)
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, "invalid_json", "JSON inválido")
+		return
+	}
+	st, err := d.openExplorer(req.Root)
+	if err != nil {
+		writeExplorerStatus(w, err)
+		return
+	}
+	n, err := st.PurgeAllTrash()
+	if err != nil {
+		writeExplorerStatus(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "purged": n})
 }
 
 func (d *Daemon) handleExplorerSave(w http.ResponseWriter, r *http.Request) {

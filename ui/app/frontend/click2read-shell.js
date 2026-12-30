@@ -221,6 +221,8 @@
         (checked ? '<span class="ck2">✓</span>' : '') +
       '</button>';
 
+    const hasClip = !!(ex && typeof ex.hasClipboard === 'function' && ex.hasClipboard());
+
     pop.innerHTML =
       '<div class="lb">Acciones rápidas</div>' +
       item('pick', 'Y', 'folder', 'Abrir carpeta…') +
@@ -229,9 +231,15 @@
       item('packs', 'G', 'box', 'Centro de Packs') +
       '<hr><div class="lb">Operaciones de archivo</div>' +
       item('new-folder', 'G', 'plus', 'Nueva carpeta', false, !inFolder) +
-      item('copy', 'B', 'doc', 'Copiar selección', false, !inFolder || !hasSel) +
-      item('move', 'O', 'folder', 'Mover selección', false, !inFolder || !hasSel) +
+      item('new-file', 'B', 'doc', 'Nuevo archivo', false, !inFolder) +
+      item('copy-clip', 'B', 'doc', 'Copiar al portapapeles', false, !inFolder || !hasSel) +
+      item('cut-clip', 'O', 'pencil', 'Cortar al portapapeles', false, !inFolder || !hasSel) +
+      item('paste', 'G', 'down', 'Pegar aquí', false, !inFolder || !hasClip) +
+      item('duplicate', 'P', 'doc', 'Duplicar', false, !inFolder || !hasSel) +
+      item('copy', 'B', 'doc', 'Copiar a otra carpeta…', false, !inFolder || !hasSel) +
+      item('move', 'O', 'folder', 'Mover a otra carpeta…', false, !inFolder || !hasSel) +
       item('rename', 'P', 'pencil', 'Renombrar', false, !inFolder || !hasSel) +
+      item('select-all', 'S', 'spark', 'Seleccionar todo', false, !inFolder) +
       item('zip', 'Y', 'zip', 'Crear archivo ZIP', false, !inFolder || !hasSel) +
       item('diff', 'S', 'diff', 'Comparar 2 archivos marcados', false, !inFolder || !twoSel) +
       item('trash', 'R', 'trash', 'Enviar a papelera', false, !inFolder || !hasSel) +
@@ -275,6 +283,12 @@
         } else if (act === 'tools' && global.__CLICK2READ_APP__) global.__CLICK2READ_APP__.showScreen('tools');
         else if (act === 'packs' && global.__CLICK2READ_APP__) global.__CLICK2READ_APP__.showScreen('packs');
         else if (act === 'new-folder' && ex && ex.actions) ex.actions.newFolder();
+        else if (act === 'new-file' && ex && ex.actions && ex.actions.newFile) ex.actions.newFile();
+        else if (act === 'copy-clip' && ex && ex.actions && ex.actions.copyClip) ex.actions.copyClip();
+        else if (act === 'cut-clip' && ex && ex.actions && ex.actions.cutClip) ex.actions.cutClip();
+        else if (act === 'paste' && ex && ex.actions && ex.actions.paste) ex.actions.paste();
+        else if (act === 'duplicate' && ex && ex.actions && ex.actions.duplicate) ex.actions.duplicate();
+        else if (act === 'select-all' && ex && ex.actions && ex.actions.selectAll) ex.actions.selectAll();
         else if (act === 'copy' && ex && ex.actions) ex.actions.copy();
         else if (act === 'move' && ex && ex.actions) ex.actions.move();
         else if (act === 'rename' && ex && ex.actions) ex.actions.rename();
@@ -323,9 +337,14 @@
     if (!subtitleParts.length) subtitleParts.push('Carpeta local');
 
     const extraOps = [];
+    if (info.onCopy) extraOps.push('<button class="btn small" type="button" data-fa-copy>Copiar</button>');
+    if (info.onCut) extraOps.push('<button class="btn small" type="button" data-fa-cut>Cortar</button>');
+    if (info.onMove) extraOps.push('<button class="btn small" type="button" data-fa-move>Mover a…</button>');
+    if (info.onDuplicate) extraOps.push('<button class="btn small" type="button" data-fa-dup>Duplicar</button>');
     if (info.onRename) extraOps.push('<button class="btn small" type="button" data-fa-rename>Renombrar</button>');
     if (info.onZip) extraOps.push('<button class="btn small" type="button" data-fa-zip>Crear ZIP</button>');
-    if (info.onTrash) extraOps.push('<button class="btn small" type="button" data-fa-trash>Papelera</button>');
+    if (info.onProperties) extraOps.push('<button class="btn small" type="button" data-fa-props>Propiedades</button>');
+    if (info.onTrash) extraOps.push('<button class="btn small danger" type="button" data-fa-trash>Papelera</button>');
 
     const body =
       '<div class="folder-action-head">' +
@@ -354,11 +373,21 @@
     const bShare = root.querySelector('[data-fa-share]');
     if (bOpen) bOpen.onclick = () => { closeDialog(); info.onOpen && info.onOpen(); };
     if (bShare) bShare.onclick = () => { closeDialog(); info.onShare && info.onShare(); };
+    const bCopy = root.querySelector('[data-fa-copy]');
+    const bCut = root.querySelector('[data-fa-cut]');
+    const bMove = root.querySelector('[data-fa-move]');
+    const bDup = root.querySelector('[data-fa-dup]');
     const bRen = root.querySelector('[data-fa-rename]');
     const bZip = root.querySelector('[data-fa-zip]');
+    const bProps = root.querySelector('[data-fa-props]');
     const bTr = root.querySelector('[data-fa-trash]');
+    if (bCopy) bCopy.onclick = () => { closeDialog(); info.onCopy && info.onCopy(); };
+    if (bCut) bCut.onclick = () => { closeDialog(); info.onCut && info.onCut(); };
+    if (bMove) bMove.onclick = () => { closeDialog(); info.onMove && info.onMove(); };
+    if (bDup) bDup.onclick = () => { closeDialog(); info.onDuplicate && info.onDuplicate(); };
     if (bRen) bRen.onclick = () => { closeDialog(); info.onRename && info.onRename(); };
     if (bZip) bZip.onclick = () => { closeDialog(); info.onZip && info.onZip(); };
+    if (bProps) bProps.onclick = () => { closeDialog(); info.onProperties && info.onProperties(); };
     if (bTr) bTr.onclick = () => { closeDialog(); info.onTrash && info.onTrash(); };
   }
 

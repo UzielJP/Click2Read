@@ -150,6 +150,30 @@ func (s *Store) PurgeTrash(id string) error {
 	return os.RemoveAll(itemDir)
 }
 
+// PurgeAllTrash vacía por completo la papelera de esta carpeta raíz.
+func (s *Store) PurgeAllTrash() (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	trashRoot := filepath.Join(s.metaDir, "trash")
+	entries, err := os.ReadDir(trashRoot)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	purged := 0
+	for _, de := range entries {
+		if err := os.RemoveAll(filepath.Join(trashRoot, de.Name())); err != nil {
+			return purged, err
+		}
+		if de.IsDir() {
+			purged++
+		}
+	}
+	return purged, nil
+}
+
 // SaveFile guarda un archivo siguiendo la Guía G (verificar ruta → comprobar
 // versión → copiar original al historial → escribir temporal en la misma carpeta
 // → releer y validar → reemplazar atómicamente).

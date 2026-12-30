@@ -153,8 +153,10 @@ test('srcdoc de DOCX y PPTXjs v2 incluye CSP estricto y elimina scripts', () => 
   assert.ok(docxHtml.includes("default-src 'none'"));
   assert.ok(!docxHtml.includes('alert(1)'));
 
-  const pptxHtml = OR.buildSafePptxSlideSrcdoc('.slide{}', '.s1{}', '<div class="slide">Hi<script>evil()</script></div>', 960, 540);
+  const pptxHtml = OR.buildSafePptxSlideSrcdoc('.pptxjs .slide{}', '.s1{}', '<div class="slide">Hi hello<script>evil()</script></div>', 960, 540, 'hello');
   assert.ok(pptxHtml.includes("default-src 'none'"));
+  assert.ok(pptxHtml.includes('<div class="pptxjs">'), 'PPTX srcdoc DEBE envolver en <div class="pptxjs"> para que aplique pptxjs-v2.css');
+  assert.ok(pptxHtml.includes('<mark class="c2r-hit">hello</mark>'), 'PPTX srcdoc debe resaltar coincidencias de búsqueda');
   assert.ok(!pptxHtml.includes('evil()'));
   assert.ok(!pptxHtml.includes('<script'));
   assert.equal(OR.stripHtmlToText('<div>Hola <b>mundo</b> &amp; más</div>'), 'Hola mundo & más');

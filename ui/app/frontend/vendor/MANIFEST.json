@@ -216,9 +216,9 @@
       "version": "2.0.0",
       "license": "MIT",
       "origin": "https://github.com/meshesha/PPTXjs",
-      "note": "Read-only tree-shaken browser IIFE bundle (no PptxEditor, no exportPptx/exportOdp, dep: fflate MIT). Zero CDN, zero SharedArrayBuffer.",
-      "bytes": 259985,
-      "sha256": "deda15cf859221ca34316a9d1279836847fec4bbbbc6b00b838a3c7b268f7684"
+      "note": "Read-only tree-shaken browser IIFE bundle (no PptxEditor, no exportPptx/exportOdp, dep: fflate MIT). Patched null-safe <a:tblPr> attrs and tableStyles lookup in table parser (jm). Zero CDN, zero SharedArrayBuffer.",
+      "bytes": 259996,
+      "sha256": "fee869067a7b997ce6098d22dd6a0420e6f92ced3abbcf55dbaef38c0b058dfd"
     },
     {
       "file": "pptxjs-v2.css",
