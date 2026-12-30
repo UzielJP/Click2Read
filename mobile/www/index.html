@@ -11,30 +11,32 @@
 </head>
 <body>
   <div class="m-shell">
-    <!-- Barra unificada: Historial + Ubicación + Búsqueda -->
+    <!-- Barra superior unificada estilo Archivos: navegación, ruta, + y menú ••• (sin desbordes) -->
     <div class="m-toolbar" id="m-toolbar">
       <div class="m-history">
         <button id="m-back" class="m-circle" type="button" aria-label="Volver" title="Volver">‹</button>
         <button id="m-up" class="m-circle" type="button" aria-label="Subir carpeta" title="Subir carpeta">↑</button>
       </div>
       <div class="m-crumbs" id="m-crumbs">Mi dispositivo</div>
-      <label class="m-searchbox">
-        <span aria-hidden="true">⌕</span>
-        <input id="m-search" type="search" placeholder="Buscar…" aria-label="Buscar archivo o extensión">
-      </label>
-    </div>
-
-    <!-- Franja 3: Acciones + Lista/Iconos -->
-    <div class="m-actions-bar" id="m-actions-bar">
-      <button id="m-perm-btn" class="m-btn primary" type="button">＋ Carpeta</button>
-      <button id="m-mkdir-btn" class="m-btn" type="button">＋ Nueva carpeta</button>
-      <button id="m-mkfile-btn" class="m-btn" type="button">＋ Archivo</button>
-      <button id="m-select-btn" class="m-btn" type="button">☑ Seleccionar</button>
-      <div class="m-view-switch" role="group" aria-label="Modo de vista">
-        <button id="m-view-list" class="active" type="button" aria-pressed="true">☷ Lista</button>
-        <button id="m-view-grid" type="button" aria-pressed="false">▦ Iconos</button>
+      <div class="m-top-actions">
+        <button id="m-add-btn" class="m-circle m-circle-primary" type="button" aria-label="Nuevo o abrir carpeta" title="Nuevo / Abrir carpeta">＋</button>
+        <button id="m-more-btn" class="m-circle" type="button" aria-label="Opciones de vista" title="Opciones de vista">•••</button>
       </div>
     </div>
+
+    <!-- Barra de búsqueda + alcance (Esta carpeta / Todo el dispositivo) -->
+    <div class="m-search-strip" id="m-search-strip">
+      <label class="m-searchbox">
+        <span aria-hidden="true">⌕</span>
+        <input id="m-search" type="search" placeholder="Buscar archivos o extensiones…" aria-label="Buscar archivo o extensión">
+        <button id="m-search-clear" class="m-search-clear" type="button" aria-label="Limpiar búsqueda" hidden>×</button>
+      </label>
+      <button id="m-scope-btn" class="m-scope-pill" type="button" aria-pressed="false" title="Cambiar entre esta carpeta y todo el dispositivo">Esta carpeta</button>
+    </div>
+
+    <!-- Chips de filtro por tipo (deslizables, aplicables a todo el dispositivo) -->
+    <div class="m-filter-row" id="m-filter-row" role="tablist" aria-label="Filtrar por tipo de archivo"></div>
+
     <div id="m-clipboard-bar" class="m-clipboard-bar" hidden></div>
     <div id="m-select-bar" class="m-select-bar" hidden></div>
 
@@ -62,16 +64,22 @@
         <span class="m-heading-meta" id="m-meta">🔒 Privado · 0 elementos</span>
       </div>
 
+      <!-- Favoritos fijados (solo en raíz cuando hay carpetas fijadas) -->
+      <section id="m-pins-section" class="m-pins-section" hidden></section>
+
       <!-- Lista / Grilla de carpetas y archivos -->
       <section class="m-pane" id="m-list-pane">
         <div class="m-pane-head">
           <strong id="m-pane-title">Carpetas y ubicaciones</strong>
-          <label>Ordenar
+          <label>Orden
             <select id="m-sort" aria-label="Ordenar por">
-              <option value="name">Nombre</option>
-              <option value="date">Fecha</option>
-              <option value="size">Tamaño</option>
-              <option value="type">Tipo</option>
+              <option value="name:0">Nombre (A–Z)</option>
+              <option value="name:1">Nombre (Z–A)</option>
+              <option value="date:1">Más nuevo</option>
+              <option value="date:0">Más viejo</option>
+              <option value="size:1">Más pesado</option>
+              <option value="size:0">Más liviano</option>
+              <option value="type:0">Tipo</option>
             </select>
           </label>
         </div>
@@ -96,11 +104,13 @@
     </main>
 
     <!-- Navegación inferior Click2Read (3 accesos limpios) -->
-    <nav class="m-bottom-nav" aria-label="Navegación principal móvil">
-      <button class="active" type="button" data-mtab="files"><span class="mi">▣</span>Archivos</button>
+    <nav class="m-bottom-nav" id="m-bottom-nav" aria-label="Navegación principal móvil">
+      <button class="active" type="button" data-mtab="files"><span class="mi">▣</span>Explorar</button>
       <button type="button" data-mtab="recent"><span class="mi">◷</span>Recientes</button>
       <button type="button" data-mtab="more"><span class="mi">•••</span>Más</button>
     </nav>
+    <!-- Barra de acciones inferior al seleccionar (estilo Archivos de iPhone) -->
+    <nav class="m-selection-bottom-nav" id="m-selection-bottom-nav" aria-label="Acciones sobre selección" hidden></nav>
   </div>
 
   <!-- Pop-up Visor Pantalla Completa Móvil (estilo Fotos/Videos: limpio, sin bordes sobre el archivo) -->

@@ -60,17 +60,114 @@ func (s *Store) List(relDir string, opts ListOptions) (ListResult, error) {
 		end = total
 	}
 
+	pageEntries := all[offset:end]
+	// Contar elementos inmediatos únicamente en las carpetas visibles de esta página (rápido, sin recursión).
+	for i := range pageEntries {
+		if pageEntries[i].IsDir {
+			pageEntries[i].ItemCount = countImmediateItems(filepath.Join(absDir, pageEntries[i].Name), 5000)
+		}
+	}
+
 	rootLabel := rootDisplayName(s.root)
 	return ListResult{
 		RootName:    rootLabel,
 		RelDir:      cleanDir,
 		Breadcrumbs: buildBreadcrumbs(rootLabel, cleanDir),
-		Entries:     all[offset:end],
+		Entries:     pageEntries,
 		Total:       total,
 		Offset:      offset,
 		Limit:       limit,
 		HasMore:     end < total,
 	}, nil
+}
+
+func countImmediateItems(dirAbs string, capLimit int) int {
+	f, err := os.Open(dirAbs)
+	if err != nil {
+		return 0
+	}
+	defer f.Close()
+	names, err := f.Readdirnames(capLimit)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return len(names)
+	}
+	return len(names)
+}
+
+// FolderSize calcula recursivamente el peso total y conteo de una carpeta dentro de Root,
+// respetando cancelación de contexto, límites de escaneo y sin seguir symlinks externos o ciclos.
+func (s *Store) FolderSize(ctx context.Context, relDir string, maxScanned int) (FolderSizeResult, error) {
+	absDir, cleanDir, err := s.Resolve(relDir)
+	if err != nil {
+		return FolderSizeResult{}, err
+	}
+	fi, err := os.Stat(absDir)
+	if err != nil {
+		return FolderSizeResult{}, err
+	}
+	if !fi.IsDir() {
+		return FolderSizeResult{RelPath: cleanDir, Size: fi.Size(), Files: 1}, nil
+	}
+	if maxScanned <= 0 {
+		maxScanned = 150000
+	}
+	res := FolderSizeResult{RelPath: cleanDir}
+	scanned := 0
+	var walk func(curAbs, curRel string)
+	walk = func(curAbs, curRel string) {
+		if res.Truncated {
+			return
+		}
+		if ctx != nil && ctx.Err() != nil {
+			res.Truncated = true
+			return
+		}
+		items, rerr := os.ReadDir(curAbs)
+		if rerr != nil {
+			return
+		}
+		for _, de := range items {
+			if ctx != nil && ctx.Err() != nil {
+				res.Truncated = true
+				return
+			}
+			scanned++
+			if scanned > maxScanned {
+				res.Truncated = true
+				return
+			}
+			name := de.Name()
+			childRel := name
+			if curRel != "" {
+				childRel = curRel + "/" + name
+			}
+			if de.Type()&os.ModeSymlink != 0 {
+				if _, _, serr := s.Resolve(childRel); serr != nil {
+					continue
+				}
+				info, ierr := os.Stat(filepath.Join(curAbs, name))
+				if ierr != nil || info.IsDir() {
+					continue
+				}
+				res.Size += info.Size()
+				res.Files++
+				continue
+			}
+			info, ierr := de.Info()
+			if ierr != nil {
+				continue
+			}
+			if info.IsDir() {
+				res.Dirs++
+				walk(filepath.Join(curAbs, name), childRel)
+			} else {
+				res.Size += info.Size()
+				res.Files++
+			}
+		}
+	}
+	walk(absDir, cleanDir)
+	return res, nil
 }
 
 func rootDisplayName(root string) string {
@@ -142,7 +239,7 @@ func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, e
 					continue
 				}
 				e := buildEntry(name, childRel, info)
-				if entryMatchesSearch(e, q, extFilter, catFilter) {
+				if entryMatchesSearch(e, q, extFilter, catFilter, opts.MinSize) {
 					matches = append(matches, e)
 				}
 				continue
@@ -153,7 +250,7 @@ func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, e
 				continue
 			}
 			e := buildEntry(name, childRel, info)
-			if entryMatchesSearch(e, q, extFilter, catFilter) {
+			if entryMatchesSearch(e, q, extFilter, catFilter, opts.MinSize) {
 				matches = append(matches, e)
 			}
 			if info.IsDir() {
@@ -191,12 +288,48 @@ func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, e
 	}, nil
 }
 
-func entryMatchesSearch(e Entry, q, extFilter, catFilter string) bool {
+func expandCategoryFilter(catFilter string) map[string]bool {
+	if catFilter == "" {
+		return nil
+	}
+	out := make(map[string]bool)
+	for _, raw := range strings.Split(catFilter, ",") {
+		tok := strings.ToLower(strings.TrimSpace(raw))
+		switch tok {
+		case "":
+		case "docs", "documents", "documentos":
+			out["pdf"] = true
+			out["office"] = true
+			out["markdown"] = true
+		case "code", "codigo", "texto":
+			out["text"] = true
+			out["markdown"] = true
+			out["data"] = true
+			out["web"] = true
+		case "other", "otros":
+			out["binary"] = true
+			out["extra"] = true
+		default:
+			out[tok] = true
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func entryMatchesSearch(e Entry, q, extFilter, catFilter string, minSize int64) bool {
 	if extFilter != "" && (e.IsDir || strings.ToLower(e.Ext) != extFilter) {
 		return false
 	}
-	if catFilter != "" && strings.ToLower(e.Category) != catFilter {
+	if minSize > 0 && (e.IsDir || e.Size < minSize) {
 		return false
+	}
+	if allowed := expandCategoryFilter(catFilter); allowed != nil {
+		if e.IsDir || !allowed[strings.ToLower(e.Category)] {
+			return false
+		}
 	}
 	if q != "" {
 		if !strings.Contains(strings.ToLower(e.Name), q) && !strings.Contains(strings.ToLower(e.RelPath), q) {

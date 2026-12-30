@@ -553,6 +553,105 @@
     return '<!doctype html><html lang="es"><head><meta charset="utf-8">' + headInject + '</head><body>' + stripped + '</body></html>';
   }
 
+  const FILTER_CATEGORIES = [
+    { id: '', label: 'Todos' },
+    { id: 'image', label: 'Imágenes' },
+    { id: 'pdf', label: 'PDF' },
+    { id: 'docs', label: 'Docs' },
+    { id: 'ebook', label: 'Libros' },
+    { id: 'audio', label: 'Audio' },
+    { id: 'video', label: 'Video' },
+    { id: 'archive', label: 'ZIP/Arch.' },
+    { id: 'code', label: 'Código' },
+    { id: 'other', label: 'Otros' }
+  ];
+
+  const SORT_PRESETS = [
+    { value: 'name:0', label: 'Nombre (A–Z)', sortBy: 'name', desc: false },
+    { value: 'name:1', label: 'Nombre (Z–A)', sortBy: 'name', desc: true },
+    { value: 'date:1', label: 'Más nuevo', sortBy: 'date', desc: true },
+    { value: 'date:0', label: 'Más viejo', sortBy: 'date', desc: false },
+    { value: 'size:1', label: 'Más pesado', sortBy: 'size', desc: true },
+    { value: 'size:0', label: 'Más liviano', sortBy: 'size', desc: false },
+    { value: 'type:0', label: 'Tipo', sortBy: 'type', desc: false }
+  ];
+
+  function parseSortPreset(val) {
+    const raw = String(val || 'name:0');
+    const parts = raw.split(':');
+    const sortBy = ['name', 'date', 'size', 'type'].includes(parts[0]) ? parts[0] : 'name';
+    return { sortBy, desc: parts[1] === '1' };
+  }
+
+  function friendlyFileBadge(entry) {
+    if (!entry) return { label: 'FILE', tone: 'doc', icon: '📄' };
+    const ext = String(entry.ext || '').toLowerCase();
+    const cat = String(entry.category || '').toLowerCase();
+    if (cat === 'pdf' || ext === '.pdf') return { label: 'PDF', tone: 'pdf', icon: 'PDF' };
+    if (cat === 'image') return { label: ext.replace(/^\./, '').toUpperCase().slice(0, 4) || 'IMG', tone: 'image', icon: '🖼' };
+    if (cat === 'audio') return { label: ext.replace(/^\./, '').toUpperCase().slice(0, 4) || 'AUD', tone: 'audio', icon: '♪' };
+    if (cat === 'video') return { label: ext.replace(/^\./, '').toUpperCase().slice(0, 4) || 'VID', tone: 'video', icon: '▶' };
+    if (cat === 'ebook') return { label: ext.replace(/^\./, '').toUpperCase().slice(0, 4) || 'LIB', tone: 'ebook', icon: '📖' };
+    if (cat === 'archive') return { label: ext.replace(/^\./, '').toUpperCase().slice(0, 4) || 'ZIP', tone: 'archive', icon: '🗜' };
+    if (cat === 'office') {
+      if (/^\.(xlsx?|xlsm|xlsb|ods|fods)$/.test(ext)) return { label: 'XLS', tone: 'sheet', icon: '▦' };
+      if (/^\.(pptx?|pps|pot|odp)$/.test(ext)) return { label: 'PPT', tone: 'slide', icon: '◫' };
+      return { label: 'DOC', tone: 'doc', icon: 'W' };
+    }
+    if (cat === 'markdown' || cat === 'web' || cat === 'data' || cat === 'text') {
+      if (['.md', '.markdown', '.txt', '.log', '.rst'].includes(ext)) return { label: ext === '.txt' ? 'TXT' : 'MD', tone: 'text', icon: '≡' };
+      if (['.json', '.jsonl', '.csv', '.tsv', '.yaml', '.yml', '.xml', '.toml', '.sql'].includes(ext)) return { label: ext.replace(/^\./, '').toUpperCase().slice(0, 4), tone: 'code', icon: '{}' };
+      return { label: ext ? ext.replace(/^\./, '').toUpperCase().slice(0, 4) : 'TXT', tone: 'code', icon: '</>' };
+    }
+    // Binarios / formatos sin lector: ícono limpio genérico (evita etiquetas truncadas tipo OCULT / QWERT).
+    return { label: 'BIN', tone: 'other', icon: '📄' };
+  }
+
+  function friendlyFileTypeLabel(entry) {
+    if (!entry) return 'Archivo';
+    if (entry.isDir) return 'Carpeta';
+    const ext = String(entry.ext || '').replace(/^\./, '').toUpperCase();
+    const cat = String(entry.category || '').toLowerCase();
+    if (cat === 'image') return ext ? ('Imagen ' + ext) : 'Imagen';
+    if (cat === 'pdf') return 'PDF';
+    if (cat === 'audio') return ext ? ('Audio ' + ext) : 'Audio';
+    if (cat === 'video') return ext ? ('Video ' + ext) : 'Video';
+    if (cat === 'ebook') return ext ? ('Libro ' + ext) : 'Libro';
+    if (cat === 'archive') return ext ? ('Archivo ' + ext) : 'Comprimido';
+    if (cat === 'office') return ext ? ('Documento ' + ext) : 'Documento Office';
+    if (cat === 'markdown') return 'Markdown';
+    if (cat === 'data') return ext ? ('Datos ' + ext) : 'Datos';
+    if (cat === 'web') return ext ? ('Web ' + ext) : 'Web';
+    if (cat === 'text') return ext && ext.length <= 6 ? ('Texto ' + ext) : 'Texto';
+    return ext && ext.length <= 6 ? ext : 'Archivo';
+  }
+
+  function formatFolderMeta(entry) {
+    if (!entry || !entry.isDir) return '';
+    if (typeof entry.itemCount === 'number' && entry.itemCount >= 0) {
+      if (entry.itemCount === 0) return 'Vacía';
+      return entry.itemCount === 1 ? '1 elemento' : (entry.itemCount + ' elementos');
+    }
+    if (typeof entry.entries === 'number') {
+      return entry.entries === 1 ? '1 elemento' : (entry.entries + ' elementos');
+    }
+    return 'Carpeta';
+  }
+
+  function dateGroupLabel(isoStr, nowMs) {
+    const t = Date.parse(isoStr || '');
+    if (!Number.isFinite(t)) return 'Anteriores';
+    const now = typeof nowMs === 'number' ? nowMs : Date.now();
+    const dNow = new Date(now);
+    const startToday = new Date(dNow.getFullYear(), dNow.getMonth(), dNow.getDate()).getTime();
+    const startYesterday = startToday - 86400000;
+    const startWeek = startToday - 6 * 86400000;
+    if (t >= startToday) return 'Hoy';
+    if (t >= startYesterday) return 'Ayer';
+    if (t >= startWeek) return 'Últimos 7 días';
+    return 'Anteriores';
+  }
+
   return {
     fmtSize,
     iconFor,
@@ -573,6 +672,13 @@
     buildResponsiveIframeSrcdoc,
     classifyViewerExtension,
     buildViewerQueue,
-    VIEWER_EXT_MAP
+    VIEWER_EXT_MAP,
+    FILTER_CATEGORIES,
+    SORT_PRESETS,
+    parseSortPreset,
+    friendlyFileBadge,
+    friendlyFileTypeLabel,
+    formatFolderMeta,
+    dateGroupLabel
   };
 });

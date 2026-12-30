@@ -13,12 +13,20 @@
       try { return JSON.parse(sessionStorage.getItem(STATE_KEY) || '{}'); } catch { return {}; }
     }
     const saved = loadSavedState();
+    const initSort = (core && core.parseSortPreset)
+      ? core.parseSortPreset(saved.sortPreset || ((saved.sortBy || 'name') + ':' + (saved.desc ? '1' : '0')))
+      : { sortBy: saved.sortBy || 'name', desc: !!saved.desc };
     const state = {
       root: (window.__CLICK2READ_ENGINE__ && window.__CLICK2READ_ENGINE__.defaultRoot) || saved.root || '',
       dir: saved.dir || '',
       tab: 'files', // 'files' | 'recent'
       viewMode: saved.viewMode || 'list',
-      sortBy: saved.sortBy || 'name',
+      sortBy: initSort.sortBy,
+      desc: initSort.desc,
+      filterCat: saved.filterCat || '',
+      scopeAll: !!saved.scopeAll,
+      minSize: Number(saved.minSize || 0),
+      groupByDate: !!saved.groupByDate,
       offset: 0,
       total: 0,
       hasMore: false,
@@ -29,6 +37,8 @@
       clipboard: null, // { mode: 'copy'|'cut', root, items: [{ relPath, name, isDir }] }
       selectMode: false,
       selected: new Set(),
+      pins: (() => { try { const p = JSON.parse(localStorage.getItem('click2read_mobile_pins_v1') || '[]'); return Array.isArray(p) ? p.slice(0, 20) : []; } catch { return []; } })(),
+      folderSizeCache: new Map(),
       recent: (() => { try { const r = JSON.parse(localStorage.getItem('click2read_mobile_recent_v1') || '[]'); return Array.isArray(r) ? r.slice(0, 15) : []; } catch { return []; } })(),
       navStack: [],
       activeHandle: null,
@@ -216,6 +226,10 @@
       updateViewerToolsBadge(0);
     }
 
+    function currentSortPreset() {
+      return state.sortBy + ':' + (state.desc ? '1' : '0');
+    }
+
     function persistState() {
       try {
         sessionStorage.setItem(STATE_KEY, JSON.stringify({
@@ -223,13 +237,124 @@
           dir: state.dir,
           viewMode: state.viewMode,
           sortBy: state.sortBy,
+          desc: state.desc,
+          sortPreset: currentSortPreset(),
+          filterCat: state.filterCat,
+          scopeAll: state.scopeAll,
+          minSize: state.minSize,
+          groupByDate: state.groupByDate,
           reducedMode: state.reducedMode,
           search: ($('m-search') && $('m-search').value) || ''
         }));
       } catch {}
     }
     if (saved.search && $('m-search')) $('m-search').value = saved.search;
-    if ($('m-sort')) $('m-sort').value = state.sortBy;
+    if ($('m-sort')) $('m-sort').value = currentSortPreset();
+
+    function savePins() {
+      try { localStorage.setItem('click2read_mobile_pins_v1', JSON.stringify(state.pins)); } catch {}
+    }
+
+    function isPinned(relPath) {
+      return state.pins.some((p) => p.root === state.root && p.relPath === relPath);
+    }
+
+    function togglePin(entry) {
+      if (!entry || !entry.isDir || !state.root) return;
+      if (isPinned(entry.relPath)) {
+        state.pins = state.pins.filter((p) => !(p.root === state.root && p.relPath === entry.relPath));
+        toast('Quitado de Favoritos');
+      } else {
+        state.pins.unshift({ root: state.root, relPath: entry.relPath, name: entry.name });
+        state.pins = state.pins.slice(0, 20);
+        toast('Fijado en Favoritos');
+      }
+      savePins();
+      renderPinsBar();
+    }
+
+    function renderPinsBar() {
+      const box = $('m-pins-section');
+      if (!box) return;
+      const list = state.tab === 'files' && !state.dir && !state.filterCat && !state.minSize && !(($('m-search') && $('m-search').value || '').trim())
+        ? state.pins.filter((p) => p.root === state.root)
+        : [];
+      if (!list.length || state.viewing) {
+        box.hidden = true;
+        box.textContent = '';
+        return;
+      }
+      box.hidden = false;
+      box.textContent = '';
+      const ttl = document.createElement('div');
+      ttl.className = 'm-pins-title';
+      ttl.textContent = '★ Favoritos fijados';
+      const row = document.createElement('div');
+      row.className = 'm-pins-row';
+      list.forEach((p) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'm-pin-card';
+        b.textContent = '📁 ' + p.name;
+        b.onclick = () => { pushNavState(); state.dir = p.relPath; persistState(); renderList(false); };
+        row.appendChild(b);
+      });
+      box.append(ttl, row);
+    }
+
+    function renderFilterChips() {
+      const row = $('m-filter-row');
+      if (!row) return;
+      const cats = (core && core.FILTER_CATEGORIES) || [{ id: '', label: 'Todos' }];
+      row.textContent = '';
+      cats.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'm-filter-chip' + (state.filterCat === c.id && !state.minSize ? ' active' : (state.filterCat === c.id && c.id !== '' ? ' active' : ''));
+        b.textContent = c.label;
+        b.onclick = () => {
+          state.filterCat = (state.filterCat === c.id && c.id !== '') ? '' : c.id;
+          if (state.filterCat && !state.scopeAll) state.scopeAll = true;
+          syncSearchScopeUI();
+          persistState();
+          renderFilterChips();
+          renderList(false);
+        };
+        row.appendChild(b);
+      });
+      const heavy = document.createElement('button');
+      heavy.type = 'button';
+      heavy.className = 'm-filter-chip is-heavy' + (state.minSize >= 50 * 1024 * 1024 ? ' active' : '');
+      heavy.textContent = '> 50 MB';
+      heavy.onclick = () => {
+        if (state.minSize >= 50 * 1024 * 1024) {
+          state.minSize = 0;
+        } else {
+          state.minSize = 50 * 1024 * 1024;
+          state.sortBy = 'size';
+          state.desc = true;
+          state.scopeAll = true;
+          if ($('m-sort')) $('m-sort').value = 'size:1';
+        }
+        syncSearchScopeUI();
+        persistState();
+        renderFilterChips();
+        renderList(false);
+      };
+      row.appendChild(heavy);
+    }
+
+    function syncSearchScopeUI() {
+      const scBtn = $('m-scope-btn');
+      if (scBtn) {
+        scBtn.classList.toggle('active', !!state.scopeAll);
+        scBtn.setAttribute('aria-pressed', String(!!state.scopeAll));
+        scBtn.textContent = state.scopeAll ? 'Todo' : 'Esta carpeta';
+      }
+      const clr = $('m-search-clear');
+      const inp = $('m-search');
+      if (clr && inp) clr.hidden = !inp.value.trim();
+    }
 
     function toast(msg) {
       $('m-toast').textContent = msg;
@@ -433,10 +558,12 @@
         }
       }
       const selBar = $('m-select-bar');
-      const selToggle = $('m-select-btn');
-      if (selToggle) selToggle.classList.toggle('primary', state.selectMode);
+      const bottomNav = $('m-bottom-nav');
+      const selBottom = $('m-selection-bottom-nav');
+      const selecting = !!(state.selectMode && state.tab === 'files' && !state.viewing);
+      if (bottomNav) bottomNav.hidden = selecting;
       if (selBar) {
-        if (!state.selectMode || state.tab !== 'files' || state.viewing) {
+        if (!selecting) {
           selBar.hidden = true;
           selBar.textContent = '';
         } else {
@@ -444,27 +571,45 @@
           selBar.textContent = '';
           const cnt = document.createElement('span');
           cnt.className = 'm-sel-count';
-          cnt.textContent = state.selected.size + ' sel.';
-          const mk = (txt, cls, fn, disabled) => {
+          cnt.textContent = state.selected.size + ' seleccionado(s)';
+          const bAll = document.createElement('button');
+          bAll.type = 'button'; bAll.className = 'm-btn';
+          bAll.textContent = (state.selected.size === state.entries.length && state.entries.length > 0) ? 'Ninguno' : 'Todo';
+          bAll.onclick = () => {
+            if (state.selected.size === state.entries.length && state.entries.length > 0) state.selected.clear();
+            else state.entries.forEach((x) => { if (x.relPath) state.selected.add(x.relPath); });
+            syncMobileBars();
+            renderVirtualizedRows($('m-list-view'), state.entries);
+          };
+          const bDone = document.createElement('button');
+          bDone.type = 'button'; bDone.className = 'm-btn primary'; bDone.textContent = 'Listo';
+          bDone.onclick = () => exitMobileSelectMode();
+          selBar.append(cnt, bAll, bDone);
+        }
+      }
+      if (selBottom) {
+        if (!selecting) {
+          selBottom.hidden = true;
+          selBottom.textContent = '';
+        } else {
+          selBottom.hidden = false;
+          selBottom.textContent = '';
+          const none = state.selected.size === 0;
+          const mkAct = (ico, lbl, cls, fn, disabled) => {
             const b = document.createElement('button');
-            b.type = 'button'; b.className = 'm-btn' + (cls ? ' ' + cls : ''); b.textContent = txt; b.disabled = !!disabled; b.onclick = fn;
+            b.type = 'button';
+            if (cls) b.className = cls;
+            b.disabled = !!disabled;
+            b.innerHTML = '<span class="mi">' + ico + '</span>' + esc(lbl);
+            b.onclick = fn;
             return b;
           };
-          const none = state.selected.size === 0;
-          selBar.append(
-            cnt,
-            mk('Todo', '', () => {
-              if (state.selected.size === state.entries.length && state.entries.length > 0) state.selected.clear();
-              else state.entries.forEach((x) => { if (x.relPath) state.selected.add(x.relPath); });
-              syncMobileBars();
-              renderVirtualizedRows($('m-list-view'), state.entries);
-            }),
-            mk('Copiar', '', () => setMobileClipboard('copy', getMobileSelectedEntries()), none),
-            mk('Cortar', '', () => setMobileClipboard('cut', getMobileSelectedEntries()), none),
-            mk('Mover', '', () => moveOrCopyMobileEntries(true, getMobileSelectedEntries()), none),
-            mk('ZIP', '', () => createZipMobile(getMobileSelectedEntries()), none),
-            mk('Papelera', 'danger', () => trashMobileEntries(getMobileSelectedEntries()), none),
-            mk('✕', '', () => exitMobileSelectMode())
+          selBottom.append(
+            mkAct('📋', 'Copiar', '', () => setMobileClipboard('copy', getMobileSelectedEntries()), none),
+            mkAct('✂', 'Cortar', '', () => setMobileClipboard('cut', getMobileSelectedEntries()), none),
+            mkAct('↪', 'Mover', '', () => moveOrCopyMobileEntries(true, getMobileSelectedEntries()), none),
+            mkAct('🗜', 'ZIP', '', () => createZipMobile(getMobileSelectedEntries()), none),
+            mkAct('🗑', 'Eliminar', 'is-danger', () => trashMobileEntries(getMobileSelectedEntries()), none)
           );
         }
       }
@@ -646,16 +791,51 @@
     }
 
     function openPropsSheet(entry) {
-      const sizeStr = entry.isDir ? 'Carpeta' : (core ? core.fmtSize(entry.size || 0) : ((entry.size || 0) + ' B'));
-      openSheet('Propiedades · ' + entry.name,
+      const sizeStr = entry.isDir
+        ? (core && core.formatFolderMeta ? core.formatFolderMeta(entry) : 'Carpeta')
+        : (core ? core.fmtSize(entry.size || 0) : ((entry.size || 0) + ' B'));
+      const typeStr = core && core.friendlyFileTypeLabel ? core.friendlyFileTypeLabel(entry) : (entry.isDir ? 'Carpeta' : extLabel(entry));
+      const exactBytes = entry.isDir ? '' : (' (' + Number(entry.size || 0).toLocaleString('es-AR') + ' bytes)');
+      openSheet('Información · ' + entry.name,
         '<div class="m-props-grid">' +
           '<b>Nombre</b><span>' + esc(entry.name) + '</span>' +
-          '<b>Tipo</b><span>' + esc(entry.isDir ? 'Carpeta' : extLabel(entry)) + '</span>' +
-          '<b>Tamaño</b><span>' + esc(sizeStr) + '</span>' +
-          '<b>Modificado</b><span>' + esc(entry.modTime || entry.date || '—') + '</span>' +
-          '<b>Ruta</b><span style="word-break:break-all">' + esc(entry.relPath || '—') + '</span>' +
+          '<b>Tipo</b><span>' + esc(typeStr) + '</span>' +
+          '<b>Peso</b><span id="m-prop-size">' + esc(sizeStr + exactBytes) + '</span>' +
+          '<b>Modificado</b><span>' + esc(entry.modTime ? new Date(entry.modTime).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' }) : (entry.date || '—')) + '</span>' +
+          '<b>Ruta</b><span style="word-break:break-all">' + esc(entry.relPath || '/') + '</span>' +
+        '</div>' +
+        '<div class="m-card-actions" style="margin-top:12px">' +
+          '<button id="m-prop-copy-path" class="m-btn" type="button">Copiar ruta</button>' +
         '</div>'
       );
+      const cpBtn = $('m-prop-copy-path');
+      if (cpBtn) {
+        cpBtn.onclick = () => {
+          const full = state.root ? (state.root.replace(/[\\/]+$/, '') + '/' + (entry.relPath || '')) : (entry.relPath || '');
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).catch(() => {});
+          toast('Ruta copiada');
+        };
+      }
+      if (entry.isDir && state.root && ad && typeof ad.folderSize === 'function') {
+        const cacheKey = state.root + '|' + (entry.relPath || '');
+        const sizeEl = $('m-prop-size');
+        const applySz = (res) => {
+          if (!sizeEl) return;
+          const total = core ? core.fmtSize(res.size || 0) : ((res.size || 0) + ' B');
+          sizeEl.textContent = total + ' (' + (res.files || 0) + ' archivos, ' + (res.dirs || 0) + ' carpetas' + (res.truncated ? ', parcial' : '') + ')';
+        };
+        if (state.folderSizeCache.has(cacheKey)) {
+          applySz(state.folderSizeCache.get(cacheKey));
+        } else {
+          if (sizeEl) sizeEl.textContent = sizeStr + ' · calculando peso…';
+          ad.folderSize(state.root, entry.relPath || '').then((res) => {
+            state.folderSizeCache.set(cacheKey, res);
+            applySz(res);
+          }).catch(() => {
+            if (sizeEl) sizeEl.textContent = sizeStr;
+          });
+        }
+      }
     }
 
     function openItemSheet(entry) {
@@ -665,10 +845,10 @@
       const choice = (attr, cls, ico, title, sub) =>
         `<button class="m-choice${cls ? ' ' + cls : ''}" type="button" ${attr}><span class="m-choice-ico">${ico}</span><span><b>${title}</b><small>${sub}</small></span><span>›</span></button>`;
       const parts = [];
-      if (isDir) {
-        parts.push('<div class="m-privacy-box"><span>🔒</span><div><b>Carpeta privada local</b><small>Todo se ejecuta en tu dispositivo, sin internet.</small></div></div>');
-      }
       parts.push(choice('data-mi-open', '', '↗', isDir ? 'Abrir carpeta' : 'Abrir en visor', isDir ? 'Entrar y explorar sus archivos.' : 'Ver en el visor integrado.'));
+      if (isDir && entry.relPath && !isRecent) {
+        parts.push(choice('data-mi-pin', '', isPinned(entry.relPath) ? '★' : '☆', isPinned(entry.relPath) ? 'Quitar de Favoritos' : 'Fijar en Favoritos', 'Acceso rápido en la pantalla principal.'));
+      }
       if (!isDir) {
         parts.push(choice('data-mi-ext', '', '⧉', 'Abrir con app externa', 'Elegir otra aplicación de Android.'));
       }
@@ -681,14 +861,15 @@
         parts.push(choice('data-mi-zip', '', '🗜️', 'Comprimir en ZIP', 'Empaquetar en un archivo .zip.'));
         if (isZip) parts.push(choice('data-mi-unzip', '', '📤', 'Extraer ZIP', 'Descomprimir en una carpeta.'));
       }
-      parts.push(choice('data-mi-props', '', 'ⓘ', 'Propiedades', 'Ver tamaño, ruta y fecha.'));
+      parts.push(choice('data-mi-props', '', 'ⓘ', 'Información', isDir ? 'Calcular peso total, elementos y ruta.' : 'Ver peso exacto, tipo, ruta y fecha.'));
       if (!isRecent && entry.relPath) {
-        parts.push(choice('data-mi-trash', '', '🗑️', 'Enviar a la papelera', 'Podés restaurarlo desde Herramientas › Papelera.'));
+        parts.push(choice('data-mi-trash', '', '🗑️', 'Eliminar (Papelera)', 'Podés restaurarlo desde Más › Papelera.'));
       }
-      openSheet((isDir ? 'Carpeta · ' : 'Archivo · ') + entry.name, parts.join(''));
+      openSheet((isDir ? 'Carpeta · ' : '') + entry.name, parts.join(''));
       const body = $('m-sheet-body');
       const bind = (sel, fn) => { const b = body.querySelector(sel); if (b) b.onclick = () => { closeSheet(); fn(); }; };
-      bind('[data-mi-open]', () => isDir ? (pushNavState(), $('m-search').value = '', state.dir = entry.relPath, persistState(), renderList(false)) : openEntry(entry, false));
+      bind('[data-mi-open]', () => isDir ? (pushNavState(), $('m-search').value = '', state.filterCat = '', state.minSize = 0, state.scopeAll = false, state.dir = entry.relPath, persistState(), syncSearchScopeUI(), renderFilterChips(), renderList(false)) : openEntry(entry, false));
+      bind('[data-mi-pin]', () => togglePin(entry));
       bind('[data-mi-ext]', async () => { try { await ad.openExternal(entry._standaloneRoot || state.root, entry.relPath); } catch (err) { toast(err.message); } });
       bind('[data-mi-copy]', () => setMobileClipboard('copy', [entry]));
       bind('[data-mi-cut]', () => setMobileClipboard('cut', [entry]));
@@ -724,8 +905,8 @@
         return launch;
       }
       const chip = document.createElement('span');
-      const tone = e.category === 'audio' ? 'audio' : e.category === 'image' ? 'image' : e.category === 'video' ? 'video' : (e.category === 'data' || e.category === 'web') ? 'code' : '';
-      chip.className = 'file-chip ' + tone;
+      const badge = (core && core.friendlyFileBadge) ? core.friendlyFileBadge(e) : { label: extLabel(e), tone: 'doc', icon: '📄' };
+      chip.className = 'file-chip ' + badge.tone;
       if (e.category === 'image' && state.root) {
         const img = document.createElement('img');
         img.src = ad.thumbURL ? ad.thumbURL(state.root, e.relPath) : ad.fileURL(state.root, e.relPath, false);
@@ -734,7 +915,7 @@
         img.alt = '';
         chip.appendChild(img);
       } else {
-        chip.textContent = extLabel(e);
+        chip.textContent = badge.tone === 'other' ? badge.icon : badge.label;
       }
       return chip;
     }
@@ -817,9 +998,15 @@
           }
         };
 
+        const isDot = String(e.name || '').startsWith('.');
+        const typeTxt = core && core.friendlyFileTypeLabel ? core.friendlyFileTypeLabel(e) : extLabel(e);
+        const sizeTxt = e.isDir
+          ? (core && core.formatFolderMeta ? core.formatFolderMeta(e) : 'Carpeta')
+          : (core ? core.fmtSize(e.size || 0) : ((e.size || 0) + ' B'));
+        const dateShort = e.modTime ? new Date(e.modTime).toLocaleDateString('es-AR', { day: '2-digit', month: 'short' }) : '';
         if (state.viewMode === 'grid') {
           const card = document.createElement('div');
-          card.className = 'm-grid-card' + (isChecked ? ' is-selected' : '') + (isCut ? ' is-cut' : '');
+          card.className = 'm-grid-card' + (isChecked ? ' is-selected' : '') + (isCut ? ' is-cut' : '') + (isDot ? ' is-dotfile' : '');
           card.setAttribute('role', 'button');
           card.tabIndex = 0;
           if (state.selectMode && state.tab === 'files') {
@@ -832,14 +1019,14 @@
           const b = document.createElement('b');
           b.textContent = displayMobileName(e);
           const sm = document.createElement('small');
-          sm.textContent = e.isDir ? 'Carpeta' : (extLabel(e) + ' · ' + (core ? core.fmtSize(e.size || 0) : ((e.size || 0) + ' B')));
+          sm.textContent = e.isDir ? sizeTxt : (sizeTxt + (dateShort ? (' · ' + dateShort) : ''));
           card.append(makeIconNode(e), b, sm);
           card.onclick = handleTap;
           attachLongPress(card);
           return card;
         }
         const row = document.createElement('div');
-        row.className = 'm-row' + (state.selectMode ? ' is-selecting' : '') + (isChecked ? ' is-selected' : '') + (isCut ? ' is-cut' : '');
+        row.className = 'm-row' + (state.selectMode ? ' is-selecting' : '') + (isChecked ? ' is-selected' : '') + (isCut ? ' is-cut' : '') + (isDot ? ' is-dotfile' : '');
         row.setAttribute('role', 'button');
         row.tabIndex = 0;
         const body = document.createElement('span');
@@ -848,13 +1035,17 @@
         nm.textContent = displayMobileName(e);
         const sb = document.createElement('span');
         sb.className = 'm-row-sub';
-        sb.textContent = e.isDir ? 'Carpeta' : (extLabel(e) + ' · ' + (core ? core.fmtSize(e.size || 0) : ((e.size || 0) + ' B')));
+        sb.textContent = e.isDir
+          ? (sizeTxt + (dateShort ? (' · ' + dateShort) : ''))
+          : (typeTxt + (dateShort ? (' · ' + dateShort) : '') + (state.scopeAll && e.relPath && e.relPath.includes('/') ? (' · ' + e.relPath.split('/').slice(0, -1).join('/')) : ''));
         body.append(nm, sb);
-        if (e.isDir && !state.selectMode) {
-          const hint = document.createElement('span');
-          hint.className = 'm-row-hint';
-          hint.textContent = 'Tocá ••• para opciones · nombre para abrir';
-          body.appendChild(hint);
+        const rightWrap = document.createElement('span');
+        rightWrap.className = 'm-row-right';
+        if (!state.selectMode && !e.isDir) {
+          const sz = document.createElement('span');
+          sz.className = 'm-row-size';
+          sz.textContent = sizeTxt;
+          rightWrap.appendChild(sz);
         }
         const trailing = state.selectMode
           ? (() => {
@@ -869,12 +1060,14 @@
               arr.textContent = '›';
               return arr;
             })());
-        row.append(makeIconNode(e), body, trailing);
+        rightWrap.appendChild(trailing);
+        row.append(makeIconNode(e), body, rightWrap);
         row.onclick = handleTap;
         attachLongPress(row);
         return row;
       };
 
+      const shouldGroupDate = (state.tab === 'recent' || state.groupByDate) && state.viewMode === 'list' && entries.length <= 120 && core && core.dateGroupLabel;
       // Virtualización DOM para carpetas de 1.000+ archivos/fotos (≤ 30 nodos activos).
       if (state.viewMode === 'list' && entries.length > 120 && core && core.computeVisibleWindow) {
         const activeSeq = state.listSeq;
@@ -895,6 +1088,19 @@
         };
         if (scroller) scroller.onscroll = paint;
         paint();
+      } else if (shouldGroupDate) {
+        let lastGrp = '';
+        entries.forEach((e) => {
+          const grp = core.dateGroupLabel(e.modTime);
+          if (grp !== lastGrp) {
+            lastGrp = grp;
+            const hd = document.createElement('div');
+            hd.className = 'm-date-group-head';
+            hd.textContent = grp;
+            host.appendChild(hd);
+          }
+          host.appendChild(makeRow(e));
+        });
       } else {
         entries.forEach((e) => host.appendChild(makeRow(e)));
       }
@@ -905,11 +1111,13 @@
         b.classList.toggle('active', b.getAttribute('data-mtab') === state.tab);
       });
       const explorerVisible = state.tab === 'files' || state.tab === 'recent';
-      $('m-toolbar').hidden = !explorerVisible && !state.viewing;
-      $('m-actions-bar').hidden = state.tab !== 'files' || state.viewing;
+      if ($('m-toolbar')) $('m-toolbar').hidden = !explorerVisible && !state.viewing;
+      if ($('m-search-strip')) $('m-search-strip').hidden = state.tab !== 'files' || state.viewing;
+      if ($('m-filter-row')) $('m-filter-row').hidden = state.tab !== 'files' || state.viewing;
       $('m-list-pane').hidden = !explorerVisible || state.viewing;
       $('m-heading').hidden = !explorerVisible || state.viewing;
       $('m-space-info').hidden = state.tab !== 'files' || state.viewing;
+      renderPinsBar();
       syncMobileBars();
     }
 
@@ -981,9 +1189,35 @@
       const seq = ++state.listSeq;
       try {
         const q = ($('m-search').value || '').trim();
-        const res = q
-          ? await ad.search(state.root, { dir: state.dir, query: q, sortBy: state.sortBy, limit: PAGE_LIMIT })
-          : await ad.list(state.root, { dir: state.dir, sortBy: state.sortBy, offset: append ? state.offset : 0, limit: PAGE_LIMIT });
+        const isFiltered = !!(q || state.filterCat || state.minSize > 0 || state.scopeAll);
+        const searchDir = state.scopeAll ? '' : state.dir;
+        const catObj = core && core.FILTER_CATEGORIES ? core.FILTER_CATEGORIES.find((c) => c.id === state.filterCat) : null;
+        if (isFiltered) {
+          const scopeLbl = state.scopeAll ? 'todo el dispositivo' : folderLabel;
+          const parts = [];
+          if (catObj && catObj.id) parts.push(catObj.label);
+          if (state.minSize > 0) parts.push('> ' + (core ? core.fmtSize(state.minSize) : state.minSize));
+          if (q) parts.push('“' + q + '”');
+          $('m-pane-title').textContent = (parts.length ? parts.join(' · ') : 'Todos los archivos') + ' en ' + scopeLbl;
+        }
+        const res = isFiltered
+          ? await ad.search(state.root, {
+              dir: searchDir,
+              query: q,
+              category: state.filterCat,
+              minSize: state.minSize,
+              sortBy: state.sortBy,
+              desc: state.desc,
+              offset: append ? state.offset : 0,
+              limit: PAGE_LIMIT
+            })
+          : await ad.list(state.root, {
+              dir: state.dir,
+              sortBy: state.sortBy,
+              desc: state.desc,
+              offset: append ? state.offset : 0,
+              limit: PAGE_LIMIT
+            });
         if (seq !== state.listSeq) return;
         let batch = res.entries || [];
         const showAll = state.appearance.showHidden !== false;
@@ -1385,56 +1619,116 @@
       renderList(false);
     };
     $('m-search').oninput = () => {
+      syncSearchScopeUI();
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => renderList(false), 350);
+      searchTimer = setTimeout(() => renderList(false), 300);
     };
-    $('m-sort').onchange = (ev) => { state.sortBy = ev.target.value; persistState(); renderList(false); };
+    if ($('m-search-clear')) {
+      $('m-search-clear').onclick = () => {
+        $('m-search').value = '';
+        syncSearchScopeUI();
+        persistState();
+        renderList(false);
+      };
+    }
+    if ($('m-scope-btn')) {
+      $('m-scope-btn').onclick = () => {
+        state.scopeAll = !state.scopeAll;
+        syncSearchScopeUI();
+        persistState();
+        renderList(false);
+      };
+    }
+    $('m-sort').onchange = (ev) => {
+      const parsed = (core && core.parseSortPreset) ? core.parseSortPreset(ev.target.value) : { sortBy: ev.target.value, desc: false };
+      state.sortBy = parsed.sortBy;
+      state.desc = parsed.desc;
+      persistState();
+      renderList(false);
+    };
     $('m-load-more').onclick = () => renderList(true);
     $('m-sheet-close').onclick = closeSheet;
     $('m-sheet-cancel').onclick = closeSheet;
     $('m-sheet-backdrop').onclick = (ev) => { if (ev.target && ev.target.id === 'm-sheet-backdrop') closeSheet(); };
 
-    const syncViewButtons = () => {
-      $('m-view-list').classList.toggle('active', state.viewMode === 'list');
-      $('m-view-grid').classList.toggle('active', state.viewMode === 'grid');
-      $('m-view-list').setAttribute('aria-pressed', String(state.viewMode === 'list'));
-      $('m-view-grid').setAttribute('aria-pressed', String(state.viewMode === 'grid'));
-    };
-    $('m-view-list').onclick = () => { state.viewMode = 'list'; syncViewButtons(); persistState(); renderVirtualizedRows($('m-list-view'), state.tab === 'recent' ? state.recent : state.entries); };
-    $('m-view-grid').onclick = () => { state.viewMode = 'grid'; syncViewButtons(); persistState(); renderVirtualizedRows($('m-list-view'), state.tab === 'recent' ? state.recent : state.entries); };
-    syncViewButtons();
+    if ($('m-add-btn')) {
+      $('m-add-btn').onclick = () => {
+        openSheet('Crear o abrir',
+          '<button class="m-choice" type="button" data-madd="mkdir"><span class="m-choice-ico">📁</span><span><b>Nueva carpeta</b><small>Crear subcarpeta en la ubicación actual.</small></span><span>›</span></button>' +
+          '<button class="m-choice" type="button" data-madd="mkfile"><span class="m-choice-ico">📄</span><span><b>Nuevo archivo</b><small>Crear archivo de texto o nota en esta carpeta.</small></span><span>›</span></button>' +
+          '<button class="m-choice green" type="button" data-madd="perm"><span class="m-choice-ico">🔐</span><span><b>Elegir carpeta / permisos</b><small>Acceso completo o modo reducido por carpeta.</small></span><span>›</span></button>'
+        );
+        const body = $('m-sheet-body');
+        body.querySelector('[data-madd="mkdir"]').onclick = async () => {
+          closeSheet();
+          if (!state.root) { toast('Concedé acceso a una carpeta primero.'); return; }
+          const name = await promptSheet('Nueva carpeta', 'Nombre de la nueva carpeta:', 'Nueva carpeta');
+          if (!name || !name.trim()) return;
+          const rel = state.dir ? state.dir + '/' + name.trim() : name.trim();
+          try { await ad.mkdir(state.root, rel); toast('Carpeta creada: ' + rel); renderList(false); } catch (err) { toast(err.message); }
+        };
+        body.querySelector('[data-madd="mkfile"]').onclick = async () => {
+          closeSheet();
+          if (!state.root) { toast('Concedé acceso a una carpeta primero.'); return; }
+          const name = await promptSheet('Nuevo archivo', 'Nombre del nuevo archivo (ej. notas.txt):', 'notas.txt');
+          if (!name || !name.trim()) return;
+          const clean = name.trim();
+          if (!isSafeMobileName(clean)) { toast('Nombre de archivo inválido.'); return; }
+          if (state.entries.some((x) => String(x.name || '').toLowerCase() === clean.toLowerCase())) { toast('Ya existe un elemento con ese nombre.'); return; }
+          const rel = state.dir ? state.dir + '/' + clean : clean;
+          try { await ad.saveText(state.root, rel, '', { note: 'archivo nuevo' }); toast('Archivo creado: ' + clean); renderList(false); } catch (err) { toast(err.message); }
+        };
+        body.querySelector('[data-madd="perm"]').onclick = () => {
+          closeSheet();
+          $('m-perm-explainer').hidden = false;
+        };
+      };
+    }
 
-    $('m-perm-btn').onclick = () => { $('m-perm-explainer').hidden = !$('m-perm-explainer').hidden; };
-    $('m-mkdir-btn').onclick = async () => {
-      if (!state.root) { toast('Concedé acceso a una carpeta primero.'); return; }
-      const name = await promptSheet('Nueva carpeta', 'Nombre de la nueva carpeta:', 'Nueva carpeta');
-      if (!name || !name.trim()) return;
-      const rel = state.dir ? state.dir + '/' + name.trim() : name.trim();
-      try { await ad.mkdir(state.root, rel); toast('Carpeta creada: ' + rel); renderList(false); } catch (err) { toast(err.message); }
-    };
-    if ($('m-mkfile-btn')) $('m-mkfile-btn').onclick = async () => {
-      if (!state.root) { toast('Concedé acceso a una carpeta primero.'); return; }
-      const name = await promptSheet('Nuevo archivo', 'Nombre del nuevo archivo (ej. notas.txt):', 'notas.txt');
-      if (!name || !name.trim()) return;
-      const clean = name.trim();
-      if (!isSafeMobileName(clean)) { toast('Nombre de archivo inválido.'); return; }
-      if (state.entries.some((x) => String(x.name || '').toLowerCase() === clean.toLowerCase())) {
-        toast('Ya existe un elemento con ese nombre.');
-        return;
-      }
-      const rel = state.dir ? state.dir + '/' + clean : clean;
-      try { await ad.saveText(state.root, rel, '', { note: 'archivo nuevo' }); toast('Archivo creado: ' + clean); renderList(false); } catch (err) { toast(err.message); }
-    };
-    if ($('m-select-btn')) $('m-select-btn').onclick = () => {
-      if (!state.root) { toast('Concedé acceso a una carpeta primero.'); return; }
-      if (state.selectMode) exitMobileSelectMode();
-      else {
-        state.selectMode = true;
-        state.selected.clear();
-        syncMobileBars();
-        renderVirtualizedRows($('m-list-view'), state.entries);
-      }
-    };
+    if ($('m-more-btn')) {
+      $('m-more-btn').onclick = () => {
+        openSheet('Vista y opciones',
+          '<button class="m-choice" type="button" data-mopt="select"><span class="m-choice-ico">☑</span><span><b>Seleccionar varios</b><small>Copiar, mover, comprimir o eliminar en lote.</small></span><span>›</span></button>' +
+          '<button class="m-choice" type="button" data-mopt="view"><span class="m-choice-ico">' + (state.viewMode === 'list' ? '▦' : '☷') + '</span><span><b>' + (state.viewMode === 'list' ? 'Cambiar a Iconos' : 'Cambiar a Lista') + '</b><small>Alternar diseño de la carpeta.</small></span><span>›</span></button>' +
+          '<button class="m-choice" type="button" data-mopt="group"><span class="m-choice-ico">◷</span><span><b>' + (state.groupByDate ? 'Quitar grupos por fecha' : 'Agrupar por fecha') + '</b><small>Separar en Hoy, Ayer, Últimos 7 días y Anteriores.</small></span><span>›</span></button>' +
+          '<button class="m-choice" type="button" data-mopt="hidden"><span class="m-choice-ico">👁</span><span><b>' + (state.appearance.showHidden !== false ? 'Ocultar dotfiles' : 'Mostrar ocultos y dotfiles') + '</b><small>Ahora se muestran ' + (state.appearance.showHidden !== false ? 'todos los archivos.' : 'solo visibles.') + '</small></span><span>›</span></button>' +
+          '<button class="m-choice" type="button" data-mopt="trash"><span class="m-choice-ico">🗑️</span><span><b>Papelera recuperable</b><small>Restaurar o eliminar archivos borrados.</small></span><span>›</span></button>'
+        );
+        const body = $('m-sheet-body');
+        body.querySelector('[data-mopt="select"]').onclick = () => {
+          closeSheet();
+          if (!state.root) { toast('Concedé acceso a una carpeta primero.'); return; }
+          state.selectMode = true;
+          state.selected.clear();
+          syncMobileBars();
+          renderVirtualizedRows($('m-list-view'), state.entries);
+        };
+        body.querySelector('[data-mopt="view"]').onclick = () => {
+          closeSheet();
+          state.viewMode = state.viewMode === 'list' ? 'grid' : 'list';
+          persistState();
+          renderVirtualizedRows($('m-list-view'), state.tab === 'recent' ? state.recent : state.entries);
+        };
+        body.querySelector('[data-mopt="group"]').onclick = () => {
+          closeSheet();
+          state.groupByDate = !state.groupByDate;
+          persistState();
+          renderVirtualizedRows($('m-list-view'), state.tab === 'recent' ? state.recent : state.entries);
+        };
+        body.querySelector('[data-mopt="hidden"]').onclick = () => {
+          closeSheet();
+          state.appearance.showHidden = state.appearance.showHidden === false;
+          saveMobileAppearance();
+          renderList(false);
+        };
+        body.querySelector('[data-mopt="trash"]').onclick = () => {
+          closeSheet();
+          openTrashSheet();
+        };
+      };
+    }
+    syncSearchScopeUI();
+    renderFilterChips();
     $('m-perm-grant').onclick = () => {
       if (nativeBridge && typeof nativeBridge.requestAllFilesAccess === 'function') {
         nativeBridge.requestAllFilesAccess();

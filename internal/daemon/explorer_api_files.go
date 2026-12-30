@@ -49,10 +49,12 @@ func (d *Daemon) handleExplorerSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	minSize, _ := strconv.ParseInt(r.URL.Query().Get("minSize"), 10, 64)
 	res, err := st.Search(r.Context(), explorer.SearchOptions{
 		Query:    r.URL.Query().Get("q"),
 		Ext:      r.URL.Query().Get("ext"),
 		Category: r.URL.Query().Get("category"),
+		MinSize:  minSize,
 		RelDir:   r.URL.Query().Get("dir"),
 		SortBy:   r.URL.Query().Get("sort"),
 		Desc:     r.URL.Query().Get("desc") == "1",
@@ -82,6 +84,24 @@ func (d *Daemon) handleExplorerStat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, e)
+}
+
+func (d *Daemon) handleExplorerFolderSize(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeAPIError(w, http.StatusMethodNotAllowed, "method_not_allowed", "método no permitido")
+		return
+	}
+	st, err := d.openExplorer(r.URL.Query().Get("root"))
+	if err != nil {
+		writeExplorerStatus(w, err)
+		return
+	}
+	res, err := st.FolderSize(r.Context(), r.URL.Query().Get("path"), 150000)
+	if err != nil {
+		writeExplorerStatus(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (d *Daemon) handleExplorerMediaCookie(w http.ResponseWriter, r *http.Request) {

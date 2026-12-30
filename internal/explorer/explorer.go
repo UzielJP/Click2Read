@@ -52,19 +52,29 @@ type Store struct {
 
 // Entry describe un archivo o carpeta dentro de Root.
 type Entry struct {
-	Name     string `json:"name"`
-	RelPath  string `json:"relPath"`
-	IsDir    bool   `json:"isDir"`
-	Size     int64  `json:"size"`
-	ModTime  string `json:"modTime"`
-	Ext      string `json:"ext,omitempty"`
-	Category string `json:"category"` // dir, image, text, markdown, data, audio, video, pdf, archive, office, web, extra, binary
-	Mime     string `json:"mime,omitempty"`
-	ViewerID string `json:"viewerId"`
-	Viewable bool   `json:"viewable"`
-	Editable bool   `json:"editable"`
-	Isolated bool   `json:"isolated,omitempty"` // true para html/svg (H2-07)
-	Version  string `json:"version,omitempty"`  // huella determinista para control de conflictos
+	Name      string `json:"name"`
+	RelPath   string `json:"relPath"`
+	IsDir     bool   `json:"isDir"`
+	Size      int64  `json:"size"`
+	ItemCount int    `json:"itemCount,omitempty"` // solo para carpetas: elementos inmediatos (-1 si no se contó)
+	ModTime   string `json:"modTime"`
+	Ext       string `json:"ext,omitempty"`
+	Category  string `json:"category"` // dir, image, text, markdown, data, audio, video, pdf, archive, office, web, extra, binary
+	Mime      string `json:"mime,omitempty"`
+	ViewerID  string `json:"viewerId"`
+	Viewable  bool   `json:"viewable"`
+	Editable  bool   `json:"editable"`
+	Isolated  bool   `json:"isolated,omitempty"` // true para html/svg (H2-07)
+	Version   string `json:"version,omitempty"`  // huella determinista para control de conflictos
+}
+
+// FolderSizeResult resume el peso real y conteo recursivo de una carpeta.
+type FolderSizeResult struct {
+	RelPath   string `json:"relPath"`
+	Size      int64  `json:"size"`
+	Files     int    `json:"files"`
+	Dirs      int    `json:"dirs"`
+	Truncated bool   `json:"truncated,omitempty"`
 }
 
 // Breadcrumb representa un segmento navegable desde la raíz.
@@ -97,7 +107,8 @@ type ListResult struct {
 type SearchOptions struct {
 	Query      string
 	Ext        string // ej. ".pdf" o "pdf"
-	Category   string
+	Category   string // categoría simple, grupo (docs, code, other) o lista separada por comas
+	MinSize    int64  // filtro opcional de tamaño mínimo en bytes (excluye carpetas)
 	RelDir     string // subcarpeta inicial opcional
 	SortBy     string
 	Desc       bool

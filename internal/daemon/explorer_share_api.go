@@ -28,6 +28,7 @@ func (d *Daemon) registerExplorerAndShareRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/explorer/list", d.handleExplorerList)
 	mux.HandleFunc("/explorer/search", d.handleExplorerSearch)
 	mux.HandleFunc("/explorer/stat", d.handleExplorerStat)
+	mux.HandleFunc("/explorer/folder-size", d.handleExplorerFolderSize)
 	mux.HandleFunc("/explorer/file", d.handleExplorerFile)
 	mux.HandleFunc("/explorer/media-cookie", d.handleExplorerMediaCookie)
 	mux.HandleFunc("/explorer/mkdir", d.handleExplorerMkdir)

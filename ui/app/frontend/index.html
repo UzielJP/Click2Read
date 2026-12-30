@@ -83,6 +83,7 @@
             <input id="ex-search-input" type="search" placeholder="Buscar en Esta PC…" aria-label="Buscar archivos" autocomplete="off" spellcheck="false">
             <button id="ex-search-clear" class="search-clear" type="button" aria-label="Borrar búsqueda" title="Borrar búsqueda">×</button>
           </div>
+          <button id="ex-scope-btn" class="ex-scope-pill" type="button" aria-pressed="false" title="Alternar entre esta carpeta y todo el dispositivo">Esta carpeta</button>
           <button class="circle-btn menu-btn" id="click2read-menu-btn" type="button" aria-label="Herramientas y opciones" aria-haspopup="menu" aria-expanded="false" title="Herramientas, archivos y modos">
             <svg width="16" height="13" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h14M2 7h14M2 12h14"/></svg>
           </button>
@@ -118,17 +119,18 @@
                   <strong id="click2read-pane-title">Carpetas y ubicaciones</strong>
                   <div class="pane-head-right">
                     <span id="ex-list-meta" class="hidden"></span>
-                    <label>Ordenar
+                    <label>Orden
                       <select id="ex-sort-select" aria-label="Ordenar por">
                         <option value="name">Nombre</option>
                         <option value="date">Fecha</option>
-                        <option value="size">Tamaño</option>
+                        <option value="size">Peso / Tamaño</option>
                         <option value="type">Tipo</option>
                       </select>
                     </label>
-                    <button id="ex-sort-dir" class="pane-sort-dir" type="button" title="Invertir orden">↑</button>
+                    <button id="ex-sort-dir" class="pane-sort-dir" type="button" title="Invertir orden (Más nuevo/viejo, Más pesado/liviano)">↑</button>
                   </div>
                 </div>
+                <div id="ex-filter-row" class="ex-filter-row" role="tablist" aria-label="Filtrar archivos por tipo"></div>
                 <div id="ex-file-list" class="file-list"></div>
                 <div style="padding:8px 12px" id="ex-load-more-wrap" class="hidden">
                   <button id="ex-btn-load-more" class="btn small full" type="button">Cargar más archivos</button>

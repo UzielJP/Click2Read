@@ -145,6 +145,7 @@
         q: o.query || '',
         ext: o.ext || '',
         category: o.category || '',
+        minSize: o.minSize || '',
         dir: o.dir || '',
         sort: o.sortBy || 'name',
         desc: o.desc ? '1' : '',
@@ -155,6 +156,10 @@
 
     stat(root, relPath) {
       return apiFetch('/api/explorer/stat?' + qs({ root, path: relPath }));
+    },
+
+    folderSize(root, relPath) {
+      return apiFetch('/api/explorer/folder-size?' + qs({ root, path: relPath || '' }));
     },
 
     fileURL(root, relPath, download, thumb) {
