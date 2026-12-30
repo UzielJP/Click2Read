@@ -17,6 +17,9 @@ const SHARED_FILES = [
   'file-adapter-contract.js',
   'vendor-loader.js',
   'viewer-common.js',
+  'office/zip-guard.js',
+  'office/office-readers.js',
+  'office/unified-viewer.js',
   'viewers.js',
   'viewers-pdf.js',
   'viewers-media.js',
@@ -70,7 +73,10 @@ const VENDOR_FILES = [
   'vendor/heic2any.min.js',
   'vendor/pako_inflate.min.js',
   'vendor/utif.js',
-  'vendor/ag-psd.bundle.js'
+  'vendor/ag-psd.bundle.js',
+  'vendor/pptxjs-v2.min.js',
+  'vendor/pptxjs-v2.css',
+  'vendor/office-kit-xlsx.min.js'
 ];
 
 const ALL_FILES = SHARED_FILES.concat(VENDOR_FILES);

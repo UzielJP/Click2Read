@@ -1,6 +1,6 @@
 # Arquitectura Técnica — Click2Read
 
-Este documento describe la arquitectura vigente del repositorio independiente **Click2Read** (explorador y lector universal offline para escritorio y Android), separado completamente de **Click2Read** (publicación de sitios web) y sin un tercer repositorio compartido.
+Este documento describe la arquitectura vigente del repositorio independiente **Click2Read** (explorador y lector universal offline para escritorio y Android), separado completamente de **Click2Site** (publicación de sitios web) y sin un tercer repositorio compartido.
 
 ---
 
@@ -43,10 +43,11 @@ Este documento describe la arquitectura vigente del repositorio independiente **
 | `ui/bridge/client.go` | Cliente HTTP puro hacia el demonio + proxy streaming `ProxyDaemon` (garantiza `BA-3`). |
 | `ui/app/` | Servidor de escritorio, proxy `/api/explorer/*` y `POST /api/explorer/open-external` (`explorer_proxy.go`, `open_external_*.go`), sesiones *Abrir con* (`standalone.go`), selector nativo y ventana dedicada. |
 | `ui/app/frontend/viewer-common.js` | Base transversal compartida PC + Android: `ViewerState` (LRU ≤200), `computeSlideRenderPlan`, `extractPptxNotesFromZip`, `showFallbackNotice`, `confirmHeavyWasm`, `createPresentationController`, `openExternalAction` y helpers puros de CSV/YAML/BibTeX/Diff/PDF LRU. |
-| `ui/app/frontend/viewers*.js` | 30 visores sobre `formats/catalog.json` (121 extensiones): núcleo/código/JSON/YAML/XML/BibTeX/Markdown/CSV (`viewers.js`), PDF.js+TextLayer+Outline+búsqueda+LRU+`pdf-lib` (`viewers-pdf.js`), imagen/audio/video/web aislada/`unsupported` (`viewers-media.js`), archivos/EPUB/CBZ LRU/XLSX/DOCX/PPTX (`viewers-docs.js`) y ODT/ODP/RTF/XPS/OLE2/Diff/Notebook/3D/SQLite/Diagramas (`viewers-extra.js`). |
+| `ui/app/frontend/office/` | Lectores Office ligeros de solo lectura (`zip-guard.js` anti-ZIP-bomb, `office-readers.js` con `OfficeReaderRegistry`, `unified-viewer.js` con interfaz común `open`/`close`/`metadata`/`search`/`currentPosition`/`restorePosition`). Totalmente desacoplado de `FileAdapter` y sin requisito de `SharedArrayBuffer`. Ver [OFFICE-ENGINE-EVALUATION.md](./OFFICE-ENGINE-EVALUATION.md). |
+| `ui/app/frontend/viewers*.js` | 30 visores sobre `formats/catalog.json` (121 extensiones): núcleo/código/JSON/YAML/XML/BibTeX/Markdown/CSV (`viewers.js`), PDF.js+TextLayer+Outline+búsqueda+LRU+`pdf-lib` (`viewers-pdf.js`), imagen/audio/video/web aislada/`unsupported` (`viewers-media.js`), archivos/EPUB/CBZ LRU/XLSX/DOCX/PPTX delegando a `UnifiedViewer` (`viewers-docs.js`) y ODT/ODP/RTF/XPS/OLE2/Diff/Notebook/3D/SQLite/Diagramas (`viewers-extra.js`). |
 | `ui/app/frontend/packs/` | Cliente, Centro de Packs y 7 suites `packs/suite-*.js` cargadas bajo demanda. |
 | `ui/app/frontend/tools/` | Suite de utilidades locales offline (`batch-rename`, `duplicates`, `crypto`, `redact`, `subtitles`, `recorder`, `tags`, `devtools`). |
-| `mobile/` | Capa Android (`MainActivity.kt`, `ViewerActivity.kt`, `LoopbackWebViewClient.kt`, `Click2ReadEngineService.kt`, `FileProvider`) compartiendo 62 archivos web con PC (`mobile/scripts/sync-shared-web.js --check`). |
+| `mobile/` | Capa Android (`MainActivity.kt`, `ViewerActivity.kt`, `LoopbackWebViewClient.kt`, `Click2ReadEngineService.kt`, `FileProvider`) compartiendo 67 archivos web con PC (`mobile/scripts/sync-shared-web.js --check`). |
 
 ---
 

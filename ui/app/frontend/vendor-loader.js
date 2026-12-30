@@ -257,6 +257,35 @@
     return sqlPromise;
   }
 
+  let pptxV2CssPromise = null;
+  async function loadPptxJsV2() {
+    if (!global.Click2ReadPptxV2) {
+      await loadScriptOnce('pptxjs-v2.min.js');
+    }
+    if (!global.Click2ReadPptxV2 || typeof global.Click2ReadPptxV2.loadPptx !== 'function') {
+      throw new Error('PPTXjs v2 no se inicializó correctamente.');
+    }
+    return global.Click2ReadPptxV2;
+  }
+
+  async function loadPptxJsV2CssText() {
+    if (pptxV2CssPromise) return pptxV2CssPromise;
+    pptxV2CssPromise = fetch(vendorBase() + 'pptxjs-v2.css', { cache: 'force-cache' })
+      .then((res) => (res.ok ? res.text() : ''))
+      .catch(() => '');
+    return pptxV2CssPromise;
+  }
+
+  async function loadOfficeKitXlsx() {
+    if (!global.Click2ReadOfficeKitXlsx) {
+      await loadScriptOnce('office-kit-xlsx.min.js');
+    }
+    if (!global.Click2ReadOfficeKitXlsx || typeof global.Click2ReadOfficeKitXlsx.loadWorkbook !== 'function') {
+      throw new Error('@office-kit/xlsx no se inicializó correctamente.');
+    }
+    return global.Click2ReadOfficeKitXlsx;
+  }
+
   global.Click2ReadVendor = {
     vendorBase,
     loadPDFJS,
@@ -264,7 +293,10 @@
     loadJSZip,
     loadDocxPreview,
     loadSheetJS,
+    loadOfficeKitXlsx,
     loadPptxViewJS,
+    loadPptxJsV2,
+    loadPptxJsV2CssText,
     loadEpubJS,
     loadLibArchive,
     loadThreeJS,

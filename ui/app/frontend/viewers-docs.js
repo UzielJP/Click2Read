@@ -1225,8 +1225,19 @@
     id: 'xlsx',
     nombre: 'Hoja de cálculo (.xlsx/.xls/.ods)',
     extensiones: ['.xlsx', '.xls', '.ods', '.xlsm', '.xlsb', '.fods'],
-    puedeEditar: true,
+    puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
+      if (!ctx.legacyEngine && global.Click2ReadUnifiedViewer && global.Click2ReadOfficeReaders) {
+        contenedor.textContent = 'Leyendo hoja de cálculo…';
+        const buf = await V.fetchFileBuffer(archivo, ctx);
+        return global.Click2ReadUnifiedViewer.openUnifiedOffice(contenedor, {
+          buffer: buf,
+          name: archivo.name,
+          ext: archivo.ext || ((String(archivo.name || '').match(/\.[^.]+$/) || [''])[0]),
+          size: archivo.size || buf.byteLength,
+          relPath: archivo.relPath,
+        }, ctx);
+      }
       contenedor.textContent = 'Leyendo hoja de cálculo…';
       const VC = global.Click2ReadViewerCommon || null;
       const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
@@ -1677,8 +1688,19 @@
     id: 'docx',
     nombre: 'Word (.docx)',
     extensiones: ['.docx'],
-    puedeEditar: true,
+    puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
+      if (!ctx.legacyEngine && global.Click2ReadUnifiedViewer && global.Click2ReadOfficeReaders) {
+        contenedor.textContent = 'Abriendo documento Word…';
+        const buf = await V.fetchFileBuffer(archivo, ctx);
+        return global.Click2ReadUnifiedViewer.openUnifiedOffice(contenedor, {
+          buffer: buf,
+          name: archivo.name,
+          ext: '.docx',
+          size: archivo.size || buf.byteLength,
+          relPath: archivo.relPath,
+        }, ctx);
+      }
       contenedor.textContent = 'Abriendo documento Word…';
       const VC = global.Click2ReadViewerCommon || null;
       const keys = global.Click2ReadStorageKeys || {};
@@ -1943,12 +1965,25 @@
     }
   });
 
-  register({
-    id: 'pptx',
-    nombre: 'PowerPoint (.pptx)',
-    extensiones: ['.pptx'],
-    puedeEditar: true,
-    async abrir(contenedor, archivo, ctx) {
+  async function abrirPptx(contenedor, archivo, ctx) {
+      if (!ctx.legacyEngine && global.Click2ReadUnifiedViewer && global.Click2ReadOfficeReaders) {
+        contenedor.textContent = 'Abriendo presentación…';
+        const buf = await V.fetchFileBuffer(archivo, ctx);
+        const fallbackCtx = Object.assign({}, ctx, {
+          onCompatibilityFallback: () => abrirPptx(
+            contenedor,
+            archivo,
+            Object.assign({}, ctx, { legacyEngine: true, puedeGuardar: false })
+          ),
+        });
+        return global.Click2ReadUnifiedViewer.openUnifiedOffice(contenedor, {
+          buffer: buf,
+          name: archivo.name,
+          ext: '.pptx',
+          size: archivo.size || buf.byteLength,
+          relPath: archivo.relPath,
+        }, fallbackCtx);
+      }
       const VC = global.Click2ReadViewerCommon || null;
       const keys = global.Click2ReadStorageKeys || {};
       const stateKey = (keys.pptxStatePrefix || 'click2read_pptx_state_') + (archivo.relPath || archivo.name || '');
@@ -2787,7 +2822,13 @@
           activeCleanup();
         }
       };
-    }
+  }
+  register({
+    id: 'pptx',
+    nombre: 'PowerPoint (.pptx)',
+    extensiones: ['.pptx'],
+    puedeEditar: false,
+    abrir: abrirPptx
   });
 
   // 8. MÓDULOS EXTRA PROPIOS (H7-01..H7-04)

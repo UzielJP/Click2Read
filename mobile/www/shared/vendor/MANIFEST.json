@@ -32,11 +32,11 @@
     {
       "file": "docx-preview.min.js",
       "package": "docx-preview",
-      "version": "0.3.3",
+      "version": "0.4.1",
       "license": "Apache-2.0",
       "origin": "https://github.com/VolodymyrBaydalka/docxjs",
-      "bytes": 72265,
-      "sha256": "a94a542f2d2180bca47c2d11df9590cc23825b8190b0052255e1280c61f7f76d"
+      "bytes": 75527,
+      "sha256": "c4a133c65a112799e35b143c572dfff9e923a3bf39b5fd3b07a06aa0f8f530c2"
     },
     {
       "file": "xlsx.full.min.js",
@@ -209,6 +209,35 @@
       "origin": "https://github.com/Agamnentzar/ag-psd",
       "bytes": 1011605,
       "sha256": "c9faa0df30ee75fad48054bbf494db9ce495a965caa396429c0bcd88434abaac"
+    },
+    {
+      "file": "pptxjs-v2.min.js",
+      "package": "@meshesha/pptxjs",
+      "version": "2.0.0",
+      "license": "MIT",
+      "origin": "https://github.com/meshesha/PPTXjs",
+      "note": "Read-only tree-shaken browser IIFE bundle (no PptxEditor, no exportPptx/exportOdp, dep: fflate MIT). Zero CDN, zero SharedArrayBuffer.",
+      "bytes": 259985,
+      "sha256": "deda15cf859221ca34316a9d1279836847fec4bbbbc6b00b838a3c7b268f7684"
+    },
+    {
+      "file": "pptxjs-v2.css",
+      "package": "@meshesha/pptxjs",
+      "version": "2.0.0",
+      "license": "MIT",
+      "origin": "https://github.com/meshesha/PPTXjs",
+      "bytes": 11305,
+      "sha256": "3cd3bd07f0d3607b6bf0c78e3fcc673ca3cfdea9e19fbe3b824bc662a828bbab"
+    },
+    {
+      "file": "office-kit-xlsx.min.js",
+      "package": "@office-kit/xlsx",
+      "version": "0.28.1",
+      "license": "MIT",
+      "origin": "https://github.com/office-kit/xlsx",
+      "note": "Read-only tree-shaken browser IIFE bundle (io/loadWorkbook + streaming/loadWorkbookStream + styles/cell helpers, deps: fflate MIT, saxes ISC). Zero writer, zero CDN, zero SharedArrayBuffer.",
+      "bytes": 283179,
+      "sha256": "dc59e70a5e6cdddef88446588bb1959dd73bc98a9379517db429cf8960b0ea43"
     }
   ]
 }

@@ -65,7 +65,7 @@ SHA-256 in ui/app/frontend/vendor/MANIFEST.json; core Go motor remains
    Franz Buchinger, António Afonso
    https://github.com/Stuk/jszip
 
-3. docx-preview (pinned version 0.3.3)
+3. docx-preview (pinned version 0.4.1)
    License: Apache License 2.0
    Attribution: Copyright Volodymyr Baydalka and docx-preview contributors
    https://github.com/VolodymyrBaydalka/docxjs
@@ -130,6 +130,18 @@ SHA-256 in ui/app/frontend/vendor/MANIFEST.json; core Go motor remains
     License: MIT License
     Attribution: Copyright (c) 2016 Agamnentzar and ag-psd contributors
     https://github.com/Agamnentzar/ag-psd
+
+16. @meshesha/pptxjs (pinned version 2.0.0, read-only viewer bundle; bundles fflate)
+    License: MIT License (fflate: MIT License)
+    Attribution: Copyright (c) meshesha / PPTXjs contributors; Copyright (c) 2023 Arjun Barrett (fflate)
+    https://github.com/meshesha/PPTXjs
+    (Tree-shaken read-only browser IIFE build excluding PptxEditor, exportPptx and exportOdp; zero CDN, zero SharedArrayBuffer.)
+
+17. @office-kit/xlsx (pinned version 0.28.1, read-only parser bundle; bundles fflate and saxes)
+    License: MIT License (fflate: MIT License; saxes: ISC License)
+    Attribution: Copyright (c) office-kit contributors; Copyright (c) 2023 Arjun Barrett (fflate); Copyright (c) 2018 Louis-Dominique Dubeau (saxes)
+    https://github.com/office-kit/xlsx
+    (Tree-shaken read-only browser IIFE build excluding workbook writers; zero CDN, zero SharedArrayBuffer.)
 
 ---------------------------------------------------------------------------
 
