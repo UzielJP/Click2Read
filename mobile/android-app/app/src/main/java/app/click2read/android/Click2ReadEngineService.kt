@@ -546,6 +546,7 @@ class Click2ReadEngineService : Service() {
                     val env = pb.environment()
                     env["CLICK2READ_DIR"] = sDir.absolutePath
                     env["CLICK2READ_BUNDLED_PACKS_DIR"] = bundledDir.absolutePath
+                    env["CLICK2READ_VENDOR_DIR"] = vendorDir.absolutePath
                     env["CLICK2READ_TEMPLATE_VENDOR_DIR"] = vendorDir.absolutePath
                     env["TMPDIR"] = tmpDir.absolutePath
                     env["HOME"] = filesDir.absolutePath

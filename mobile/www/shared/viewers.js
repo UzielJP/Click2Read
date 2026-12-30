@@ -1841,7 +1841,7 @@
     if (!bodyEl || !toolsSlotEl) {
       return { disconnect() {}, sync() {} };
     }
-    const autoCloseRe = /editar|metadatos|organizar|historial|subt[íi]tulos|ocr|codemirror|media studio|audio studio|office wasm|unir|ver \/ editar/i;
+    const autoCloseRe = /editar|metadatos|organizar|historial|subt[íi]tulos|ocr|codemirror|media studio|audio studio|office wasm|unir|ver \/ editar|buscar|presentar/i;
     const docked = [];
 
     function countControls() {

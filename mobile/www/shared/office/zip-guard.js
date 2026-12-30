@@ -119,7 +119,14 @@
     let seen = 0;
     const entryNames = [];
 
-    while (pos < cdOffset + cdSize && seen < totalEntries) {
+    while (pos < cdOffset + cdSize) {
+      if (seen >= limits.maxEntries) {
+        throw new ZipBombError(
+          `El archivo contiene más entradas internas que las permitidas (${seen + 1} > ${limits.maxEntries}).`,
+          'too_many_entries',
+          { entryCount: seen + 1 }
+        );
+      }
       if (pos + 46 > bytes.byteLength || view.getUint32(pos, true) !== CD_SIG) {
         throw new ZipBombError('Entrada corrupta en el directorio central ZIP.', 'invalid_zip');
       }

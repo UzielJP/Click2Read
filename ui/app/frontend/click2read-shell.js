@@ -816,7 +816,7 @@
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape') {
         const popOpen = $('click2read-pop') && !$('click2read-pop').classList.contains('hidden');
-        const dlgOpen = $('click2read-dialog-backdrop') && !$('click2read-dialog-backdrop').classList.contains('hidden');
+        const dlgOpen = $('click2read-dialog-backdrop') && $('click2read-dialog-backdrop').classList.contains('show');
         if (popOpen) {
           closePopoverMenu();
           ev.stopImmediatePropagation();

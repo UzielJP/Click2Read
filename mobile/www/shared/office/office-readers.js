@@ -93,7 +93,7 @@
     return `${y}-${m}-${day}`;
   }
 
-  function formatNumberBasic(val, fmtCode, date1904) {
+  function formatNumberBasic(val, fmtCode, date1904, isDateHint) {
     if (val === null || val === undefined || val === '') return '';
     if (val instanceof Date) {
       if (Number.isNaN(val.getTime())) return '';
@@ -103,46 +103,80 @@
     if (typeof val !== 'number') return String(val);
     const code = String(fmtCode || '');
     if (code) {
-      if (/[yYdD]/.test(code) && !/^[$€£¥]/.test(code) && code !== 'General') {
+      const firstSec = code.split(';')[0];
+      const stripped = firstSec
+        .replace(/"[^"]*"/g, '')
+        .replace(/\\./g, '')
+        .replace(/\[[^\]]*\]/g, '');
+      if (isDateHint === true || (/[yYdD]/.test(stripped) && !/[$€£¥%]/.test(stripped) && firstSec !== 'General')) {
         return excelSerialToDateString(val, date1904);
       }
-      if (code.includes('%')) {
-        const dec = (code.match(/0\.(0+)%/) || [])[1];
+      if (stripped.includes('%')) {
+        const dec = (stripped.match(/0\.(0+)%/) || [])[1];
         return (val * 100).toFixed(dec ? dec.length : 0) + '%';
       }
-      const curMatch = code.match(/([$€£¥])/);
+      const curMatch = firstSec.match(/([$€£¥])/);
       if (curMatch) {
-        const dec = (code.match(/0\.(0+)/) || [])[1];
+        const dec = (stripped.match(/0\.(0+)/) || [])[1];
         return curMatch[1] + val.toLocaleString('es-AR', {
           minimumFractionDigits: dec ? dec.length : 2,
           maximumFractionDigits: dec ? dec.length : 2,
         });
       }
-      if (code.includes('#,##0')) {
-        const dec = (code.match(/0\.(0+)/) || [])[1];
+      if (stripped.includes('#,##0')) {
+        const dec = (stripped.match(/0\.(0+)/) || [])[1];
         return val.toLocaleString('es-AR', {
           minimumFractionDigits: dec ? dec.length : 0,
           maximumFractionDigits: dec ? dec.length : 0,
         });
       }
+      const simpleDec = stripped.trim().match(/^0\.(0+)$/);
+      if (simpleDec) {
+        return val.toFixed(simpleDec[1].length);
+      }
     }
     return Number.isInteger(val) ? String(val) : String(Math.round(val * 1e6) / 1e6);
   }
 
-  function buildSafeDocxSrcdoc(stylesCss, bodyHtml, layoutMode) {
+  function highlightHtmlText(html, query, activeIdx) {
+    const src = String(html || '');
+    const q = String(query || '').trim();
+    if (!q) return src;
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const matchRe = new RegExp(escaped, 'gi');
+    const tokens = src.split(/(<style\b[\s\S]*?<\/style>|<[^>]+>)/gi);
+    let hitCounter = 0;
+    const targetIdx = Number.isInteger(activeIdx) ? activeIdx : -1;
+    for (let i = 0; i < tokens.length; i++) {
+      if (i % 2 === 1) continue; // skip <style> blocks and HTML tags
+      if (!tokens[i]) continue;
+      tokens[i] = tokens[i].replace(matchRe, (m) => {
+        const cls = hitCounter === targetIdx ? 'c2r-hit is-active' : 'c2r-hit';
+        hitCounter++;
+        return `<mark class="${cls}">${m}</mark>`;
+      });
+    }
+    return tokens.join('');
+  }
+
+  function buildSafeDocxSrcdoc(stylesCss, bodyHtml, layoutMode, zoomPct) {
     const isPage = layoutMode === 'page';
+    const zFactor = Math.max(0.5, Math.min(2.5, (Number(zoomPct) || 100) / 100));
+    const zoomRule = `#doc-zoom{zoom:${zFactor.toFixed(3)};}` +
+      'mark.c2r-hit{background:#fff066;color:#111;padding:0 1px;border-radius:2px}' +
+      'mark.c2r-hit.is-active{background:#ff9f1c;color:#111;outline:2px solid #d97706}';
     const css = isPage
       ? 'html,body{margin:0;padding:12px 0;background:#dce6f0;color:#1a2430;font-family:system-ui,-apple-system,sans-serif}' +
         '.docx-wrapper{background:transparent!important;padding:0 12px!important;display:flex;flex-direction:column;align-items:center}' +
         '.docx-wrapper>section.docx{background:#fff!important;box-shadow:0 4px 16px rgba(14,52,84,0.18)!important;margin:0 auto 14px!important;box-sizing:border-box!important}' +
-        '.docx-wrapper img,.docx-wrapper svg{max-width:100%;height:auto}'
+        '.docx-wrapper img,.docx-wrapper svg{max-width:100%;height:auto}' + zoomRule
       : 'html,body{margin:0;padding:0;width:100%;max-width:100%;overflow-x:hidden;background:#fff;color:#1a2430;font-family:system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}' +
         '#doc-zoom{width:100%;max-width:100%;box-sizing:border-box}' +
         '.docx-wrapper{background:transparent!important;padding:0!important;margin:0!important;width:100%!important;min-width:0!important;display:block!important}' +
         '.docx-wrapper>section.docx{width:100%!important;max-width:100%!important;min-width:0!important;min-height:auto!important;margin:0 auto 10px!important;padding:clamp(12px,4vw,36px) clamp(12px,4.5vw,44px)!important;box-sizing:border-box!important;box-shadow:none!important;overflow-wrap:anywhere!important;word-break:break-word!important}' +
         '.docx-wrapper p,.docx-wrapper span,.docx-wrapper li,.docx-wrapper div{max-width:100%!important;overflow-wrap:anywhere}' +
         '.docx-wrapper table{max-width:100%!important;width:100%!important;display:block;overflow-x:auto;border-collapse:collapse}' +
-        '.docx-wrapper img,.docx-wrapper svg{max-width:100%!important;height:auto!important}';
+        '.docx-wrapper img,.docx-wrapper svg{max-width:100%!important;height:auto!important}' + zoomRule;
     const csp = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:;";
     return '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -276,6 +310,8 @@
     let extractedStyles = '';
     let cleanMarkup = '';
     let searchBlocks = [];
+    let activeSearchQuery = '';
+    let activeSearchHit = -1;
     let meta = {
       format: 'docx',
       engine: 'docx-preview',
@@ -291,13 +327,16 @@
     function applyFrameLayout() {
       if (!frame || !stage) return;
       const stageH = Math.max(240, Math.floor(stage.clientHeight || (global.innerHeight || 640) - 80));
-      frame.style.width = zoomPct > 100 ? (zoomPct + '%') : '100%';
+      frame.style.width = '100%';
       frame.style.minHeight = Math.round(stageH * Math.max(1, zoomPct / 100)) + 'px';
     }
 
     function applySrcdoc() {
       if (!frame) return;
-      frame.srcdoc = buildSafeDocxSrcdoc(extractedStyles, cleanMarkup, layoutMode);
+      const body = activeSearchQuery
+        ? highlightHtmlText(cleanMarkup, activeSearchQuery, activeSearchHit)
+        : cleanMarkup;
+      frame.srcdoc = buildSafeDocxSrcdoc(extractedStyles, body, layoutMode, zoomPct);
       applyFrameLayout();
     }
 
@@ -380,27 +419,41 @@
       getLayoutMode() { return layoutMode; },
       setZoom(pct) {
         zoomPct = Math.max(50, Math.min(250, Number(pct) || 100));
-        applyFrameLayout();
+        applySrcdoc();
       },
       getZoom() { return zoomPct; },
       metadata() { return Object.assign({}, meta); },
       search(query) {
-        const q = String(query || '').trim().toLowerCase();
-        if (!q) return { total: 0, matches: [], goToMatch() {} };
+        const q = String(query || '').trim();
+        if (!q) {
+          activeSearchQuery = '';
+          activeSearchHit = -1;
+          applySrcdoc();
+          return { total: 0, matches: [], goToMatch() {} };
+        }
+        const qLow = q.toLowerCase();
         const matches = [];
         for (let i = 0; i < searchBlocks.length; i++) {
           const b = searchBlocks[i];
-          if (b.text.toLowerCase().includes(q)) {
+          if (b.text.toLowerCase().includes(qLow)) {
             matches.push({ index: i, snippet: b.text.slice(0, 120) });
           }
         }
+        activeSearchQuery = q;
+        activeSearchHit = matches.length > 0 ? 0 : -1;
+        applySrcdoc();
         return {
           total: matches.length,
           matches,
           goToMatch(idx) {
             if (!stage || !matches[idx]) return;
+            activeSearchHit = idx;
+            applySrcdoc();
             const frac = searchBlocks.length > 1 ? (matches[idx].index / (searchBlocks.length - 1)) : 0;
-            stage.scrollTop = Math.round((stage.scrollHeight - stage.clientHeight) * frac);
+            setTimeout(() => {
+              if (closed || !stage) return;
+              stage.scrollTop = Math.round((stage.scrollHeight - stage.clientHeight) * frac);
+            }, 40);
           },
         };
       },
@@ -413,13 +466,21 @@
       restorePosition(pos) {
         if (!pos) return;
         if (pos.zoomPct) { zoomPct = Math.max(50, Math.min(250, Number(pos.zoomPct) || 100)); }
-        applyFrameLayout();
-        if (stage && Number(pos.scrollPct) > 0) {
-          setTimeout(() => {
-            if (closed || !stage) return;
-            stage.scrollTop = Math.round(((stage.scrollHeight - stage.clientHeight) * Number(pos.scrollPct)) / 100);
-          }, 90);
+        const restoreScroll = () => {
+          if (stage && Number(pos.scrollPct) > 0) {
+            setTimeout(() => {
+              if (closed || !stage) return;
+              stage.scrollTop = Math.round(((stage.scrollHeight - stage.clientHeight) * Number(pos.scrollPct)) / 100);
+            }, 90);
+          }
+        };
+        if ((pos.layoutMode === 'page' || pos.layoutMode === 'mobile') && pos.layoutMode !== layoutMode && rawBuf && docxLib) {
+          layoutMode = pos.layoutMode;
+          renderFromBuffer().then(restoreScroll).catch(() => {});
+          return;
         }
+        applySrcdoc();
+        restoreScroll();
       },
       close() {
         closed = true;
@@ -463,6 +524,8 @@
     let notesPanel = null;
     let slideCounter = null;
     let resizeObs = null;
+    let unbindSwipe = null;
+    let pinchCtrl = null;
 
     let meta = {
       format: 'pptx',
@@ -545,6 +608,7 @@
           `</div>`;
         slideFrame.srcdoc = buildSafePptxSlideSrcdoc(cssBase, '', safeBox, slideWidth, slideHeight);
       } else {
+        if (typeof callbacks.onClearWarning === 'function') callbacks.onClearWarning();
         slideFrame.srcdoc = buildSafePptxSlideSrcdoc(cssBase, entry.css, entry.html, slideWidth, slideHeight);
       }
       if (slideCounter) slideCounter.textContent = `${curIdx + 1} / ${slidesList.length}`;
@@ -645,6 +709,32 @@
           resizeObs = new ResizeObserver(() => applyScale());
           resizeObs.observe(stage);
         }
+        const viewersMod = global.Click2ReadViewers;
+        if (viewersMod && typeof viewersMod.attachSwipe === 'function') {
+          unbindSwipe = viewersMod.attachSwipe(stage, () => {
+            if (curIdx + 1 < slidesList.length) { curIdx++; renderActiveSlide(); return true; }
+            return false;
+          }, () => {
+            if (curIdx > 0) { curIdx--; renderActiveSlide(); return true; }
+            return false;
+          });
+        }
+        if (viewersMod && typeof viewersMod.attachPinchZoom === 'function') {
+          pinchCtrl = viewersMod.attachPinchZoom(stage, frameWrap, {
+            mode: 'callback',
+            minScale: 0.5,
+            maxScale: 3.0,
+            doubleTapScale: 1.8,
+            getScale: () => zoomPct / 100,
+            onCommit: (s) => {
+              zoomPct = Math.max(50, Math.min(300, Math.round(s * 100)));
+              applyScale();
+              if (typeof callbacks.onStateChange === 'function') {
+                callbacks.onStateChange({ slideIndex: curIdx, total: slidesList.length, zoomPct });
+              }
+            },
+          });
+        }
       },
       goToSlide(idx) {
         if (closed || !slidesList.length) return;
@@ -671,6 +761,16 @@
         return showNotes;
       },
       getDimensions() { return { width: slideWidth, height: slideHeight }; },
+      getActiveSlideInfo() {
+        const entry = slideCache ? slideCache.get(curIdx) : null;
+        return {
+          number: slidesList[curIdx] ? slidesList[curIdx].number : curIdx + 1,
+          width: slideWidth,
+          height: slideHeight,
+          notes: entry ? entry.notes : '',
+          srcdoc: slideFrame ? slideFrame.srcdoc : '',
+        };
+      },
       getSlideFrame() { return slideFrame; },
       getStage() { return stage; },
       metadata() { return Object.assign({}, meta); },
@@ -717,6 +817,8 @@
       },
       close() {
         closed = true;
+        if (unbindSwipe) { try { unbindSwipe(); } catch (_) {} unbindSwipe = null; }
+        if (pinchCtrl) { try { pinchCtrl.destroy(); } catch (_) {} pinchCtrl = null; }
         if (resizeObs) { try { resizeObs.disconnect(); } catch (_) {} resizeObs = null; }
         if (slideCache) { slideCache.clear(); slideCache = null; }
         slideTextCache.clear();
@@ -734,19 +836,23 @@
   // 3. Lector XLSX (@office-kit/xlsx 0.28.1 + grilla virtualizada 2D propia;
   //    fallback perezoso SheetJS CE 0.20.3 SOLO para .xls/.xlsb/.ods/.fods)
   // ============================================================================
-  function buildSheetModelFromOfficeKit(wsRef, styles, date1904, kit) {
+  function buildSheetModelFromOfficeKit(wsRef, styles, date1904, kit, platform, warnings) {
     const ws = wsRef.sheet;
+    const isAndroid = platform === 'android';
+    const maxAllowedRows = isAndroid ? 50000 : 200000;
+    const maxAllowedCols = 1000;
+    let truncatedRows = false;
+    let truncatedCols = false;
     let maxRow = 0;
     let maxCol = 0;
     const rowsMap = new Map();
 
     if (ws.rows && ws.rows.forEach) {
       ws.rows.forEach((rowCells, rIdx) => {
-        if (rIdx > maxRow) maxRow = rIdx;
         if (!rowCells || !rowCells.forEach) return;
+        if (rIdx > maxAllowedRows) { truncatedRows = true; return; }
         rowCells.forEach((cell, cIdx) => {
-          if (cIdx > maxCol) maxCol = cIdx;
-          if (!rowsMap.has(rIdx - 1)) rowsMap.set(rIdx - 1, new Map());
+          if (cIdx > maxAllowedCols) { truncatedCols = true; return; }
           const v = cell.value;
           let formula = '';
           let rawVal = '';
@@ -801,7 +907,12 @@
             if (Object.keys(css).length) styleCss = css;
           }
 
-          const display = formatNumberBasic(rawVal, fmtCode, date1904);
+          const isDateHint = (kit.isDateFormat && fmtCode) ? !!kit.isDateFormat(fmtCode) : false;
+          const display = formatNumberBasic(rawVal, fmtCode, date1904, isDateHint);
+          if (display === '' && !formula && !styleCss) return;
+          if (rIdx > maxRow) maxRow = rIdx;
+          if (cIdx > maxCol) maxCol = cIdx;
+          if (!rowsMap.has(rIdx - 1)) rowsMap.set(rIdx - 1, new Map());
           rowsMap.get(rIdx - 1).set(cIdx - 1, {
             display,
             raw: rawVal,
@@ -810,6 +921,9 @@
           });
         });
       });
+    }
+    if ((truncatedRows || truncatedCols) && Array.isArray(warnings)) {
+      warnings.push(`La hoja «${ws.title || 'Hoja'}» excede los límites seguros de vista previa y se truncó a ${maxAllowedRows} filas × ${maxAllowedCols} columnas.`);
     }
 
     const colWidths = new Array(maxCol).fill(108);
@@ -872,31 +986,48 @@
     };
   }
 
-  function buildSheetModelFromSheetJS(title, ws, XLSX) {
+  function buildSheetModelFromSheetJS(title, ws, XLSX, platform, warnings) {
     const ref = ws['!ref'];
     if (!ref) {
       return { title, totalRows: 0, totalCols: 0, rowsMap: new Map(), colWidths: [], rowHeights: [], merges: [], mergedCover: new Set(), mergedSpanMap: new Map(), frozenRows: 0, frozenCols: 0 };
     }
+    const isAndroid = platform === 'android';
+    const maxAllowedRows = isAndroid ? 50000 : 200000;
+    const maxAllowedCols = 1000;
     const range = XLSX.utils.decode_range(ref);
-    const totalRows = Math.max(0, range.e.r - range.s.r + 1);
-    const totalCols = Math.max(0, range.e.c - range.s.c + 1);
+    const rawRows = Math.max(0, range.e.r - range.s.r + 1);
+    const rawCols = Math.max(0, range.e.c - range.s.c + 1);
+    const endR = Math.min(range.e.r, range.s.r + maxAllowedRows - 1);
+    const endC = Math.min(range.e.c, range.s.c + maxAllowedCols - 1);
+    if ((rawRows > maxAllowedRows || rawCols > maxAllowedCols) && Array.isArray(warnings)) {
+      warnings.push(`La hoja «${title}» (${rawRows}×${rawCols}) se truncó a ${maxAllowedRows} filas × ${maxAllowedCols} columnas por límite de memoria.`);
+    }
+    let maxRow = 0;
+    let maxCol = 0;
     const rowsMap = new Map();
-    for (let r = range.s.r; r <= range.e.r; r++) {
-      for (let c = range.s.c; c <= range.e.c; c++) {
+    for (let r = range.s.r; r <= endR; r++) {
+      for (let c = range.s.c; c <= endC; c++) {
         const addr = XLSX.utils.encode_cell({ r, c });
         const cell = ws[addr];
         if (!cell) continue;
+        const display = cell.w !== undefined ? String(cell.w) : (cell.v !== undefined ? String(cell.v) : '');
+        const formula = cell.f || '';
+        if (display === '' && !formula) continue;
         const lr = r - range.s.r;
         const lc = c - range.s.c;
+        if (lr + 1 > maxRow) maxRow = lr + 1;
+        if (lc + 1 > maxCol) maxCol = lc + 1;
         if (!rowsMap.has(lr)) rowsMap.set(lr, new Map());
         rowsMap.get(lr).set(lc, {
-          display: cell.w !== undefined ? String(cell.w) : (cell.v !== undefined ? String(cell.v) : ''),
+          display,
           raw: cell.v !== undefined ? cell.v : '',
-          formula: cell.f || '',
+          formula,
           css: null,
         });
       }
     }
+    const totalRows = maxRow;
+    const totalCols = maxCol;
     const colWidths = new Array(totalCols).fill(108);
     if (Array.isArray(ws['!cols'])) {
       ws['!cols'].forEach((col, idx) => {
@@ -1028,17 +1159,28 @@
           return sortDir === 'asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
         });
       }
-      rowOrder = head.concat(body);
+      rowOrder = (f && body.length === 0) ? [] : head.concat(body);
     }
 
-    function renderCellNode(sh, srcR, c, x, y, w, h, isFrozen) {
-      if (sh.mergedCover.has(`${srcR},${c}`)) return null;
+    function renderCellNode(sh, srcR, c, x, y, w, h, isFrozen, isReordered) {
+      if (!isReordered && sh.mergedCover.has(`${srcR},${c}`)) return null;
+      if (isReordered && sh.mergedCover.has(`${srcR},${c}`)) {
+        // Solo ocultar celdas cubiertas por una combinación horizontal de la misma fila.
+        let sameRowCover = false;
+        for (let i = 0; i < sh.merges.length; i++) {
+          const mg = sh.merges[i];
+          if (mg.r1 === srcR && mg.r2 === srcR && c > mg.c1 && c <= mg.c2) { sameRowCover = true; break; }
+        }
+        if (sameRowCover) return null;
+      }
       const span = sh.mergedSpanMap.get(`${srcR},${c}`);
       let cw = w;
       let ch = h;
       if (span) {
         cw = colOffsets[Math.min(sh.totalCols, span.c2 + 1)] - colOffsets[c];
-        ch = rowOffsets[Math.min(sh.totalRows, span.r2 + 1)] - rowOffsets[srcR];
+        if (!isReordered && span.r2 > srcR) {
+          ch = rowOffsets[Math.min(sh.totalRows, span.r2 + 1)] - rowOffsets[srcR];
+        }
       }
       const cell = sh.rowsMap.get(srcR) && sh.rowsMap.get(srcR).get(c);
       const node = el('div', {
@@ -1085,16 +1227,29 @@
     function paintViewport() {
       if (closed || !viewport || !canvasEl) return;
       const sh = activeSheet();
-      if (!sh || sh.totalRows === 0 || sh.totalCols === 0) {
+      const isReordered = rowOrder !== null;
+      const visRows = isReordered ? rowOrder.length : (sh ? sh.totalRows : 0);
+      if (!sh || sh.totalRows === 0 || sh.totalCols === 0 || visRows === 0) {
         canvasEl.textContent = '';
-        canvasEl.appendChild(el('div', { className: 'muted-note', style: { padding: '16px' } }, 'Hoja vacía.'));
+        colHeaderLayer.textContent = '';
+        rowHeaderLayer.textContent = '';
+        frozenTopLayer.textContent = '';
+        frozenLeftLayer.textContent = '';
+        canvasEl.style.width = '100%';
+        canvasEl.style.height = '120px';
+        canvasEl.setAttribute('data-rendered-cells', '0');
+        canvasEl.setAttribute('data-total-rows', String(visRows));
+        canvasEl.setAttribute('data-total-cols', String(sh ? sh.totalCols : 0));
+        const emptyMsg = (!sh || sh.totalRows === 0 || sh.totalCols === 0)
+          ? 'Hoja vacía.'
+          : 'Ninguna fila coincide con el filtro.';
+        canvasEl.appendChild(el('div', { className: 'muted-note', style: { padding: '40px 16px 16px 60px' } }, emptyMsg));
         lastRenderedCount = 0;
         return;
       }
       const { rows: fRows, cols: fCols } = effectiveFrozen();
-      const visRows = rowOrder ? rowOrder.length : sh.totalRows;
-      const effHeights = rowOrder ? rowOrder.map((r) => sh.rowHeights[r] || 28) : sh.rowHeights;
-      const effRowOff = rowOrder ? buildOffsets(effHeights) : rowOffsets;
+      const effHeights = isReordered ? rowOrder.map((r) => sh.rowHeights[r] || 28) : sh.rowHeights;
+      const effRowOff = isReordered ? buildOffsets(effHeights) : rowOffsets;
       const totalH = effRowOff[visRows] + COL_HDR_H;
       const totalW = colOffsets[sh.totalCols] + ROW_HDR_W;
 
@@ -1126,28 +1281,29 @@
 
       // Celdas del cuerpo (scrollable)
       for (let vr = win.startRow; vr <= win.endRow; vr++) {
-        const srcR = rowOrder ? rowOrder[vr] : vr;
+        const srcR = isReordered ? rowOrder[vr] : vr;
         const y = COL_HDR_H + effRowOff[vr];
         const h = effHeights[vr] || 28;
         for (let c = win.startCol; c <= win.endCol; c++) {
-          const n = renderCellNode(sh, srcR, c, ROW_HDR_W + colOffsets[c], y, sh.colWidths[c], h, false);
+          const n = renderCellNode(sh, srcR, c, ROW_HDR_W + colOffsets[c], y, sh.colWidths[c], h, false, isReordered);
           if (n) { frag.appendChild(n); cellCount++; }
         }
       }
       canvasEl.textContent = '';
       canvasEl.appendChild(frag);
 
-      // Cabeceras de columna (sticky arriba)
-      colHeaderLayer.textContent = '';
-      colHeaderLayer.style.top = st + 'px';
-      colHeaderLayer.style.left = ROW_HDR_W + 'px';
-      colHeaderLayer.style.width = colOffsets[sh.totalCols] + 'px';
-      for (let c = win.startCol; c <= win.endCol; c++) {
+      // Cabeceras de columna (sticky arriba; incluye columnas congeladas a z-index superior)
+      function makeColHdr(c, leftPx, isFrozenCol) {
         const lbl = colIndexToLetter(c) + (sortCol === c ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '');
         const ch = el('button', {
           type: 'button',
-          className: 'c2r-xcol-hdr',
-          style: { left: colOffsets[c] + 'px', width: sh.colWidths[c] + 'px', height: COL_HDR_H + 'px' },
+          className: 'c2r-xcol-hdr' + (isFrozenCol ? ' is-frozen' : ''),
+          style: {
+            left: leftPx + 'px',
+            width: sh.colWidths[c] + 'px',
+            height: COL_HDR_H + 'px',
+            zIndex: isFrozenCol ? '8' : '1',
+          },
           title: `Ordenar visualmente por columna ${colIndexToLetter(c)}`,
         }, lbl);
         ch.onclick = () => {
@@ -1160,7 +1316,17 @@
           computeRowOrder();
           paintViewport();
         };
-        colHeaderLayer.appendChild(ch);
+        return ch;
+      }
+      colHeaderLayer.textContent = '';
+      colHeaderLayer.style.top = st + 'px';
+      colHeaderLayer.style.left = ROW_HDR_W + 'px';
+      colHeaderLayer.style.width = colOffsets[sh.totalCols] + 'px';
+      for (let c = 0; c < fCols; c++) {
+        colHeaderLayer.appendChild(makeColHdr(c, sl + colOffsets[c], true));
+      }
+      for (let c = win.startCol; c <= win.endCol; c++) {
+        colHeaderLayer.appendChild(makeColHdr(c, colOffsets[c], false));
       }
 
       // Cabeceras de fila (sticky izquierda)
@@ -1169,7 +1335,7 @@
       rowHeaderLayer.style.top = COL_HDR_H + 'px';
       rowHeaderLayer.style.height = effRowOff[visRows] + 'px';
       for (let vr = win.startRow; vr <= win.endRow; vr++) {
-        const srcR = rowOrder ? rowOrder[vr] : vr;
+        const srcR = isReordered ? rowOrder[vr] : vr;
         const rh = el('div', {
           className: 'c2r-xrow-hdr',
           style: { top: effRowOff[vr] + 'px', width: ROW_HDR_W + 'px', height: (effHeights[vr] || 28) + 'px' },
@@ -1185,7 +1351,7 @@
       frozenTopLayer.style.width = totalW + 'px';
       if (fRows > 0) {
         for (let vr = 0; vr < fRows; vr++) {
-          const srcR = rowOrder ? rowOrder[vr] : vr;
+          const srcR = isReordered ? rowOrder[vr] : vr;
           const y = effRowOff[vr];
           const h = effHeights[vr] || 28;
           frozenTopLayer.appendChild(el('div', {
@@ -1193,17 +1359,17 @@
             style: { left: sl + 'px', top: y + 'px', width: ROW_HDR_W + 'px', height: h + 'px', zIndex: '4' },
           }, String(srcR + 1)));
           for (let c = 0; c < fCols; c++) {
-            const fn = renderCellNode(sh, srcR, c, sl + ROW_HDR_W + colOffsets[c], y, sh.colWidths[c], h, true);
+            const fn = renderCellNode(sh, srcR, c, sl + ROW_HDR_W + colOffsets[c], y, sh.colWidths[c], h, true, isReordered);
             if (fn) { fn.style.zIndex = '5'; frozenTopLayer.appendChild(fn); cellCount++; }
           }
           for (let c = win.startCol; c <= win.endCol; c++) {
-            const fn = renderCellNode(sh, srcR, c, ROW_HDR_W + colOffsets[c], y, sh.colWidths[c], h, true);
+            const fn = renderCellNode(sh, srcR, c, ROW_HDR_W + colOffsets[c], y, sh.colWidths[c], h, true, isReordered);
             if (fn) { frozenTopLayer.appendChild(fn); cellCount++; }
           }
         }
       }
 
-      // Paneles congelados (columnas izquierdas)
+      // Paneles congelados (columnas izquierdas; cabeceras viven en colHeaderLayer)
       frozenLeftLayer.textContent = '';
       const fLeftW = fCols > 0 ? colOffsets[fCols] : 0;
       frozenLeftLayer.style.left = (sl + ROW_HDR_W) + 'px';
@@ -1212,14 +1378,9 @@
       frozenLeftLayer.style.height = effRowOff[visRows] + 'px';
       if (fCols > 0) {
         for (let c = 0; c < fCols; c++) {
-          const ch = el('div', {
-            className: 'c2r-xcol-hdr is-frozen',
-            style: { left: colOffsets[c] + 'px', top: st + 'px', width: sh.colWidths[c] + 'px', height: COL_HDR_H + 'px', position: 'absolute', zIndex: '4' },
-          }, colIndexToLetter(c));
-          frozenLeftLayer.appendChild(ch);
           for (let vr = win.startRow; vr <= win.endRow; vr++) {
-            const srcR = rowOrder ? rowOrder[vr] : vr;
-            const fn = renderCellNode(sh, srcR, c, colOffsets[c], effRowOff[vr], sh.colWidths[c], effHeights[vr] || 28, true);
+            const srcR = isReordered ? rowOrder[vr] : vr;
+            const fn = renderCellNode(sh, srcR, c, colOffsets[c], effRowOff[vr], sh.colWidths[c], effHeights[vr] || 28, true, isReordered);
             if (fn) { frozenLeftLayer.appendChild(fn); cellCount++; }
           }
         }
@@ -1295,7 +1456,7 @@
             meta.author = (wb.properties && wb.properties.creator) || '';
             sheets = (wb.sheets || [])
               .filter((sr) => sr.kind === 'worksheet')
-              .map((sr) => buildSheetModelFromOfficeKit(sr, wb.styles, !!wb.date1904, kit));
+              .map((sr) => buildSheetModelFromOfficeKit(sr, wb.styles, !!wb.date1904, kit, platform, meta.warnings));
           } catch (err) {
             usedFallback = true;
             meta.warnings.push(`@office-kit/xlsx no pudo abrir este archivo (${err && err.message || err}); se abrió con SheetJS CE (Apache-2.0) sin estilos avanzados.`);
@@ -1314,7 +1475,7 @@
           meta.engineVersion = '';
           const wb = XLSX.read(input.buffer, { type: 'array' });
           meta.engineVersion = XLSX.version || '0.20.3';
-          sheets = (wb.SheetNames || []).map((name) => buildSheetModelFromSheetJS(name, wb.Sheets[name] || {}, XLSX));
+          sheets = (wb.SheetNames || []).map((name) => buildSheetModelFromSheetJS(name, wb.Sheets[name] || {}, XLSX, platform, meta.warnings));
         }
 
         if (!sheets.length) throw new Error('El libro no contiene hojas legibles.');
@@ -1389,7 +1550,20 @@
             const m = matches[idx];
             if (!m || !viewport) return;
             selectedCell = { r: m.r, c: m.c };
-            viewport.scrollTop = Math.max(0, rowOffsets[m.r] - 80);
+            let targetVr = m.r;
+            let effOff = rowOffsets;
+            if (rowOrder !== null) {
+              targetVr = rowOrder.indexOf(m.r);
+              if (targetVr < 0) {
+                filterText = '';
+                computeRowOrder();
+                targetVr = rowOrder !== null ? rowOrder.indexOf(m.r) : m.r;
+              }
+              if (rowOrder !== null) {
+                effOff = buildOffsets(rowOrder.map((r) => sh.rowHeights[r] || 28));
+              }
+            }
+            viewport.scrollTop = Math.max(0, effOff[Math.max(0, targetVr)] - 80);
             viewport.scrollLeft = Math.max(0, colOffsets[m.c] - 80);
             const cell = sh.rowsMap.get(m.r) && sh.rowsMap.get(m.r).get(m.c);
             if (formulaBar && cell) {
@@ -1500,6 +1674,7 @@
     formatNumberBasic,
     excelSerialToDateString,
     buildSafeDocxSrcdoc,
+    highlightHtmlText,
     buildSafePptxSlideSrcdoc,
     sanitizeCssColor,
   };

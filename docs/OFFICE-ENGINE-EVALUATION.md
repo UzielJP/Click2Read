@@ -134,19 +134,20 @@ Entorno de medición (Chromium headless vía CDP sobre motor Go real):
 
 | Artefacto | Tamaño actual (con `office-wasm@1.1.0`) | Proyección sin `office-wasm@1.1.0` | Ahorro estimado |
 |---|---|---|---|
-| `Click2Read-android-arm64-debug.apk` | `86.54 MB` (`90,742,285 B`, Fase 2 con `office-wasm@1.1.0` + bundles ligeros; pre-PoC: `82.45 MB`) | **`~36.7 MB`** *(desde APK Fase 2)* | **`−49.84 MB` (−57.6 %)** |
+| `Click2Read-android-arm64-debug.apk` | `86.51 MB` (`90,714,075 B`, Fase 2 tras auditoría pre-compilación; pre-PoC: `82.45 MB`) | **`~36.7 MB`** *(desde APK Fase 2)* | **`−49.84 MB` (−57.6 %)** |
 | `packs/office-wasm@1.1.0/` en disco (PC) | `50.83 MB` | `0 MB` | `−50.83 MB` |
-| `Click2Read-setup-windows-amd64.exe` | `90.65 MB` | **`~40 MB`** | `~−50 MB` |
+| `Click2Read-setup-windows-amd64.exe` | `90.86 MB` (`95,276,032 B`, con `office-wasm@1.1.0`) | **`~40 MB`** | `~−50 MB` |
+| `Click2Read-setup-linux-amd64` | `89.95 MB` (`94,322,848 B`, con `office-wasm@1.1.0`) | **`~39 MB`** | `~−50 MB` |
 | Nuevo stack JS/CSS Office (`docx-preview 0.4.1` + `pptxjs-v2` + `office-kit-xlsx`) | `615.2 KB` raw (`157.1 KB` br) | `615.2 KB` raw (`157.1 KB` br) | Incluido arriba |
 
-Desglose medido del APK Fase 2 (`86.54 MB` totales en archivo, suma de entradas comprimidas `82.54 MB` antes de alineación zip/firma debug):
+Desglose medido del APK Fase 2 (`86.51 MB` totales en archivo, suma de entradas comprimidas `82.54 MB` antes de alineación zip/firma debug):
 - `office-wasm@1.1.0` (`assets/packs/`): **`49.84 MB`** comprimidos (**57.6 %** del APK Fase 2; `60.4 %` del APK pre-PoC de `82.45 MB`)
 - Resto de packs opcionales (`assets/packs/`): `20.57 MB`
 - Otros assets / clases / recursos Android: `4.64 MB`
 - `libclick2read.so` (arm64 Go nativo): `4.09 MB` comprimido (`9.68 MB` sin comprimir)
 - `assets/shared/vendor/` completo (incluye bundles nuevos + legados en Fase 2): `3.40 MB`
 
-*SHA-256 del APK Fase 2 (`86.54 MB` / `90,742,285 B`):* `fd20bc420ce6d1ff1b698a492ef05f8888c0902d291a1793f40e885fd9b6df01` (verificado tras `scripts/build-android-apk.ps1` con el botón explícito `Abrir con PptxViewJS`).
+*SHA-256 del APK Fase 2 final (`86.51 MB` / `90,714,075 B`):* `319e5bf8db896b66a239f24decc3ead9da78c2a7c093e4437d82f2b148bf8d13` (tras la auditoría pre-compilación de 17 bugs reales corregidos: bypass EOCD de `ZipGuard`, formatos numéricos/fecha con literales en XLSX, tope de filas dispersas, cabeceras de columnas congeladas, limpieza de capas en hoja vacía/filtro 0 resultados, merges verticales al ordenar, zoom `< 100 %` + resaltado `<mark>` + `layoutMode` en DOCX, limpieza de banner de error entre diapositivas + gestos swipe/pinch + `getActiveSlideInfo` en PPTX, API real de `createPresentationController` en «Presentar», doble avance de diapositiva en captura `keydown`, `Escape` bloqueado en `click2read-shell.js`, reintento en fallo transitorio de CSS `pptxjs-v2`, auto-cierre de cajón `☰`, contraste oscuro/táctil y `CLICK2READ_VENDOR_DIR` en Android/daemon).
 
 ---
 

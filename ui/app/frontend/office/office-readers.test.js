@@ -164,6 +164,39 @@ test('srcdoc de DOCX y PPTXjs v2 incluye CSP estricto y elimina scripts', () => 
   assert.ok(readersSrc.includes("callbacks.onWarning"), 'error de diapositiva debe notificarse sin silencio');
   const unifiedSrc = fs.readFileSync(path.join(__dirname, 'unified-viewer.js'), 'utf8');
   assert.ok(unifiedSrc.includes('onCompatibilityFallback'), 'unified-viewer debe soportar botón explícito de compatibilidad');
+  assert.ok(!/presCtrl\.(isActive|enter|exit|destroy)\(/.test(unifiedSrc), 'unified-viewer debe usar la API real open/close/isOpen/getStage de createPresentationController');
+  assert.ok(unifiedSrc.includes('presCtrl.open(') && unifiedSrc.includes('presCtrl.close(') && unifiedSrc.includes('presCtrl.isOpen()'), 'unified-viewer debe invocar open/close/isOpen');
+});
+
+test('regresiones de auditoría pre-compilación: ZipGuard EOCD bypass, formatNumberBasic, highlightHtmlText y zoom < 100%', () => {
+  // 1. EOCD con totalEntries=1 escondiendo 3 entradas reales en el directorio central
+  const crafted = buildMinimalZip([
+    { name: 'a.xml', data: '<a/>', deflate: false },
+    { name: 'b.xml', data: '<b/>', deflate: false },
+    { name: 'c.xml', data: '<c/>', deflate: false },
+  ]);
+  crafted.writeUInt16LE(1, crafted.length - 12); // falsificar totalEntries = 1
+  assert.throws(
+    () => ZG.inspectZipBuffer(crafted, { maxEntries: 2 }),
+    (err) => err.name === 'ZipBombError' && err.code === 'too_many_entries'
+  );
+
+  // 2. Literales entre comillas con D/Y no deben interpretarse como fecha; formato 0.00 conserva ceros
+  assert.equal(OR.formatNumberBasic(42, '"Día" 0', false, false), '42');
+  assert.equal(OR.formatNumberBasic(3.5, '0.00', false, false), '3.50');
+  assert.equal(OR.formatNumberBasic(46021, 'General', false, true), '2025-12-30');
+
+  // 3. highlightHtmlText no altera atributos HTML ni bloques <style>
+  const rawHtml = '<style>.hola{color:red}</style><p class="hola">Hola mundo, hola!</p>';
+  const hl = OR.highlightHtmlText(rawHtml, 'hola', 1);
+  assert.ok(hl.includes('<style>.hola{color:red}</style>'), 'no debe tocar <style>');
+  assert.ok(hl.includes('class="hola"'), 'no debe tocar atributos HTML');
+  assert.ok(hl.includes('<mark class="c2r-hit">Hola</mark>'), 'primer match debe marcarse');
+  assert.ok(hl.includes('<mark class="c2r-hit is-active">hola</mark>'), 'match activo debe marcarse');
+
+  // 4. zoom < 100% en DOCX genera regla CSS zoom:0.750
+  const zoomed = OR.buildSafeDocxSrcdoc('', '<p>Test</p>', 'page', 75);
+  assert.ok(zoomed.includes('zoom:0.750'), 'zoom 75% debe reflejarse en CSS #doc-zoom');
 });
 
 test('regresión estructural: solo lectura en viewers-docs.js y file-adapter.js intacto', () => {

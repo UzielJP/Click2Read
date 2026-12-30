@@ -207,7 +207,7 @@ func (d *Daemon) handleFavicon(w http.ResponseWriter, r *http.Request) {
 }
 
 func resolveSharedVendorDir() string {
-	for _, envName := range []string{"CLICK2READ_VENDOR_DIR"} {
+	for _, envName := range []string{"CLICK2READ_VENDOR_DIR", "CLICK2READ_TEMPLATE_VENDOR_DIR"} {
 		if env := strings.TrimSpace(os.Getenv(envName)); env != "" {
 			if fi, err := os.Stat(env); err == nil && fi.IsDir() {
 				return env

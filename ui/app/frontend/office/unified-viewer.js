@@ -55,8 +55,8 @@
       if (switchTriggered || !ctx || typeof ctx.onCompatibilityFallback !== 'function') return;
       switchTriggered = true;
       closed = true;
-      if (onKeyDown) { document.removeEventListener('keydown', onKeyDown); onKeyDown = null; }
-      if (presCtrl) { try { presCtrl.destroy(); } catch (_) {} presCtrl = null; }
+      if (onKeyDown) { document.removeEventListener('keydown', onKeyDown, true); onKeyDown = null; }
+      if (presCtrl) { try { presCtrl.close(); } catch (_) {} presCtrl = null; }
       try { reader.close(); } catch (_) {}
       const h = await ctx.onCompatibilityFallback();
       fallbackHandle = h || null;
@@ -122,6 +122,9 @@
               });
             }
           },
+          onClearWarning: () => {
+            if (!closed && !switchTriggered) warnHost.textContent = '';
+          },
         }
       );
     } catch (err) {
@@ -184,8 +187,10 @@
 
     // Controles específicos por formato (siempre solo lectura)
     let updateSlideLabel = null;
+    let bModeRef = null;
     if (fmt === 'docx' && typeof reader.setLayoutMode === 'function') {
       const bMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, reader.getLayoutMode() === 'page' ? 'Vista: Página real' : 'Vista: Ajuste móvil');
+      bModeRef = bMode;
       bMode.onclick = async () => {
         const next = reader.getLayoutMode() === 'page' ? 'mobile' : 'page';
         bMode.disabled = true;
@@ -236,15 +241,57 @@
       btnIn.onclick = () => { const z = Math.min(300, reader.getZoom() + 25); reader.setZoom(z); lblZoom.textContent = z + ' %'; persistPos(); };
 
       if (VC && typeof VC.createPresentationController === 'function') {
+        let presFrame = null;
+        const renderPresSlide = () => {
+          if (!presCtrl || !presCtrl.isOpen()) return;
+          const pStage = presCtrl.getStage();
+          if (!pStage || typeof reader.getActiveSlideInfo !== 'function') return;
+          const sl = reader.getActiveSlideInfo();
+          if (!presFrame || presFrame.parentNode !== pStage) {
+            pStage.textContent = '';
+            presFrame = el('iframe', {
+              className: 'c2r-pptx-frame',
+              sandbox: '',
+              title: 'Presentación PowerPoint (solo lectura)',
+            });
+            pStage.appendChild(presFrame);
+          }
+          const sw = Math.max(100, Number(sl.width) || 960);
+          const sh = Math.max(100, Number(sl.height) || 540);
+          const availW = Math.max(200, (pStage.clientWidth || global.innerWidth || 960) - 24);
+          const availH = Math.max(160, (pStage.clientHeight || global.innerHeight || 540) - 24);
+          const scale = Math.max(0.15, Math.min(availW / sw, availH / sh));
+          presFrame.style.width = sw + 'px';
+          presFrame.style.height = sh + 'px';
+          presFrame.style.transformOrigin = 'center center';
+          presFrame.style.transform = `scale(${scale.toFixed(4)})`;
+          presFrame.style.flex = 'none';
+          presFrame.srcdoc = sl.srcdoc || '';
+          presCtrl.update(reader.getSlideIndex(), reader.getSlideCount(), sl.notes || '');
+        };
         presCtrl = VC.createPresentationController({
-          rootEl: stageHost,
-          onPrev: () => { reader.prevSlide(); updateSlideLabel(); persistPos(); },
-          onNext: () => { reader.nextSlide(); updateSlideLabel(); persistPos(); },
-          onExit: () => { bPres.textContent = 'Presentar'; },
+          title: meta.title || 'Presentación',
+          onNavigate: (nextIdx) => {
+            reader.goToSlide(nextIdx);
+            updateSlideLabel();
+            persistPos();
+            renderPresSlide();
+          },
+          onResize: () => renderPresSlide(),
+          onClose: () => {
+            if (presFrame) { presFrame.srcdoc = ''; presFrame.remove(); presFrame = null; }
+            bPres.textContent = 'Presentar';
+          },
         });
         bPres.onclick = () => {
-          if (presCtrl.isActive()) { presCtrl.exit(); bPres.textContent = 'Presentar'; }
-          else { presCtrl.enter(); bPres.textContent = 'Salir'; }
+          if (presCtrl.isOpen()) {
+            presCtrl.close();
+          } else {
+            const sl = typeof reader.getActiveSlideInfo === 'function' ? reader.getActiveSlideInfo() : { notes: '' };
+            presCtrl.open(reader.getSlideIndex(), reader.getSlideCount(), sl.notes || '');
+            bPres.textContent = 'Salir';
+            renderPresSlide();
+          }
         };
       }
       bar.append(bPrev, jumpInp, slideTotal, bNext, bFit, btnOut, lblZoom, btnIn, bNotes, bPres);
@@ -307,7 +354,13 @@
       searchBar.classList.toggle('hidden');
       if (!searchBar.classList.contains('hidden')) sInp.focus();
     };
-    sClose.onclick = () => { searchBar.classList.add('hidden'); sStat.textContent = ''; };
+    sClose.onclick = () => {
+      searchBar.classList.add('hidden');
+      sStat.textContent = '';
+      searchResult = null;
+      searchIdx = -1;
+      if (typeof reader.search === 'function') reader.search('');
+    };
     sInp.oninput = () => runSearch(0);
     sInp.onkeydown = (ev) => {
       if (ev.key === 'Enter') { ev.preventDefault(); runSearch(ev.shiftKey ? -1 : 1); }
@@ -316,6 +369,7 @@
     sNext.onclick = () => runSearch(1);
 
     onKeyDown = (ev) => {
+      if (presCtrl && presCtrl.isOpen()) return;
       const tag = ((ev.target && ev.target.tagName) || '').toLowerCase();
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'f') {
         ev.preventDefault();
@@ -323,12 +377,18 @@
         sInp.focus();
         return;
       }
+      if (ev.key === 'Escape' && !searchBar.classList.contains('hidden')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        sClose.click();
+        return;
+      }
       if (fmt === 'pptx' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
         if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); reader.nextSlide(); if (updateSlideLabel) updateSlideLabel(); persistPos(); }
         else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); reader.prevSlide(); if (updateSlideLabel) updateSlideLabel(); persistPos(); }
       }
     };
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown, true);
 
     // Restaurar última posición guardada
     try {
@@ -337,6 +397,9 @@
         if (saved && typeof reader.restorePosition === 'function') {
           reader.restorePosition(saved);
           if (updateSlideLabel) updateSlideLabel();
+          if (bModeRef && typeof reader.getLayoutMode === 'function') {
+            bModeRef.textContent = reader.getLayoutMode() === 'page' ? 'Vista: Página real' : 'Vista: Ajuste móvil';
+          }
           if (saved.zoomPct) lblZoom.textContent = saved.zoomPct + ' %';
         }
       }
@@ -360,8 +423,8 @@
       },
       cerrar() {
         closed = true;
-        if (onKeyDown) { document.removeEventListener('keydown', onKeyDown); onKeyDown = null; }
-        if (presCtrl) { try { presCtrl.destroy(); } catch (_) {} presCtrl = null; }
+        if (onKeyDown) { document.removeEventListener('keydown', onKeyDown, true); onKeyDown = null; }
+        if (presCtrl) { try { presCtrl.close(); } catch (_) {} presCtrl = null; }
         if (fallbackHandle) {
           try { if (typeof fallbackHandle.cerrar === 'function') fallbackHandle.cerrar(); } catch (_) {}
           fallbackHandle = null;

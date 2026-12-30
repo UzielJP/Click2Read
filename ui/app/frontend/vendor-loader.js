@@ -271,8 +271,17 @@
   async function loadPptxJsV2CssText() {
     if (pptxV2CssPromise) return pptxV2CssPromise;
     pptxV2CssPromise = fetch(vendorBase() + 'pptxjs-v2.css', { cache: 'force-cache' })
-      .then((res) => (res.ok ? res.text() : ''))
-      .catch(() => '');
+      .then((res) => {
+        if (!res.ok) {
+          pptxV2CssPromise = null;
+          return '';
+        }
+        return res.text();
+      })
+      .catch(() => {
+        pptxV2CssPromise = null;
+        return '';
+      });
     return pptxV2CssPromise;
   }
 
