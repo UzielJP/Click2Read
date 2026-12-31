@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fffaf0">
+<title>Fider — Descargas para Android, Windows y Linux</title>
+<meta name="description" content="Explorá y leé tus archivos sin conexión. Descargá Fider para Android, Windows y Linux. 30 visores y 139 extensiones, sin telemetría.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<header>
+  <a class="brand" href="./index.html"><img width="43" height="43" src="icon.png" alt="">Fider</a>
+  <nav aria-label="Principal"><a href="#descargas">Descargas</a><a href="#ayuda">Instalación</a>
+    <a class="git" href="https://github.com/UzielJP/Fider">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="copy">
+      <p class="tag"><i></i> Files and Reader</p>
+      <h1>Tus archivos.<br><em>Una sola app.</em></h1>
+      <p class="lead">Explorá carpetas, leé documentos y abrí tus fotos y libros sin conexión. Todo queda en tu dispositivo.</p>
+      <div class="actions">
+        <a class="primary" href="#descargas"><svg aria-hidden="true"><use href="#down"/></svg><span>Descargar Fider</span></a>
+        <a id="play" href="demo.mp4"><span aria-hidden="true">▶</span> Ver video <small>0:30</small></a>
+      </div>
+    </div>
+    <div class="stage" aria-label="Vistas de Fider en Android">
+      <div class="orb"></div>
+      <div class="phone back"><img width="720" height="1520" src="pdf.png" alt="Visor PDF con una guía de la Patagonia"></div>
+      <div class="phone front"><img width="720" height="1520" src="home.png" alt="Explorador con fotos, mapas y documentos"></div>
+    </div>
+  </section>
+  <section id="descargas">
+    <div class="heading"><h2>Elegí tu dispositivo</h2><span>30 visores &nbsp;·&nbsp; 139 extensiones &nbsp;·&nbsp; Sin telemetría</span></div>
+    <div class="platforms">
+      <a data-os="Android" href="files/Fider-android-arm64.apk" download>
+        <svg class="os" viewBox="0 0 48 48" aria-hidden="true"><path d="M3 35a21 21 0 0 1 42 0Z"/><path d="M9 8l7 11M39 8l-7 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><g fill="white"><circle cx="14" cy="26" r="2"/><circle cx="34" cy="26" r="2"/></g></svg>
+        <span><strong>Android <b>Beta</b></strong><small>APK · ARM64 · @apk@ MB</small></span><svg class="arrow" aria-hidden="true"><use href="#down"/></svg><span class="sr">Descargar APK de prueba</span>
+      </a>
+      <a data-os="Windows" href="files/Fider-setup-windows-amd64.exe" download>
+        <svg class="os" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 5h18v18H5zm20 0h18v18H25zM5 25h18v18H5zm20 0h18v18H25z"/></svg>
+        <span><strong>Windows</strong><small>EXE · x64 · @exe@ MB</small></span><svg class="arrow" aria-hidden="true"><use href="#down"/></svg><span class="sr">Descargar instalador</span>
+      </a>
+      <a data-os="Linux" href="files/Fider-setup-linux-amd64" download>
+        <svg class="os" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2c-9 0-9 8-10 15-1 5-9 12-8 20l6-4-1 7q13 7 26 0l-1-7 6 4c1-8-7-15-8-20C33 10 33 2 24 2"/><g fill="#fff"><ellipse cx="24" cy="30" rx="10" ry="12"/><ellipse cx="20" cy="13" rx="3" ry="4"/><ellipse cx="28" cy="13" rx="3" ry="4"/></g><circle cx="21" cy="14" r="1.6"/><circle cx="27" cy="14" r="1.6"/><path fill="#cf8b2c" d="M17 18l7-4 7 4-7 4zM3 42l8-7 8 9-8 1zm42 0-8-7-8 9 8 1z"/></svg>
+        <span><strong>Linux</strong><small>Binario · x64 · @linux@ MB</small></span><svg class="arrow" aria-hidden="true"><use href="#down"/></svg><span class="sr">Descargar instalador</span>
+      </a>
+    </div>
+  </section>
+  <section id="ayuda">
+    <h2>Primeros pasos</h2>
+    <div>
+      <details><summary>¿Cómo instalo el APK en Android?</summary><p>Necesitás Android 8 o posterior con procesador ARM64. Es una versión de prueba firmada fuera de Google Play. Abrí el APK descargado y revisá los permisos que solicita Android antes de instalar. La firma de prueba puede cambiar entre compilaciones.</p></details>
+      <details><summary>¿Cómo empiezo en Windows?</summary><p>En Windows x64, abrí el instalador EXE desde Descargas. Seguí los pasos del asistente y buscá Fider en Inicio.</p></details>
+      <details><summary>¿Cómo ejecuto el instalador de Linux?</summary><p>En Linux x86-64, abrí una terminal en la carpeta donde lo descargaste. Dale permiso de ejecución y abrilo.</p><pre>chmod +x Fider-setup-linux-amd64
+./Fider-setup-linux-amd64</pre></details>
+      <details><summary>¿Dónde se guardan mis archivos?</summary><p>Fider los lee en tu dispositivo. En Android podés abrir un archivo individual con el selector del sistema o dar acceso adicional para explorar el almacenamiento compartido.</p></details>
+    </div>
+  </section>
+</main>
+<footer><span>Fider · Uziel Juarez Piñeiro</span><a href="files/SHA256SUMS.txt" download>Verificar descargas · SHA-256</a></footer>
+<dialog aria-label="Presentación de Fider"><form method="dialog"><button aria-label="Cerrar video">×</button></form><video controls playsinline preload="none" src="demo.mp4" aria-label="Fider en Android y Windows con música instrumental"></video></dialog>
+<script>
+// Si el sistema es desconocido, el botón conserva el enlace al selector.
+const ua=navigator.userAgent;
+const os=/Android/i.test(ua)?'Android':/Windows NT.+(Win64|WOW64|x64)/i.test(ua)?'Windows':
+  /Linux x86_64/i.test(ua)?'Linux':'';
+if(os){
+  const primary=document.querySelector('.primary');
+  const target=document.querySelector('[data-os="'+os+'"]');
+  primary.href=target.getAttribute('href');
+  primary.download='';
+  primary.querySelector('span').textContent=os==='Android'?'Descargar APK beta':'Descargar para '+os;
+}
+const modal=document.querySelector('dialog'), film=modal.querySelector('video');
+if(modal.showModal) document.querySelector('#play').onclick=e=>{
+  e.preventDefault();
+  modal.showModal();
+  film.play().catch(()=>{});
+};
+modal.onclose=()=>film.pause();
+modal.onclick=e=>{if(e.target===modal)modal.close()};
+</script>
+</body>
+</html>

@@ -3,6 +3,12 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_downloads:
+        description: 'Publicar la web y los instaladores de prueba en GitHub Pages'
+        type: boolean
+        default: false
 
 jobs:
   build-and-test:
@@ -134,6 +140,37 @@ jobs:
             dist/Fider-app_linux_amd64.tar.gz
             dist/Fider-app_macos_arm64.tar.gz
             dist/checksums.txt
+
+  download-page:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_downloads && github.ref == 'refs/heads/main'
+    needs: [build-and-test, android-build, desktop-installers, windows-installer-smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: fider-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Fider-desktop-installers
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: Fider-android
+          path: dist
+      - run: node marketing/site/build.mjs Fider-android-arm64-debug.apk
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site
+      - id: publish
+        uses: actions/deploy-pages@v4
 
   windows-installer-smoke:
     name: Cold start from Windows installer
