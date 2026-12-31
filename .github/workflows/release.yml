@@ -63,6 +63,9 @@ jobs:
 
       - name: Set up Android command-line tools
         uses: android-actions/setup-android@v3
+        with:
+          # El paquete heredado "tools" que v3 solicita por defecto ya no está disponible.
+          packages: platform-tools
 
       - name: Install Android SDK 36 and NDK
         run: |
