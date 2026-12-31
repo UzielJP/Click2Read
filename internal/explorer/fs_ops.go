@@ -638,6 +638,32 @@ func (s *Store) MoveTo(dstStore *Store, srcRel, dstRel string, overwrite bool) (
 	return s.moveLocked(dstStore, srcRel, dstRel, overwrite)
 }
 
+// En macOS EvalSymlinks puede conservar las mayúsculas solicitadas aunque
+// ambas rutas designen la misma entrada. Dos enlaces duros sí son entradas distintas.
+func sameCaseEntry(src, dst string) bool {
+	if filepath.Dir(src) != filepath.Dir(dst) || !strings.EqualFold(filepath.Base(src), filepath.Base(dst)) {
+		return false
+	}
+	a, err := os.Lstat(src)
+	if err != nil {
+		return false
+	}
+	b, err := os.Lstat(dst)
+	if err != nil || !os.SameFile(a, b) {
+		return false
+	}
+	entries, err := os.ReadDir(filepath.Dir(src))
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		if entry.Name() == filepath.Base(dst) {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Store) moveLocked(dstStore *Store, srcRel, dstRel string, overwrite bool) (ConflictInfo, error) {
 	srcAbs, cleanSrc, err := s.Resolve(srcRel)
 	if err != nil {
@@ -650,7 +676,7 @@ func (s *Store) moveLocked(dstStore *Store, srcRel, dstRel string, overwrite boo
 	if err != nil {
 		return ConflictInfo{}, err
 	}
-	if srcAbs == dstAbs {
+	if srcAbs == dstAbs || sameCaseEntry(srcAbs, dstAbs) {
 		name := filepath.Base(cleanDst)
 		if cleanSrc != cleanDst && strings.EqualFold(filepath.Base(srcAbs), name) && filepath.Base(srcAbs) != name {
 			dir, parked, err := parkPath(srcAbs)

@@ -274,6 +274,26 @@ func TestRenameChangesFilenameCase(t *testing.T) {
 	}
 }
 
+func TestRenameCaseDoesNotReplaceDistinctEntry(t *testing.T) {
+	st, root := newTestStore(t)
+	src, dst := filepath.Join(root, "nota.txt"), filepath.Join(root, "Nota.txt")
+	if err := os.WriteFile(src, []byte("original"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(dst); err == nil {
+		if !sameCaseEntry(src, dst) {
+			t.Fatal("no reconoció la misma entrada con distinta grafía")
+		}
+		return
+	}
+	if err := os.Link(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Rename("nota.txt", "Nota.txt", false); !errors.Is(err, ErrConflict) {
+		t.Fatalf("se esperaba conflicto entre enlaces distintos: %v", err)
+	}
+}
+
 func TestReplacePathRollsBackDirectoryOnFailedInstall(t *testing.T) {
 	root := t.TempDir()
 	dst := filepath.Join(root, "vigente")
