@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"runtime"
 	"strings"
 )
 
@@ -59,7 +60,14 @@ func isBrowserNativeThumbFallbackMIME(m string) bool {
 
 // thumbSem limita la decodificación simultánea de miniaturas para mantener
 // estable la memoria RSS en Android (LMKD) y escritorio.
-var thumbSem = make(chan struct{}, 4)
+var thumbSem = make(chan struct{}, thumbnailWorkers(runtime.GOOS))
+
+func thumbnailWorkers(platform string) int {
+	if platform == "android" {
+		return 1
+	}
+	return 4
+}
 
 // serveImageThumbnail devuelve una miniatura JPEG liviana (≤160×160, ~4 KB)
 // en Go stdlib puro para evitar que Android WebView cargue fotos de 12 MP en

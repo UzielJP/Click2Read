@@ -56,7 +56,7 @@
     if (!sup.supported) {
       host.appendChild(makeInfoNote(
         'No disponible en este navegador:',
-        'Tu navegador o WebView actual no expone MediaRecorder/mediaDevices. Abrí Click2Read en un escritorio moderno (Edge/Chrome/Firefox) para grabar pantalla, cámara o micrófono.'
+        'Tu navegador o WebView actual no expone MediaRecorder/mediaDevices. Abrí Fider en un escritorio moderno (Edge/Chrome/Firefox) para grabar pantalla, cámara o micrófono.'
       ));
       return () => {};
     }

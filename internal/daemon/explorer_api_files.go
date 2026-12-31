@@ -25,11 +25,19 @@ func (d *Daemon) handleExplorerList(w http.ResponseWriter, r *http.Request) {
 	}
 	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	res, err := st.List(r.URL.Query().Get("dir"), explorer.ListOptions{
-		SortBy: r.URL.Query().Get("sort"),
-		Desc:   r.URL.Query().Get("desc") == "1",
-		Offset: offset,
-		Limit:  limit,
+	list := st.List
+	if r.URL.Query().Get("pages") == "1" {
+		d.mobileIndex.Warm(st)
+		list = func(dir string, o explorer.ListOptions) (explorer.ListResult, error) {
+			return d.mobilePages.List(st, dir, o)
+		}
+	}
+	res, err := list(r.URL.Query().Get("dir"), explorer.ListOptions{
+		SkipFolderCounts: r.URL.Query().Get("counts") == "0",
+		SortBy:           r.URL.Query().Get("sort"),
+		Desc:             r.URL.Query().Get("desc") == "1",
+		Offset:           offset,
+		Limit:            limit,
 	})
 	if err != nil {
 		writeExplorerStatus(w, err)
@@ -51,7 +59,7 @@ func (d *Daemon) handleExplorerSearch(w http.ResponseWriter, r *http.Request) {
 	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	minSize, _ := strconv.ParseInt(r.URL.Query().Get("minSize"), 10, 64)
-	res, err := st.Search(r.Context(), explorer.SearchOptions{
+	opts := explorer.SearchOptions{
 		Query:     r.URL.Query().Get("q"),
 		Ext:       r.URL.Query().Get("ext"),
 		Category:  r.URL.Query().Get("category"),
@@ -62,7 +70,21 @@ func (d *Daemon) handleExplorerSearch(w http.ResponseWriter, r *http.Request) {
 		Desc:      r.URL.Query().Get("desc") == "1",
 		Offset:    offset,
 		Limit:     limit,
-	})
+	}
+	var res explorer.SearchResult
+	if r.URL.Query().Get("pages") == "1" {
+		opts.Format = r.URL.Query().Get("format")
+		opts.HideNoise = r.URL.Query().Get("hideNoise") == "1"
+		opts.HideDots = r.URL.Query().Get("hideDots") == "1"
+		opts.Reuse = r.URL.Query().Get("reuse") == "1"
+		if indexed, ok := d.mobileIndex.SearchPage(r.Context(), st, opts, r.URL.Query().Get("preview") == "1"); ok {
+			writeJSON(w, http.StatusOK, indexed)
+			return
+		}
+		res, err = d.mobilePages.Search(r.Context(), st, opts)
+	} else {
+		res, err = st.Search(r.Context(), opts)
+	}
 	if err != nil {
 		writeExplorerStatus(w, err)
 		return

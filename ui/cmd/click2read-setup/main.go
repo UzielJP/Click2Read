@@ -36,17 +36,19 @@ var embeddedIconICO []byte
 func main() {
 	var (
 		noOpen          bool
+		silent          bool
 		silentDir       string
 		skipOSRegister  bool
 		desktopShortcut bool
 	)
 	flag.BoolVar(&noOpen, "no-open", false, "no abrir la ventana gráfica (modo verificación)")
+	flag.BoolVar(&silent, "silent", false, "instalar sin ventana en la ubicación predeterminada")
 	flag.StringVar(&silentDir, "silent-dir", "", "instalar directamente en esta carpeta sin ventana (solo pruebas)")
 	flag.BoolVar(&skipOSRegister, "skip-os-register", false, "no escribir accesos directos ni registro del SO (solo pruebas)")
 	flag.BoolVar(&desktopShortcut, "desktop-shortcut", true, "crear acceso directo en el Escritorio al instalar en modo silencioso")
 	flag.Parse()
 
-	if silentDir != "" {
+	if silent || silentDir != "" {
 		err := installer.RunInstall(embeddedPayload, installer.Options{
 			TargetDir:       silentDir,
 			DesktopShortcut: desktopShortcut && !skipOSRegister,

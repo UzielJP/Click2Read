@@ -220,14 +220,12 @@ func TestExplorerAndShareProxyRespectsAuthAndLoopback(t *testing.T) {
 		t.Fatalf("/explorer-office-pdf falló: code=%d body=%s", rec.Code, rec.Body.String())
 	}
 
-	// 5c. /api/packs/*, /packs-serve/*, /api/explorer/tools/*, /api/explorer/tags, /api/share/*, /api/yjs/*, /api/sites/users*
+	// Los endpoints locales preservan las cabeceras de seguridad y exigen token UI.
 	// preservan cabeceras de seguridad (CSP, COOP/COEP, nosniff) y exigen token UI.
 	for _, p := range []string{
 		"/api/packs/catalog",
 		"/api/packs/serve/media-studio/ffmpeg.mjs",
 		"/api/explorer/tags",
-		"/api/share/live/state?roomId=r1",
-		"/api/yjs/updates?doc=d1&since=0",
 	} {
 		rec = httptest.NewRecorder()
 		req = httptest.NewRequest(http.MethodGet, "http://127.0.0.1"+p, nil)
@@ -341,7 +339,7 @@ func TestExplorerAndShareProxyRespectsAuthAndLoopback(t *testing.T) {
 	}
 
 	// 6. Escritura con Origin ajeno o Host ajeno se bloquea con 403 incluso con token UI válido.
-	for _, p := range []string{"/api/explorer/save", "/api/share/create", "/api/packs/toggle", "/api/packs/install", "/api/explorer/tools/batch-rename/apply"} {
+	for _, p := range []string{"/api/explorer/save", "/api/packs/toggle", "/api/packs/install", "/api/explorer/tools/batch-rename/apply"} {
 		rec = httptest.NewRecorder()
 		req = httptest.NewRequest(http.MethodPost, "http://127.0.0.1"+p, strings.NewReader("{}"))
 		req.Header.Set("X-UI-Token", srv.Token())

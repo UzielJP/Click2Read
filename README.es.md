@@ -13,15 +13,10 @@
   - **Documentos y oficina:** PDF (`pdf.js` + `pdf-lib` + operaciones Go puras PDF 1.5+ `/ObjStm`/`/XRef`), Excel/Calc (`.xlsx`/`.xls`/`.ods`), Word (`.docx`), PowerPoint (`.pptx`/`.ppt`), LibreOffice (`.odt`/`.odp`/`.rtf`), Office legado (`.pub`/`.doc` + puente LibreOffice local en PC).
   - **Libros, cómics y archivos:** EPUB, CBZ/CBR/CB7, ZIP/TAR/GZ/RAR/7Z/XZ (WASM + anti Zip-Slip), APK (decodificador binario AXML), Markdown, JSON, CSV/TSV, SQLite (`sql.js`), diagramas Mermaid/Excalidraw (`mermaid.min.js`/`rough.min.js` en `vendor/`), modelos 3D (`three.js`), Jupyter `.ipynb`, `.diff`/`.patch`, EML, VCF/ICS, fuentes, GPX y HTML/SVG en sandbox aislado.
 - **«Abrir con Click2Read»** sin imponerse como app predeterminada: `HKCU` reversible en Windows (sin tocar `UserChoice`), `.desktop` `%F` en Linux, `Alternate` en macOS/iOS y `ViewerActivity` en Android (`content://` sin `MANAGE_EXTERNAL_STORAGE`).
-- **Salas colaborativas locales + QR (PC):** puerto separado de invitados en `127.0.0.1`, escaneo obligatorio de secretos antes de compartir, roles Ver/Editar, láser efímero, control remoto QR, cine sincronizado, buzón, encuestas y túnel efímero opcional solo con `confirm: true` (`internal/roomtunnel`).
-- **Sin paquetes opt-in que habilitar:** se eliminaron los packs pesados (`office-wasm`, `media-studio`, `ocr-studio`, `collab-yjs`). Todas las librerías incluidas se cargan bajo demanda directamente desde `vendor/`.
+- **Visores locales bajo demanda:** las bibliotecas incluidas se cargan desde `vendor/`. Los siete packs del catálogo arrancan apagados y requieren un paquete firmado para activarse.
 - **Android nativo (`mobile/android-app/`):** empaqueta `libclick2read.so` (`applicationId: app.click2read.android`) compartiendo los mismos módulos frontend/visores con escritorio.
 
-## Qué NO hace Click2Read
-
-- No es un publicador de sitios web (ese producto es **Click2Read**).
-- No contiene Netlify, Vercel, Cloudflare Workers, GitHub Pages, VPS/Caddy ni las 49 plantillas web.
-- No incluye `web-studio` (GrapesJS) ni editor visual de sitios.
+La lista describe categorías de previsualización. La reproducción de medios depende de los códecs disponibles y algunos formatos de Office antiguos requieren LibreOffice instalado en PC. En Android, podés abrir un archivo con el selector del sistema antes de conceder acceso al explorador completo.
 
 ## Compilar y probar
 

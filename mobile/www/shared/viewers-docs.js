@@ -209,7 +209,7 @@
     }
     contenedor.textContent = '';
     const head = el('div', { className: 'v-toolbar' });
-    head.appendChild(el('strong', {}, data.format.toUpperCase() + ' · ' + data.totalFiles + ' archivo(s) · ' + fmtSize(data.totalBytes)));
+    contenedor.appendChild(el('div', {className:'v-archive-summary'}, data.format.toUpperCase() + ' · ' + data.totalFiles + (data.totalFiles === 1 ? ' archivo' : ' archivos') + ' · ' + fmtSize(data.totalBytes)));
     if (data.format === 'zip') {
       const btnExt = el('button', { className: 'pill-btn green sm', type: 'button' }, 'Extraer en carpeta nueva');
       btnExt.onclick = async () => {
@@ -420,7 +420,7 @@
         const unbindEpubFallbackFit = V.observeAutoFit ? V.observeAutoFit(reader, () => {
           reader.querySelectorAll('img').forEach((im) => { im.style.maxWidth = '100%'; im.style.height = 'auto'; });
         }) : () => {};
-        contenedor.append(bar, reader);
+        contenedor.append(bar, V.readerControls(bPrev, bNext, bDec, bInc), reader);
         if (fallbackReason && VC && typeof VC.showFallbackNotice === 'function') {
           const acts = [];
           if (allowBackToRich) acts.push({ label: 'Reintentar EPUB.js', primary: true, onClick: () => openEpubJSReader().catch(() => {}) });
@@ -626,7 +626,7 @@
           style: { flex: '1 1 auto', minHeight: '320px', height: '100%', padding: '0', overflow: 'hidden', position: 'relative' }
         });
         mainRow.append(drawer, stageWrap);
-        contenedor.append(bar, typoPanel, searchBar, mainRow);
+        contenedor.append(bar, V.readerControls(bPrev, progBadge, bNext, bSearchToggle), typoPanel, searchBar, mainRow);
 
         function syncBookmarkButton() {
           const exists = !!savedCfi && bookmarks.some((b) => b.cfi === savedCfi);
@@ -947,7 +947,7 @@
       let wasmPages = []; // [{ name, compressedFile }]
       const VC = global.Click2ReadViewerCommon || null;
       const isAndroidComic = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android') || (global.innerWidth && global.innerWidth <= 760);
-      const blobMax = isAndroidComic ? 12 : 24;
+      const blobMax = isAndroidComic ? 5 : 16;
       const blobLRU = (VC && typeof VC.createLRUCache === 'function')
         ? VC.createLRUCache(blobMax, (evictedIdx, url) => {
             try { URL.revokeObjectURL(url); } catch {}
@@ -1022,7 +1022,9 @@
         if (!entry) return '';
         const extracted = await entry.compressedFile.extract();
         if (destroyed) return '';
-        const typedBlob = new Blob([await extracted.arrayBuffer()], { type: guessImageMime(entry.name) });
+        const typedBlob = extracted instanceof Blob
+          ? extracted.slice(0, extracted.size, guessImageMime(entry.name))
+          : new Blob([await extracted.arrayBuffer()], { type: guessImageMime(entry.name) });
         const url = URL.createObjectURL(typedBlob);
         blobUrlCache.set(idx, url);
         return url;
@@ -1081,7 +1083,7 @@
         if (!imgEl || imgEl.dataset.loaded === '1') return;
         imgEl.dataset.loaded = '1';
         getPageSrc(idx).then((src) => {
-          if (destroyed || !src) return;
+          if (destroyed || !src || !stage.contains(imgEl) || imgEl.dataset.loaded !== '1') return;
           imgEl.onload = () => {
             if (destroyed) return;
             imgEl.style.minHeight = '';
@@ -1138,6 +1140,11 @@
                   const im = en.target;
                   const p = Number(im.getAttribute('data-pg') || '0');
                   loadImgElement(im, p);
+                } else if (isAndroidComic && en.target.hasAttribute('src')) {
+                  const img = en.target;
+                  img.style.minHeight = img.offsetHeight + 'px';
+                  img.dataset.loaded = '0';
+                  img.removeAttribute('src');
                 }
               });
             }, { root: stage, rootMargin: '600px 0px' });
@@ -1148,11 +1155,7 @@
           stage.onscroll = () => {
             if (!cascade || !imgs.length || destroyed) return;
             const refY = stage.scrollTop + 48;
-            let bestPg = 0;
-            for (let i = 0; i < imgs.length; i++) {
-              if (imgs[i].offsetTop <= refY) bestPg = i;
-              else break;
-            }
+            const bestPg = V.pageAtOffset(imgs, refY);
             if (bestPg !== page) {
               page = bestPg;
               lbl.textContent = 'Pág. ' + (bestPg + 1) + ' / ' + pageCount;
@@ -1182,7 +1185,7 @@
           stage.scrollTop = 0;
           loadImgElement(img, page);
           // Precargar página siguiente en caché para paso instantáneo.
-          if (page + 1 < pageCount) {
+          if (!isAndroidComic && page + 1 < pageCount) {
             getPageSrc(page + 1).then((nextUrl) => {
               if (!destroyed && nextUrl) {
                 const pre = new Image();
@@ -1242,7 +1245,7 @@
         stage.querySelectorAll('img.v-comic-img').forEach((im) => applyImgSize(im));
       }) : () => {};
       document.addEventListener('keydown', keyHandler);
-      contenedor.append(bar, stage);
+      contenedor.append(bar, V.readerControls(bPrev, lbl, bNext, bZoomOut, zoomLbl, bZoomIn), stage);
       draw();
       return {
         irA(pos) { if (String(pos).startsWith('page=')) { page = Math.max(0, Math.min(pageCount - 1, Number(String(pos).slice(5)) || 0)); draw(); } },
@@ -1284,7 +1287,6 @@
       const VC = global.Click2ReadViewerCommon || null;
       const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
       const isXlsx = String(archivo.ext || archivo.name || '').toLowerCase().endsWith('.xlsx');
-      const canSurgicalEdit = isXlsx && ctx.puedeGuardar !== false && !ctx.standalone && ctx.adapter && ctx.adapter.readXLSX;
       let loAvailable = false;
       if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function') {
         try {
@@ -1293,7 +1295,6 @@
         } catch {}
       }
 
-      let editMode = false;
       let activeCleanup = () => {};
       let closed = false;
 
@@ -1307,7 +1308,6 @@
           badgeText: 'Fidelidad LibreOffice local',
           memKey: 'click2read_office_pdf_' + archivo.relPath,
           extraButtons: [bBack],
-          enablePdfLibStudio: false,
           loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
           fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
           onError: async (err) => {
@@ -1339,11 +1339,6 @@
         const bFitSheet = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Ajustar tabla');
         const metaLbl = el('span', { className: 'muted-note' });
         bar.append(sheetTabs, colFilterSel, searchInp, bFreeze, bFitSheet, metaLbl);
-        if (canSurgicalEdit) {
-          const btnEdit = el('button', { className: 'pill-btn blue sm', type: 'button' }, '✎ Editar celdas (.xlsx)');
-          btnEdit.onclick = () => { editMode = true; renderSurgicalEditor(); };
-          bar.appendChild(btnEdit);
-        }
         if (loAvailable) {
           const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Fidelidad LibreOffice');
           bLO.onclick = () => { openLibreOfficeMode(); };
@@ -1601,32 +1596,30 @@
         if (activeName) drawSheet(activeName, '', false);
       }
 
-      async function renderSurgicalEditor(fallbackReason) {
+      async function renderSheetFallback(fallbackReason) {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Cargando editor quirúrgico (.xlsx)…';
+        contenedor.textContent = 'Cargando vista simplificada (.xlsx)…';
         const wb = await ctx.adapter.readXLSX(ctx.root, archivo.relPath);
         if (closed) return;
         contenedor.textContent = '';
         if (fallbackReason && VC && typeof VC.showFallbackNotice === 'function') {
           VC.showFallbackNotice(contenedor, {
-            title: 'Se abrió en editor quirúrgico Go',
+            title: 'Se abrió en vista simplificada',
             detail: 'SheetJS no pudo renderizar esta planilla: ' + fallbackReason,
-            actions: [{ label: 'Reintentar SheetJS', primary: true, onClick: () => { editMode = false; openMain(); } }]
+            actions: [{ label: 'Reintentar SheetJS', primary: true, onClick: () => { openMain(); } }]
           });
         }
         if (wb.hasFormulas || wb.formulaNote) {
           contenedor.appendChild(el('div', { className: 'aero-callout-blue' }, wb.formulaNote || 'Excel no recalcula fórmulas: se muestran los valores cacheados y las fórmulas se conservan intactas.'));
         }
-        const pendingEdits = new Map();
         const tabs = el('div', { className: 'v-toolbar' });
         const btnView = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Volver a vista');
-        btnView.onclick = () => { editMode = false; openMain(); };
-        const btnSave = el('button', { className: 'pill-btn green sm', type: 'button' }, 'Guardar celdas editadas');
+        btnView.onclick = () => { openMain(); };
         tabs.appendChild(btnView);
         const sheetHost = el('div', { className: 'v-table-wrap' });
-        const editFit = V.attachTableAutoFit ? V.attachTableAutoFit(sheetHost, { minScale: 0.62 }) : { refit() {}, destroy() {} };
-        activeCleanup = () => editFit.destroy();
+        const sheetFit = V.attachTableAutoFit ? V.attachTableAutoFit(sheetHost, { minScale: 0.62 }) : { refit() {}, destroy() {} };
+        activeCleanup = () => sheetFit.destroy();
         let activeIdx = 0;
 
         function renderSheet(idx) {
@@ -1639,23 +1632,13 @@
             const tr = el('tr');
             row.forEach((cell) => {
               const td = el('td', { title: cell.ref + (cell.hasFormula ? ' (fórmula protegida: =' + cell.formula + ')' : '') });
-              const inp = el('input', {
-                className: 'v-cell-input' + (cell.hasFormula ? ' v-cell-formula' : ''),
-                value: cell.value
-              });
-              if (cell.hasFormula) {
-                inp.readOnly = true;
-                td.appendChild(el('span', { className: 'muted-note' }, 'fx '));
-              } else {
-                inp.onchange = () => pendingEdits.set(idx + ':' + cell.ref, { sheetIndex: idx, cellRef: cell.ref, value: inp.value });
-              }
-              td.appendChild(inp);
+              td.textContent = String(cell.value ?? '');
               tr.appendChild(td);
             });
             tbl.appendChild(tr);
           });
           sheetHost.appendChild(tbl);
-          editFit.refit();
+          sheetFit.refit();
         }
 
         (wb.sheets || []).forEach((sh, i) => {
@@ -1663,29 +1646,18 @@
           b.onclick = () => renderSheet(i);
           tabs.appendChild(b);
         });
-        btnSave.onclick = async () => {
-          if (!pendingEdits.size) { ctx.notificar('No modificaste ninguna celda.'); return; }
-          await ctx.adapter.editXLSX(ctx.root, archivo.relPath, Array.from(pendingEdits.values()), wb.version);
-          pendingEdits.clear();
-          ctx.notificar('Celdas guardadas conservando estilos, gráficos e imágenes (con respaldo en historial).');
-        };
-        tabs.appendChild(btnSave);
         contenedor.append(tabs, sheetHost);
         if (wb.sheets.length) renderSheet(activeIdx);
       }
 
       async function openMain() {
-        if (editMode && canSurgicalEdit) {
-          await renderSurgicalEditor();
-          return;
-        }
         try {
           if (!global.Click2ReadVendor || !global.Click2ReadVendor.loadSheetJS) throw new Error('SheetJS no disponible');
           await renderSheetJSView();
         } catch (err) {
           const reason = err && err.message ? err.message : String(err);
           if (isXlsx && ctx.adapter && ctx.adapter.readXLSX) {
-            await renderSurgicalEditor(reason);
+            await renderSheetFallback(reason);
           } else if (VC && typeof VC.showFallbackNotice === 'function') {
             contenedor.textContent = '';
             VC.showFallbackNotice(contenedor, {
@@ -1730,7 +1702,6 @@
       const keys = global.Click2ReadStorageKeys || {};
       const stateKey = (keys.docxStatePrefix || 'click2read_docx_state_') + (archivo.relPath || archivo.name || '');
       const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
-      const canEdit = ctx.puedeGuardar !== false && !ctx.standalone && ctx.adapter && ctx.adapter.readDOCX;
       let loAvailable = false;
       if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function') {
         try {
@@ -1762,7 +1733,6 @@
           badgeText: 'Fidelidad LibreOffice local',
           memKey: 'click2read_office_pdf_' + archivo.relPath,
           extraButtons: [bBack],
-          enablePdfLibStudio: false,
           loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
           fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
           onError: async (err) => {
@@ -1790,11 +1760,6 @@
         const lblZ = el('span', { className: 'muted-note' }, zoomPct + ' %');
         const bIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Acercar' }, '+');
         bar.append(bLayout, bOut, lblZ, bIn);
-        if (canEdit) {
-          const btnEdit = el('button', { className: 'pill-btn silver sm', type: 'button' }, '✎ Editar párrafos');
-          btnEdit.onclick = () => renderParagraphEditor();
-          bar.appendChild(btnEdit);
-        }
         if (loAvailable) {
           const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Fidelidad LibreOffice');
           bLO.onclick = () => openLibreOfficeMode();
@@ -1915,33 +1880,28 @@
         bOut.onclick = () => { zoomPct = Math.max(80, zoomPct - 20); applyZoom(); persistDocxState(); };
       }
 
-      async function renderParagraphEditor(fallbackReason) {
+      async function renderParagraphFallback(fallbackReason) {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Cargando editor rápido de párrafos…';
+        contenedor.textContent = 'Cargando vista simplificada…';
         const doc = await ctx.adapter.readDOCX(ctx.root, archivo.relPath);
         if (closed) return;
         contenedor.textContent = '';
-        const edits = new Map();
         const bar = el('div', { className: 'v-toolbar' });
         const btnBack = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Volver a vista Word');
         btnBack.onclick = () => openMain();
-        const btnSave = el('button', { className: 'pill-btn green sm', type: 'button' }, 'Guardar correcciones');
-        bar.append(btnBack, el('span', { className: 'muted-note' }, (doc.paragraphs || []).length + ' párrafo(s) · ' + (doc.tables || []).length + ' tabla(s)'), btnSave);
+        bar.append(btnBack, el('span', { className: 'muted-note' }, (doc.paragraphs || []).length + ' párrafo(s) · ' + (doc.tables || []).length + ' tabla(s)'));
         contenedor.appendChild(bar);
         if (fallbackReason && VC && typeof VC.showFallbackNotice === 'function') {
           const acts = [{ label: 'Reintentar docx-preview', primary: true, onClick: () => openMain() }];
           if (loAvailable) acts.push({ label: 'Fidelidad LibreOffice', onClick: () => openLibreOfficeMode() });
-          VC.showFallbackNotice(contenedor, { title: 'Se abrió en editor simple de párrafos (Go)', detail: fallbackReason, actions: acts });
+          VC.showFallbackNotice(contenedor, { title: 'Se abrió en vista simplificada (Go)', detail: fallbackReason, actions: acts });
         }
 
         const bodyWrap = el('div', { className: 'v-text-pane v-wrap-on' });
         const tblFits = [];
         (doc.paragraphs || []).forEach((p) => {
-          const ta = el('textarea', { className: 'v-docx-para', rows: Math.max(1, Math.min(6, Math.ceil((p.text || '').length / 90))) });
-          ta.value = p.text;
-          ta.onchange = () => edits.set(p.index, { index: p.index, text: ta.value });
-          bodyWrap.appendChild(ta);
+          bodyWrap.appendChild(el('p', {}, p.text || ''));
         });
         (doc.tables || []).forEach((tb) => {
           const tw = el('div', { className: 'v-table-wrap', style: { flex: 'none', marginTop: '10px', minHeight: '0' } });
@@ -1961,12 +1921,6 @@
         contenedor.appendChild(bodyWrap);
         activeCleanup = () => { tblFits.forEach((c) => { try { c.destroy(); } catch {} }); };
 
-        btnSave.onclick = async () => {
-          if (!edits.size) { ctx.notificar('No hay cambios en párrafos.'); return; }
-          await ctx.adapter.editDOCX(ctx.root, archivo.relPath, Array.from(edits.values()), doc.version);
-          edits.clear();
-          ctx.notificar('Documento guardado conservando formato, tablas e imágenes (con respaldo).');
-        };
       }
 
       async function openMain() {
@@ -1974,7 +1928,7 @@
           if (!global.Click2ReadVendor || !global.Click2ReadVendor.loadDocxPreview) throw new Error('docx-preview no disponible');
           await renderFaithfulDocx();
         } catch (err) {
-          await renderParagraphEditor(err && err.message ? err.message : 'Error en docx-preview.');
+          await renderParagraphFallback(err && err.message ? err.message : 'Error en docx-preview.');
         }
       }
 
@@ -2017,7 +1971,7 @@
             : () => abrirPptx(
                 contenedor,
                 archivo,
-                Object.assign({}, ctx, { legacyEngine: true, puedeGuardar: false })
+                Object.assign({}, ctx, { legacyEngine: true, puedeGuardar: false, presentationBuffer: buf })
               ),
         });
         return global.Click2ReadUnifiedViewer.openUnifiedOffice(contenedor, {
@@ -2032,7 +1986,6 @@
       const keys = global.Click2ReadStorageKeys || {};
       const stateKey = (keys.pptxStatePrefix || 'click2read_pptx_state_') + (archivo.relPath || archivo.name || '');
       const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
-      const canEdit = ctx.puedeGuardar !== false && !ctx.standalone && ctx.adapter && typeof ctx.adapter.readPPTX === 'function';
 
       let loAvailable = false;
       if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function') {
@@ -2087,27 +2040,21 @@
         activeCleanup = () => {};
         const btnCanvas = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Vista Canvas (PptxViewJS)');
         btnCanvas.onclick = () => {
-          openCanvasMode().catch((err) => openSurgicalGoMode(false, err && err.message ? err.message : 'No se pudo iniciar PptxViewJS.'));
+          openCanvasMode().catch((err) => openSlideFallback(err && err.message ? err.message : 'No se pudo iniciar PptxViewJS.'));
         };
         const extraBtns = [btnCanvas];
-        if (canEdit) {
-          const btnEdit = el('button', { className: 'pill-btn blue sm', type: 'button' }, '✎ Editar textos');
-          btnEdit.onclick = () => { openSurgicalGoMode(true); };
-          extraBtns.push(btnEdit);
-        }
         const handle = await V.renderPDFViewer(contenedor, archivo, ctx, {
           loadingText: 'Convirtiendo presentación con LibreOffice local…',
           badgeText: 'Fidelidad LibreOffice local',
           memKey: 'click2read_pptx_lo_' + archivo.relPath,
           extraButtons: extraBtns,
-          enablePdfLibStudio: false,
           loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
           fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
           onError: async (err) => {
             if (!closed) {
               const reason = err && err.message ? err.message : 'LibreOffice local no pudo convertir esta presentación.';
               await openCanvasMode(reason).catch((cErr) => {
-                openSurgicalGoMode(false, reason + ' / Canvas: ' + (cErr && cErr.message ? cErr.message : 'error'));
+                openSlideFallback(reason + ' / Canvas: ' + (cErr && cErr.message ? cErr.message : 'error'));
               });
             }
             return { irA() {}, cerrar() {} };
@@ -2118,22 +2065,20 @@
         activeCleanup = () => { if (handle && handle.cerrar) handle.cerrar(); };
       }
 
-      async function openSurgicalGoMode(openEditorInitially, fallbackReason) {
+      async function openSlideFallback(fallbackReason) {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Leyendo presentación PowerPoint (editor quirúrgico Go)…';
+        contenedor.textContent = 'Leyendo presentación PowerPoint (vista simplificada)…';
         const pres = await ctx.adapter.readPPTX(ctx.root, archivo.relPath);
         if (closed) return;
         contenedor.textContent = '';
-        const edits = new Map();
         const slideCount = Math.max(0, (pres.slides || []).length);
         let idx = slideCount > 0 ? Math.max(0, Math.min(slideCount - 1, currentSlideIdx)) : 0;
         currentSlideIdx = idx;
-        let showEditor = !!openEditorInitially;
         let showNotes = !!prefs.showNotes;
         let showThumbs = !!prefs.showThumbs;
 
-        const bar = el('div', { className: 'v-toolbar' + (showEditor ? ' v-toolbar-pinned' : '') });
+        const bar = el('div', { className: 'v-toolbar' });
         const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
         const jumpInp = el('input', {
           className: 'aero-input v-pptx-slide-input',
@@ -2155,9 +2100,6 @@
         };
         bar.append(bPrev, jumpInp, totalLbl, bNext, bThumbs, bNotes, bBackCanvas);
 
-        const bToggleEdit = el('button', { className: 'pill-btn silver sm', type: 'button' }, showEditor ? 'Ocultar editor' : '✎ Editar textos');
-        const bSave = el('button', { className: 'pill-btn green sm' + (showEditor ? '' : ' hidden'), type: 'button' }, 'Guardar textos');
-        if (canEdit) bar.append(bToggleEdit, bSave);
         if (loAvailable) {
           const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Fidelidad LibreOffice');
           bLO.onclick = () => { openLibreOfficeMode(); };
@@ -2187,8 +2129,7 @@
         const notesText = el('div', { className: 'v-pptx-notes-body' });
         notesPanel.append(notesHead, notesText);
         const thumbs = el('div', { className: 'v-pptx-thumbs' + (showThumbs ? '' : ' hidden') });
-        const editList = el('div', { className: 'v-subpanel' + (showEditor ? '' : ' hidden') });
-        contenedor.append(bar, stageWrap, notesPanel, thumbs, editList);
+        contenedor.append(bar, stageWrap, notesPanel, thumbs);
 
         if (fallbackReason) {
           attachFallbackBanner(
@@ -2216,7 +2157,6 @@
           bNext.disabled = idx >= slideCount - 1;
           stage.textContent = '';
           stage.style.background = (s && s.bgColorHex) ? s.bgColorHex : '#ffffff';
-          editList.textContent = '';
           const noteVal = s && s.notes ? s.notes : '';
           bNotes.textContent = noteVal ? 'Notas ●' : 'Notas';
           notesText.textContent = noteVal || 'Esta diapositiva no tiene notas del presentador.';
@@ -2264,14 +2204,6 @@
             if (bx.fontPt) boxEl.style.fontSize = Math.max(10, Math.round(bx.fontPt * 1.15 * scaleFactor)) + 'px';
             stage.appendChild(boxEl);
 
-            const inp = el('textarea', { className: 'v-docx-para', rows: 2 });
-            inp.value = bx.text;
-            inp.onchange = () => {
-              bx.text = inp.value;
-              boxEl.textContent = inp.value;
-              edits.set(idx + ':' + bx.index, { slideIndex: idx, boxIndex: bx.index, text: inp.value });
-            };
-            editList.appendChild(inp);
           });
 
           (s.tables || []).forEach((tb) => {
@@ -2314,20 +2246,6 @@
           bNotes.classList.toggle('blue', showNotes);
           bNotes.classList.toggle('silver', !showNotes);
           persistState();
-        };
-        bToggleEdit.onclick = () => {
-          showEditor = !showEditor;
-          editList.classList.toggle('hidden', !showEditor);
-          bSave.classList.toggle('hidden', !showEditor);
-          bar.classList.toggle('v-toolbar-pinned', showEditor);
-          bToggleEdit.textContent = showEditor ? 'Ocultar editor' : '✎ Editar textos';
-          if (typeof contenedor.dispatchEvent === 'function') contenedor.dispatchEvent(new CustomEvent('click2read-toolbar-sync'));
-        };
-        bSave.onclick = async () => {
-          if (!edits.size) { ctx.notificar('No hay cambios de texto.'); return; }
-          await ctx.adapter.editPPTX(ctx.root, archivo.relPath, Array.from(edits.values()), pres.version);
-          edits.clear();
-          ctx.notificar('Presentación guardada con respaldo en historial.');
         };
 
         const pptxGoPinch = V.attachPinchZoom ? V.attachPinchZoom(stageWrap, stage, {
@@ -2375,7 +2293,7 @@
         contenedor.textContent = 'Renderizando presentación PowerPoint (PptxViewJS + Chart.js offline)…';
         const [PptxLib, buf] = await Promise.all([
           global.Click2ReadVendor.loadPptxViewJS(),
-          V.fetchFileBuffer(archivo, ctx)
+          ctx.presentationBuffer || V.fetchFileBuffer(archivo, ctx)
         ]);
         if (closed) return;
 
@@ -2409,11 +2327,6 @@
         const bPresent = el('button', { className: 'pill-btn blue sm', type: 'button', title: 'Modo presentación pantalla completa (F)' }, '▶ Presentar');
         bar.append(bPrev, jumpInp, totalLbl, bNext, bFit, bOut, zLbl, bIn, bThumbs, bNotes, bPresent);
 
-        if (canEdit) {
-          const bEdit = el('button', { className: 'pill-btn silver sm', type: 'button' }, '✎ Editar textos (Go)');
-          bEdit.onclick = () => { openSurgicalGoMode(true); };
-          bar.appendChild(bEdit);
-        }
         if (loAvailable) {
           const bLO = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Renderizar con LibreOffice local en PC' }, 'Fidelidad LibreOffice');
           bLO.onclick = () => { openLibreOfficeMode(); };
@@ -2423,6 +2336,7 @@
         const stageWrap = el('div', { className: 'v-pptx-wrap' });
         const canvas = el('canvas', { className: 'v-pptx-canvas' });
         stageWrap.appendChild(canvas);
+        if (V.attachSlidePan) V.attachSlidePan(stageWrap);
         const floatPill = V.createFloatingIndicator ? V.createFloatingIndicator(contenedor) : { show() {}, destroy() {} };
         const notesPanel = el('div', { className: 'v-pptx-notes' + (prefs.showNotes ? '' : ' hidden'), role: 'region', 'aria-label': 'Notas del presentador' });
         const notesHead = el('strong', {}, 'Notas del presentador');
@@ -2825,7 +2739,7 @@
         await openCanvasMode();
       } catch (err) {
         const reason = err && err.message ? err.message : 'Error desconocido al cargar PptxViewJS.';
-        if (!closed) await openSurgicalGoMode(false, reason);
+        if (!closed) await openSlideFallback(reason);
       }
 
       return {
@@ -2866,7 +2780,7 @@
       }
       cards.forEach((c) => {
         const card = el('div', { className: 'v-subpanel' });
-        if (c.fn) card.appendChild(el('div', {}, 'Nombre: ' + c.fn));
+        if (c.fn) card.append(el('span', {className:'v-initials','aria-hidden':'true'}, c.fn.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()), el('h2', {}, c.fn));
         if (c.org) card.appendChild(el('div', {}, 'Organización: ' + c.org));
         c.tel.forEach((t) => card.appendChild(el('div', {}, 'Tel: ' + t)));
         c.email.forEach((e) => card.appendChild(el('div', {}, 'Correo: ' + e)));
@@ -2906,7 +2820,7 @@
       const wrap = el('div', { className: 'v-text-pane v-wrap-on', style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 12px' } });
       const hdr = el('div', { className: 'v-subpanel', style: { overflowWrap: 'anywhere', marginTop: '0' } });
       hdr.append(
-        el('div', {}, 'Asunto: ' + (msg.subject || '(sin asunto)')),
+        el('h2', {}, (msg.subject || '(sin asunto)')),
         el('div', {}, 'De: ' + (msg.from || '—')),
         el('div', {}, 'Para: ' + (msg.to || '—')),
         el('div', { className: 'muted-note' }, 'Fecha: ' + (msg.date || '—'))
@@ -3027,7 +2941,12 @@
       }
       const stats = core.computeGPXStats(pts);
       const bar = el('div', { className: 'v-toolbar' });
-      bar.appendChild(el('span', { className: 'muted-note' }, 'Puntos: ' + stats.count + ' · Distancia: ' + stats.distKm.toFixed(2) + ' km · Altura: ' + Math.round(stats.minEle) + ' m – ' + Math.round(stats.maxEle) + ' m'));
+      bar.className = 'v-route-summary';
+      for (const [title, value] of [['Distancia', stats.distKm.toFixed(2) + ' km'], ['Altura', Math.round(stats.minEle) + '–' + Math.round(stats.maxEle) + ' m'], ['Puntos', String(stats.count)]]) {
+        const item = el('div', {});
+        item.append(el('small', {}, title), el('strong', {}, value));
+        bar.append(item);
+      }
       const stage = el('div', { className: 'v-image-stage' });
       const svgNS = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(svgNS, 'svg');
@@ -3041,6 +2960,13 @@
       poly.setAttribute('stroke-width', '3');
       poly.setAttribute('points', stats.polyline);
       svg.appendChild(poly);
+      for (const index of [0, poly.points.numberOfItems - 1]) {
+        if (index < 0 || !poly.points.numberOfItems) continue;
+        const point = poly.points.getItem(index);
+        const dot = document.createElementNS(svgNS, 'circle');
+        for (const [key, value] of Object.entries({cx:point.x, cy:point.y, r:7, stroke:'#fff', 'stroke-width':3, fill:index ? '#206398' : '#099476'})) dot.setAttribute(key, String(value));
+        svg.appendChild(dot);
+      }
       stage.appendChild(svg);
       contenedor.append(bar, stage);
       function fitGpx() {

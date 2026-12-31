@@ -86,14 +86,17 @@ type Breadcrumb struct {
 
 // ListOptions controla paginación y ordenamiento de List.
 type ListOptions struct {
-	SortBy string // name, date, size, type
-	Desc   bool
-	Offset int
-	Limit  int
+	snapshot         bool
+	SkipFolderCounts bool
+	SortBy           string // name, date, size, type
+	Desc             bool
+	Offset           int
+	Limit            int
 }
 
 // ListResult es la respuesta paginada de List.
 type ListResult struct {
+	NextOffset  int          `json:"nextOffset,omitempty"`
 	RootName    string       `json:"rootName"`
 	RelDir      string       `json:"relDir"`
 	Breadcrumbs []Breadcrumb `json:"breadcrumbs"`
@@ -106,6 +109,11 @@ type ListResult struct {
 
 // SearchOptions controla la búsqueda recursiva (FG-103 / H1-03).
 type SearchOptions struct {
+	Format     string
+	HideDots   bool
+	HideNoise  bool
+	Reuse      bool
+	snapshot   bool
 	Query      string
 	Ext        string // ej. ".pdf" o "pdf"
 	Category   string // categoría simple, grupo (docs, code, other) o lista separada por comas
@@ -121,14 +129,18 @@ type SearchOptions struct {
 
 // SearchResult devuelve coincidencias paginadas.
 type SearchResult struct {
-	Query     string  `json:"query"`
-	Ext       string  `json:"ext,omitempty"`
-	Entries   []Entry `json:"entries"`
-	Total     int     `json:"total"`
-	Offset    int     `json:"offset"`
-	Limit     int     `json:"limit"`
-	HasMore   bool    `json:"hasMore"`
-	Truncated bool    `json:"truncated,omitempty"`
+	Formats    []FormatChoice `json:"formats,omitempty"`
+	tags       []byte
+	Pending    bool    `json:"pending,omitempty"`
+	NextOffset int     `json:"nextOffset,omitempty"`
+	Query      string  `json:"query"`
+	Ext        string  `json:"ext,omitempty"`
+	Entries    []Entry `json:"entries"`
+	Total      int     `json:"total"`
+	Offset     int     `json:"offset"`
+	Limit      int     `json:"limit"`
+	HasMore    bool    `json:"hasMore"`
+	Truncated  bool    `json:"truncated,omitempty"`
 }
 
 // ConflictInfo informa al usuario cuando una operación pisaría algo existente.
@@ -402,7 +414,11 @@ func fileVersion(info os.FileInfo) string {
 }
 
 func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, isolated bool, mimeType string) {
-	mimeType = mime.TypeByExtension(ext)
+	return classifyFormat(ext, name, true)
+}
+
+// Indexing only needs the category. Defer system MIME lookups until a visible row needs one.
+func classifyFormat(ext, name string, resolveMIME bool) (cat, viewerID string, viewable, editable, isolated bool, mimeType string) {
 	switch ext {
 	case ".png", ".jpg", ".jpeg", ".jfif", ".jpe", ".pjpeg", ".webp", ".gif", ".bmp", ".ico", ".avif":
 		switch ext {
@@ -471,6 +487,9 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 		".csproj", ".vbproj", ".fsproj", ".sln", ".xaml", ".plist",
 		".editorconfig", ".gitignore", ".gitattributes", ".dockerignore", ".npmrc",
 		".htaccess", ".lock", ".mod", ".sum", ".inf", ".reg":
+		if resolveMIME {
+			mimeType = mime.TypeByExtension(ext)
+		}
 		if mimeType == "" {
 			mimeType = "text/plain; charset=utf-8"
 		}
@@ -478,6 +497,9 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 	case ".mp3", ".wav", ".ogg", ".oga", ".m4a", ".m4b", ".flac", ".aac", ".opus", ".amr", ".wma", ".aiff":
 		switch ext {
 		case ".m4a", ".m4b":
+			if resolveMIME {
+				mimeType = mime.TypeByExtension(ext)
+			}
 			if mimeType == "" {
 				mimeType = "audio/mp4"
 			}
@@ -488,6 +510,9 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 		case ".aiff":
 			mimeType = "audio/aiff"
 		default:
+			if resolveMIME {
+				mimeType = mime.TypeByExtension(ext)
+			}
 			if mimeType == "" {
 				mimeType = "audio/mpeg"
 			}
@@ -504,12 +529,18 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 		case ".wmv":
 			mimeType = "video/x-ms-wmv"
 		default:
+			if resolveMIME {
+				mimeType = mime.TypeByExtension(ext)
+			}
 			if mimeType == "" {
 				mimeType = "video/mp4"
 			}
 		}
 		return "video", "video", true, false, false, mimeType
 	case ".zip", ".tar", ".gz", ".tgz":
+		if resolveMIME {
+			mimeType = mime.TypeByExtension(ext)
+		}
 		if mimeType == "" {
 			mimeType = "application/zip"
 		}
@@ -535,11 +566,17 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 	case ".xls", ".xlsm", ".xlsb", ".ods", ".fods":
 		return "office", "xlsx", true, false, false, "application/vnd.ms-excel"
 	case ".docx", ".docm", ".dotx":
+		if resolveMIME {
+			mimeType = mime.TypeByExtension(ext)
+		}
 		if mimeType == "" {
 			mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 		}
 		return "office", "docx", true, ext == ".docx", false, mimeType
 	case ".pptx", ".pptm", ".ppsx", ".potx":
+		if resolveMIME {
+			mimeType = mime.TypeByExtension(ext)
+		}
 		if mimeType == "" {
 			mimeType = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 		}
@@ -584,6 +621,9 @@ func classifyFile(ext, name string) (cat, viewerID string, viewable, editable, i
 	}
 	if strings.HasPrefix(lowerName, ".env") {
 		return "text", "text", true, true, false, "text/plain; charset=utf-8"
+	}
+	if resolveMIME {
+		mimeType = mime.TypeByExtension(ext)
 	}
 	if mimeType == "" {
 		mimeType = "application/octet-stream"
@@ -662,38 +702,37 @@ func sortEntries(entries []Entry, sortBy string, desc bool) {
 	if by == "" {
 		by = "name"
 	}
-	sort.SliceStable(entries, func(i, j int) bool {
-		a, b := entries[i], entries[j]
+	names := make(map[string]string, len(entries))
+	for i := range entries {
+		name := entries[i].Name
+		names[name] = strings.ToLower(name)
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		a, b := &entries[i], &entries[j]
 		if a.IsDir != b.IsDir {
 			return a.IsDir
 		}
-		var less bool
+		if desc {
+			a, b = b, a
+		}
 		switch by {
 		case "date":
 			if a.ModTime != b.ModTime {
-				less = a.ModTime < b.ModTime
-			} else {
-				less = strings.ToLower(a.Name) < strings.ToLower(b.Name)
+				return a.ModTime < b.ModTime
 			}
 		case "size":
 			if a.Size != b.Size {
-				less = a.Size < b.Size
-			} else {
-				less = strings.ToLower(a.Name) < strings.ToLower(b.Name)
+				return a.Size < b.Size
 			}
 		case "type":
 			if a.Ext != b.Ext {
-				less = a.Ext < b.Ext
-			} else {
-				less = strings.ToLower(a.Name) < strings.ToLower(b.Name)
+				return a.Ext < b.Ext
 			}
-		default:
-			less = strings.ToLower(a.Name) < strings.ToLower(b.Name)
 		}
-		if desc {
-			return !less
+		if names[a.Name] != names[b.Name] {
+			return names[a.Name] < names[b.Name]
 		}
-		return less
+		return a.RelPath < b.RelPath
 	})
 }
 

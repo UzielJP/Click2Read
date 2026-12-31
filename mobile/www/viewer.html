@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0f1216">
-  <title>Click2Read · Visor</title>
+  <meta name="theme-color" content="#071d1e">
+  <title>Fider · Visor</title>
   <link rel="stylesheet" href="./shared/tokens.css">
   <link rel="stylesheet" href="./mobile.css">
   <link rel="stylesheet" href="./shared/viewers.css">
@@ -16,12 +16,7 @@
       <div class="m-viewer-titles">
         <strong id="v-title">Abriendo archivo…</strong>
       </div>
-      <div id="v-multi-nav" style="display:none;align-items:center;gap:2px;flex:none">
-        <button id="v-prev" class="m-vicon-btn" type="button" aria-label="Archivo anterior" style="min-width:34px;font-size:17px">‹</button>
-        <span id="v-counter" style="font-size:11px;font-weight:700;opacity:0.85">1/1</span>
-        <button id="v-next" class="m-vicon-btn" type="button" aria-label="Archivo siguiente" style="min-width:34px;font-size:17px">›</button>
-      </div>
-      <button id="v-gear-btn" class="m-vicon-btn" type="button" aria-expanded="false" aria-controls="v-gear-menu" aria-label="Opciones y herramientas" title="Opciones y herramientas">⚙</button>
+      <button id="v-gear-btn" class="m-vicon-btn" type="button" aria-expanded="false" aria-controls="v-gear-menu" aria-label="Opciones y herramientas" title="Opciones y herramientas">•••</button>
     </header>
 
     <div id="v-reveal-bar" class="m-viewer-reveal-pill hidden">
@@ -29,7 +24,7 @@
     </div>
 
     <div id="v-gear-menu" class="m-viewer-gear-menu hidden" role="menu" aria-label="Opciones y herramientas del visor">
-      <div id="v-sub" class="c2r-gear-meta">Click2Read · Visor local sin internet</div>
+      <div id="v-sub" class="c2r-gear-meta">Fider · Visor local sin internet</div>
       <div class="c2r-gear-sep"></div>
       <div class="c2r-gear-heading">Vista</div>
       <button id="v-gear-immersive" type="button" role="menuitem">⤢ Ocultar barra superior</button>
@@ -45,15 +40,20 @@
       <div class="c2r-gear-heading">Acciones</div>
       <button id="v-save-btn" type="button" role="menuitem" hidden>💾 Guardar copia en Descargas</button>
       <button id="v-ext-btn" type="button" role="menuitem">↗ Abrir con app externa</button>
-      <button id="v-gear-open-app" type="button" role="menuitem">📁 Abrir explorador Click2Read</button>
+      <button id="v-gear-open-app" type="button" role="menuitem">📁 Abrir explorador Fider</button>
     </div>
 
     <div id="v-body" class="m-viewer-body">
       <p class="m-empty">Preparando visor local…</p>
     </div>
+    <div id="v-multi-nav" class="m-vfile-nav" role="group" aria-label="Navegar archivos" hidden>
+      <button id="v-prev" class="m-vicon-btn" type="button" aria-label="Archivo anterior">‹</button>
+      <span id="v-counter" class="m-vfile-counter" aria-live="polite"></span>
+      <button id="v-next" class="m-vicon-btn" type="button" aria-label="Archivo siguiente">›</button>
+    </div>
   </section>
 
-  <div id="v-toast" class="m-toast" hidden></div>
+  <div id="v-toast" class="m-toast" role="status" hidden></div>
 
   <script src="./shared/storage-keys.js"></script>
   <script src="./shared/ui-kit.js"></script>
@@ -131,8 +131,10 @@
     function closeGearMenu() {
       const m = $('v-gear-menu');
       const b = $('v-gear-btn');
+      const restoreFocus = m?.contains(document.activeElement);
       if (m) m.classList.add('hidden');
       if (b) b.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) b?.focus({ preventScroll: true });
     }
 
     function toggleGearMenu() {
@@ -142,6 +144,7 @@
       const open = m.classList.contains('hidden');
       m.classList.toggle('hidden', !open);
       if (b) b.setAttribute('aria-expanded', String(open));
+      if (open) $('v-gear-immersive').focus({ preventScroll: true });
     }
 
     function setImmersive(on) {
@@ -165,28 +168,33 @@
       detachDock();
       closeToolsDrawer();
       closeGearMenu();
+      if (activeHandle && typeof activeHandle.cerrar === 'function') {
+        try { activeHandle.cerrar(); } catch {}
+      }
+      activeHandle = null;
+      const previousBody = $('v-body');
+      const body = previousBody.cloneNode(false);
+      previousBody.replaceWith(body);
+      bindViewerSwipe(body);
+      const multi = $('v-multi-nav');
+      multi.hidden = files.length <= 1;
       if (!files.length) {
         $('v-title').textContent = 'Sin archivo';
         $('v-sub').textContent = 'No se recibió ningún archivo legible.';
-        $('v-body').innerHTML = '<p class="m-empty">No pudimos leer el archivo recibido. Probá abrirlo desde el explorador de Click2Read.</p>';
+        $('v-save-btn').hidden = true;
+        const empty = document.createElement('p');
+        empty.className = 'm-empty';
+        empty.textContent = 'No pudimos leer el archivo. Volvé al selector de Android e intentá abrirlo de nuevo.';
+        body.appendChild(empty);
         return;
       }
       currentIdx = Math.max(0, Math.min(files.length - 1, idx));
       const item = files[currentIdx];
 
-      if (activeHandle && typeof activeHandle.cerrar === 'function') {
-        try { activeHandle.cerrar(); } catch {}
-        activeHandle = null;
-      }
-
-      const multi = $('v-multi-nav');
       if (files.length > 1) {
-        multi.style.display = 'flex';
         $('v-counter').textContent = (currentIdx + 1) + '/' + files.length;
         $('v-prev').disabled = currentIdx <= 0;
         $('v-next').disabled = currentIdx >= files.length - 1;
-      } else {
-        multi.style.display = 'none';
       }
 
       const saveBtn = $('v-save-btn');
@@ -227,9 +235,6 @@
       $('v-title').textContent = fileName;
       $('v-sub').textContent = (core ? core.fmtSize(entry.size) : (entry.size + ' B')) + ' · ' + mod.nombre + ' · Solo lectura';
 
-      const body = $('v-body');
-      body.textContent = '';
-
       if (!window.__CLICK2READ_ENGINE__ || !window.__CLICK2READ_ENGINE__.baseURL) {
         if (bridge && typeof bridge.getEngineConfig === 'function') {
           try {
@@ -247,9 +252,9 @@
         card.className = 'm-card';
         card.style.margin = '18px';
         const h3 = document.createElement('h3');
-        h3.textContent = 'Motor local iniciando…';
+        h3.textContent = 'Preparando el visor…';
         const p = document.createElement('p');
-        p.textContent = 'Esperá un segundo mientras arranca el motor local de Click2Read en 127.0.0.1.';
+        p.textContent = 'El archivo se abrirá en cuanto esté listo.';
         const acts = document.createElement('div');
         acts.className = 'm-card-actions';
         const retryBtn = document.createElement('button');
@@ -293,7 +298,7 @@
 
       const rootDir = item.cacheDir || '';
       try {
-        activeHandle = await mod.abrir(
+        const handle = await window.Click2ReadViewers.openWithFeedback(mod,
           body,
           Object.assign({}, entry, { url: ad.fileURL(rootDir, fileName, false) }),
           {
@@ -302,16 +307,17 @@
             puedeGuardar: false,
             standalone: true,
             notificar: toast,
-            onRefresh: () => {},
-            onPlayAudio: (a) => {
-              if (bridge && typeof bridge.updateMediaState === 'function') {
-                try { bridge.updateMediaState(String((a && a.name) || fileName), 'Click2Read', true); } catch {}
-              }
-            }
+            onRefresh: () => {}
           }
         );
+        if (!body.isConnected) {
+          handle?.cerrar?.();
+          return;
+        }
+        activeHandle = handle;
         if (toolbarDock) toolbarDock.sync();
       } catch (err) {
+        if (!body.isConnected) return;
         body.textContent = 'No se pudo abrir el archivo: ' + (err && err.message ? err.message : String(err));
       }
     }
@@ -331,6 +337,9 @@
       files = Array.isArray(payload.files) ? payload.files : [];
       isSendIntent = !!payload.isSend;
       renderFile(0);
+      if (payload.skipped > 0) {
+        toast('No se pudieron preparar ' + payload.skipped + ' de los archivos recibidos. El límite es 20 archivos y 512 MiB por apertura.');
+      }
     };
 
     window.__CLICK2READ_VIEWER_BACK__ = function () {
@@ -347,8 +356,8 @@
       if (gm.contains(ev.target) || (gb && gb.contains(ev.target))) return;
       closeGearMenu();
     });
-    $('v-reveal-btn').onclick = () => setImmersive(false);
-    $('v-gear-immersive').onclick = () => { closeGearMenu(); setImmersive(!immersive); };
+    $('v-reveal-btn').onclick = () => { setImmersive(false); $('v-gear-btn').focus(); };
+    $('v-gear-immersive').onclick = () => { closeGearMenu(); setImmersive(true); $('v-reveal-btn').focus(); };
     $('v-gear-bg').onclick = () => {
       const order = ['auto', 'dark', 'light'];
       themeOverride = order[(order.indexOf(themeOverride) + 1) % order.length];
@@ -395,8 +404,8 @@
 
     $('v-prev').onclick = () => { if (currentIdx > 0) renderFile(currentIdx - 1); };
     $('v-next').onclick = () => { if (currentIdx + 1 < files.length) renderFile(currentIdx + 1); };
-    const vBodyEl = $('v-body');
-    if (vBodyEl && window.Click2ReadViewers && typeof window.Click2ReadViewers.attachSwipe === 'function') {
+    function bindViewerSwipe(vBodyEl) {
+      if (typeof window.Click2ReadViewers?.attachSwipe !== 'function') return;
       const pagedIds = new Set(['pdf', 'pptx', 'odp', 'cbz', 'epub', 'model3d']);
       vBodyEl.addEventListener('click2read-viewer-swipe', (ev) => {
         const dir = ev && ev.detail && Number(ev.detail.dir);
@@ -423,9 +432,7 @@
       ensureMediaCookie(window.__CLICK2READ_ENGINE__);
     }
     if (window.__CLICK2READ_STANDALONE__ && window.__CLICK2READ_STANDALONE__.ready) {
-      files = Array.isArray(window.__CLICK2READ_STANDALONE__.files) ? window.__CLICK2READ_STANDALONE__.files : [];
-      isSendIntent = !!window.__CLICK2READ_STANDALONE__.isSend;
-      renderFile(0);
+      window.__CLICK2READ_OPEN_VIEWER_FILES__(window.__CLICK2READ_STANDALONE__);
     }
   })();
   </script>

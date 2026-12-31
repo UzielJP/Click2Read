@@ -296,7 +296,7 @@ type EngineVersionInfo struct {
 	Error         string `json:"error,omitempty"`
 }
 
-const ExpectedAPIVersion = 1
+const ExpectedAPIVersion = 2
 
 // StateDirPath devuelve el directorio de estado efectivo de click2read.
 func (c *Client) StateDirPath() (string, error) {

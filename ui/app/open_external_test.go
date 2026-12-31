@@ -53,7 +53,7 @@ func TestOpenExternalSecurityGuards(t *testing.T) {
 	srv := &Server{token: "tok-test-123"}
 	mux := http.NewServeMux()
 	apiMux := http.NewServeMux()
-	srv.registerExplorerAndShareProxy(mux, apiMux)
+	srv.registerExplorerProxy(mux, apiMux)
 
 	body, _ := json.Marshal(map[string]string{"root": root, "relPath": "peligroso.exe"})
 	req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:43000/api/explorer/open-external", bytes.NewReader(body))

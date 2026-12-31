@@ -4,12 +4,24 @@ param(
     [string]$AndroidHome = $env:ANDROID_HOME,
     [string]$NdkDir = $env:ANDROID_NDK_HOME,
     [string]$GradleBin = "",
-    [string]$JavaHome = $env:JAVA_HOME
+    [string]$JavaHome = $env:JAVA_HOME,
+    [ValidateSet("Debug", "Bundle", "SignedBundle")][string]$Mode = "Debug"
 )
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $RepoRoot
+
+$versionName = if ($env:CLICK2READ_VERSION_NAME) { $env:CLICK2READ_VERSION_NAME } else { "1.0.0" }
+$versionCode = if ($env:CLICK2READ_VERSION_CODE) { $env:CLICK2READ_VERSION_CODE } else { "1" }
+if ($versionName -notmatch '^[A-Za-z0-9][A-Za-z0-9.+-]*$') {
+    throw "CLICK2READ_VERSION_NAME tiene un formato inválido."
+}
+if ($Mode -eq "SignedBundle") {
+    foreach ($setting in @("CLICK2READ_KEYSTORE", "CLICK2READ_STORE_PASSWORD", "CLICK2READ_KEY_ALIAS", "CLICK2READ_KEY_PASSWORD")) {
+        if (-not [Environment]::GetEnvironmentVariable($setting)) { throw "Falta la variable de firma $setting." }
+    }
+}
 
 if (-not $AndroidHome) {
     $cand = Join-Path $env:LOCALAPPDATA "Android\Sdk"
@@ -21,9 +33,8 @@ if (-not $AndroidHome -or -not (Test-Path $AndroidHome)) {
 $env:ANDROID_HOME = $AndroidHome
 $env:ANDROID_SDK_ROOT = $AndroidHome
 
-if (-not $NdkDir -and (Test-Path (Join-Path $AndroidHome "ndk"))) {
-    $latestNdk = Get-ChildItem (Join-Path $AndroidHome "ndk") -Directory | Sort-Object Name | Select-Object -Last 1
-    if ($latestNdk) { $NdkDir = $latestNdk.FullName }
+if (-not $NdkDir) {
+    $NdkDir = Join-Path $AndroidHome "ndk\28.2.13676358"
 }
 if (-not $NdkDir -or -not (Test-Path $NdkDir)) {
     throw "Android NDK no encontrado en $AndroidHome\ndk. Instalá un NDK con sdkmanager."
@@ -65,9 +76,7 @@ if (-not $GradleBin -or -not (Test-Path $GradleBin)) {
     throw "Gradle no encontrado. Instalalo o pasá -GradleBin."
 }
 
-Write-Host "[1/4] Sincronizando assets compartidos en mobile/www/shared..."
-node mobile\scripts\sync-shared-web.js
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Write-Host "[1/4] Verificando assets compartidos en mobile/www/shared..."
 node mobile\scripts\sync-shared-web.js --check
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -82,15 +91,29 @@ try {
     $env:GOARCH = "arm64"
     $env:CGO_ENABLED = "1"
     $env:CC = $CcBin
-    go build -trimpath "-ldflags=-s -w -X click2read/internal/cli.Version=1.5.0 -X click2read/internal/daemon.Version=1.5.0 -extldflags=-Wl,-z,max-page-size=16384" -o $SoPath ./cmd/click2read
+    go build -trimpath "-ldflags=-s -w -X click2read/internal/cli.Version=$versionName -X click2read/internal/daemon.Version=$versionName -extldflags=-Wl,-z,max-page-size=16384" -o $SoPath ./cmd/click2read
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
     $env:GOOS = $prevGOOS; $env:GOARCH = $prevGOARCH; $env:CGO_ENABLED = $prevCGO; $env:CC = $prevCC
 }
 $soInfo = Get-Item $SoPath
 Write-Host ("    libclick2read.so compilado ({0:N2} MB)" -f ($soInfo.Length / 1MB))
+$readElf = Join-Path (Split-Path -Parent $CcBin) "llvm-readelf.exe"
+$elfHeaders = & $readElf --program-headers --wide $SoPath
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$loadSegments = @($elfHeaders | Where-Object { $_ -match '^\s*LOAD\s' })
+if ($loadSegments.Count -eq 0) { throw "libclick2read.so no tiene segmentos LOAD." }
+foreach ($segment in $loadSegments) {
+    $alignment = ($segment.Trim() -split '\s+')[-1]
+    if ([Convert]::ToInt64($alignment.Substring(2), 16) -lt 16384) {
+        throw "Segmento LOAD de libclick2read.so alineado a menos de 16 KB ($alignment)."
+    }
+}
 
-Write-Host "[3/4] Compilando APK con Gradle (assembleDebug)..."
+$gradleTask = if ($Mode -eq "Debug") { "assembleDebug" } else { "bundleRelease" }
+$buildArgs = @("--no-daemon", "-Pclick2readVersionName=$versionName", "-Pclick2readVersionCode=$versionCode")
+if ($Mode -eq "SignedBundle") { $buildArgs += "-Pclick2readSignRelease=true" }
+Write-Host "[3/4] Compilando con Gradle ($gradleTask)..."
 $AndroidProj = Join-Path $RepoRoot "mobile\android-app"
 $localProps = Join-Path $AndroidProj "local.properties"
 $escapedSdk = $AndroidHome.Replace('\', '/')
@@ -98,44 +121,54 @@ Set-Content -Path $localProps -Value "sdk.dir=$escapedSdk" -Encoding ASCII
 
 Push-Location $AndroidProj
 try {
-    & $GradleBin assembleDebug --no-daemon
+    & $GradleBin $gradleTask @buildArgs
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
     Pop-Location
 }
 
-Write-Host "[4/4] Copiando APK a dist/ y verificando contenido..."
-$BuiltApk = Join-Path $AndroidProj "app\build\outputs\apk\debug\app-debug.apk"
-if (-not (Test-Path $BuiltApk)) {
-    throw "APK compilado no encontrado: $BuiltApk"
+Write-Host "[4/4] Verificando contenido y copiando a dist/..."
+if ($Mode -eq "Debug") {
+    $builtFile = Join-Path $AndroidProj "app\build\outputs\apk\debug\app-debug.apk"
+    $outputName = "Click2Read-android-arm64-debug.apk"
+    $checksumName = "android-checksums.txt"
+    $prefix = ""
+} else {
+    $builtFile = Join-Path $AndroidProj "app\build\outputs\bundle\release\app-release.aab"
+    $outputName = if ($Mode -eq "SignedBundle") { "Click2Read-android-arm64-release.aab" } else { "Click2Read-android-arm64-release-unsigned.aab" }
+    $checksumName = "$outputName.sha256"
+    $prefix = "base/"
 }
-$DistDir = Join-Path $RepoRoot "dist"
-New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
-$OutApk = Join-Path $DistDir "Click2Read-android-arm64-debug.apk"
-Copy-Item -Force $BuiltApk $OutApk
 
-# Verificar que el APK real incluya el binario nativo Go y los assets web Click2Read.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [System.IO.Compression.ZipFile]::OpenRead($OutApk)
+$zip = [System.IO.Compression.ZipFile]::OpenRead($builtFile)
 try {
     $names = $zip.Entries | ForEach-Object { $_.FullName }
-    $requiredEntries = @("lib/arm64-v8a/libclick2read.so", "assets/index.html", "assets/icon-256.png", "AndroidManifest.xml", "classes.dex")
+    $requiredEntries = @("lib/arm64-v8a/libclick2read.so", "assets/index.html", "assets/viewer.html", "assets/icon-256.png", "assets/aero-laguna.jpg")
     if (Test-Path (Join-Path $RepoRoot "packs\factory-pubkey.txt")) {
         $requiredEntries += "assets/packs/factory-pubkey.txt"
     }
     foreach ($req in $requiredEntries) {
-        if ($names -notcontains $req) {
-            throw "El APK generado no contiene la entrada esperada: $req"
+        if ($names -notcontains ($prefix + $req)) {
+            throw "El artefacto generado no contiene la entrada esperada: $prefix$req"
         }
+    }
+    if ($Mode -eq "SignedBundle" -and -not ($names -match '^META-INF/[^/]+\.(RSA|DSA|EC)$')) {
+        throw "El AAB no contiene la firma de carga."
     }
 } finally {
     $zip.Dispose()
 }
 
-$hash = (Get-FileHash -Algorithm SHA256 $OutApk).Hash.ToLower()
-$checksumFile = Join-Path $DistDir "android-checksums.txt"
-Set-Content -Path $checksumFile -Value ("$hash  Click2Read-android-arm64-debug.apk") -Encoding ASCII
-
-$apkInfo = Get-Item $OutApk
-Write-Host ("APK listo: {0} ({1:N2} MB)" -f $OutApk, ($apkInfo.Length / 1MB))
+if ($Mode -eq "SignedBundle") {
+    jarsigner -verify $builtFile
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+$DistDir = Join-Path $RepoRoot "dist"
+New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
+$outFile = Join-Path $DistDir $outputName
+Copy-Item -LiteralPath $builtFile -Destination $outFile -Force
+$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $outFile).Hash.ToLower()
+Set-Content -LiteralPath (Join-Path $DistDir $checksumName) -Value "$hash  $outputName" -Encoding ASCII
+Write-Host ("Artefacto listo: {0} ({1:N2} MB)" -f $outputName, ((Get-Item -LiteralPath $outFile).Length / 1MB))
 Write-Host ("SHA-256:   {0}" -f $hash)

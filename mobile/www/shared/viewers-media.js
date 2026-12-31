@@ -27,7 +27,7 @@
 
       const bar = el('div', { className: 'v-toolbar' });
       const bZoomOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alejar' }, '−');
-      const lblZoom = el('span', { className: 'muted-note' }, 'Ajustar');
+      const lblZoom = el('span', { className: 'muted-note' }, '100 %');
       const bZoomIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Acercar' }, '+');
       const bZoomFit = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Ajustar');
       const btnEdit = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Editar imagen');
@@ -37,8 +37,38 @@
       bar.appendChild(status);
 
       const stage = el('div', { className: 'v-image-stage' });
-      const img = el('img', { alt: archivo.name, className: 'v-image-preview', draggable: 'false' });
+      const img = el('img', { alt: archivo.name, decoding: 'async', className: 'v-image-preview', draggable: 'false' });
       img.draggable = false;
+      img.fetchPriority = 'high';
+      // Paint an already decoded list/filmstrip image without another HTTP request.
+      // Keep the full-resolution element separate for zoom, editing and export.
+      const thumbURL = ctx.adapter?.thumbURL?.(ctx.root, archivo.relPath, archivo.version);
+      const ready = thumbURL && Array.from(document.querySelectorAll('.file-chip img, #m-filmstrip img'))
+        .find(node => node.getAttribute('src') === thumbURL && node.complete && node.naturalWidth && node.naturalWidth <= 160 && node.naturalHeight <= 160);
+      let preview;
+      function clearPreview() {
+        if (!preview) return;
+        preview.remove();
+        preview.width = preview.height = 0;
+        preview = null;
+        img.style.visibility = '';
+      }
+      if (ready && !isSpecial) {
+        preview = document.createElement('canvas');
+        preview.width = ready.naturalWidth;
+        preview.height = ready.naturalHeight;
+        preview.className = 'v-photo-instant';
+        preview.setAttribute('aria-hidden', 'true');
+        const paint = preview.getContext('2d');
+        if (paint) {
+          paint.drawImage(ready, 0, 0);
+          stage.style.position = 'relative';
+          stage.append(preview);
+          img.style.visibility = 'hidden';
+          img.addEventListener('load', clearPreview, { once: true });
+          img.addEventListener('error', clearPreview, { once: true });
+        }
+      }
       img.addEventListener('dragstart', (ev) => ev.preventDefault());
       let fallbackBlobUrl = '';
       let fallbackTried = false;
@@ -85,20 +115,21 @@
         fallbackTried = true;
         status.textContent = 'Reintentando lectura de imagen…';
         try {
-          const buf = await fetchFileBuffer(archivo.url);
+          const buf = await fetchFileBuffer(archivo, ctx);
           if (imgClosed) return;
           const bytes = new Uint8Array(buf);
           const magic = detectImageMagic(bytes);
           if (magic.kind === 'special' && global.Click2ReadViewers && typeof global.Click2ReadViewers.decodeSpecialImage === 'function') {
             status.textContent = 'Detectado ' + magic.ext.toUpperCase().slice(1) + ' real; decodificando offline…';
             const decoded = await global.Click2ReadViewers.decodeSpecialImage(archivo, ctx, {
-              ext: magic.ext,
+              buffer: buf, ext: magic.ext,
               img,
               bar,
               status,
               specialBox,
               applyImgZoom
             });
+            if (imgClosed) { if (decoded && decoded.cleanup) decoded.cleanup(); return; }
             if (decoded && typeof decoded.cleanup === 'function') {
               specialCleanup = decoded.cleanup;
             }
@@ -149,7 +180,7 @@
           img.style.marginTop = '';
           img.style.objectFit = 'contain';
           img.style.cursor = '';
-          lblZoom.textContent = 'Ajustar';
+          lblZoom.textContent = '100 %';
         } else {
           stage.classList.add('is-zoomed');
           img.classList.add('is-zoomed');
@@ -210,7 +241,8 @@
       const specialBox = el('div', { className: 'v-subpanel hidden' });
       const editorBox = el('div', { className: 'v-subpanel hidden' });
       const metaBox = el('div', { className: 'v-subpanel hidden' });
-      contenedor.append(bar, specialBox, stage, editorBox, metaBox);
+      const controls = V.readerControls(bZoomOut, lblZoom, bZoomIn, bZoomFit);
+      contenedor.append(bar, controls, specialBox, stage, editorBox, metaBox);
 
       if (isSpecial && global.Click2ReadViewers && typeof global.Click2ReadViewers.decodeSpecialImage === 'function') {
         status.textContent = 'Decodificando ' + ext.toUpperCase().slice(1) + ' offline…';
@@ -237,7 +269,12 @@
       btnEdit.onclick = () => {
         editOpen = !editOpen;
         editorBox.classList.toggle('hidden', !editOpen);
-        if (!editOpen) return;
+        if (!editOpen) {
+          img.onload = null;
+          editorBox.querySelectorAll('canvas').forEach(cv => { cv.width = cv.height = 0; });
+          editorBox.replaceChildren();
+          return;
+        }
         editorBox.textContent = '';
 
         const canvas = el('canvas', { className: 'v-canvas' });
@@ -344,6 +381,10 @@
         irA() {},
         cerrar() {
           imgClosed = true;
+          clearPreview();
+          img.onerror = null;
+          img.removeAttribute('src');
+          editorBox.querySelectorAll('canvas').forEach(cv => { cv.width = cv.height = 0; });
           document.removeEventListener('mousemove', onPanMove);
           document.removeEventListener('mouseup', onPanEnd);
           unbindImgFit();
@@ -443,7 +484,8 @@
       const btnQueue = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Enviar a la barra de Modo Música');
       btnQueue.onclick = () => { if (ctx.onPlayAudio) ctx.onPlayAudio(archivo); };
       const audioActions = el('div', { className: 'v-toolbar', style: { marginTop: '10px' } });
-      audioActions.append(bBack15, bFwd15, speedSel, btnQueue);
+      audioActions.append(bBack15, bFwd15, speedSel);
+      if (ctx.onPlayAudio) audioActions.appendChild(btnQueue);
       stage.append(metaCard, audio, audioActions);
       contenedor.appendChild(stage);
       const unbindAudioFit = observeAutoFit(stage, ({ portrait }) => {
@@ -579,14 +621,14 @@
     id: 'isolated-web',
     nombre: 'HTML / SVG aislado',
     extensiones: ['.html', '.htm', '.svg'],
-    puedeEditar: true,
+    puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = '';
       const ext = String(archivo.ext || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
       const isSvg = ext === '.svg';
       const bar = el('div', { className: 'v-toolbar' });
       const notice = el('span', { className: 'muted-note' }, 'Vista aislada (sandbox) autoajustada.');
-      const btnCode = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Ver / editar código fuente');
+      const btnCode = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Ver código fuente');
       bar.append(notice, btnCode);
 
       let showingOriginal = false;

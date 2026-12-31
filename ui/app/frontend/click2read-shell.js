@@ -1,4 +1,4 @@
-/* Click2Read Shell Controller — explorador universal offline, 30 visores,
+/* Fider Shell Controller — explorador universal offline, 30 visores,
  * salas QR y herramientas locales (escritorio + móvil).
  */
 (function (global) {
@@ -21,7 +21,7 @@
     currentScreen: 'explorer',
     settings: {
       extensions: true,
-      showHidden: true,
+      showHidden: false,
       autoPreview: true,
       animations: true,
       confirm: true,
@@ -144,6 +144,7 @@
   }
 
   let activeDialogOnClose = null;
+  let dialogReturnFocus = null;
 
   function promptDialog(title, message, defaultValue, placeholder) {
     return new Promise((resolve) => {
@@ -152,7 +153,7 @@
       openDialog(
         title,
         (message ? '<p style="margin:0 0 10px">' + esc(message) + '</p>' : '') +
-        '<input id="click2read-prompt-input" class="click2read-input" type="text" value="' + esc(defaultValue || '') + '" placeholder="' + esc(placeholder || '') + '" autocomplete="off">',
+        '<input id="click2read-prompt-input" aria-labelledby="click2read-dialog-title" class="click2read-input" type="text" value="' + esc(defaultValue || '') + '" placeholder="' + esc(placeholder || '') + '" autocomplete="off">',
         '<button class="btn" type="button" id="click2read-prompt-cancel">Cancelar</button>' +
         '<button class="btn primary" type="button" id="click2read-prompt-ok">Aceptar</button>',
         false
@@ -168,7 +169,7 @@
         inp.select();
         inp.onkeydown = (ev) => {
           if (ev.key === 'Enter') { ev.preventDefault(); done(inp.value); }
-          else if (ev.key === 'Escape') { ev.preventDefault(); done(null); }
+          else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); done(null); }
         };
       }
     });
@@ -187,8 +188,8 @@
       );
       const okBtn = $('click2read-confirm-ok');
       const cancelBtn = $('click2read-confirm-cancel');
-      if (okBtn) { okBtn.onclick = () => done(true); okBtn.focus(); }
-      if (cancelBtn) cancelBtn.onclick = () => done(false);
+      if (okBtn) { okBtn.onclick = () => done(true); if (!danger) okBtn.focus(); }
+      if (cancelBtn) { cancelBtn.onclick = () => done(false); if (danger) cancelBtn.focus(); }
       activeDialogOnClose = () => done(false);
     });
   }
@@ -245,12 +246,10 @@
       item('open-trash', 'S', 'trash', 'Ver papelera recuperable', false, !inFolder) +
       '<hr><div class="lb">Modos del explorador</div>' +
       item('mode-files', 'B', 'folder', 'Archivos', exSt.mode === 'files') +
-      item('mode-share', 'G', 'link', 'Salas y QR en vivo', exSt.mode === 'share') +
       item('mode-music', 'O', 'music', 'Música', exSt.mode === 'music', !inFolder) +
       item('mode-photos', 'Y', 'photo', 'Fotos y diapositivas', exSt.mode === 'photos', !inFolder) +
       item('mode-reader', 'P', 'book', 'Lectura (PDF/EPUB/MD)', exSt.mode === 'reader', !inFolder) +
       item('mode-video', 'R', 'play', 'Video', exSt.mode === 'video', !inFolder) +
-      item('mode-board', 'B', 'spark', 'Pizarra interactiva', exSt.mode === 'board') +
       '<hr><div class="lb">Vista</div>' +
       item('v-list', '', '', 'Lista', exSt.viewMode === 'list') +
       item('v-grid', '', '', 'Iconos', exSt.viewMode === 'grid');
@@ -308,6 +307,7 @@
     const bd = $('click2read-dialog-backdrop');
     const dlg = $('click2read-dialog');
     if (!bd || !dlg) return;
+    if (!bd.classList.contains('show')) dialogReturnFocus = document.activeElement;
     bd.classList.toggle('folder-action-backdrop', !!isFolderSheet);
     dlg.classList.toggle('folder-action-dialog', !!isFolderSheet);
     $('click2read-dialog-title').textContent = title;
@@ -320,11 +320,14 @@
 
   function closeDialog() {
     const cb = activeDialogOnClose;
+    const previous = dialogReturnFocus;
     activeDialogOnClose = null;
+    dialogReturnFocus = null;
     const bd = $('click2read-dialog-backdrop');
     const dlg = $('click2read-dialog');
     if (bd) bd.classList.remove('show', 'folder-action-backdrop');
     if (dlg) dlg.classList.remove('folder-action-dialog');
+    if (previous && previous.isConnected && previous.getClientRects().length) previous.focus();
     if (typeof cb === 'function') cb();
   }
 
@@ -349,28 +352,19 @@
         '<div class="folder-action-icon"><span class="folder-icon ' + esc(info.tone || 'blue') + '" style="transform:scale(1.2)"><span class="emoji">' + esc(info.emoji || '📁') + '</span></span></div>' +
         '<div><h3>' + esc(info.name) + '</h3><p>' + esc(subtitleParts.join(' · ')) + '</p></div>' +
       '</div>' +
-      '<div class="folder-action-privacy"><span>🔒</span><div><b>Esta carpeta es privada</b><small>Primero podés revisarla. Nada se comparte todavía.</small></div></div>' +
       '<div class="folder-action-choices">' +
         '<button class="folder-choice primary-choice" type="button" data-fa-open>' +
           '<span class="folder-choice-icon">↗</span>' +
-          '<span><b>Abrir carpeta</b><small>Entrar y explorar sus archivos con 29 visores.</small></span>' +
+          '<span><b>Abrir carpeta</b><small>Explorar sus archivos en Fider.</small></span>' +
           '<span class="folder-choice-arrow">›</span>' +
         '</button>' +
-        (info.onShare ? '<button class="folder-choice" type="button" data-fa-share>' +
-          '<span class="folder-choice-icon">🔗</span>' +
-          '<span><b>Compartir sala en vivo (QR)</b><small>Crear enlaces separados de Ver / Editar en 127.0.0.1 o túnel efímero.</small></span>' +
-          '<span class="folder-choice-arrow">›</span>' +
-        '</button>' : '') +
       '</div>' +
-      (extraOps.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:11px">' + extraOps.join('') + '</div>' : '') +
-      '<div class="folder-action-foot">✓ Se revisarán los archivos y secretos antes de compartir una sala. Nada sale de tu dispositivo sin tu confirmación.</div>';
+      (extraOps.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:11px">' + extraOps.join('') + '</div>' : '');
 
     openDialog('Opciones de carpeta · ' + info.name, body, '<button class="btn" type="button" data-click2read-close>Cancelar</button>', true);
     const root = $('click2read-dialog-body');
     const bOpen = root.querySelector('[data-fa-open]');
-    const bShare = root.querySelector('[data-fa-share]');
     if (bOpen) bOpen.onclick = () => { closeDialog(); info.onOpen && info.onOpen(); };
-    if (bShare) bShare.onclick = () => { closeDialog(); info.onShare && info.onShare(); };
     const bCopy = root.querySelector('[data-fa-copy]');
     const bCut = root.querySelector('[data-fa-cut]');
     const bMove = root.querySelector('[data-fa-move]');
@@ -430,7 +424,7 @@
     const h1 = document.createElement('h1');
     h1.textContent = 'Herramientas locales';
     const p = document.createElement('p');
-    p.textContent = 'Renombrado en lote, duplicados, cifrado AES-256-GCM, redacción de imágenes, subtítulos, grabador, etiquetas y utilidades Dev 100 % offline.';
+    p.textContent = 'Organizá archivos, revisá duplicados y ajustá subtítulos.';
     introLeft.append(h1, p);
     const introRight = document.createElement('div');
     introRight.style.display = 'flex';
@@ -473,12 +467,8 @@
     const sections = [
       ['batch', '✏ Renombrado masivo', suite.renderBatchRenamePanel],
       ['dups', '🔍 Duplicados', suite.renderDuplicatesPanel],
-      ['crypto', '🔒 Cifrado AES-GCM', suite.renderEncryptorPanel],
-      ['redact', '🖍️ Tapar datos', suite.renderRedactorPanel],
       ['subs', '💬 Subtítulos', suite.renderSubtitlePanel],
-      ['rec', '🎙 Grabador', suite.renderRecorderPanel],
-      ['tags', '★ Etiquetas', suite.renderTagsBar],
-      ['dev', '🧰 Dev Tools', suite.renderDevToolsPanel]
+      ['tags', '★ Etiquetas', suite.renderTagsBar]
     ];
     if (initialSection && sections.some((s) => s[0] === initialSection)) {
       activeToolSection = initialSection;
@@ -533,15 +523,10 @@
     };
     if ($('titleCaption')) {
       if (!explorerMode) {
-        $('titleCaption').textContent = '— ' + (names[name] || 'Click2Read');
+        $('titleCaption').textContent = '— ' + (names[name] || 'Fider');
       } else {
-        const exSt = global.Click2ReadExplorer && global.Click2ReadExplorer._ctx && global.Click2ReadExplorer._ctx.st;
-        if (exSt && exSt.mode === 'share') {
-          $('titleCaption').textContent = '— Salas y QR';
-        } else {
-          const curLbl = ($('click2read-page-title') && $('click2read-page-title').textContent) || 'Esta PC';
-          $('titleCaption').textContent = '— Archivos · ' + curLbl;
-        }
+        const curLbl = ($('click2read-page-title') && $('click2read-page-title').textContent) || 'Esta PC';
+        $('titleCaption').textContent = '— Archivos · ' + curLbl;
       }
     }
     $$('[data-nav]').forEach((b) => {
@@ -555,12 +540,12 @@
       const m = b.getAttribute('data-mobile');
       const isRecent = explorerMode && global.Click2ReadExplorer && global.Click2ReadExplorer._ctx.st.virtualMode === 'recent';
       const activeKey = isRecent ? 'recent' : (explorerMode ? 'files' : (m === name ? name : 'more'));
-      b.classList.toggle('active', m === activeKey);
+      const active = m === activeKey;
+      b.classList.toggle('active', active);
+      if (active) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
     });
 
-    if (name === 'designs') renderDesignsView();
-    if (name === 'builder') renderBuilderView();
-    if (name === 'editor' && global.Click2ReadVisualEditor) global.Click2ReadVisualEditor.render();
     if (name === 'tools') renderToolsView();
     if (name === 'activity') renderActivity();
   }
@@ -570,7 +555,10 @@
     $$('[data-location]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-location') === locId));
     $$('[data-mobile]').forEach((b) => {
       const m = b.getAttribute('data-mobile');
-      b.classList.toggle('active', (locId === 'recent' && m === 'recent') || (locId !== 'recent' && m === 'files'));
+      const active = m === (locId === 'recent' ? 'recent' : 'files');
+      b.classList.toggle('active', active);
+      if (active) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
     });
   }
 
@@ -634,12 +622,12 @@
         if (found && found.path && global.Click2ReadExplorer) {
           global.Click2ReadExplorer.openFolder(found.path, true);
         } else {
-          toast('Esa carpeta estándar no existe en este usuario. Usá «＋ Importar carpeta».');
+          toast('Esa carpeta no existe en este usuario. Usá «Abrir carpeta» para elegir otra ubicación.');
         }
       };
     });
 
-    // Barra lateral: secciones Click2Read
+    // Barra lateral: secciones Fider
     $$('[data-nav]').forEach((btn) => {
       btn.onclick = () => {
         const target = btn.getAttribute('data-nav');
@@ -648,17 +636,11 @@
           if (global.Click2ReadExplorer) global.Click2ReadExplorer.showRecent(true);
           return;
         }
-        if (target === 'share') {
-          if (global.__CLICK2READ_APP__) global.__CLICK2READ_APP__.showScreen('explorer');
-          if (global.Click2ReadExplorer) global.Click2ReadExplorer.setMode('share');
-          if ($('titleCaption')) $('titleCaption').textContent = '— Salas y QR';
-          return;
-        }
         if (global.__CLICK2READ_APP__) global.__CLICK2READ_APP__.showScreen(target);
       };
     });
 
-    // Navegación inferior móvil (5 accesos)
+    // Navegación de ventanas angostas
     $$('[data-mobile]').forEach((btn) => {
       btn.onclick = () => {
         const m = btn.getAttribute('data-mobile');
@@ -676,12 +658,11 @@
         openDialog(
           'Más opciones',
           '<div class="choice-grid">' +
-            '<button class="choice" type="button" data-more="tools"><b>⚙ Acciones y modos</b><small>Copiar, mover, ZIP, papelera, música, fotos y pizarra.</small></button>' +
-            '<button class="choice" type="button" data-more="tools-suite"><b>🧰 Herramientas locales</b><small>Renombrado en lote, duplicados, AES-GCM, subtítulos y Dev Tools.</small></button>' +
-            '<button class="choice" type="button" data-more="share"><b>🔗 Salas y QR</b><small>Compartir carpetas con Ver / Editar.</small></button>' +
+            '<button class="choice" type="button" data-more="tools"><b>⚙ Acciones y modos</b><small>Copiar, mover, ZIP, papelera, música y fotos.</small></button>' +
+            '<button class="choice" type="button" data-more="tools-suite"><b>🧰 Herramientas locales</b><small>Renombrado en lote, duplicados, etiquetas y subtítulos.</small></button>' +
             '<button class="choice" type="button" data-more="activity"><b>◴ Actividad</b><small>Ver cambios de esta sesión.</small></button>' +
             '<button class="choice" type="button" data-more="settings"><b>⚙ Ajustes</b><small>Preferencias y motor local en 127.0.0.1.</small></button>' +
-            '<button class="choice" type="button" data-more="help"><b>❔ Ayuda</b><small>Cómo se usa Click2Read.</small></button>' +
+            '<button class="choice" type="button" data-more="help"><b>❔ Ayuda</b><small>Cómo se usa Fider.</small></button>' +
           '</div>',
           '<button class="btn" type="button" data-click2read-close>Cerrar</button>',
           true
@@ -695,9 +676,6 @@
               openPopoverMenu($('click2read-menu-btn'));
             } else if (dest === 'tools-suite') {
               if (global.__CLICK2READ_APP__) global.__CLICK2READ_APP__.showScreen('tools');
-            } else if (dest === 'share') {
-              if (global.__CLICK2READ_APP__) global.__CLICK2READ_APP__.showScreen('explorer');
-              if (global.Click2ReadExplorer) global.Click2ReadExplorer.setMode('share');
             } else if (global.__CLICK2READ_APP__) {
               global.__CLICK2READ_APP__.showScreen(dest);
             }
@@ -743,7 +721,7 @@
       };
     });
 
-    // Diálogo contextual Click2Read
+    // Diálogo contextual Fider
     if ($('click2read-dialog-close')) $('click2read-dialog-close').onclick = closeDialog;
     if ($('click2read-dialog-backdrop')) {
       $('click2read-dialog-backdrop').onclick = (ev) => {
@@ -775,8 +753,19 @@
       }
     });
 
-    // Atajos de teclado Click2Read (Esc cierra solo el diálogo/menú superior)
+    // Atajos de teclado Fider (Esc cierra solo el diálogo/menú superior)
     document.addEventListener('keydown', (ev) => {
+      const backdrop = $('click2read-dialog-backdrop');
+      if (ev.key === 'Tab' && backdrop && backdrop.classList.contains('show')) {
+        const controls = Array.from(backdrop.querySelectorAll('button, input, select, textarea, a[href], [tabindex]'))
+          .filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+        const at = controls.indexOf(document.activeElement);
+        if (controls.length && (at === -1 || (ev.shiftKey ? at === 0 : at === controls.length - 1))) {
+          ev.preventDefault();
+          controls[ev.shiftKey ? controls.length - 1 : 0].focus();
+        }
+        return;
+      }
       if (ev.key === 'Escape') {
         const popOpen = $('click2read-pop') && !$('click2read-pop').classList.contains('hidden');
         const dlgOpen = $('click2read-dialog-backdrop') && $('click2read-dialog-backdrop').classList.contains('show');
@@ -825,9 +814,9 @@
     if (mode === 'background') { performExitAction('background'); return; }
     if (mode === 'close') { performExitAction('close'); return; }
     openDialog(
-      '¿Salir de Click2Read?',
+      '¿Salir de Fider?',
       '<p style="margin:0 0 10px">Estás saliendo de la app. ¿Deseás mantenerla abierta en segundo plano?</p>' +
-      '<p class="muted-note" style="margin:0 0 12px">Si la mantenés en segundo plano, el motor local y tus salas compartidas activas siguen corriendo en <code>127.0.0.1</code> sin abrir otra instancia al volver.</p>' +
+      '<p class="muted-note" style="margin:0 0 12px">Al volver, Fider puede reutilizar el motor que lee tus archivos.</p>' +
       '<label style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border:1px solid #c6def0;border-radius:9px;background:#f2f9ff;font-size:12.5px;color:#1d4667">' +
         '<input id="click2read-exit-remember" type="checkbox" style="margin-top:2px">' +
         '<span>Conservar decisión y no volver a preguntar (podés cambiarlo en <b>Ajustes › Motor local y arranque</b>).</span>' +

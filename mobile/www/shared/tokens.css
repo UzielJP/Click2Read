@@ -1,35 +1,35 @@
-/* Tokens visuales compartidos Click2Read — Aero Zafiro de lectura (PC + Android).
+/* Tokens visuales compartidos Fider — Aero de lectura (PC + Android).
  * Sincronizado hacia mobile/www/shared/tokens.css por sync-shared-web.js.
  */
 :root {
   color-scheme: light;
-  --navy: #102e52;
-  --navy-deep: #0a2240;
-  --text: #22354a;
-  --ink: #173b59;
-  --muted: #4c687f;
-  --soft: #648299;
-  --blue: #1b63b8;
-  --blue-dark: #134a8e;
-  --line: #b8d1e3;
-  --line-soft: #dce9f2;
-  --line-strong: #9bb8d6;
+  --navy: #0a4143;
+  --navy-deep: #16393b;
+  --text: #113e40;
+  --ink: #074547;
+  --muted: #3a6a65;
+  --soft: #4e827c;
+  --blue: #258279;
+  --blue-dark: #116665;
+  --line: #b4dcd1;
+  --line-soft: #d9ede3;
+  --line-strong: #81b7ac;
   --white: #ffffff;
   --glass: rgba(255, 255, 255, 0.78);
   --panel: rgba(252, 254, 255, 0.96);
-  --aqua: linear-gradient(180deg, #fff 0%, #dff5ff 48%, #a9e4ff 50%, #e7f8ff 100%);
-  --blue-btn: linear-gradient(180deg, #8bd0ff 0%, #3c98e7 48%, #1671c6 50%, #48adf2 100%);
+  --aqua: linear-gradient(180deg, #fff 0%, #dceee5 48%, #b4e2d4 50%, #e5f2e9 100%);
+  --blue-btn: linear-gradient(180deg, #97d8c4 0%, #57ae9d 48%, #2b8a7f 50%, #69bda9 100%);
   --green-btn: linear-gradient(180deg, #b4ed9a 0%, #65c94d 48%, #349e2a 50%, #79d45c 100%);
   --red-btn: linear-gradient(180deg, #ffb4a9 0%, #eb6259 48%, #c93d37 50%, #ec746b 100%);
   --orange-btn: linear-gradient(180deg, #ffe2a4 0%, #ffb038 48%, #e47d0d 50%, #ffc660 100%);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --shadow-soft: 0 4px 14px rgba(14, 52, 84, 0.14);
-  --shadow: 0 18px 55px rgba(8, 48, 91, 0.32), 0 3px 10px rgba(8, 48, 91, 0.15);
-  --soft-shadow: 0 3px 12px rgba(28, 83, 126, 0.12);
+  --shadow-soft: 0 4px 14px rgba(8,66,68, 0.14);
+  --shadow: 0 18px 55px rgba(7,70,73, 0.32), 0 3px 10px rgba(7,70,73, 0.15);
+  --soft-shadow: 0 3px 12px rgba(12,93,95, 0.12);
   --radius: 16px;
-  --shadow-panel: 0 12px 32px rgba(8, 30, 60, 0.22);
+  --shadow-panel: 0 12px 32px rgba(20,54,56, 0.22);
   --font-ui: "Segoe UI", Tahoma, "Trebuchet MS", system-ui, sans-serif;
   --font-display: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -44,12 +44,71 @@ html[data-ui-scale="145"] { --ui-scale: 1.45; --ui-icon-scale: 1.4; }
 
 html[data-click2read-theme="night"] {
   color-scheme: dark;
-  --ink: #e4f2ff;
-  --text: #e4f2ff;
-  --muted: #a7c5e2;
-  --soft: #8fb0d0;
-  --line: #2f517c;
-  --line-soft: #254368;
-  --panel: rgba(23, 43, 71, 0.94);
-  --glass: rgba(16, 33, 56, 0.85);
+  --ink: #e1f0e7;
+  --text: #e1f0e7;
+  --muted: #9bcfc3;
+  --soft: #76afa5;
+  --line: #0c5c5e;
+  --line-soft: #095054;
+  --panel: rgba(19,61,63, 0.94);
+  --glass: rgba(19,51,53, 0.85);
+}
+
+/* Shared format picker */
+.format-option,.format-trigger,.format-clear {
+  --accent:#0f6364; --wash:#dceee5;
+  color:#074447; border:0; border-radius:14px; background:transparent;
+  font:inherit; font-weight:600; cursor:pointer;
+}
+html[data-click2read-theme="night"] :is(.format-option,.format-trigger,.format-clear) {
+  --accent:#a4ddcb; --wash:#084d51; color:#e9f3eb;
+}
+button.format-option { display:flex; align-items:center; text-align:left; gap:11px; width:100%; padding:8px 10px; min-height:54px; font-size:calc(15px * var(--ui-scale,1)) }
+.format-option span:nth-child(2) { flex:1; overflow-wrap:anywhere }
+.format-option small { display:block; margin-top:3px; font-size:.8em; font-weight:400; opacity:.85 }
+.format-option span:last-child { font-size:.88em; font-variant-numeric:tabular-nums }
+.format-option[aria-pressed=true],.format-option:hover,button.format-trigger { background:var(--wash);color:var(--accent) }
+.format-option[aria-pressed=true]::after { content:'✓' }
+.format-badge { flex:none; display:grid;place-items:center;width:36px;height:37px;border-radius:8px;background:linear-gradient(145deg,#fff,#d8e8f6);color:#205a88;font:bold 11px system-ui;box-shadow:0 1px 4px #16436724 }
+:is([data-format=excel],[data-format=data],[data-format=flac],[data-format=epub]) .format-badge {background:linear-gradient(#fff,#d4f1e3);color:#106442}
+:is([data-format=ppt],[data-format=comic],[data-format=web],[data-format=zip]) .format-badge {background:linear-gradient(#fff,#ffe1cf);color:#a23c17}
+:is([data-format=md],[data-format=config],[data-format=gif]) .format-badge {background:linear-gradient(#fff,#ebdefd);color:#653b99}
+.format-trigger {padding:5px 11px;overflow-wrap:anywhere}
+.format-trigger::after {content:'⌄';margin-left:7px}
+.format-clear {font-size:18px}
+:is(.format-trigger,.format-option,.format-clear):focus-visible { outline:2px solid #27867b;outline-offset:-2px }
+
+/* Fider · surfaces used by both shells and the standalone reader. */
+html:root {
+ --petrol:#095459; --mint:#a1deca; --ivory:#fff8e9;
+ --ink:#073b3e; --text:var(--ink); --muted:#476963; --soft:#527572;
+ --blue:var(--petrol); --blue-dark:#063f42; --navy:var(--ink);
+ --paper:#fffcf5; --canvas:var(--ivory); --selected:#e1f3eb;
+ --line:#b6d5ca; --line-soft:#dce9df;
+ --panel:#fffcf5f5; --glass:#fffaf0ed; --action:var(--petrol);
+ --blue-btn:linear-gradient(#116a69,#095459 85%);
+ --aqua:linear-gradient(#fffcf5,#e1f3eb);
+ --landscape:radial-gradient(ellipse at 92% 103%,#85cbb5ad,transparent 44%),radial-gradient(ellipse at 4% 82%,#b2e7ceaa,transparent 43%),linear-gradient(164deg,#fff8e9 21%,#f8f8e9 61%,#c2e9de);
+ accent-color:var(--action);
+}
+html:root[data-click2read-theme=night] {
+ --ink:#ebf6f0; --muted:#bbd5ca; --soft:#9fbfb7; --action:var(--mint);
+ --paper:#102e30; --canvas:#071d1e; --selected:#205050;
+ --line:#355b58; --line-soft:#234442; --panel:#173b3d; --glass:#102e30f5;
+ --blue:var(--mint);--blue-dark:#a1deca;--aqua:linear-gradient(#173b3d,#102e30);
+ --landscape:radial-gradient(ellipse at 92% 105%,#14534d,transparent 55%),linear-gradient(#071d1e,#0a2728);
+}
+html .format-trigger, html .format-option, html .format-clear {--accent:var(--action);--wash:var(--selected);color:var(--ink)}
+html .format-option[aria-pressed=true],html button.format-trigger {background:var(--selected);color:var(--action)}
+html :focus-visible {outline-color:var(--action)}
+@media(prefers-reduced-motion:reduce){html *,html *::before,html *::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+html:root[data-click2read-theme=mint] {
+ --paper:#f6fff9; --glass:#effff8ec; --panel:#f6fff9f0; --selected:#c4efdb;
+ --landscape:linear-gradient(155deg,#effff5,#b9ebda);
+}
+html:root[data-click2read-theme=graphite] {
+ --paper:#f9faf9; --glass:#eef3f3ed; --panel:#fafbfbed; --selected:#d5e6e6;
+ --ink:#23393c; --muted:#42575b; --line:#b6c8ca; --line-soft:#d9e3e4;
+ --landscape:linear-gradient(155deg,#eef2f3,#cad9da);
 }

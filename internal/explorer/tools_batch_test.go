@@ -112,6 +112,46 @@ func TestBatchRenamePreviewApplyAndUndo(t *testing.T) {
 	}
 }
 
+func TestBatchRenameRequiresRecoveryRecord(t *testing.T) {
+	root, meta := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "nota.txt"), []byte("contenido"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st, err := Open(Options{Root: root, MetaDir: meta})
+	if err != nil {
+		t.Fatal(err)
+	}
+	batchDir := filepath.Join(meta, "batch-rename")
+	if err := os.WriteFile(batchDir, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	req := BatchRenameRequest{Paths: []string{"nota.txt"}, Rule: BatchRenameRule{Prefix: "nueva-"}}
+	if _, err := st.BatchRenameApply(req); err == nil {
+		t.Fatal("el lote se aplicó sin poder escribir el registro")
+	}
+	if data, err := os.ReadFile(filepath.Join(root, "nota.txt")); err != nil || string(data) != "contenido" {
+		t.Fatalf("el original cambió: %q, %v", data, err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "nueva-nota.txt")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("el lote creó el destino: %v", err)
+	}
+	if err := os.Remove(batchDir); err != nil {
+		t.Fatal(err)
+	}
+	batchID := "br-pendiente"
+	if err := writeJSONAtomic0600(filepath.Join(batchDir, batchID+".json"), batchRenameRecord{
+		BatchID: batchID,
+		Root:    root,
+		Pending: true,
+		Pairs:   []batchRenamePair{{OldRelPath: "nota.txt", NewRelPath: "nueva-nota.txt"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.BatchRenameUndo(batchID); err == nil || !strings.Contains(err.Error(), "registro de recuperación") {
+		t.Fatalf("un registro pendiente debe requerir recuperación: %v", err)
+	}
+}
+
 func TestBatchRenameDetectsConflictsSwapAndPathJail(t *testing.T) {
 	root := t.TempDir()
 	meta := t.TempDir()

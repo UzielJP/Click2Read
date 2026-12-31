@@ -1,4 +1,4 @@
-/* Click2Read Etapa 2A — Paneles del dueño para Ventana Compartida en Vivo
+/* Desarrollo experimental de Click2Read — Paneles del dueño para Ventana Compartida en Vivo
  * (PEC-803 Láser, PEC-804 Control Remoto QR, PEC-806 Sala de Cine,
  * PEC-805 Buzón Aislado, Encuestas en Vivo, Relay Yjs) y Seguridad Nivel 4
  * (PEC-404 Multiusuario por sitio + TOTP 2FA + audit.jsonl).

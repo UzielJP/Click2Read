@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"sync"
@@ -31,10 +32,28 @@ func (f *fakeTunnel) Run(ctx context.Context, port int, events chan<- roomtunnel
 	return nil
 }
 
+func TestDefaultDaemonDoesNotExposeSharing(t *testing.T) {
+	t.Setenv("CLICK2READ_DIR", t.TempDir())
+	d, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, route := range []string{"/share/list", "/share/create", "/share/tunnel/start", "/yjs/docs"} {
+		req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1"+route, nil)
+		req.Header.Set("X-Click2Read-Token", d.token)
+		res := httptest.NewRecorder()
+		d.api().ServeHTTP(res, req)
+		if res.Code != http.StatusNotFound {
+			t.Errorf("%s: HTTP %d, se esperaba 404", route, res.Code)
+		}
+	}
+}
+
 func startTestDaemon(t *testing.T, stateDir string) *Daemon {
 	t.Helper()
 	t.Setenv("CLICK2READ_DIR", stateDir)
 	d, err := New(Options{
+		EnableSharing: true,
 		TunnelFactory: func(mode string) (roomtunnel.Tunnel, error) {
 			return &fakeTunnel{mode: mode, url: "https://room-demo.trycloudflare.com"}, nil
 		},

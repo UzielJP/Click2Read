@@ -7,13 +7,11 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.IBinder
-import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
@@ -27,7 +25,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.io.File
 
@@ -43,7 +40,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var loopbackClient: LoopbackWebViewClient
     private lateinit var fullscreenChromeClient: FullscreenWebChromeClient
-    private lateinit var mediaController: Click2ReadMediaController
     private var engineService: Click2ReadEngineService? = null
     private var bound = false
     private var uiLoaded = false
@@ -54,7 +50,6 @@ class MainActivity : AppCompatActivity() {
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var backEvalInFlight = false
     private var lastBackHandledMs = 0L
-    @Volatile private var mediaPlaying = false
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -77,48 +72,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-    private val requestNotifPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
-            // Si el usuario autorizó segundo plano y concedió notificaciones, la próxima
-            // salida o reproducción de audio en fondo ya podrá mostrar la notificación.
+    private val openFileLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            startActivity(Intent(this, ViewerActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                data = uri
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
         }
 
-    private val pickReducedFolderLauncher =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-            val fallback = (getExternalFilesDir(null) ?: filesDir).absolutePath
-            var resolved = fallback
-            if (uri != null) {
-                try {
-                    contentResolver.takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                } catch (_: SecurityException) {
-                }
-                resolveTreeUriToReadablePath(uri)?.let { resolved = it }
-            }
-            runOnUiThread {
-                val q = JSONObject.quote(resolved)
-                webView.evaluateJavascript("window.__CLICK2READ_SET_ROOT__ && window.__CLICK2READ_SET_ROOT__($q, true);", null)
+    private val legacyStorageLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            refreshStorageAccess()
+            if (!granted) {
+                Toast.makeText(this, "Podés seguir abriendo archivos individuales.", Toast.LENGTH_SHORT).show()
             }
         }
-
-    private fun resolveTreeUriToReadablePath(treeUri: Uri): String? {
-        return try {
-            val docId = DocumentsContract.getTreeDocumentId(treeUri) ?: return null
-            val parts = docId.split(':', limit = 2)
-            if (parts.size == 2 && parts[0].equals("primary", ignoreCase = true)) {
-                val rel = parts[1].trimStart('/')
-                val base = Environment.getExternalStorageDirectory()
-                val target = if (rel.isEmpty()) base else File(base, rel)
-                if (target.isDirectory && target.canRead()) target.absolutePath else null
-            } else {
-                null
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
 
     private val connection = EngineActivityHelper.createEngineServiceConnection(
         runOnUi = { block -> runOnUiThread(block) },
@@ -139,8 +109,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        mediaController = Click2ReadMediaController(this)
-        hadAllFilesAccess = StoragePermissionHelper.hasAllFilesAccess()
+        hadAllFilesAccess = StoragePermissionHelper.hasAllFilesAccess(this)
 
         createAndAttachWebView()
 
@@ -230,7 +199,7 @@ class MainActivity : AppCompatActivity() {
                 saveWebViewDownload(url, contentDisposition, mimeType)
             }
         }
-        setContentView(webView)
+        EngineActivityHelper.attachWebView(this, webView)
     }
 
     private fun saveWebViewDownload(rawUrl: String?, contentDisposition: String?, mimeType: String?) {
@@ -304,21 +273,6 @@ class MainActivity : AppCompatActivity() {
         bindService(svcIntent, connection, Context.BIND_AUTO_CREATE)
     }
 
-    private fun ensureNotifPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                try {
-                    requestNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } catch (_: Exception) {
-                }
-            }
-        }
-    }
-
     private fun handleRootExitRequest() {
         when (Click2ReadPrefs.getExitBehavior(this)) {
             Click2ReadPrefs.EXIT_CLOSE -> performExitClose()
@@ -351,23 +305,15 @@ class MainActivity : AppCompatActivity() {
         val cbRemember = CheckBox(this).apply {
             text = "Conservar decisión y no volver a preguntar"
         }
-        val cbBgAuth = CheckBox(this).apply {
-            text = "Autorizar notificación del motor local (127.0.0.1) si queda en segundo plano"
-            isChecked = Click2ReadPrefs.isBgLoopAuthorized(this@MainActivity)
-        }
         container.addView(msg)
         container.addView(cbRemember)
-        container.addView(cbBgAuth)
 
         AlertDialog.Builder(this)
-            .setTitle("Salir de Click2Read")
+            .setTitle("Salir de Fider")
             .setView(container)
             .setPositiveButton("Sí, mantener") { _, _ ->
                 if (cbRemember.isChecked) {
                     Click2ReadPrefs.setExitBehavior(this, Click2ReadPrefs.EXIT_BACKGROUND)
-                }
-                if (cbBgAuth.isChecked) {
-                    Click2ReadPrefs.setBgLoopAuthorized(this, true)
                 }
                 performExitBackground()
             }
@@ -382,26 +328,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun performExitBackground() {
-        if (Click2ReadPrefs.isBgLoopAuthorized(this)) {
-            ensureNotifPermissionIfNeeded()
-            val svcIntent = Intent(this, Click2ReadEngineService::class.java).apply {
-                action = Click2ReadEngineService.ACTION_ENABLE_BACKGROUND
-                putExtra(
-                    Click2ReadEngineService.EXTRA_REASON,
-                    "Motor local 127.0.0.1 activo en segundo plano (sin internet)"
-                )
-            }
-            try {
-                ContextCompat.startForegroundService(this, svcIntent)
-            } catch (_: Exception) {
-                try { startService(svcIntent) } catch (_: Exception) {}
-            }
-        }
         moveTaskToBack(true)
     }
 
     private fun performExitClose() {
-        mediaController.release()
         engineService?.setEndpointListener(null)
         engineService?.stopEngineAndSelf()
         if (bound) {
@@ -412,16 +342,14 @@ class MainActivity : AppCompatActivity() {
         finishAndRemoveTask()
     }
 
+    override fun onStop() {
+        if (pageReady) EngineActivityHelper.pauseMedia(webView)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
-        val nowHasAccess = StoragePermissionHelper.hasAllFilesAccess()
-        val newlyGranted = nowHasAccess && !hadAllFilesAccess
-        hadAllFilesAccess = nowHasAccess
-
-        // Al volver a primer plano sin reproducción de audio activa, ocultar la notificación 127.0.0.1.
-        if (!mediaPlaying && engineService?.isForegroundActive() == true) {
-            engineService?.demoteForegroundAndHideNotification()
-        }
+        refreshStorageAccess()
 
         val svc = engineService
         if (svc != null && pageReady) {
@@ -431,20 +359,23 @@ class MainActivity : AppCompatActivity() {
                     if (ep != null) {
                         pushEngineConfigToWebView(ep)
                     }
-                    if (newlyGranted) {
-                        val root = JSONObject.quote(StoragePermissionHelper.defaultExplorerRoot(this))
-                        webView.evaluateJavascript("window.__CLICK2READ_SET_ROOT__ && window.__CLICK2READ_SET_ROOT__($root, false);", null)
-                    }
                 }
             }.start()
-        } else if (newlyGranted && pageReady) {
-            val root = JSONObject.quote(StoragePermissionHelper.defaultExplorerRoot(this))
-            webView.evaluateJavascript("window.__CLICK2READ_SET_ROOT__ && window.__CLICK2READ_SET_ROOT__($root, false);", null)
+        }
+    }
+
+    private fun refreshStorageAccess() {
+        engineService?.refreshMediaIndex()
+        val hasAccess = StoragePermissionHelper.hasAllFilesAccess(this)
+        if (hasAccess == hadAllFilesAccess) return
+        hadAllFilesAccess = hasAccess
+        if (pageReady) {
+            val root = JSONObject.quote(StoragePermissionHelper.explorerRoot(this))
+            webView.evaluateJavascript("window.__CLICK2READ_SET_ROOT__ && window.__CLICK2READ_SET_ROOT__($root);", null)
         }
     }
 
     override fun onDestroy() {
-        mediaController.release()
         engineService?.setEndpointListener(null)
         if (bound) {
             unbindService(connection)
@@ -454,13 +385,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildEngineConfigJson(ep: Click2ReadEngineService.EngineEndpoint?): JSONObject {
-        val defaultRoot = StoragePermissionHelper.defaultExplorerRoot(this)
         return JSONObject().apply {
             put("baseURL", ep?.baseUrl ?: "")
             put("token", ep?.token ?: "")
             put("tokenHeader", "X-Click2Read-Token")
             put("platform", "android")
-            put("defaultRoot", if (StoragePermissionHelper.hasAllFilesAccess()) defaultRoot else "")
+            put("defaultRoot", StoragePermissionHelper.explorerRoot(this@MainActivity))
         }
     }
 
@@ -551,23 +481,32 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun requestAllFilesAccess() {
             runOnUiThread {
-                startActivity(StoragePermissionHelper.buildAllFilesSettingsIntent(this@MainActivity))
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                    legacyStorageLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
+                } else {
+                    try {
+                        startActivity(StoragePermissionHelper.buildAllFilesSettingsIntent(this@MainActivity))
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        Toast.makeText(this@MainActivity, "No se pudo abrir la configuración de acceso.", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
         }
 
         @JavascriptInterface
-        fun pickReducedFolder() {
+        fun pickFile() {
             runOnUiThread {
-                pickReducedFolderLauncher.launch(null)
+                try {
+                    openFileLauncher.launch(arrayOf("*/*"))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    Toast.makeText(this@MainActivity, "El selector de archivos no está disponible.", Toast.LENGTH_SHORT).show()
+                }
             }
         }
 
         @JavascriptInterface
         fun getAppPrefs(): String {
-            return Click2ReadPrefs.toJson(
-                this@MainActivity,
-                engineService?.isForegroundActive() == true
-            ).toString()
+            return Click2ReadPrefs.toJson(this@MainActivity).toString()
         }
 
         @JavascriptInterface
@@ -576,28 +515,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun setBgLoopAuthorized(enabled: Boolean) {
-            Click2ReadPrefs.setBgLoopAuthorized(this@MainActivity, enabled)
-            runOnUiThread {
-                if (enabled) {
-                    ensureNotifPermissionIfNeeded()
-                } else {
-                    engineService?.demoteForegroundAndHideNotification()
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun performExit(action: String, remember: Boolean, authorizeBg: Boolean) {
+        fun performExit(action: String, remember: Boolean) {
             runOnUiThread {
                 if (remember) {
                     val mode = if (action == "background") Click2ReadPrefs.EXIT_BACKGROUND else Click2ReadPrefs.EXIT_CLOSE
                     Click2ReadPrefs.setExitBehavior(this@MainActivity, mode)
                 }
                 if (action == "background") {
-                    if (authorizeBg) {
-                        Click2ReadPrefs.setBgLoopAuthorized(this@MainActivity, true)
-                    }
                     performExitBackground()
                 } else {
                     performExitClose()
@@ -605,26 +529,5 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
-        fun updateMediaState(title: String, artist: String, playing: Boolean) {
-            mediaPlaying = playing
-            runOnUiThread {
-                mediaController.updateNowPlaying(title, artist, playing)
-                val svc = engineService ?: return@runOnUiThread
-                if (playing && Click2ReadPrefs.isBgLoopAuthorized(this@MainActivity)) {
-                    ensureNotifPermissionIfNeeded()
-                    val svcIntent = Intent(this@MainActivity, Click2ReadEngineService::class.java).apply {
-                        action = Click2ReadEngineService.ACTION_ENABLE_BACKGROUND
-                        putExtra(Click2ReadEngineService.EXTRA_REASON, "Reproduciendo audio local (127.0.0.1)")
-                    }
-                    try {
-                        ContextCompat.startForegroundService(this@MainActivity, svcIntent)
-                    } catch (_: Exception) {
-                    }
-                } else if (!playing && svc.isForegroundActive()) {
-                    svc.demoteForegroundAndHideNotification()
-                }
-            }
-        }
     }
 }

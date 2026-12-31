@@ -232,6 +232,67 @@ func TestExplorerCopyMoveRenameConflicts(t *testing.T) {
 	}
 }
 
+func TestRestoreTrashKeepsDestinationWhenPayloadIsMissing(t *testing.T) {
+	st, root := newTestStore(t)
+	dst := filepath.Join(root, "nota.txt")
+	if err := os.WriteFile(dst, []byte("versión archivada"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	item, err := st.Trash("nota.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(st.metaDir, "trash", item.ID, "payload")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dst, []byte("versión vigente"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := st.RestoreTrash(item.ID, true); err == nil {
+		t.Fatal("la restauración sin copia debía fallar")
+	}
+	got, err := os.ReadFile(dst)
+	if err != nil || string(got) != "versión vigente" {
+		t.Fatalf("se modificó el destino: %q (%v)", got, err)
+	}
+}
+
+func TestRenameChangesFilenameCase(t *testing.T) {
+	st, root := newTestStore(t)
+	if err := os.WriteFile(filepath.Join(root, "nota.txt"), []byte("datos"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Rename("nota.txt", "Nota.txt", false); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != "Nota.txt" {
+		t.Fatalf("nombre inesperado en disco: %v", entries)
+	}
+}
+
+func TestReplacePathRollsBackDirectoryOnFailedInstall(t *testing.T) {
+	root := t.TempDir()
+	dst := filepath.Join(root, "vigente")
+	if err := os.Mkdir(dst, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	saved := filepath.Join(dst, "archivo.txt")
+	if err := os.WriteFile(saved, []byte("datos"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := replacePath(filepath.Join(root, "ausente"), dst, true); err == nil {
+		t.Fatal("la fuente faltante debía producir un error")
+	}
+	got, err := os.ReadFile(saved)
+	if err != nil || string(got) != "datos" {
+		t.Fatalf("no se conservó el directorio previo: %q (%v)", got, err)
+	}
+}
+
 func TestExplorerTrashAndRestore(t *testing.T) {
 	st, root := newTestStore(t)
 	writeTestFile(t, root, "docs/importante.txt", []byte("no perder"))
@@ -341,6 +402,25 @@ func TestExplorerPathTraversalAndSymlinkEscape(t *testing.T) {
 				t.Fatal("List no debe exponer symlinks que apunten fuera de la carpeta raíz")
 			}
 		}
+	}
+}
+
+func TestSaveDoesNotRecreateDeletedVersion(t *testing.T) {
+	st, root := newTestStore(t)
+	writeTestFile(t, root, "code.js", []byte("let x = 1"))
+	entry, err := st.Stat("code.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(root, "code.js")); err != nil {
+		t.Fatal(err)
+	}
+	_, err = st.SaveFile("code.js", []byte("let x = 2"), SaveOptions{ExpectedVersion: entry.Version})
+	if !errors.Is(err, ErrVersionConflict) {
+		t.Fatalf("expected conflict, got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "code.js")); !os.IsNotExist(err) {
+		t.Fatalf("deleted file recreated: %v", err)
 	}
 }
 

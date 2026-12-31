@@ -9,8 +9,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -35,12 +37,6 @@ func (s *Store) Trash(relPath string) (TrashItem, error) {
 	if err := os.MkdirAll(itemDir, 0o700); err != nil {
 		return TrashItem{}, err
 	}
-	payloadPath := filepath.Join(itemDir, "payload")
-	if err := moveCrossVolume(srcAbs, payloadPath, info.IsDir()); err != nil {
-		_ = os.RemoveAll(itemDir)
-		return TrashItem{}, err
-	}
-
 	item := TrashItem{
 		ID:              id,
 		Name:            info.Name(),
@@ -49,8 +45,15 @@ func (s *Store) Trash(relPath string) (TrashItem, error) {
 		Size:            info.Size(),
 		DeletedAt:       time.Now().UTC().Format(time.RFC3339),
 	}
-	metaBytes, _ := json.MarshalIndent(item, "", "  ")
-	if err := os.WriteFile(filepath.Join(itemDir, "manifest.json"), metaBytes, 0o600); err != nil {
+	if err := writeJSONAtomic0600(filepath.Join(itemDir, "manifest.json"), item); err != nil {
+		_ = os.RemoveAll(itemDir)
+		return TrashItem{}, err
+	}
+	payloadPath := filepath.Join(itemDir, "payload")
+	if err := moveCrossVolume(srcAbs, payloadPath, info.IsDir()); err != nil {
+		if _, statErr := os.Lstat(payloadPath); errors.Is(statErr, os.ErrNotExist) {
+			_ = os.RemoveAll(itemDir)
+		}
 		return TrashItem{}, err
 	}
 	return item, nil
@@ -107,6 +110,14 @@ func (s *Store) RestoreTrash(id string, overwrite bool) (TrashItem, ConflictInfo
 	if err := json.Unmarshal(raw, &item); err != nil {
 		return TrashItem{}, ConflictInfo{}, err
 	}
+	payloadPath := filepath.Join(itemDir, "payload")
+	info, err := os.Lstat(payloadPath)
+	if err != nil {
+		return item, ConflictInfo{}, fmt.Errorf("no se puede leer el archivo guardado en la papelera: %w", err)
+	}
+	if info.IsDir() != item.IsDir || (!info.IsDir() && !info.Mode().IsRegular()) {
+		return item, ConflictInfo{}, errors.New("el contenido guardado en la papelera no coincide con el original")
+	}
 	dstAbs, cleanDst, err := s.ResolveNew(item.OriginalRelPath)
 	if err != nil {
 		return TrashItem{}, ConflictInfo{}, err
@@ -116,16 +127,14 @@ func (s *Store) RestoreTrash(id string, overwrite bool) (TrashItem, ConflictInfo
 			return item, ci, ErrConflict
 		}
 		if !ci.IsDir {
-			_, _ = s.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de restaurar papelera")
-		}
-		if err := os.RemoveAll(dstAbs); err != nil {
-			return item, ConflictInfo{}, err
+			if _, err := s.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de restaurar papelera"); err != nil {
+				return item, ConflictInfo{}, err
+			}
 		}
 	}
 	if err := os.MkdirAll(filepath.Dir(dstAbs), 0o755); err != nil {
 		return item, ConflictInfo{}, err
 	}
-	payloadPath := filepath.Join(itemDir, "payload")
 	if err := moveCrossVolume(payloadPath, dstAbs, item.IsDir); err != nil {
 		return item, ConflictInfo{}, err
 	}
@@ -197,6 +206,9 @@ func (s *Store) SaveFile(relPath string, data []byte, opts SaveOptions) (SaveRes
 		existingInfo = fi
 	}
 
+	if opts.ExpectedVersion != "" && existingInfo == nil {
+		return SaveResult{}, ErrVersionConflict
+	}
 	if existingInfo != nil && opts.ExpectedVersion != "" {
 		curVer := fileVersion(existingInfo)
 		if curVer != opts.ExpectedVersion {
@@ -418,18 +430,8 @@ func writeAtomicValidated(dstAbs string, data []byte, validator func([]byte) err
 		}
 	}
 
-	// En Windows os.Rename puede fallar si el destino existe; reemplazar con respaldo corto.
 	if err := os.Rename(tmpName, dstAbs); err != nil {
-		if _, serr := os.Stat(dstAbs); serr == nil {
-			if rerr := os.Remove(dstAbs); rerr != nil {
-				return rerr
-			}
-			if err2 := os.Rename(tmpName, dstAbs); err2 != nil {
-				return err2
-			}
-		} else {
-			return err
-		}
+		return err
 	}
 	cleanup = false
 	return nil
@@ -466,22 +468,13 @@ func copyFileAtomic(srcAbs, dstAbs string) error {
 		return err
 	}
 	if err := os.Rename(tmpName, dstAbs); err != nil {
-		if _, serr := os.Stat(dstAbs); serr == nil {
-			if rerr := os.Remove(dstAbs); rerr != nil {
-				return rerr
-			}
-			if err2 := os.Rename(tmpName, dstAbs); err2 != nil {
-				return err2
-			}
-		} else {
-			return err
-		}
+		return err
 	}
 	cleanup = false
 	return nil
 }
 
-func copyDirSafe(srcDir, dstDir string) error {
+func copyDirectory(srcDir, dstDir string, skipLinks bool) error {
 	if err := os.MkdirAll(dstDir, 0o755); err != nil {
 		return err
 	}
@@ -490,14 +483,19 @@ func copyDirSafe(srcDir, dstDir string) error {
 		return err
 	}
 	for _, de := range entries {
-		// No copiar symlinks para evitar escapes o ciclos.
 		if de.Type()&os.ModeSymlink != 0 {
-			continue
+			if skipLinks {
+				continue
+			}
+			return fmt.Errorf("la carpeta contiene un enlace que no se puede conservar: %s", de.Name())
+		}
+		if !de.IsDir() && !de.Type().IsRegular() {
+			return fmt.Errorf("no se puede copiar el archivo especial %s", de.Name())
 		}
 		sPath := filepath.Join(srcDir, de.Name())
 		dPath := filepath.Join(dstDir, de.Name())
 		if de.IsDir() {
-			if err := copyDirSafe(sPath, dPath); err != nil {
+			if err := copyDirectory(sPath, dPath, skipLinks); err != nil {
 				return err
 			}
 		} else {
@@ -509,20 +507,80 @@ func copyDirSafe(srcDir, dstDir string) error {
 	return nil
 }
 
-func moveCrossVolume(srcAbs, dstAbs string, isDir bool) error {
-	if err := os.Rename(srcAbs, dstAbs); err == nil {
-		return nil
+// parkPath moves an existing entry aside on the same volume until it can be
+// removed or rolled back. The caller owns the temporary directory.
+func parkPath(abs string) (string, string, error) {
+	dir, err := os.MkdirTemp(filepath.Dir(abs), ".click2read-recovery-*")
+	if err != nil {
+		return "", "", err
 	}
-	if isDir {
-		if err := copyDirSafe(srcAbs, dstAbs); err != nil {
-			return err
-		}
-		return os.RemoveAll(srcAbs)
+	parked := filepath.Join(dir, filepath.Base(abs))
+	if err := os.Rename(abs, parked); err != nil {
+		_ = os.Remove(dir)
+		return "", "", err
 	}
-	if err := copyFileAtomic(srcAbs, dstAbs); err != nil {
+	return dir, parked, nil
+}
+
+func rollBackPath(dir, parked, original string, cause error) error {
+	if err := os.Rename(parked, original); err != nil {
+		return fmt.Errorf("%v; no se pudo reponer %q, su copia queda en %q: %w", cause, original, parked, err)
+	}
+	_ = os.Remove(dir)
+	return cause
+}
+
+func replacePath(prepared, dst string, isDir bool) error {
+	info, err := os.Lstat(dst)
+	if errors.Is(err, os.ErrNotExist) || (err == nil && !info.IsDir() && !isDir) {
+		return os.Rename(prepared, dst)
+	}
+	if err != nil {
 		return err
 	}
-	return os.Remove(srcAbs)
+	dir, parked, err := parkPath(dst)
+	if err != nil {
+		return err
+	}
+	if err := os.Rename(prepared, dst); err != nil {
+		return rollBackPath(dir, parked, dst, err)
+	}
+	// The replacement is committed. A cleanup failure must not trigger rollback of the source.
+	_ = os.RemoveAll(dir)
+	return nil
+}
+
+func moveCrossVolume(srcAbs, dstAbs string, isDir bool) error {
+	err := replacePath(srcAbs, dstAbs, isDir)
+	if err == nil {
+		return nil
+	}
+	// Windows reports ERROR_NOT_SAME_DEVICE (17) instead of Unix EXDEV.
+	if !errors.Is(err, syscall.EXDEV) && !(runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(17))) {
+		return err
+	}
+	dir, err := os.MkdirTemp(filepath.Dir(dstAbs), ".click2read-move-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	prepared := filepath.Join(dir, "incoming")
+	if isDir {
+		if err := copyDirectory(srcAbs, prepared, false); err != nil {
+			return err
+		}
+	} else if err := copyFileAtomic(srcAbs, prepared); err != nil {
+		return err
+	}
+	oldDir, parked, err := parkPath(srcAbs)
+	if err != nil {
+		return err
+	}
+	if err := replacePath(prepared, dstAbs, isDir); err != nil {
+		return rollBackPath(oldDir, parked, srcAbs, err)
+	}
+	_ = os.RemoveAll(oldDir)
+	return nil
 }
 
 func statConflict(absPath, cleanRel string) (ConflictInfo, bool) {

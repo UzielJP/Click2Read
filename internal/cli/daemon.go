@@ -11,6 +11,25 @@ import (
 	"click2read/internal/daemon"
 )
 
+func (c *ctx) cmdStatus(args []string) int {
+	fs := c.newFlagSet("status")
+	if ok, code := c.parseFlags(fs, args); !ok {
+		return code
+	}
+	if fs.NArg() != 0 {
+		return c.fail("invalid_args", "click2read status: no admite argumentos posicionales")
+	}
+	if _, err := c.ensureDaemon(); err != nil {
+		return c.fail("daemon_unavailable", "click2read: %v", err)
+	}
+	if c.json {
+		_ = c.outputJSON(map[string]any{"running": true})
+	} else {
+		fmt.Fprintln(c.out, "El motor de Click2Read está activo.")
+	}
+	return ExitOK
+}
+
 // cmdDaemon implementa `click2read daemon` (uso interno: proceso de larga
 // vida; la CLI lo lanza sola cuando hace falta).
 func (c *ctx) cmdDaemon(args []string) int {

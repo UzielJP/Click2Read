@@ -5,16 +5,36 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val releaseVersionName = providers.gradleProperty("click2readVersionName").orElse("1.0.0").get()
+val releaseVersionCode = providers.gradleProperty("click2readVersionCode").orElse("1").get().toInt()
+val signRelease = providers.gradleProperty("click2readSignRelease").orElse("false").get().toBooleanStrict()
+val engineFile = layout.projectDirectory.file("src/main/jniLibs/arm64-v8a/libclick2read.so")
+
+fun requiredSigningValue(name: String): String =
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+        ?: error("Falta la variable de firma $name")
+
 android {
     namespace = "app.click2read.android"
-    compileSdk = 35
+    compileSdk = 36
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
         applicationId = "app.click2read.android"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        targetSdk = 36
+        versionCode = releaseVersionCode
+        versionName = releaseVersionName
+        ndk.abiFilters.add("arm64-v8a")
+    }
+
+    if (signRelease) {
+        signingConfigs.create("playUpload") {
+            storeFile = rootProject.file(requiredSigningValue("CLICK2READ_KEYSTORE"))
+            storePassword = requiredSigningValue("CLICK2READ_STORE_PASSWORD")
+            keyAlias = requiredSigningValue("CLICK2READ_KEY_ALIAS")
+            keyPassword = requiredSigningValue("CLICK2READ_KEY_PASSWORD")
+        }
     }
 
     buildTypes {
@@ -23,6 +43,7 @@ android {
         }
         release {
             isMinifyEnabled = false
+            if (signRelease) signingConfig = signingConfigs.getByName("playUpload")
         }
     }
 
@@ -45,8 +66,14 @@ android {
             useLegacyPackaging = true
             // libclick2read.so ya llega sin símbolos desde Go (-ldflags="-s -w").
             keepDebugSymbols += "**/libclick2read.so"
-            keepDebugSymbols += "**/libclick2read.so"
         }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        // Los APK generados por Play también deben extraer el ejecutable a nativeLibraryDir.
+        variant.packaging.jniLibs.useLegacyPackagingFromBundle.set(true)
     }
 }
 
@@ -67,6 +94,11 @@ val syncBundledPacksAssets by tasks.registering(Sync::class) {
 
 tasks.named("preBuild") {
     dependsOn(syncBundledPacksAssets)
+    doFirst {
+        check(engineFile.asFile.isFile && engineFile.asFile.length() > 0) {
+            "Falta libclick2read.so para arm64-v8a. Compilá el motor con scripts/build-android-apk.sh."
+        }
+    }
 }
 
 kotlin {

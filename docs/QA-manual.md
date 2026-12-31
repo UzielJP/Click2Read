@@ -1,6 +1,6 @@
 # Checklist de QA Manual — Click2Read (PC y Teléfono)
 
-Este documento reúne **todo lo que no puede verificarse automáticamente en modo offline** (interacción visual real en escritorio, túneles en internet, VPS real, instaladores en SO limpios y pruebas en teléfonos físicos Android/iPhone). Cada prueba marca explícitamente cómo ejecutarla y qué resultado exige.
+Este documento reúne **todo lo que no puede verificarse automáticamente en modo offline** (interacción visual real en escritorio, instaladores en SO limpios y pruebas en teléfonos físicos Android/iPhone). Cada prueba marca explícitamente cómo ejecutarla y qué resultado exige.
 
 ---
 
@@ -8,13 +8,9 @@ Este documento reúne **todo lo que no puede verificarse automáticamente en mod
 
 | Área | Ítem no verificado | Motivo | Cuándo se verifica |
 |---|---|---|---|
-| **CI Linux / Docker** | Ejecución completa de `scripts/ci-vps-ssh-e2e.sh` contra contenedor Debian tras el fix `HTTP 000200` (`35158a5`) | Requiere Docker/Linux runner en GitHub Actions | Al hacer `git push` y revisar job `VPS SSH deploy + rollback E2E (Linux)` |
-| **CI Windows** | Ejecución de `TestWindowsFileOpenDialogCOMAvailable` en `windows-latest` (Windows Server 2025 headless) tras `35158a5` | Localmente se probó en Windows desktop (5×10 iteraciones OK) | Al hacer `git push` y revisar job `build + tests (windows-latest)` |
-| **Red real (H3/H4)** | Compartir carpeta por Quick Tunnel real (`POST /share/tunnel/start`) entre 2 dispositivos distintos, long polling, subidas y corte instantáneo | Sin túneles reales ni internet durante desarrollo | Prueba manual PC + teléfono en §3 |
-| **Publicación real** | Publicación real en Cloudflare Quick/Named, Netlify, Vercel, Cloudflare Workers y VPS real con HTTPS Let's Encrypt | Prohibido publicar o abrir túneles sin confirmación | Prueba manual en §5 |
-| **UI Desktop interactiva** | QA visual clic-por-clic de la pestaña **Explorador**, los 21 visores, Modos, Pizarra y Constructor Modular en Edge/Chrome real | Sin suite E2E de navegador sobre la nueva UI Explorador | Prueba manual en §2 |
+| **UI de escritorio** | Lectores con documentos reales, escalas de pantalla, Narrador y operaciones de recuperación interrumpidas | La prueba automatizada del candidato cubre un conjunto acotado de archivos de ejemplo | Prueba manual en §2 |
 | **Instaladores 3 SO** | Instalación limpia y desinstalación en Windows (SmartScreen / `HKCU`), Linux y macOS (`Click2Read.app` / Gatekeeper) | Requiere máquinas limpias de cada SO | Prueba manual en §6 |
-| **Android físico (H6 / Paso 7)** | Compilación APK (`mobile/android-app/`, job CI `android-debug-apk`), ejecución real de `libclick2read.so` en Android 10–15, permisos/modo reducido, 1.000+ fotos, rotación, botón atrás, `MediaSession` y "Abrir con" `content://` | Requiere Android NDK/SDK (no instalados localmente) y teléfono físico | Prueba manual en §7 + runner `ubuntu-latest` en CI |
+| **Android físico** | APK generado desde el AAB, motor nativo, permisos, TalkBack, carpetas con más de 1.000 fotos, rotación, Atrás y «Abrir con» con `content://` | Requiere SDK/NDK y dispositivos de prueba | Prueba manual en §7 y compilación Android en CI |
 | **Paquetes opcionales Paso 9** | Descarga de binarios upstream (`pdf.js` 4.8.69, `SheetJS` 0.20.3, `Tesseract.js` 5.1.1, `ffmpeg.wasm` 0.12.10), cálculo de SHA-256 reales y medición de RAM en Android físico | Trabajo en modo estrictamente offline sin descargas de internet | Al autorizar descarga offline siguiendo `docs/THIRD-PARTY-PACKS.md` §3 |
 | **iPhone físico (H8-03)** | Compilación Xcode, `Files` / Document Picker, `CFBundleDocumentTypes` y audio en segundo plano | Requiere macOS + Xcode + iPhone físico | Prueba manual en §8 |
 
@@ -51,31 +47,11 @@ Probar abrir al menos un archivo real de cada grupo:
 - [ ] **EML, VCF, ICS, TTF/WOFF2, GPX:** previsualizar cada formato; en `.eml`, extraer un adjunto a la carpeta.
 - [ ] **Formato no soportado (`.bin` o `.exe`):** muestra metadatos reales (nombre, tamaño, fecha, tipo) y aviso claro sin intentar ejecutarlo (`FG-104`).
 
-### 2.3 Modos, Pizarra, Temas y Constructor Modular (`H9`, `H10`)
-- [ ] **Modo Música:** reproducir una pista y cambiar de carpeta/pestaña comprobando que la barra inferior sigue sonando sin cortarse.
-- [ ] **Modo Fotos / Lectura / Video:** probar navegación dedicada en cada modo.
-- [ ] **Pizarra Canvas:** dibujar trazos, rectángulo, texto, deshacer y guardar como PNG dentro de la carpeta.
-- [ ] **Temas y densidad:** alternar Claro / Oscuro / Aero / Sepia y Compacta / Cómoda / Amplia; recargar y verificar persistencia.
-- [ ] **Constructor Modular (`🧩 Plantilla`):** armar una plantilla combinando módulos, guardar `.fg-template.json` y exportar HTML autónomo; abrir el HTML exportado **sin internet** (DevTools → Red: 0 peticiones externas).
+### 2.3 Navegación y accesibilidad
 
----
-
-## 3. QA Manual en Red Real — Compartir y Colaborar (`H3` y `H4`)
-
-**Requisitos:** PC con Click2Read + teléfono o segunda PC en otra red (p. ej. datos móviles).
-- [ ] Intentar compartir una carpeta que contenga un `.env` falso con `API_KEY=sk-...`: **debe bloquear** hasta confirmación explícita.
-- [ ] Crear sala con contraseña (≥ 8 caracteres), link de **Ver** y link de **Editar**, y activar túnel público tras la pantalla de confirmación.
-- [ ] Escanear el **QR** desde el teléfono:
-  - [ ] Sin contraseña correcta → rechazado (`401`).
-  - [ ] Tras varios intentos fallidos → bloqueo `429`.
-  - [ ] Con link de **Ver**: puede ver archivos; cualquier intento de editar/subir devuelve `403`.
-  - [ ] Con **"Obligar a seguir"** activo: al cambiar de archivo en la PC, el teléfono actualiza en `< 2 s`; intentar abrir otro archivo por URL directa devuelve `403`.
-  - [ ] Con link de **Editar**: editar texto y subir un archivo en partes; provocar conflicto editando simultáneamente y comprobar que **se conservan ambas versiones** y existe historial.
-- [ ] Pulsar **Expulsar** sobre un invitado: su siguiente acción falla al instante (`401`).
-- [ ] Pulsar **Cerrar sala**: el túnel se detiene y los invitados pierden acceso al instante.
-
----
-
+- [ ] Recorrer Explorador, Lectura, Fotos, Audio y Video con teclado. Comprobar que el foco es visible y vuelve al control que abrió cada diálogo.
+- [ ] Probar tema Aero y Noche con zoom al 200 %. Los nombres largos conservan espacio y las acciones siguen accesibles.
+- [ ] Probar con Narrador una lista vacia, una busqueda sin coincidencias y una operacion de Papelera.
 ## 4. QA Manual — "Abrir con Click2Read" (Paso 4B)
 
 - [ ] **Windows (instalador `HKCU` + desinstalador):**
@@ -92,47 +68,44 @@ Probar abrir al menos un archivo real de cada grupo:
 
 ---
 
-## 5. QA Manual — Publicación Web, QR y Proveedores
-
-- [ ] Desde el Explorador, tocar **Publicar carpeta**: el asistente carga la carpeta elegida, genera vista previa en `127.0.0.1` y publica solo tras confirmación explícita.
-- [ ] En Paso 4 y en **Mis sitios**, tocar el botón **QR** de un sitio encendido y escanearlo desde el teléfono.
-- [ ] Probar al menos 1 publicación estática real (Netlify, Vercel o Cloudflare Workers) y verificar rollback local/remoto.
-- [ ] Probar **Editor Visual de Páginas** (cambiar tema, guardar, actualizar en caliente conservando URL).
-
----
-
 ## 6. QA Manual — Instaladores Limpios (3 SO)
 
 - [ ] **Windows (`dist/Click2Read-setup-windows-amd64.exe`):** instalar en usuario estándar (sin admin), comprobar acceso directo, entrada en *Aplicaciones instaladas* (`HKCU`) y desinstalación limpia con `click2read-uninstall.exe`.
 - [ ] **Linux (`dist/Click2Read-setup-linux-amd64`):** instalar y lanzar desde menú/terminal.
 - [ ] **macOS (`dist/Click2Read-app_macos_arm64.tar.gz`):** abrir `Click2Read.app` y verificar funcionamiento.
 
+### 6.1 Candidato para Microsoft Store
+
+- [ ] Probar el instalador Win32 en Windows limpio con usuario estándar. Abrir, actualizar, desinstalar y comprobar que «Abrir con» se registra y se revierte correctamente.
+- [ ] Si se distribuye el EXE actual, firmar con Authenticode los ejecutables que se incluyen en el instalador antes de empaquetarlos. Firmar también el instalador final y verificar las firmas y sus sellos de tiempo. Probar `-silent` como parámetro de instalación en Partner Center y proporcionar una URL HTTPS directa y versionada al instalador firmado.
+- [ ] Si se adopta MSIX, validar el paquete con Windows App Certification Kit y probar las asociaciones de archivos en ese formato. Microsoft firma el MSIX tras la certificación de la tienda.
+
+[Requisitos de paquetes MSI/EXE](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements) · [Opciones de firma](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options).
+
 ---
 
 ## 7. QA Manual — Teléfono Android Físico (tras Pasos 6 y 7)
 
 - [ ] **Arranque en frío y tamaño APK (Paso 6):** anotar tamaño del APK, tiempo hasta primera pantalla y consumo de RAM en dispositivo real.
-- [ ] **Permisos explicados (`H6-02`):** primero aparece explicación clara; si el usuario niega acceso global, funciona el modo reducido (solo carpetas elegidas) sin cerrarse.
+- [ ] **Primer uso y permisos:** «Abrir un archivo» abre el selector sin pedir acceso global. Cancelar conserva la bienvenida. «Explorar todo el dispositivo» explica el permiso antes de abrir Ajustes. Denegarlo o revocarlo vuelve a dejar disponible la apertura individual.
 - [ ] **Rendimiento 1.000+ fotos (`H6-01`):** abrir carpeta de cámara real con >1.000 imágenes; verificar scroll fluido, miniaturas perezosas y sin OOM.
 - [ ] **Usabilidad táctil:** botones con área táctil ≥ 44 px, rotación vertical/horizontal sin perder estado, botón **Atrás** físico navega dentro de carpetas/visores antes de salir (`H6-05`).
-- [ ] **Audio en segundo plano:** reproducir MP3, bloquear pantalla y controlar pausa/siguiente desde notificación (`MediaSession`).
+- [ ] **Audio y video:** reproducir un archivo y bloquear la pantalla. Comprobar que se pausa sin mostrar una notificacion de servicio. Volver a la app y verificar que se puede reanudar manualmente.
 - [ ] **"Abrir con" / "Compartir con" (`content://`):** abrir imagen, PDF y archivo no soportado desde WhatsApp/Archivos/Descargas; verificar que abre sin pedir `MANAGE_EXTERNAL_STORAGE` y sin exponer el resto del disco.
-- [ ] **Modo invitado en sala:** escanear QR de sala creada en PC y navegar/seguir al presentador desde Android.
 
 ### 7.1 Verificaciones específicas en teléfono físico (Visor limpio, video rápido, botón Atrás, notificación opt-in y salida)
 - [ ] **Doble toque del botón Atrás:** entrar a subcarpeta → pestaña *Recientes* → tocar Atrás rápido dos veces y comprobar que vuelve paso a paso sin cerrar la app de golpe (`navStack` + antirrebote de 550 ms).
-- [ ] **Notificación `127.0.0.1` opt-in:** abrir Click2Read y navegar normalmente por carpetas y archivos verificando que **NO** aparece ninguna notificación persistente. Activar la autorización en *Más › Configuración* o en el popup de salida y comprobar que solo aparece al quedar en segundo plano o reproduciendo audio con la pantalla apagada (y desaparece al volver a primer plano sin música).
 - [ ] **Streaming y seek de video:** abrir un `.mp4`/`.webm`/`.mkv` pesado y saltar al medio/final; verificar arranque rápido y seek inmediato sobre el stack HTTP nativo de Chromium (`click2read_media_tok` + `Range 206`).
 - [ ] **Visor limpio estilo Fotos/Videos (`☰` + `⚙`):** abrir foto, video, PDF, EPUB y HTML aislado tanto desde el explorador como desde *"Abrir con Click2Read"* (`ViewerActivity`). Comprobar que no hay bordes ni barras sobre el archivo, que todas las herramientas están dentro del cajón `☰` y que `⚙` permite ocultar la barra superior (modo inmersivo) y cambiar fondo Automático/Oscuro/Claro.
-- [ ] **Popup de salida y Configuración:** al volver atrás desde la raíz, comprobar que aparece *"Estás saliendo de la app. ¿Deseás mantenerla abierta en segundo plano?"* con **Sí, mantener en segundo plano** / **No, cerrar** y casilla **Conservar decisión y no volver a preguntar**. Luego entrar a *Más › Configuración* y cambiar la preferencia (`Preguntar siempre` / `Mantener en segundo plano` / `Cerrar completamente`), la autorización del aviso `127.0.0.1`, tema (`Aero`/`Menta`/`Grafito`/`Noche`), densidad, extensiones y archivos ocultos.
+- [ ] **Popup de salida y Configuración:** al volver atrás desde la raíz, comprobar que aparece *"Estás saliendo de la app. ¿Deseás mantenerla abierta en segundo plano?"* con **Sí, mantener en segundo plano** / **No, cerrar** y casilla **Conservar decisión y no volver a preguntar**. Luego entrar a *Más › Configuración* y cambiar la preferencia (`Preguntar siempre` / `Mantener en segundo plano` / `Cerrar completamente`), tema (`Aero`/`Menta`/`Grafito`/`Noche`), densidad, extensiones y archivos ocultos.
 - [ ] **Anterior/Siguiente universal y «Visualizar todos los tipos»:** abrir un `.epub` en una carpeta con varios formatos; comprobar que por defecto las flechas `‹`/`›` saltan al siguiente `.epub`, y que al activar el switch **Visualizar todos los tipos** dentro de `☰` las flechas recorren imágenes, EPUB, Excel, Word, PDF, video y audio en orden.
 - [ ] **Pantalla completa nativa de `<video>`:** reproducir un video, tocar el botón fullscreen nativo del reproductor y girar el teléfono; comprobar que oculta barras del sistema, rota en horizontal y vuelve atrás con el botón físico sin cerrar el visor (`FullscreenWebChromeClient`).
 
 ### 7.2 Verificaciones de seguridad y UX de producción (`v1.5.0`)
-- [ ] **Enlaces externos aislados en Android:** abrir un enlace de sala/sitio externo desde la app y comprobar que se abre en el navegador del sistema (Chrome/default), nunca dentro de la WebView principal.
+- [ ] **Enlaces externos aislados en Android:** abrir un enlace externo desde un documento desde la app y comprobar que se abre en el navegador del sistema (Chrome/default), nunca dentro de la WebView principal.
 - [ ] **Selector de archivos y descargas en Android:** probar `<input type="file">` en un visor/herramienta (`ACTION_OPEN_DOCUMENT`) y descargar un archivo desde el explorador confirmando que se guarda en `Descargas/Click2Read/` con toast.
 - [ ] **Teclado y objetivos táctiles ≥ 44 px:** enfocar búsqueda/campos de texto y verificar que `.m-bottom-nav` se oculta automáticamente y reaparece al cerrar el teclado; comprobar breadcrumbs clicables y persistencia de *Recientes* al cerrar y reabrir.
-- [ ] **Editor visual y `.docx` aislados en PC:** comprobar que las vistas previas de `.docx` no permiten ejecución de scripts (`<iframe sandbox="">`), que `.xhtml`/`.gpx`/`.xml` aplican `CSP: sandbox` y que el Editor visual abre en un puerto efímero aislado distinto al de la UI.
+- [ ] **Documentos aislados en PC:** comprobar que las vistas previas de `.docx` no permiten ejecución de scripts (`<iframe sandbox="">`), que `.xhtml`/`.gpx`/`.xml` aplican `CSP: sandbox`.
 - [ ] **Cierre de modales con `Escape`:** abrir un visor (ej. PDF), abrir un diálogo encima y presionar `Escape`; comprobar que se cierra únicamente el diálogo superior y el visor permanece abierto.
 
 ### 7.3 Verificaciones táctiles y de lectores universales en teléfono físico

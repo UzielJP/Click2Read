@@ -23,7 +23,7 @@ type shareTunnel struct {
 	done      chan struct{}
 }
 
-func (d *Daemon) registerExplorerAndShareRoutes(mux *http.ServeMux) {
+func (d *Daemon) registerExplorerRoutes(mux *http.ServeMux) {
 	// Explorador local (H1, H2, H5, H7)
 	mux.HandleFunc("/explorer/list", d.handleExplorerList)
 	mux.HandleFunc("/explorer/search", d.handleExplorerSearch)
@@ -75,8 +75,10 @@ func (d *Daemon) registerExplorerAndShareRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/explorer/docs/legacy", d.handleExplorerReadLegacyDoc)
 	mux.HandleFunc("/explorer/packs", d.handleExplorerPacksList)
 	mux.HandleFunc("/explorer/packs/file", d.handleExplorerPacksFile)
+	mux.HandleFunc("/qr", d.handleQR)
+}
 
-	// Compartir carpetas (H3 y H4) + generador QR (H3-02, H8-02)
+func (d *Daemon) registerShareRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/share/scan", d.handleShareScan)
 	mux.HandleFunc("/share/create", d.handleShareCreate)
 	mux.HandleFunc("/share/list", d.handleShareList)
@@ -89,7 +91,6 @@ func (d *Daemon) registerExplorerAndShareRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/share/tunnel/start", d.handleShareTunnelStart)
 	mux.HandleFunc("/share/tunnel/stop", d.handleShareTunnelStop)
 	mux.HandleFunc("/share/tunnel/status", d.handleShareTunnelStatus)
-	mux.HandleFunc("/qr", d.handleQR)
 }
 
 func (d *Daemon) openExplorer(root string) (*explorer.Store, error) {

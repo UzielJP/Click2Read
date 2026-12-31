@@ -1,0 +1,199 @@
+/* Edición rápida — compact, opaque reading surface under an Aero header. */
+dialog.qe {
+  --ink: #074244;
+  --paper: #fbfaf3;
+  --ice: #e5f2e9;
+  --edge: #92cabd;
+  position: fixed;
+  inset: 0 0 auto;
+  margin: 0 auto;
+  padding: 0;
+  width: min(100%, 960px);
+  height: 100vh;
+  max-width: 100%;
+  max-height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  border: none;
+  box-shadow: 0 20px 85px #173a3c44;
+  overflow: hidden;
+  font: 15px/1.35 system-ui, sans-serif;
+  box-sizing: border-box;
+}
+.qe::backdrop { background: #143c3e88; }
+.qe[open] { display: flex; flex-direction: column; }
+.qe [hidden] { display: none !important; }
+.qe * { box-sizing: border-box; }
+.qe-head, .qe-tools, .qe-warn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  flex: none;
+  background: var(--ice);
+}
+.qe-head {
+  padding-top: max(6px, env(safe-area-inset-top));
+  background: linear-gradient(#fff, #e4f1e8);
+  border-bottom: 1px solid var(--edge);
+  color: #074346;
+}
+.qe-title { min-width: 0; flex: 1; text-align: center; }
+.qe-title strong { display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.qe-title small { font-size: 11px; letter-spacing: .06em; opacity: .78; }
+.qe button, .qe input {
+  font: inherit;
+  font-weight: 550;
+  color: inherit;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 13px;
+  border: 1px solid var(--edge);
+  padding: 5px 10px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.qe input { font-size: 16px; width: 100%; min-width: 0; cursor: text; }
+.qe-head button:first-child { background: transparent; border-color: transparent; }
+.qe-head button:last-child {
+  background: linear-gradient(#27857b, #136a68);
+  color: white;
+  border-color: #116665;
+  box-shadow: inset 0 1px 1px #ffffff99;
+}
+.qe button:disabled { opacity: .55; cursor: default; }
+.qe button:active { box-shadow: inset 0 2px 6px #0b595c44; }
+.qe :focus-visible { outline: 3px solid #48a292; outline-offset: -3px; }
+.qe-tools { overflow-x: auto; padding-bottom: max(6px, env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); }
+.qe-tools { gap: 2px; scrollbar-width: thin; background: linear-gradient(var(--paper), var(--ice)); }
+.qe-tools button { flex: none; background: transparent; border-color: transparent; border-radius: 9px; font: 600 16px/1.2 Consolas, monospace; }
+.qe-tools button:first-child { font: 600 14px system-ui; color: var(--ink); background: var(--ice); }
+.qe-tools button:is(:nth-child(2), :nth-child(3)) { font: 22px system-ui; }
+.qe-tools button:hover { background: var(--ice); }
+.qe-tools button:nth-child(4) { border-inline-start-color: var(--edge); border-radius: 0; }
+.qe-find { display: grid; grid-template-columns: 1fr 44px 70px 44px; gap: 5px; padding: 5px; background: var(--ice); }
+.qe-find input:nth-child(5) { grid-column: 1; }
+.qe-find button:nth-child(6) { grid-column: 2 / 4; }
+.qe-warn { flex-wrap: wrap; }
+.qe-warn span { flex: 1; }
+.qe-warn button:last-child { background: #a42a23; color: white; }
+.qe-status { padding: 6px 14px; font-size: 12px; opacity: .85; overflow-wrap: anywhere; max-height: 4em; overflow: auto; }
+.qe-sheet textarea:focus-visible { outline: none; }
+.qe-sheet:focus-within { box-shadow: inset 0 2px #65bcaf; }
+.qe[data-kind="prose"] .qe-sheet { font: calc(17px * var(--ui-scale, 1))/1.65 system-ui, sans-serif; }
+.qe[data-kind="prose"] textarea {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  padding: 18px clamp(14px, 5vw, 56px) 36px;
+}
+.qe[data-kind="prose"] .qe-lines { display:none; }
+.qe-sheet textarea, .qe-mirror, .qe-lines { padding-top: 18px; }
+.qe-mirror .v-pre { min-height: 0; }
+.qe-mirror .tok-kw { color: #1a746e; }
+.qe-mirror .tok-str { color: #006b60; }
+.qe-preview:focus-visible { outline-offset: -2px; outline-width: 1px; }
+.qe-preview { flex: 1; min-height: 0; overflow: auto; padding: 16px clamp(16px, 5vw, 54px); }
+.qe-preview .v-md-doc { color: var(--ink); font-size: calc(17px * var(--ui-scale, 1)); }
+.qe-preview:not([hidden]) ~ .qe-tools button:not([aria-pressed]) { display: none; }
+.qe-tools button[aria-pressed] { font: 600 14px system-ui; }
+.qe-tools button[aria-pressed=true] { background: var(--ice); }
+.qe-tools button[aria-pressed] + button + button { font: 22px system-ui; }
+.qe input::placeholder { color: var(--ink); opacity: .75; }
+.qe .qe-mirror .v-pre { background: transparent; border: none; border-radius: 0; }
+.qe-sheet textarea { -webkit-text-size-adjust: none; }
+.qe-tools button:focus-visible { outline-offset: -3px; }
+@media (min-width: 760px) {
+  dialog.qe { margin-top: 4vh; max-height: 92vh; border-radius: 20px; border: 1px solid var(--edge); }
+  .qe-tools { justify-content: safe center; }
+  .qe-head { padding: 10px 18px; }
+  .qe-sheet { margin: 0 12px; }
+}
+@media (max-width: 360px) {
+  .qe-head { gap: 2px; padding-inline: 4px; }
+  .qe-head button { padding-inline: 7px; font-size: 14px; }
+  .qe-find button { padding-inline: 4px; font-size: 14px; }
+}
+.qe-sheet {
+  --gutter: 4ch;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  font: calc(16px * var(--ui-scale, 1))/1.6 Consolas, monospace;
+}
+.qe-sheet textarea, .qe-mirror, .qe-lines, .qe-mirror .v-pre {
+  font: inherit !important;
+  font-variant-ligatures: none !important;
+  letter-spacing: normal !important;
+  text-align: left;
+  tab-size: 4;
+  white-space: pre !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 12px 10px 36px;
+}
+.qe-sheet textarea, .qe-mirror {
+  position: absolute;
+  inset: 0 0 0 var(--gutter);
+  width: calc(100% - var(--gutter));
+  height: 100%;
+  resize: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  caret-color: var(--ink);
+}
+.qe-lines {
+  width: var(--gutter);
+  height: 100%;
+  text-align: right;
+  background: var(--paper);
+  opacity: .68;
+  border-right: 1px solid var(--edge);
+  padding-inline: 0 0.7ch;
+  color: var(--ink);
+  user-select: none;
+  overflow: hidden;
+}
+.qe-mirror { visibility: hidden; pointer-events: none; overflow: hidden; }
+.qe-mirror .v-pre { padding: 0 !important; width: max-content; max-width: none; overflow: visible; }
+.qe-mirror span { font-weight: normal !important; font-style: normal !important; }
+.qe-rich .qe-mirror { visibility: visible; }
+.qe-rich textarea { color: transparent; }
+.qe-rich textarea::selection { background: #5fb5a255; color: transparent; }
+.qe-mirror .tok-com { color: #3d6a65; }
+html[data-click2read-theme="night"] dialog.qe {
+  --ink: #ebf4ec; --paper: #123234; --ice: #0f3f41; --edge: #38746d;
+}
+html[data-click2read-theme="night"] .qe-head { background: linear-gradient(#0b595c, #153c3e); color: white; }
+html[data-click2read-theme="night"] .qe-mirror .tok-kw { color: #95d7c3; }
+html[data-click2read-theme="night"] .qe-mirror .tok-str { color: #a6eec7; }
+html[data-click2read-theme="night"] .qe-mirror .tok-num { color: #ffc18c; }
+html[data-click2read-theme="night"] .qe-mirror .tok-com { color: #9dcec4; }
+@media (forced-colors: active) {
+  .qe-rich .qe-mirror { visibility: hidden; }
+  .qe-rich textarea { color: CanvasText; }
+}
+@media (max-height: 380px) {
+  .qe-head, .qe-tools { padding-block: 1px; }
+  .qe-find { gap: 2px; padding: 2px; }
+  .qe-find input, .qe-find button { min-height: 38px; }
+  .qe-title small { display: none; }
+  .qe-status { padding-block: 1px; }
+}
+
+.qe-footer { display:flex; flex:none; align-items:center; justify-content:space-between; gap:4px; font-size:12px; color:var(--ink);font-variant-numeric:tabular-nums }
+.qe-position { flex:none; padding:6px 0 6px 12px; opacity:.85 }
+.qe-footer .qe-status { margin-left:auto; text-align:right }
+.qe-preview:not([hidden]) ~ .qe-footer .qe-position {display:none}
+.qe-sheet:focus-within { box-shadow:none; background:linear-gradient(#61b6a414,#61b6a414) 0 var(--active-y,-200px)/100% 1lh no-repeat }
+.qe-lines { background:var(--ice); border-right:1px solid var(--edge) }
+.qe-head button:last-child { border-radius:22px; background:linear-gradient(#238077,#136a68); color:white; box-shadow:none }
+.qe-title small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.qe-head button:first-child { color:var(--ink) }
+.qe .qe-mirror .tok-kw { color:#6942a7 }
+@media(max-height:390px){.qe-footer:has(.qe-position:not([hidden])) .qe-position{display:none}.qe-footer .qe-status{padding:2px 10px}}

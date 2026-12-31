@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Click2Read · Tres propuestas para Android</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 35% 0,#fff,transparent 67%),#e2edf1;color:#133e50;font:14px 'Segoe UI',sans-serif;min-height:100vh}main{max-width:1140px;margin:auto;padding:30px 24px}header,nav,.row,.line,.bar,.dock,aside,.find{display:flex;align-items:center}header{gap:13px;margin-bottom:25px}header img{width:46px}h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.6px}header p,small{color:#547383}header div{flex:1}button,input{font:inherit;color:inherit;border:0;background:none}button{cursor:pointer}button:hover{background:#48b9d729}button:focus-visible,input:focus-visible{outline:2px solid #1598bf;outline-offset:-3px}header button{border-radius:25px;padding:11px 16px;border:1px solid #a8c4cc;background:#ffffffb0;font-weight:600}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}h2{font-size:18px;font-weight:650;letter-spacing:-.3px;display:flex;gap:9px;align-items:center;margin:0 2px 12px}h2 i{border-radius:9px;background:#153f50;color:white;font:600 13px/28px 'Segoe UI';width:28px;text-align:center}h2 small{font-size:12px;margin-left:auto;font-weight:600}
+.phone{border:1px solid #abc7d0;box-shadow:0 12px 26px #18496314,0 2px 4px #13435410;border-radius:26px;overflow:hidden;position:relative;background:#fff;height:590px;display:flex;flex-direction:column;--accent:#08678e;--line:#e3edf1;--muted:#597484;--glass:linear-gradient(168deg,#ffffff 5%,#e8f9ff 55%,#cfeff6);--active:linear-gradient(#31a4cc,#0985b3 47%,#017099 51%,#008eb7);--paper:#fff}
+.phone svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.bar{background:var(--glass);padding:4px 6px;height:56px}.bar b{font-size:17px;letter-spacing:-.4px;flex:1}.bar button,.dock button,.find button{min-width:46px;height:48px;display:grid;place-items:center;border-radius:14px;color:var(--accent)}.bar b small{font-size:11px;font-weight:500;display:block;color:var(--muted)}.strip{display:flex;align-items:center;height:48px;padding:0 8px;gap:4px;background:var(--paper);border-bottom:1px solid var(--line);overflow:auto;scrollbar-width:none}.strip button{white-space:nowrap;font-size:13px;font-weight:600;padding:0 10px;height:44px;position:relative;z-index:1}.strip .chosen{color:white}.strip .chosen:before{content:"";position:absolute;inset:6px 0;background:var(--active);border-radius:16px;z-index:-1}
+.list{flex:1;min-height:0;overflow:auto;scrollbar-width:none}.row{text-align:left;padding:0 12px;gap:11px;width:100%;height:62px;border-bottom:1px solid var(--line)}.row div{flex:1;min-width:0}.row strong,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row strong{font-size:14px;font-weight:600}.row small{font-size:12px;margin-top:3px;color:var(--muted)}.row>svg{color:var(--muted);width:17px}.file{display:grid;place-items:center;width:38px;height:40px;border-radius:11px;font-size:10px;font-weight:750;color:var(--tone);background:linear-gradient(#ffffffcc,transparent),var(--tint);border:1px solid #0001;box-shadow:inset 0 1px #fff;position:relative}.file:after{content:"";width:14px;height:2px;position:absolute;bottom:7px;border-radius:2px;background:currentColor;opacity:.4}.file:has(svg):after{display:none}.file:has(svg){background:none;border:0;box-shadow:none}.file svg{fill:#94d8f2;color:#48a6cd;stroke-width:1.1;width:35px;height:35px}.dock{height:58px;justify-content:space-evenly;border-top:1px solid var(--line);background:var(--glass)}.dock button{gap:2px;padding:5px 12px;font-weight:600;font-size:11px;color:var(--muted)}.dock button.on{color:var(--accent);background:#39bce61c}
+.find{border-radius:17px;flex:1;background:var(--paper);border:1px solid #84bac980;padding-left:10px;min-width:0}.find input{width:0;flex:1;padding:0 8px;height:43px}.find svg{width:18px}.B .bar{height:60px;gap:3px}.B .row{height:56px}.B .dock{margin:6px 8px 9px;border-radius:20px;border:1px solid #81bfc562;box-shadow:0 3px 12px #24576715}.B .dock button{padding-inline:9px}.B .row>svg{width:14px}.C .bar{background:var(--paper)}.C .strip{background:var(--glass);height:48px}.C .strip button{flex:1}.C .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:9px;grid-auto-rows:128px;background:var(--line)}.C .row{height:100%;padding:11px;flex-direction:column;border-radius:16px;align-items:flex-start;background:var(--paper);position:relative;justify-content:space-between;gap:6px}.C .row div{flex:0 0 auto;width:100%}.C .row>svg{position:absolute;right:12px;top:14px}.C .file{height:54px;width:49px;font-size:12px}.C .file svg{width:48px;height:48px}.C .file:after{bottom:11px}.C .row:hover{outline:2px solid #129aba}.sheet{position:absolute;inset:auto 6px 6px;z-index:3;background:var(--paper);border-radius:20px;padding:12px;box-shadow:0 0 0 900px #10344350,0 -5px 30px #17384919}.sheet button{width:100%;height:46px;border-radius:12px;text-align:left;padding-left:16px}.sheet b{display:block;padding:10px 15px}.sheet .done{color:var(--accent);font-weight:650}.note{margin:16px 3px 0;line-height:1.55;font-size:14px;color:#375c6a}.note b{color:#133e50}.dark .phone{--glass:linear-gradient(160deg,#193e54,#103245);--paper:#112c3d;--muted:#abc8d3;--line:#244555;--accent:#74d9f7;background:var(--paper);color:#f4fcfe}.dark input::placeholder{color:#a1bcc8}.dark .file:not(:has(svg)){background:var(--tint)}[hidden]{display:none!important}
+@media(max-width:970px){section{grid-template-columns:1fr}main{max-width:425px;padding:20px 12px}header img{width:33px}h1{font-size:18px}header{gap:8px}header button{padding:9px}header p{font-size:12px}}
+</style>
+<main><header><img src="../assets/click2read/app/click2read-app-128.png" alt=""><div><h1>Click2Read · Explorador</h1><p>Propuestas para Android con archivos de ejemplo</p></div><button id="night">Modo oscuro</button></header><section></section></main>
+<script>
+const icons={folder:'M2 6q0-2 2-2h5l2 2h9q2 0 2 2v10q0 2-2 2H4q-2 0-2-2z M2 9h20',search:'M17 17l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',sort:'M7 20V4l-4 4M7 4l4 4m6-4v16l4-4m-4 4-4-4',more:'M4 12h.3m7.5 0h.4m7.5 0h.3',recent:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',star:'M12 2l3 6.5 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3L7 14.5l-5-5 7-1Z',plus:'M5 12h14M12 5v14',filter:'M3 6h5m4 0h9M3 17h10m4 0h4M8 4h4v4H8zM13 15h4v4h-4z',right:'M9 6l6 6-6 6',x:'M6 6l12 12M6 18L18 6'}
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'" style="stroke-width:'+(k==='more'?3.5:1.8)+'"/></svg>'
+const btn=(k,label,show=false)=>'<button data-k="'+k+'" aria-label="'+label+'">'+icon(k)+(show?label:'')+'</button>'
+const data=[['Cámara','Carpeta','346 fotos'],['Descargas','Carpeta','62 archivos'],['Apuntes de física','PDF','2,4 MB'],['Atardecer','JPG','3,1 MB'],['Diseño de interfaces','EPUB','841 KB'],['Gastos de viaje','XLS','63 KB'],['Guía de estudio','DOC','280 KB'],['Lago del sur','JPG','4,6 MB'],['Notas del proyecto','TXT','14 KB'],['Plan del semestre','PDF','1,2 MB'],['Vacaciones','JPG','3,9 MB']]
+const colors={PDF:['#a64137','#fce0db'],JPG:['#037b70','#cbf2e7'],EPUB:['#7951aa','#eaddfc'],XLS:['#29724e','#d0efd8'],DOC:['#1661af','#d8eaff'],TXT:['#556e84','#dae6ec'],Carpeta:['','']}
+const input='<div class="find">'+icon('search')+'<input aria-label="Buscar archivos" placeholder="Buscar archivos">'+btn('x','Cerrar búsqueda')+'</div>'
+const filters=['Todos','Imágenes','PDF','Docs','Libros']
+const proposals=[
+['A','Dos filas','104 px','<b>Archivos</b>'+btn('search','Buscar')+btn('sort','Ordenar')+btn('more','Más'),'Los filtros quedan a mano.','La lupa abre el campo de búsqueda en la misma fila.'],
+['B','Una fila','60 px',input.replace(btn('x','Cerrar búsqueda'),'')+btn('filter','Filtros')+btn('sort','Ordenar'),'Más espacio para leer nombres.','Los filtros se abren desde abajo y la búsqueda siempre está visible.'],
+['C','Biblioteca','104 px','<b>Biblioteca<small>Almacenamiento interno</small></b>'+btn('search','Buscar')+btn('more','Más'),'Tarjetas y secciones.','Sirve para explorar visualmente. Los nombres largos se leen mejor en lista.']]
+for(const [id,title,px,tools,lead,desc] of proposals){
+ const article=document.createElement('article')
+ article.innerHTML='<h2><i>'+id+'</i>'+title+'<small>'+px+'</small></h2><div class="phone '+id+'"><div class="bar">'+tools+'</div><div class="strip" '+(id==='B'?'hidden':'')+'></div><div class="list"></div><div class="dock">'+btn('folder','Explorar',true)+btn('recent','Recientes',true)+btn('star','Favoritos',true)+(id==='B'?btn('more','Más',true):'')+'</div><div class="sheet" hidden></div></div><p class="note"><b>'+lead+'</b> '+desc+'</p>'
+ document.querySelector('section').append(article)
+ const find=x=>article.querySelector(x),sheet=find('.sheet'),bar=find('.bar')
+ let filter='Todos',tab='folder',q='',sort='Original'
+ const render=()=>{
+ const types={Imágenes:['JPG'],PDF:['PDF'],Docs:['DOC','PDF','TXT','XLS'],Libros:['EPUB']}
+ const picks=id==='C'?['Todos','Imágenes','Docs','Libros']:filters
+ find('.strip').innerHTML=picks.map(t=>'<button data-type="'+t+'" class="'+(t===filter?'chosen':'')+'">'+t+'</button>').join('')
+ find('.dock').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===tab))
+ if(id==='B'){find('input').placeholder=filter==='Todos'?'Buscar archivos':filter;find('[data-k=filter]').style.background=filter==='Todos'?'':'#46bfe642'}
+ const rows=data.filter(([name,type],i)=>(tab==='folder'||(tab==='star'?[1,4,6]:[2,3,5,7,8]).includes(i))&&(!types[filter]||types[filter].includes(type))&&name.toLowerCase().includes(q.toLowerCase()))
+ if(sort!=='Original')rows.sort((a,b)=>a[0].localeCompare(b[0],'es')*(sort==='Z a A'?-1:1))
+ find('.list').innerHTML=rows.map(([name,type,size])=>'<button class="row" data-name="'+name+'"><span class="file" style="--tone:'+colors[type][0]+';--tint:'+colors[type][1]+'">'+(type==='Carpeta'?icon('folder'):type)+'</span><div><strong>'+name+'</strong><small>'+size+(type==='Carpeta'?'':' · '+type)+'</small></div>'+icon(type==='Carpeta'?'right':'more')+'</button>').join('')||'<p style="padding:18px">Sin resultados</p>'
+ }
+ const menu=(title,items=[])=>{sheet.hidden=false;sheet.innerHTML='<b>'+title+'</b>'+items.map(x=>'<button data-opt="'+x+'">'+x+'</button>').join('')+'<button class="done" data-k="done">Cerrar</button>'}
+ article.oninput=e=>{q=e.target.value;render()}
+ article.onclick=e=>{
+ const b=e.target.closest('button');if(!b){sheet.hidden=true;return}
+ const {k,type,opt,name}=b.dataset;sheet.hidden=true
+ if(k==='search'){bar.innerHTML=input;find('input').focus()}
+ if(k==='x'){bar.innerHTML=tools;q=''}
+ if(k==='filter')menu('Tipo de archivo',filters)
+ if(k==='sort'||k==='more')menu('Ordenar archivos',['Original','A a Z','Z a A'])
+ if(name)menu(name+' · Archivo de ejemplo')
+ if(type||filters.includes(opt))filter=type||opt
+ if(opt&&!filters.includes(opt))sort=opt
+ if(['folder','recent','star'].includes(k)){tab=k;filter='Todos';q='';if(find('input'))find('input').value=''}
+ render()
+ }
+ render()
+}
+document.getElementById('night').onclick=e=>{e.target.textContent=document.body.classList.toggle('dark')?'Modo claro':'Modo oscuro'}
+</script></html>

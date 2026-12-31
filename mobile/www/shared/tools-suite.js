@@ -48,30 +48,14 @@
   // ==========================================================================
 
   function registerDefaultSendToTargets() {
-    Click2ReadSendTo.registerTarget({
-      id: 'encrypt',
-      label: 'Cifrar (.c2renc)',
-      icon: '🔒',
-      description: 'Cifrar copia con AES-256-GCM sin tocar el original',
-      accepts: () => true,
-      handler: (payload) => openEncryptor({ payload, root: payload.root })
-    });
-    Click2ReadSendTo.registerTarget({
-      id: 'decrypt',
-      label: 'Descifrar .c2renc',
-      icon: '🔓',
-      description: 'Restaurar archivo cifrado con C2RENC01 v1',
-      accepts: (p) => String(p.name || p.relPath || '').toLowerCase().endsWith('.c2renc') || !p.mime || p.mime === 'application/octet-stream',
-      handler: (payload) => openEncryptor({ payload, root: payload.root })
-    });
-    Click2ReadSendTo.registerTarget({
-      id: 'redactor',
-      label: 'Tapar datos (Redactor)',
-      icon: '🖍️',
-      description: 'Ocultar datos sensibles y exportar PNG plano sin EXIF',
-      accepts: (p) => String(p.mime || '').startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(String(p.name || p.relPath || '')),
-      handler: (payload) => openRedactor({ payload, root: payload.root })
-    });
+    if (renderEncryptorPanel) {
+      Click2ReadSendTo.registerTarget({
+        id: 'decrypt',
+        label: 'Abrir copia cifrada',
+        accepts: (p) => /\.c2renc$/i.test(p.name || p.relPath || ''),
+        handler: (payload) => openEncryptor({ payload, root: payload.root })
+      });
+    }
     Click2ReadSendTo.registerTarget({
       id: 'subtitles',
       label: 'Editor de subtítulos',
@@ -106,14 +90,6 @@
       }
     });
     Click2ReadSendTo.registerTarget({
-      id: 'base64',
-      label: 'Base64 (Dev Tools)',
-      icon: '🧰',
-      description: 'Convertir contenido a Base64 offline',
-      accepts: () => true,
-      handler: (payload) => openDevTools({ tab: 'base64', payload, root: payload.root })
-    });
-    Click2ReadSendTo.registerTarget({
       id: 'pdf',
       label: 'Herramientas PDF',
       icon: '📕',
@@ -125,20 +101,6 @@
           global.dispatchEvent(new CustomEvent('click2read:send-to:pdf', { detail: payload }));
         }
         return { forwarded: 'pdf', name: payload.name || '' };
-      }
-    });
-    Click2ReadSendTo.registerTarget({
-      id: 'share',
-      label: 'Compartir en Sala / QR',
-      icon: '🔗',
-      description: 'Abrir panel de Salas y QR para compartir con confirmación',
-      accepts: () => true,
-      handler: (payload) => {
-        Click2ReadSendTo.emit('share-requested', payload);
-        if (global.Click2ReadExplorer && typeof global.Click2ReadExplorer.setMode === 'function') {
-          global.Click2ReadExplorer.setMode('share');
-        }
-        return { forwarded: 'share', name: payload.name || '' };
       }
     });
   }
@@ -179,17 +141,13 @@
     const sections = [
       ['batch', '✏ Renombrado masivo', renderBatchRenamePanel],
       ['dups', '🔍 Duplicados', renderDuplicatesPanel],
-      ['crypto', '🔒 Cifrado .c2renc', renderEncryptorPanel],
-      ['redact', '🖍️ Tapar datos', renderRedactorPanel],
       ['subs', '💬 Subtítulos', renderSubtitlePanel],
-      ['rec', '🎙 Grabador', renderRecorderPanel],
       ['tags', '★ Etiquetas', renderTagsBar],
-      ['dev', '🧰 Dev Tools', renderDevToolsPanel]
     ];
     let active = o.section || 'batch';
     let currentCleanup = null;
 
-    return openOverlayModal('Utilidades locales Click2Read', (body) => {
+    return openOverlayModal('Utilidades locales Fider', (body) => {
       const nav = el('div', 'filter-chips');
       const host = el('div');
       body.append(nav, host);
@@ -226,8 +184,9 @@
     },
     api: ToolsAPI,
     sendTo: Click2ReadSendTo,
-    openHub, openBatchRename, openDuplicates, openEncryptor, openRedactor,
-    openSubtitleEditor, openRecorder, openTagsManager, openDevTools,
+    openHub, openBatchRename, openDuplicates,
+    openEncryptor: renderEncryptorPanel ? openEncryptor : undefined,
+    openSubtitleEditor, openTagsManager,
     renderBatchRenamePanel, renderDuplicatesPanel, renderEncryptorPanel, renderRedactorPanel,
     renderSubtitlePanel, renderRecorderPanel, renderTagsBar, renderDevToolsPanel, detectRecorderSupport,
     computeBatchRenamePreview, applyBatchRenameRule, transformCase, validateBatchFileName,

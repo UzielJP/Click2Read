@@ -526,16 +526,7 @@ func writeJSONAtomic0600(dstPath string, v any) error {
 		return err
 	}
 	if err := os.Rename(tmpName, dstPath); err != nil {
-		if _, serr := os.Stat(dstPath); serr == nil {
-			if rerr := os.Remove(dstPath); rerr != nil {
-				return rerr
-			}
-			if err2 := os.Rename(tmpName, dstPath); err2 != nil {
-				return err2
-			}
-		} else {
-			return err
-		}
+		return err
 	}
 	_ = os.Chmod(dstPath, 0o600)
 	cleanup = false

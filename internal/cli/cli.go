@@ -76,6 +76,8 @@ func RunWithContext(runCtx context.Context, args []string, stdin io.Reader, stdo
 		return c.cmdExplore(cmdArgs)
 	case "doctor":
 		return c.cmdDoctor(cmdArgs)
+	case "status":
+		return c.cmdStatus(cmdArgs)
 	case "daemon":
 		return c.cmdDaemon(cmdArgs)
 	case "version", "--version", "-v":
@@ -164,13 +166,14 @@ func usage(w io.Writer) {
 
 Uso:
   click2read explore <subcmd> [--json]   explorador y utilidades locales (list, search, hash, split, join, zip, unzip, strip-meta, pdf-rotate, pdf-split, pdf-merge, qr)
-  click2read doctor [--fix] [--json]     revisa entorno local (puertos 127.0.0.1, permisos y binarios opcionales para salas QR)
+  click2read doctor [--json]             revisa el entorno local y los permisos
+  click2read status [--json]            inicia el motor local si hace falta y comprueba que responde
   click2read version                     muestra la versión
   click2read daemon                      uso interno: proceso local de larga vida
 
 Flags comunes:
   --json          salida JSON estable con schemaVersion
-  --json-stream   eventos de progreso en tiempo real (doctor --fix)
+  --json-stream   eventos de progreso en tiempo real (doctor)
   --help          esta ayuda
 
 Códigos de salida: 0 éxito, 1 error, 2 requiere confirmación.

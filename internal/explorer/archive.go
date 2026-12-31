@@ -387,7 +387,9 @@ func (s *Store) ExtractZip(zipRelPath, destRelDir string, opts ExtractOptions) (
 			if !opts.Overwrite {
 				return ExtractResult{}, fmt.Errorf("%w: %s", ErrConflict, targetRel)
 			}
-			_, _ = s.backupFileLocked(targetAbs, targetRel, "local", "respaldo antes de extraer ZIP")
+			if _, err := s.backupFileLocked(targetAbs, targetRel, "local", "respaldo antes de extraer ZIP"); err != nil {
+				return ExtractResult{}, err
+			}
 		}
 		if err := os.MkdirAll(filepath.Dir(targetAbs), 0o755); err != nil {
 			return ExtractResult{}, err
@@ -438,7 +440,9 @@ func (s *Store) CreateZip(relPaths []string, destRelZip string, overwrite bool) 
 		if !overwrite {
 			return Entry{}, ErrConflict
 		}
-		_, _ = s.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de sobrescribir ZIP")
+		if _, err := s.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de sobrescribir ZIP"); err != nil {
+			return Entry{}, err
+		}
 	}
 	if err := os.MkdirAll(filepath.Dir(dstAbs), 0o755); err != nil {
 		return Entry{}, err
@@ -540,14 +544,7 @@ func (s *Store) CreateZip(relPaths []string, destRelZip string, overwrite bool) 
 	}
 
 	if err := os.Rename(tmpName, dstAbs); err != nil {
-		if _, serr := os.Stat(dstAbs); serr == nil {
-			_ = os.Remove(dstAbs)
-			if err2 := os.Rename(tmpName, dstAbs); err2 != nil {
-				return Entry{}, err2
-			}
-		} else {
-			return Entry{}, err
-		}
+		return Entry{}, err
 	}
 	cleanup = false
 	info, err := os.Stat(dstAbs)

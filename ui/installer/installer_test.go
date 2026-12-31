@@ -151,7 +151,7 @@ func TestWizardServerSecurityAndInstallFlow(t *testing.T) {
 	// GET / renderiza la interfaz visual Click2Read con la configuración embebida.
 	recRoot := httptest.NewRecorder()
 	h.ServeHTTP(recRoot, httptest.NewRequest(http.MethodGet, "http://127.0.0.1/", nil))
-	if recRoot.Code != http.StatusOK || !strings.Contains(recRoot.Body.String(), srv.Token()) || !strings.Contains(recRoot.Body.String(), "Click2Read") {
+	if recRoot.Code != http.StatusOK || !strings.Contains(recRoot.Body.String(), srv.Token()) || !strings.Contains(recRoot.Body.String(), "Fider") {
 		t.Fatalf("GET / inesperado: code=%d", recRoot.Code)
 	}
 

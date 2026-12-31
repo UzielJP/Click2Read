@@ -304,11 +304,11 @@ test('WCAG contrast checker, paleta de colores y generador PNG Favicon (sin EXIF
 
 test('Click2ReadSendTo filtra destinos por tipo y enruta payloads sin descargar/subir', async () => {
   const imgTargets = Click2ReadSendTo.listTargets({ name: 'foto.png', mime: 'image/png' }).map((x) => x.id);
-  assert.ok(imgTargets.includes('redactor'));
-  assert.ok(imgTargets.includes('encrypt'));
+  assert.ok(!imgTargets.includes('redactor'));
+  assert.ok(!imgTargets.includes('encrypt'));
   assert.ok(imgTargets.includes('pdf'));
   assert.ok(imgTargets.includes('save-copy'));
-  assert.ok(imgTargets.includes('share'));
+  assert.ok(!imgTargets.includes('share'));
 
   const srtTargets = Click2ReadSendTo.listTargets({ name: 'peli.srt', mime: 'text/plain' }).map((x) => x.id);
   assert.ok(srtTargets.includes('subtitles'));

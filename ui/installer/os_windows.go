@@ -114,26 +114,26 @@ func CreateShortcuts(targetDir string, opts Options) error {
 $s1.TargetPath = %s
 $s1.WorkingDirectory = %s
 $s1.IconLocation = %s
-$s1.Description = 'Click2Read — Explorador y lector universal offline'
+$s1.Description = 'Fider — Explorador y lector universal offline'
 $s1.Save()
-`, psQuote(filepath.Join(startDir, "Click2Read.lnk")), psQuote(uiExe), psQuote(targetDir), psQuote(icoLoc)))
+`, psQuote(filepath.Join(startDir, "Fider.lnk")), psQuote(uiExe), psQuote(targetDir), psQuote(icoLoc)))
 
 		b.WriteString(fmt.Sprintf(`$s2 = $wsh.CreateShortcut(%s)
 $s2.TargetPath = %s
 $s2.WorkingDirectory = %s
 $s2.IconLocation = %s
-$s2.Description = 'Desinstalar Click2Read'
+$s2.Description = 'Desinstalar Fider'
 $s2.Save()
-`, psQuote(filepath.Join(startDir, "Desinstalar Click2Read.lnk")), psQuote(uninstExe), psQuote(targetDir), psQuote(uninstIcoLoc)))
+`, psQuote(filepath.Join(startDir, "Desinstalar Fider.lnk")), psQuote(uninstExe), psQuote(targetDir), psQuote(uninstIcoLoc)))
 	}
 
 	if opts.DesktopShortcut {
 		b.WriteString(fmt.Sprintf(`$desk = [Environment]::GetFolderPath('Desktop')
-$sd = $wsh.CreateShortcut((Join-Path $desk 'Click2Read.lnk'))
+$sd = $wsh.CreateShortcut((Join-Path $desk 'Fider.lnk'))
 $sd.TargetPath = %s
 $sd.WorkingDirectory = %s
 $sd.IconLocation = %s
-$sd.Description = 'Click2Read — Explorador y lector universal offline'
+$sd.Description = 'Fider — Explorador y lector universal offline'
 $sd.Save()
 `, psQuote(uiExe), psQuote(targetDir), psQuote(icoLoc)))
 	}
@@ -166,7 +166,7 @@ func RegisterUninstall(targetDir, version string, sizeKB int) error {
 	uninstExe := filepath.Join(targetDir, "click2read-uninstall.exe")
 	icoPath := filepath.Join(targetDir, "icon.ico")
 	entries := [][]string{
-		{"add", uninstallRegKey, "/v", "DisplayName", "/t", "REG_SZ", "/d", "Click2Read", "/f"},
+		{"add", uninstallRegKey, "/v", "DisplayName", "/t", "REG_SZ", "/d", "Fider", "/f"},
 		{"add", uninstallRegKey, "/v", "DisplayVersion", "/t", "REG_SZ", "/d", version, "/f"},
 		{"add", uninstallRegKey, "/v", "Publisher", "/t", "REG_SZ", "/d", "Click2Read", "/f"},
 		{"add", uninstallRegKey, "/v", "InstallLocation", "/t", "REG_SZ", "/d", targetDir, "/f"},
@@ -217,8 +217,8 @@ func RunUninstall(targetDir string, removeUserData bool, skipOS bool) error {
 		StopRunningInDir(targetDir)
 		// Quitar accesos directos de Click2Read (sin tocar Click2Read)
 		_ = os.RemoveAll(filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Click2Read"))
-		_ = os.Remove(filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Click2Read.lnk"))
-		_ = runHiddenPS(`$desk = [Environment]::GetFolderPath('Desktop'); Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $desk 'Click2Read.lnk')`)
+		_ = os.Remove(filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Fider.lnk"))
+		_ = runHiddenPS(`$desk = [Environment]::GetFolderPath('Desktop'); Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $desk 'Fider.lnk')`)
 		// Quitar clave de "Aplicaciones instaladas" y asociaciones HKCU de "Abrir con"
 		_ = UnregisterOpenWith(targetDir)
 		_ = runHidden("reg.exe", "delete", uninstallRegKey, "/f")

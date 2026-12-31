@@ -405,7 +405,7 @@
     async saveBinaryCopy(root, relPath, bytes, note) {
       const b64 = bytesToBase64(bytes);
       if (global.Click2ReadAdapter && typeof global.Click2ReadAdapter.saveBinary === 'function') {
-        return global.Click2ReadAdapter.saveBinary(root, relPath, b64, { note: note || 'copia generada por Click2Read' });
+        return global.Click2ReadAdapter.saveBinary(root, relPath, b64, { note: note || 'copia generada por Fider' });
       }
       return localFetch('/api/explorer/save-binary', {
         method: 'POST',
@@ -425,7 +425,7 @@
           content,
           expectedVersion: o.expectedVersion || '',
           keepConflictCopy: !!o.keepConflictCopy,
-          note: o.note || 'edición desde Click2Read Tools'
+          note: o.note || 'edición desde Fider'
         }
       });
     },

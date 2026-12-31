@@ -50,6 +50,16 @@ func TestListItemCountFolderSizeAndCategoryGroups(t *testing.T) {
 		t.Fatalf("Docs ItemCount esperado=2, obtenido=%+v", docsEntry)
 	}
 
+	quick, err := st.List("", ListOptions{SortBy: "name", SkipFolderCounts: true})
+	if err != nil || quick.Total != listRes.Total || len(quick.Entries) != len(listRes.Entries) {
+		t.Fatalf("listado sin recuentos: %+v, %v", quick, err)
+	}
+	for i, e := range quick.Entries {
+		if e.Name != listRes.Entries[i].Name || (e.IsDir && e.ItemCount != -1) {
+			t.Fatalf("orden o conteo incorrecto: %+v", e)
+		}
+	}
+
 	// FolderSize calcula recursivamente peso y conteos.
 	fsRes, err := st.FolderSize(context.Background(), "Docs", 1000)
 	if err != nil {
@@ -59,7 +69,7 @@ func TestListItemCountFolderSizeAndCategoryGroups(t *testing.T) {
 		t.Fatalf("FolderSize inesperado: %+v", fsRes)
 	}
 
-	// Search con grupo "docs" incluye pdf + office + markdown.
+	// Search con grupo "docs" incluye office + markdown, sin PDF.
 	docsSearch, err := st.Search(context.Background(), SearchOptions{
 		Category: "docs",
 		SortBy:   "size",
@@ -68,7 +78,7 @@ func TestListItemCountFolderSizeAndCategoryGroups(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if docsSearch.Total != 3 || docsSearch.Entries[0].Name != "informe.pdf" {
+	if docsSearch.Total != 2 || docsSearch.Entries[0].Name != "tabla.xlsx" || docsSearch.Entries[1].Name != "notas.md" {
 		t.Fatalf("Search category=docs inesperado: %+v", docsSearch)
 	}
 
@@ -172,7 +182,7 @@ func TestSearchBFSAndroidSkipAndNoFoldersInTypeFilters(t *testing.T) {
 		want int
 	}{
 		{"pdf", 1},
-		{"docs", 2},
+		{"docs", 1},
 		{"audio", 1},
 		{"video", 1},
 	} {

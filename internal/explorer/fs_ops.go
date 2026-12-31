@@ -37,12 +37,20 @@ func (s *Store) List(relDir string, opts ListOptions) (ListResult, error) {
 			childRel = cleanDir + "/" + name
 		}
 		// Si es symlink, verificar que el destino no escape de la carpeta raíz (H1-07).
+		if lazyMetadata(opts.snapshot, opts.SortBy) && de.Type()&os.ModeSymlink == 0 {
+			all = append(all, Entry{Name: name, RelPath: childRel, IsDir: de.IsDir(), Ext: strings.ToLower(filepath.Ext(name))})
+			continue
+		}
+		var info os.FileInfo
+		var ierr error
 		if de.Type()&os.ModeSymlink != 0 {
 			if _, _, rerr := s.Resolve(childRel); rerr != nil {
 				continue
 			}
+			info, ierr = os.Stat(filepath.Join(absDir, name))
+		} else {
+			info, ierr = de.Info()
 		}
-		info, ierr := os.Stat(filepath.Join(absDir, name))
 		if ierr != nil {
 			continue
 		}
@@ -52,6 +60,9 @@ func (s *Store) List(relDir string, opts ListOptions) (ListResult, error) {
 	sortEntries(all, opts.SortBy, opts.Desc)
 	offset, limit := normalizePagination(opts.Offset, opts.Limit)
 	total := len(all)
+	if opts.snapshot {
+		limit = total
+	}
 	if offset > total {
 		offset = total
 	}
@@ -64,6 +75,10 @@ func (s *Store) List(relDir string, opts ListOptions) (ListResult, error) {
 	// Contar elementos inmediatos únicamente en las carpetas visibles de esta página (rápido, sin recursión).
 	for i := range pageEntries {
 		if pageEntries[i].IsDir {
+			if opts.SkipFolderCounts {
+				pageEntries[i].ItemCount = -1
+				continue
+			}
 			pageEntries[i].ItemCount = countImmediateItems(filepath.Join(absDir, pageEntries[i].Name), 5000)
 		}
 	}
@@ -218,9 +233,13 @@ func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, e
 		extFilter = "." + extFilter
 	}
 	catFilter := strings.ToLower(strings.TrimSpace(opts.Category))
+	allowed := expandCategoryFilter(catFilter)
 	maxScanned := opts.MaxScanned
 	if maxScanned <= 0 {
 		maxScanned = 500000
+		if opts.snapshot {
+			maxScanned = int(^uint(0) >> 1)
+		}
 	}
 
 	type dirNode struct {
@@ -263,41 +282,64 @@ func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, e
 			if cur.rel != "" {
 				childRel = cur.rel + "/" + name
 			}
-			childAbs := filepath.Join(cur.abs, name)
+			if !de.IsDir() && de.Type()&os.ModeSymlink == 0 {
+				if q != "" && !strings.Contains(strings.ToLower(childRel), q) {
+					continue
+				}
+				ext := strings.ToLower(filepath.Ext(name))
+				if allowed != nil || extFilter != "" {
+					if extFilter != "" && ext != extFilter {
+						continue
+					}
+					if allowed != nil {
+						cat, _, _, _, _, _ := classifyFormat(ext, name, false)
+						if !categoryMatches(allowed, cat, ext) {
+							continue
+						}
+					}
+				}
+				if opts.MinSize <= 0 && lazyMetadata(opts.snapshot, opts.SortBy) {
+					matches = append(matches, Entry{Name: name, RelPath: childRel, Ext: ext})
+					continue
+				}
+			}
 			// Nunca seguir symlinks que escapen de Root ni caer en ciclos de symlinks.
 			if de.Type()&os.ModeSymlink != 0 {
 				if _, _, serr := s.Resolve(childRel); serr != nil {
 					continue
 				}
 				// No descender recursivamente en directorios symlink para evitar ciclos.
-				info, ierr := os.Stat(childAbs)
+				info, ierr := os.Stat(filepath.Join(cur.abs, name))
 				if ierr != nil || info.IsDir() {
 					continue
 				}
 				e := buildEntry(name, childRel, info)
-				if entryMatchesSearch(e, q, extFilter, catFilter, opts.MinSize, opts.FilesOnly) {
+				if entryMatchesSearch(e, q, extFilter, allowed, opts.MinSize, opts.FilesOnly) {
 					matches = append(matches, e)
 				}
 				continue
 			}
 
-			info, ierr := de.Info()
-			if ierr != nil {
-				continue
-			}
-			if info.IsDir() {
+			if de.IsDir() {
 				if shouldSkipRootSystemDir(startRel, childRel, name) {
 					continue
 				}
-				next := dirNode{abs: childAbs, rel: childRel}
+				next := dirNode{abs: filepath.Join(cur.abs, name), rel: childRel}
 				if isDeferredSearchDir(name) {
 					deferredQueue = append(deferredQueue, next)
 				} else {
 					primaryQueue = append(primaryQueue, next)
 				}
+				if opts.FilesOnly || allowed != nil || extFilter != "" || opts.MinSize > 0 {
+					continue
+				}
+			}
+			info, ierr := de.Info()
+			if ierr != nil {
+				continue
 			}
 			e := buildEntry(name, childRel, info)
-			if entryMatchesSearch(e, q, extFilter, catFilter, opts.MinSize, opts.FilesOnly) {
+			if entryMatchesSearch(e, q, extFilter, allowed, opts.MinSize, opts.FilesOnly) {
 				matches = append(matches, e)
 			}
 		}
@@ -309,6 +351,9 @@ func (s *Store) Search(ctx context.Context, opts SearchOptions) (SearchResult, e
 	sortEntries(matches, opts.SortBy, opts.Desc)
 	offset, limit := normalizePagination(opts.Offset, opts.Limit)
 	total := len(matches)
+	if opts.snapshot {
+		limit = total
+	}
 	if offset > total {
 		offset = total
 	}
@@ -339,17 +384,11 @@ func expandCategoryFilter(catFilter string) map[string]bool {
 		switch tok {
 		case "":
 		case "docs", "documents", "documentos":
-			out["pdf"] = true
-			out["office"] = true
-			out["markdown"] = true
+			out["docs"] = true
 		case "code", "codigo", "texto":
-			out["text"] = true
-			out["markdown"] = true
-			out["data"] = true
-			out["web"] = true
+			out["code"] = true
 		case "other", "otros":
-			out["binary"] = true
-			out["extra"] = true
+			out["other"] = true
 		default:
 			out[tok] = true
 		}
@@ -360,8 +399,34 @@ func expandCategoryFilter(catFilter string) map[string]bool {
 	return out
 }
 
-func entryMatchesSearch(e Entry, q, extFilter, catFilter string, minSize int64, filesOnly bool) bool {
-	if e.IsDir && (filesOnly || extFilter != "" || minSize > 0 || catFilter != "") {
+// The visible filters partition files independently of the viewer used to open them.
+func filterBucket(cat, ext string) string {
+	switch ext {
+	case ".svg", ".svgz", ".dng", ".cr2", ".nef", ".arw", ".jxl", ".heics", ".heifs":
+		return "image"
+	case ".mobi", ".azw", ".azw3", ".fb2", ".djvu", ".kfx":
+		return "ebook"
+	case ".txt", ".pages", ".key", ".numbers", ".ott", ".odg":
+		return "docs"
+	}
+	switch cat {
+	case "office", "markdown":
+		return "docs"
+	case "text", "web", "data":
+		return "code"
+	case "binary", "extra":
+		return "other"
+	default:
+		return cat
+	}
+}
+
+func categoryMatches(allowed map[string]bool, cat, ext string) bool {
+	return allowed[filterBucket(cat, ext)] || allowed[cat]
+}
+
+func entryMatchesSearch(e Entry, q, extFilter string, allowed map[string]bool, minSize int64, filesOnly bool) bool {
+	if e.IsDir && (filesOnly || extFilter != "" || minSize > 0 || allowed != nil) {
 		return false
 	}
 	if extFilter != "" && strings.ToLower(e.Ext) != extFilter {
@@ -370,8 +435,8 @@ func entryMatchesSearch(e Entry, q, extFilter, catFilter string, minSize int64, 
 	if minSize > 0 && e.Size < minSize {
 		return false
 	}
-	if allowed := expandCategoryFilter(catFilter); allowed != nil {
-		if !allowed[strings.ToLower(e.Category)] {
+	if allowed != nil {
+		if !categoryMatches(allowed, e.Category, e.Ext) {
 			return false
 		}
 	}
@@ -492,8 +557,7 @@ func (s *Store) copyLocked(dstStore *Store, srcRel, dstRel string, overwrite boo
 	if err != nil {
 		return ConflictInfo{}, err
 	}
-	sameStore := dstStore == s || strings.EqualFold(filepath.Clean(dstStore.root), filepath.Clean(s.root))
-	if sameStore && cleanSrc == cleanDst {
+	if srcAbs == dstAbs {
 		return ConflictInfo{TargetRelPath: cleanDst, Exists: true}, ErrConflict
 	}
 	srcInfo, err := os.Stat(srcAbs)
@@ -508,12 +572,18 @@ func (s *Store) copyLocked(dstStore *Store, srcRel, dstRel string, overwrite boo
 		}
 	}
 
-	if ci, exists := statConflict(dstAbs, cleanDst); exists {
+	ci, exists := statConflict(dstAbs, cleanDst)
+	if exists {
 		if !overwrite {
 			return ci, ErrConflict
 		}
+		if srcInfo.IsDir() != ci.IsDir {
+			return ci, errors.New("el origen y el destino deben ser del mismo tipo para copiar con reemplazo")
+		}
 		if !ci.IsDir {
-			_, _ = dstStore.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de copiar")
+			if _, err := dstStore.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de copiar"); err != nil {
+				return ConflictInfo{}, err
+			}
 		}
 	}
 
@@ -521,10 +591,22 @@ func (s *Store) copyLocked(dstStore *Store, srcRel, dstRel string, overwrite boo
 		return ConflictInfo{}, err
 	}
 	if srcInfo.IsDir() {
-		if err := copyDirSafe(srcAbs, dstAbs); err != nil {
+		stage, err := os.MkdirTemp(filepath.Dir(dstAbs), ".click2read-copy-*")
+		if err != nil {
 			return ConflictInfo{}, err
 		}
-		return ConflictInfo{}, nil
+		defer os.RemoveAll(stage)
+		prepared := filepath.Join(stage, "incoming")
+		if exists {
+			// Preserve the established merge behavior without writing into the destination during the copy.
+			if err := copyDirectory(dstAbs, prepared, false); err != nil {
+				return ConflictInfo{}, err
+			}
+		}
+		if err := copyDirectory(srcAbs, prepared, true); err != nil {
+			return ConflictInfo{}, err
+		}
+		return ConflictInfo{}, replacePath(prepared, dstAbs, true)
 	}
 	if err := copyFileAtomic(srcAbs, dstAbs); err != nil {
 		return ConflictInfo{}, err
@@ -568,8 +650,18 @@ func (s *Store) moveLocked(dstStore *Store, srcRel, dstRel string, overwrite boo
 	if err != nil {
 		return ConflictInfo{}, err
 	}
-	sameStore := dstStore == s || strings.EqualFold(filepath.Clean(dstStore.root), filepath.Clean(s.root))
-	if (sameStore && cleanSrc == cleanDst) || strings.EqualFold(filepath.Clean(srcAbs), filepath.Clean(dstAbs)) {
+	if srcAbs == dstAbs {
+		name := filepath.Base(cleanDst)
+		if cleanSrc != cleanDst && strings.EqualFold(filepath.Base(srcAbs), name) && filepath.Base(srcAbs) != name {
+			dir, parked, err := parkPath(srcAbs)
+			if err != nil {
+				return ConflictInfo{}, err
+			}
+			if err := os.Rename(parked, filepath.Join(filepath.Dir(srcAbs), name)); err != nil {
+				return ConflictInfo{}, rollBackPath(dir, parked, srcAbs, err)
+			}
+			_ = os.Remove(dir)
+		}
 		return ConflictInfo{}, nil
 	}
 	srcInfo, err := os.Stat(srcAbs)
@@ -589,10 +681,9 @@ func (s *Store) moveLocked(dstStore *Store, srcRel, dstRel string, overwrite boo
 			return ci, ErrConflict
 		}
 		if !ci.IsDir {
-			_, _ = dstStore.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de mover/renombrar")
-		}
-		if err := os.RemoveAll(dstAbs); err != nil {
-			return ConflictInfo{}, err
+			if _, err := dstStore.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de mover/renombrar"); err != nil {
+				return ConflictInfo{}, err
+			}
 		}
 	}
 

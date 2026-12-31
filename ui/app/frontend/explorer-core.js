@@ -345,6 +345,35 @@
   }
 
   // Cálculo de ventana visible para listas virtualizadas (1.000+ archivos sin saturar DOM).
+  // Keep the rows under the pointer and keyboard focus mounted across scroll events.
+  function createRowWindow(host, buildRow, releaseRow) {
+    const before = document.createElement('div');
+    const after = document.createElement('div');
+    before.style.flex = after.style.flex = 'none';
+    host.append(before, after);
+    const rows = new Map();
+    return ({ start, end, padTop, padBottom }) => {
+      before.style.height = padTop + 'px';
+      after.style.height = padBottom + 'px';
+      for (const [index, row] of rows) {
+        if (index < start || index >= end) {
+          releaseRow?.(row);
+          row.remove();
+          rows.delete(index);
+        }
+      }
+      let next = after;
+      for (let i = end - 1; i >= start; i--) {
+        if (!rows.has(i)) {
+          const row = buildRow(i);
+          host.insertBefore(row, next);
+          rows.set(i, row);
+        }
+        next = rows.get(i);
+      }
+    };
+  }
+
   function computeVisibleWindow(total, scrollTop, rowHeight, viewportHeight, overscan) {
     const count = Math.max(0, Math.floor(Number(total) || 0));
     const rh = Math.max(1, Number(rowHeight) || 48);
@@ -354,7 +383,7 @@
     if (count === 0) {
       return { start: 0, end: 0, padTop: 0, padBottom: 0, totalHeight: 0 };
     }
-    const first = Math.floor(st / rh);
+    const first = Math.min(count - 1, Math.floor(st / rh));
     const visible = Math.ceil(vh / rh);
     const start = Math.max(0, first - over);
     const end = Math.min(count, first + visible + over);
@@ -553,6 +582,35 @@
     return '<!doctype html><html lang="es"><head><meta charset="utf-8">' + headInject + '</head><body>' + stripped + '</body></html>';
   }
 
+  function renderFormatChoices(host, choices, selected, choose) {
+    host.replaceChildren();
+    const all = { id: '', label: 'Todos los formatos', count: choices.reduce((n, item) => n + item.count, 0) };
+    for (const item of [all, ...choices]) {
+      if (item.id && !item.count && selected !== item.id) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'format-option';
+      button.dataset.format = item.id;
+      button.setAttribute('aria-pressed', String(selected === item.id));
+      const badge = document.createElement('span');
+      badge.className = 'format-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.textContent = item.hint?.split(' ')[0].slice(0, 4) || '☰';
+      const label = document.createElement('span');
+      label.textContent = item.label;
+      if (item.hint && item.hint !== item.label) {
+        const hint = document.createElement('small');
+        hint.textContent = item.hint;
+        label.append(hint);
+      }
+      const count = document.createElement('span');
+      count.textContent = String(item.count);
+      button.append(badge, label, count);
+      button.onclick = () => choose(item.id);
+      host.append(button);
+    }
+  }
+
   const FILTER_CATEGORIES = [
     { id: '', label: 'Todos' },
     { id: 'image', label: 'Imágenes' },
@@ -652,6 +710,18 @@
     return 'Anteriores';
   }
 
+  function remapRecentPaths(entries, root, source, destination, destinationRoot = root) {
+    return entries.flatMap((entry) => {
+      const relPath = entry.relPath || '';
+      if ((entry._root || root) !== root || (relPath !== source && !relPath.startsWith(source + '/'))) {
+        return [entry];
+      }
+      if (!destination) return [];
+      const next = destination + relPath.slice(source.length);
+      return [{ ...entry, _root: destinationRoot, relPath: next, absPath: '', name: next.split('/').pop() }];
+    });
+  }
+
   return {
     fmtSize,
     iconFor,
@@ -666,6 +736,7 @@
     computeGPXStats,
     parseMarkdownBlocks,
     parseMarkdownInline,
+    createRowWindow,
     computeVisibleWindow,
     computeContainRect,
     computeTableAutoFitScale,
@@ -674,11 +745,13 @@
     buildViewerQueue,
     VIEWER_EXT_MAP,
     FILTER_CATEGORIES,
+    renderFormatChoices,
     SORT_PRESETS,
     parseSortPreset,
     friendlyFileBadge,
     friendlyFileTypeLabel,
     formatFolderMeta,
-    dateGroupLabel
+    dateGroupLabel,
+    remapRecentPaths
   };
 });

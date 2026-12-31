@@ -96,6 +96,7 @@ type batchRenameRecord struct {
 	BatchID   string            `json:"batchId"`
 	CreatedAt string            `json:"createdAt"`
 	Root      string            `json:"root"`
+	Pending   bool              `json:"pending,omitempty"`
 	Undone    bool              `json:"undone"`
 	UndoneAt  string            `json:"undoneAt,omitempty"`
 	Pairs     []batchRenamePair `json:"pairs"`
@@ -330,24 +331,29 @@ func (s *Store) BatchRenameApply(req BatchRenameRequest) (BatchRenameApplyResult
 		})
 	}
 
-	if err := s.executeTwoPhaseRenamesLocked(batchID, pairs); err != nil {
-		return BatchRenameApplyResult{Items: preview.Items, Conflicts: []BatchRenameConflict{}}, err
-	}
-
 	rec := batchRenameRecord{
 		BatchID:   batchID,
 		CreatedAt: time.Now().UTC().Format(time.RFC3339Nano),
 		Root:      s.root,
-		Undone:    false,
+		Pending:   true,
 		Pairs:     pairs,
 	}
-	if err := writeJSONAtomic0600(filepath.Join(batchDir, batchID+".json"), rec); err != nil {
+	recPath := filepath.Join(batchDir, batchID+".json")
+	if err := writeJSONAtomic0600(recPath, rec); err != nil {
+		return BatchRenameApplyResult{}, fmt.Errorf("no se pudo guardar el registro antes de renombrar: %w", err)
+	}
+	if err := s.executeTwoPhaseRenamesLocked(batchID, pairs); err != nil {
+		return BatchRenameApplyResult{BatchID: batchID, Items: preview.Items, Conflicts: []BatchRenameConflict{}},
+			fmt.Errorf("no se pudo completar el lote %s; se conservó el registro de recuperación: %w", batchID, err)
+	}
+	rec.Pending = false
+	if err := writeJSONAtomic0600(recPath, rec); err != nil {
 		return BatchRenameApplyResult{
 			BatchID:      batchID,
 			RenamedCount: len(pairs),
 			Items:        preview.Items,
 			Conflicts:    []BatchRenameConflict{},
-		}, fmt.Errorf("renombrado aplicado pero no se pudo guardar registro undo: %w", err)
+		}, fmt.Errorf("renombrado aplicado; no se pudo finalizar el registro del lote %s: %w", batchID, err)
 	}
 
 	return BatchRenameApplyResult{
@@ -377,6 +383,9 @@ func (s *Store) BatchRenameUndo(batchID string) (BatchRenameUndoResult, error) {
 	var rec batchRenameRecord
 	if err := json.Unmarshal(raw, &rec); err != nil {
 		return BatchRenameUndoResult{}, fmt.Errorf("registro de lote corrupto: %w", err)
+	}
+	if rec.Pending {
+		return BatchRenameUndoResult{}, errors.New("este lote requiere revisar el registro de recuperación antes de deshacer")
 	}
 	if rec.Undone {
 		return BatchRenameUndoResult{}, errors.New("este lote de renombrado ya fue deshecho")

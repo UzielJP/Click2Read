@@ -28,36 +28,6 @@ builds:
     ldflags:
       - -s -w -X click2read/internal/cli.Version={{.Version}} -X click2read/internal/daemon.Version={{.Version}}
 
-  - id: click2read-legacy
-    main: ./cmd/click2read
-    binary: click2read
-    env:
-      - CGO_ENABLED=0
-    goos:
-      - linux
-      - darwin
-      - windows
-    goarch:
-      - amd64
-      - arm64
-    ldflags:
-      - -s -w -X click2read/internal/cli.Version={{.Version}} -X click2read/internal/daemon.Version={{.Version}}
-
-  - id: click2read-legacy
-    main: ./cmd/click2read
-    binary: click2read
-    env:
-      - CGO_ENABLED=0
-    goos:
-      - linux
-      - darwin
-      - windows
-    goarch:
-      - amd64
-      - arm64
-    ldflags:
-      - -s -w -X click2read/internal/cli.Version={{.Version}} -X click2read/internal/daemon.Version={{.Version}}
-
   - id: click2read-ui
     dir: ui
     main: ./cmd/click2read-ui
@@ -89,14 +59,12 @@ builds:
 
 archives:
   - id: cli
-    builds:
+    ids:
       - click2read
-      - click2read-legacy
-      - click2read-legacy
-    format: tar.gz
+    formats: [tar.gz]
     format_overrides:
       - goos: windows
-        format: zip
+        formats: [zip]
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     files:
       - LICENSE
@@ -108,16 +76,14 @@ archives:
       - README.es.md
 
   - id: desktop-app
-    builds:
+    ids:
       - click2read
-      - click2read-legacy
-      - click2read-legacy
       - click2read-ui
       - click2read-ui-windows
-    format: tar.gz
+    formats: [tar.gz]
     format_overrides:
       - goos: windows
-        format: zip
+        formats: [zip]
     name_template: "{{ .ProjectName }}-app_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     files:
       - LICENSE

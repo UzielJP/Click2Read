@@ -6,20 +6,10 @@ import (
 	"click2read/internal/doctor"
 )
 
-// Inyectables para tests sin red.
-var (
-	doctorRunFunc = doctor.Run
-	doctorFixFunc = doctor.Fix
-)
-
-// cmdDoctor implementa `click2read doctor [--fix] [--json] [--json-stream]`.
+// cmdDoctor implementa `click2read doctor [--json] [--json-stream]`.
 func (c *ctx) cmdDoctor(args []string) int {
-	var (
-		fix        bool
-		jsonStream bool
-	)
+	var jsonStream bool
 	fs := c.newFlagSet("doctor")
-	fs.BoolVar(&fix, "fix", false, "descarga cloudflared si falta")
 	fs.BoolVar(&jsonStream, "json-stream", false, "emitir eventos de progreso en formato NDJSON (un evento por línea)")
 	if ok, code := c.parseFlags(fs, args); !ok {
 		return code
@@ -28,31 +18,9 @@ func (c *ctx) cmdDoctor(args []string) int {
 	if jsonStream {
 		c.emitStream("check", "started", "Revisando requisitos del entorno", nil, nil)
 	}
-	checks := doctorRunFunc()
+	checks := doctor.Run()
 	if jsonStream {
 		c.emitStream("check", "ok", "Revisión inicial completada", map[string]any{"checks": checks}, nil)
-	}
-
-	if fix {
-		if jsonStream {
-			c.emitStream("fix", "started", "Verificando o descargando cloudflared", nil, nil)
-		}
-		ch, err := doctorFixFunc()
-		if err == nil {
-			if jsonStream {
-				c.emitStream("fix", "ok", "cloudflared listo: "+ch.Detail, map[string]any{"check": ch}, nil)
-			}
-			checks = doctorRunFunc()
-		} else {
-			if jsonStream {
-				c.emitStream("fix", "error", "No se pudo reparar cloudflared: "+err.Error(), nil, &cliErrorBody{
-					Code:    "doctor_fix_failed",
-					Message: err.Error(),
-				})
-			} else if !c.json {
-				fmt.Fprintf(c.errOut, "click2read doctor --fix: %v\n", err)
-			}
-		}
 	}
 
 	allOK := true
@@ -83,7 +51,7 @@ func (c *ctx) cmdDoctor(args []string) int {
 		if !allOK {
 			payload["error"] = cliErrorBody{
 				Code:    "doctor_failed",
-				Message: "faltan requisitos; probá `click2read doctor --fix`",
+				Message: "faltan requisitos",
 			}
 		}
 		_ = c.outputJSON(payload)
@@ -102,8 +70,8 @@ func (c *ctx) cmdDoctor(args []string) int {
 			}
 			fmt.Fprintln(c.out, line)
 		}
-		if !allOK && !fix {
-			fmt.Fprintln(c.errOut, "click2read doctor: faltan requisitos; probá `click2read doctor --fix`.")
+		if !allOK {
+			fmt.Fprintln(c.errOut, "click2read doctor: faltan requisitos.")
 		}
 	}
 	if !allOK {

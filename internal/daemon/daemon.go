@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"click2read/internal/explorer"
 	"click2read/internal/packs"
 	"click2read/internal/roomtunnel"
 	"click2read/internal/secrets"
@@ -28,10 +29,11 @@ import (
 // Version y APIVersion permiten a la CLI y la app detectar incompatibilidades.
 var Version = "dev"
 
-const APIVersion = 1
+const APIVersion = 2
 
 // Options configura el demonio (tests inyectan fábricas falsas).
 type Options struct {
+	EnableSharing   bool                                         // Reservado para pruebas internas de colaboración.
 	TunnelFactory   func(mode string) (roomtunnel.Tunnel, error) // nil => túneles efímeros reales para salas
 	Secrets         *secrets.Store                               // nil => almacén local
 	PacksPublicKey  ed25519.PublicKey                            // nil => clave pública de fábrica/estado
@@ -40,12 +42,14 @@ type Options struct {
 
 // Daemon es el proceso de larga vida de Click2Read.
 type Daemon struct {
-	opts     Options
-	stateDir string
-	token    string
-	port     int
-	pid      int
-	http     *http.Server
+	mobilePages explorer.PageCache
+	mobileIndex explorer.MobileIndex
+	opts        Options
+	stateDir    string
+	token       string
+	port        int
+	pid         int
+	http        *http.Server
 
 	mu       sync.Mutex
 	shares   *share.Manager
@@ -84,16 +88,20 @@ func New(opts Options) (*Daemon, error) {
 	if secStore == nil {
 		secStore = secrets.OpenForStateDir(stateDir)
 	}
-	return &Daemon{
-		opts:     opts,
-		stateDir: stateDir,
-		token:    hex.EncodeToString(buf),
-		pid:      os.Getpid(),
-		shares:   share.NewManager(),
-		shareMgr: newShareManager(),
-		secrets:  secStore,
-		logs:     newLogStore(filepath.Join(stateDir, "logs"), 500),
-	}, nil
+	d := &Daemon{
+		opts:        opts,
+		stateDir:    stateDir,
+		mobileIndex: explorer.MobileIndex{Dir: os.Getenv("CLICK2READ_INDEX_DIR")},
+		token:       hex.EncodeToString(buf),
+		pid:         os.Getpid(),
+		secrets:     secStore,
+		logs:        newLogStore(filepath.Join(stateDir, "logs"), 500),
+	}
+	if opts.EnableSharing {
+		d.shares = share.NewManager()
+		d.shareMgr = newShareManager()
+	}
+	return d, nil
 }
 
 // Run escucha en 127.0.0.1 y sirve la API de Click2Read hasta que ctx se cancele.
@@ -135,8 +143,8 @@ func (d *Daemon) Run(ctx context.Context) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = d.http.Shutdown(shutdownCtx)
-	d.stopAllShareTunnels()
 	if d.shares != nil {
+		d.stopAllShareTunnels()
 		d.shares.CloseAll()
 	}
 	d.logs.add("", "demonio detenido")

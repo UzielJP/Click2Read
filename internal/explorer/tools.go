@@ -194,8 +194,13 @@ func (s *Store) JoinFiles(partRelPaths []string, destRelPath, expectedSHA256 str
 	if err != nil {
 		return Entry{}, "", err
 	}
-	if _, serr := os.Stat(dstAbs); serr == nil && !overwrite {
-		return Entry{}, "", ErrConflict
+	if _, serr := os.Stat(dstAbs); serr == nil {
+		if !overwrite {
+			return Entry{}, "", ErrConflict
+		}
+		if _, err := s.backupFileLocked(dstAbs, cleanDst, "local", "respaldo antes de unir archivos"); err != nil {
+			return Entry{}, "", err
+		}
 	}
 	if err := os.MkdirAll(filepath.Dir(dstAbs), 0o755); err != nil {
 		return Entry{}, "", err
@@ -241,14 +246,7 @@ func (s *Store) JoinFiles(partRelPaths []string, destRelPath, expectedSHA256 str
 	}
 
 	if err := os.Rename(tmpName, dstAbs); err != nil {
-		if _, serr := os.Stat(dstAbs); serr == nil {
-			_ = os.Remove(dstAbs)
-			if err2 := os.Rename(tmpName, dstAbs); err2 != nil {
-				return Entry{}, gotSHA, err2
-			}
-		} else {
-			return Entry{}, gotSHA, err
-		}
+		return Entry{}, gotSHA, err
 	}
 	cleanup = false
 	entry, err := s.Stat(cleanDst)

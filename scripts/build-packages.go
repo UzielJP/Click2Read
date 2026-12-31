@@ -51,10 +51,10 @@ func main() {
 
 	distDir := filepath.Join(rootDir, "dist")
 	must(os.MkdirAll(distDir, 0o755))
-	// Limpiar artefactos de escritorio sin borrar los APK Android existentes en dist/.
+	// Limpiar artefactos de escritorio conservando los builds Android.
 	if entries, err := os.ReadDir(distDir); err == nil {
 		for _, ent := range entries {
-			if !ent.IsDir() && strings.EqualFold(filepath.Ext(ent.Name()), ".apk") {
+			if !ent.IsDir() && isAndroidArtifact(ent.Name()) {
 				continue
 			}
 			must(os.RemoveAll(filepath.Join(distDir, ent.Name())))
@@ -114,7 +114,7 @@ func main() {
 	}
 	if entries, err := os.ReadDir(distDir); err == nil {
 		for _, ent := range entries {
-			if !ent.IsDir() && strings.EqualFold(filepath.Ext(ent.Name()), ".apk") {
+			if !ent.IsDir() && isAndroidArtifact(ent.Name()) {
 				checksumFiles = append(checksumFiles, filepath.Join(distDir, ent.Name()))
 			}
 		}
@@ -122,6 +122,14 @@ func main() {
 	must(writeChecksums(distDir, checksumFiles))
 
 	fmt.Println("Listo. Instaladores visuales y paquetes generados en:", distDir)
+}
+
+func isAndroidArtifact(name string) bool {
+	name = strings.ToLower(name)
+	return name == "android-checksums.txt" ||
+		strings.HasSuffix(name, ".apk") ||
+		strings.HasSuffix(name, ".aab") ||
+		strings.HasSuffix(name, ".aab.sha256")
 }
 
 func runGoRun(workDir string, args ...string) {

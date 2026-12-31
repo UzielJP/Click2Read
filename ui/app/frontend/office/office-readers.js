@@ -579,6 +579,20 @@
     let activeSlideHandle = null;
     let presHandle = null;
     let notesMap = new Map();
+    let notesBuffer = null;
+    let notesPromise = null;
+
+    function ensureNotes() {
+      if (!notesPromise && notesBuffer) {
+        notesPromise = extractNotesSafe(notesBuffer).then(() => {
+          if (!closed && notesPanel && showNotes) {
+            notesPanel.textContent = notesMap.get(curIdx + 1) || 'Esta diapositiva no tiene notas del presentador.';
+          }
+        });
+        notesBuffer = null;
+      }
+      return notesPromise;
+    }
     let callbacks = {};
 
     let layout = null;
@@ -614,7 +628,7 @@
       if (slideSurface) slideSurface.textContent = '';
     }
 
-    function applyScale() {
+    function applyScale(anchor) {
       if (!stage || !frameWrap || !slideSurface) return;
       const availW = Math.max(180, (stage.clientWidth || global.innerWidth || 360) - 24);
       const availH = Math.max(140, (stage.clientHeight || (global.innerHeight || 640) - 200) - 24);
@@ -624,8 +638,17 @@
       const effScale = Math.max(0.15, Math.min(3.5, baseScale * (zoomPct / 100)));
       const dispW = Math.max(1, Math.round(slideWidth * effScale));
       const dispH = Math.max(1, Math.round(slideHeight * effScale));
+      const old = frameWrap.getBoundingClientRect();
+      const viewport = stage.getBoundingClientRect();
+      const x = viewport.left + (anchor ? anchor.vpX : stage.clientWidth / 2);
+      const y = viewport.top + (anchor ? anchor.vpY : stage.clientHeight / 2);
+      const fx = old.width ? (x - old.left) / old.width : 0.5;
+      const fy = old.height ? (y - old.top) / old.height : 0.5;
       frameWrap.style.width = dispW + 'px';
       frameWrap.style.height = dispH + 'px';
+      const next = frameWrap.getBoundingClientRect();
+      stage.scrollLeft += next.left + fx * next.width - x;
+      stage.scrollTop += next.top + fy * next.height - y;
       slideSurface.style.width = slideWidth + 'px';
       slideSurface.style.height = slideHeight + 'px';
       slideSurface.style.transformOrigin = '0 0';
@@ -766,6 +789,7 @@
         }, { root: thumbStrip, rootMargin: '160px', threshold: 0.01 });
         thumbRecords.forEach((rec) => thumbObs.observe(rec.btn));
       }
+      if (thumbObs) return;
       thumbHydrateTimer = setTimeout(() => {
         thumbHydrateTimer = null;
         if (closed) return;
@@ -799,7 +823,7 @@
         const platform = input.platform || 'desktop';
         const isMobile = platform === 'android' || (global.innerWidth && global.innerWidth <= 760);
         isMobileMode = isMobile;
-        showThumbs = true;
+        showThumbs = !isMobile;
         activeSearchQuery = '';
         meta.title = input.name || 'presentacion.pptx';
         meta.warnings = [];
@@ -819,7 +843,7 @@
           externalMedia: 'block',
           pdfjs: false,
           lazyMedia: true,
-          lazySlides: false,
+          lazySlides: true,
           zipLimits: {
             maxTotalUncompressedBytes: limits.maxTotalUncompressedBytes,
             maxFiles: limits.maxEntries,
@@ -835,7 +859,7 @@
           },
         });
 
-        await viewer.open(input.buffer, { renderMode: 'slide', lazyMedia: true, lazySlides: false });
+        await viewer.open(input.buffer, { renderMode: 'slide', lazyMedia: true, lazySlides: true });
         if (closed) {
           try { viewer.destroy(); } catch (_) {}
           viewer = null;
@@ -869,21 +893,17 @@
 
         curIdx = 0;
         renderActiveSlide();
-        buildThumbStrip();
+        thumbStrip.classList.toggle('hidden', !showThumbs);
+        if (showThumbs) buildThumbStrip();
 
-        // Extraer notas del presentador sin bloquear el primer render.
-        extractNotesSafe(input.buffer).then(() => {
-          if (!closed && notesPanel && showNotes) {
-            const noteText = notesMap.get(curIdx + 1) || '';
-            notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
-          }
-        });
+        notesBuffer = input.buffer;
 
         if (typeof ResizeObserver === 'function') {
           resizeObs = new ResizeObserver(() => applyScale());
           resizeObs.observe(stage);
         }
         const viewersMod = global.Click2ReadViewers;
+        if (viewersMod && viewersMod.attachSlidePan) viewersMod.attachSlidePan(stage);
         if (viewersMod && typeof viewersMod.attachSwipe === 'function') {
           unbindSwipe = viewersMod.attachSwipe(stage, () => {
             if (curIdx + 1 < slideCount) { curIdx++; renderActiveSlide(); return true; }
@@ -900,9 +920,9 @@
             maxScale: 3.0,
             doubleTapScale: 1.8,
             getScale: () => zoomPct / 100,
-            onCommit: (s) => {
+            onCommit: (s, meta) => {
               zoomPct = Math.max(50, Math.min(300, Math.round(s * 100)));
-              applyScale();
+              applyScale(meta && meta.anchor);
               if (typeof callbacks.onStateChange === 'function') {
                 callbacks.onStateChange({ slideIndex: curIdx, total: slideCount, zoomPct });
               }
@@ -929,8 +949,10 @@
         applyScale();
       },
       getZoom() { return zoomPct; },
+      ensureNotes,
       toggleNotes() {
         showNotes = !showNotes;
+        if (showNotes) ensureNotes();
         if (notesPanel) {
           const noteText = notesMap.get(curIdx + 1) || '';
           notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
@@ -940,6 +962,7 @@
       },
       toggleThumbs() {
         showThumbs = !showThumbs;
+        if (showThumbs && !thumbRecords.length) buildThumbStrip();
         if (thumbStrip) thumbStrip.classList.toggle('hidden', !showThumbs);
         applyScale();
         return showThumbs;
@@ -1024,8 +1047,10 @@
         if (!pos) return;
         if (pos.fitMode === 'width' || pos.fitMode === 'screen') fitMode = pos.fitMode;
         if (pos.zoomPct) zoomPct = Math.max(50, Math.min(300, Number(pos.zoomPct) || 100));
+        const previous = curIdx;
         if (Number.isFinite(Number(pos.slideIndex))) curIdx = Math.max(0, Math.min(slideCount - 1, Number(pos.slideIndex)));
-        renderActiveSlide();
+        if (curIdx === previous) applyScale();
+        else renderActiveSlide();
       },
       close() {
         closed = true;
@@ -1050,6 +1075,7 @@
         if (scratchHost) { scratchHost.remove(); scratchHost = null; }
         if (layout) { layout.remove(); layout = null; }
         notesMap.clear();
+        notesBuffer = notesPromise = null;
         slideCount = 0;
         host = null;
       },
@@ -1242,7 +1268,7 @@
       warnings: [],
     };
 
-    function applyScale() {
+    function applyScale(anchor) {
       if (!stage || !frameWrap || !slideSurface) return;
       const availW = Math.max(180, (stage.clientWidth || global.innerWidth || 360) - 24);
       const availH = Math.max(140, (stage.clientHeight || (global.innerHeight || 640) - 200) - 24);
@@ -1252,8 +1278,17 @@
       const effScale = Math.max(0.15, Math.min(3.5, baseScale * (zoomPct / 100)));
       const dispW = Math.max(1, Math.round(slideWidth * effScale));
       const dispH = Math.max(1, Math.round(slideHeight * effScale));
+      const old = frameWrap.getBoundingClientRect();
+      const viewport = stage.getBoundingClientRect();
+      const x = viewport.left + (anchor ? anchor.vpX : stage.clientWidth / 2);
+      const y = viewport.top + (anchor ? anchor.vpY : stage.clientHeight / 2);
+      const fx = old.width ? (x - old.left) / old.width : 0.5;
+      const fy = old.height ? (y - old.top) / old.height : 0.5;
       frameWrap.style.width = dispW + 'px';
       frameWrap.style.height = dispH + 'px';
+      const next = frameWrap.getBoundingClientRect();
+      stage.scrollLeft += next.left + fx * next.width - x;
+      stage.scrollTop += next.top + fy * next.height - y;
       slideSurface.style.width = slideWidth + 'px';
       slideSurface.style.height = slideHeight + 'px';
       slideSurface.style.transformOrigin = '0 0';
@@ -1468,6 +1503,7 @@
         resizeObs.observe(stage);
       }
       const viewersMod = global.Click2ReadViewers;
+      if (viewersMod && viewersMod.attachSlidePan) viewersMod.attachSlidePan(stage);
       if (viewersMod && typeof viewersMod.attachSwipe === 'function') {
         unbindSwipe = viewersMod.attachSwipe(stage, () => {
           if (curIdx + 1 < slideCount) { curIdx++; renderActiveSlide(); return true; }
@@ -1484,9 +1520,9 @@
           maxScale: 3.0,
           doubleTapScale: 1.8,
           getScale: () => zoomPct / 100,
-          onCommit: (s) => {
+          onCommit: (s, meta) => {
             zoomPct = Math.max(50, Math.min(300, Math.round(s * 100)));
-            applyScale();
+            applyScale(meta && meta.anchor);
             if (typeof callbacks.onStateChange === 'function') {
               callbacks.onStateChange({ slideIndex: curIdx, total: slideCount, zoomPct });
             }
@@ -2380,7 +2416,7 @@
           (zipInfo ? ` · grilla virtualizada 2D` : ' · grilla virtualizada 2D');
 
         wrap = el('div', { className: 'c2r-xlsx-shell' });
-        formulaBar = el('div', { className: 'c2r-xformula-bar' }, 'Tocá o hacé clic en una celda para inspeccionar su fórmula o valor (solo lectura).');
+        formulaBar = el('div', { className: 'c2r-xformula-bar' }, 'Elegí una celda para ver su valor o fórmula.');
         sheetBar = el('div', { className: 'c2r-xsheet-bar', role: 'tablist' });
         sheets.forEach((sh, i) => {
           const tab = el('button', {

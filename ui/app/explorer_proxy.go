@@ -67,10 +67,9 @@ func validateOpenExternalTarget(root, relPath string) (string, error) {
 	return realTarget, nil
 }
 
-// registerExplorerAndShareProxy monta los endpoints /api/explorer/*, /api/share/*,
-// /api/packs/*, /api/yjs/*, /api/qr, /explorer-file y /packs-serve/*
+// registerExplorerProxy monta los endpoints del explorador y los packs locales.
 // reenviándolos al demonio en 127.0.0.1 vía ui/bridge (respetando BA-3: ui/ no importa internal/).
-func (s *Server) registerExplorerAndShareProxy(mux, apiMux *http.ServeMux) {
+func (s *Server) registerExplorerProxy(mux, apiMux *http.ServeMux) {
 	proxyStripAPI := func(w http.ResponseWriter, r *http.Request) {
 		sub := strings.TrimPrefix(r.URL.Path, "/api")
 		if err := s.Client.ProxyDaemon(r.Context(), w, r, sub); err != nil {
@@ -106,9 +105,7 @@ func (s *Server) registerExplorerAndShareProxy(mux, apiMux *http.ServeMux) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	})
 	apiMux.HandleFunc("/api/explorer/", proxyStripAPI)
-	apiMux.HandleFunc("/api/share/", proxyStripAPI)
 	apiMux.HandleFunc("/api/packs/", proxyStripAPI)
-	apiMux.HandleFunc("/api/yjs/", proxyStripAPI)
 	apiMux.HandleFunc("/api/qr", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.Client.ProxyDaemon(r.Context(), w, r, "/qr"); err != nil {
 			writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})

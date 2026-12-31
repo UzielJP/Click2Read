@@ -13,7 +13,12 @@ import android.webkit.DownloadListener
 import android.webkit.URLUtil
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -24,6 +29,26 @@ import java.net.URL
  * configuracion segura de WebView, descargas locales y JSON de estado del motor.
  */
 object EngineActivityHelper {
+
+    fun pauseMedia(webView: WebView) {
+        webView.evaluateJavascript("document.querySelectorAll('audio,video').forEach(media => media.pause());", null)
+    }
+
+    fun attachWebView(activity: AppCompatActivity, webView: WebView) {
+        WindowCompat.setDecorFitsSystemWindows(activity.window, false)
+        val container = FrameLayout(activity)
+        container.addView(webView, FrameLayout.LayoutParams(-1, -1))
+        ViewCompat.setOnApplyWindowInsetsListener(container) { view, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+            )
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        activity.setContentView(container)
+        ViewCompat.requestApplyInsets(container)
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     fun configureSafeWebView(settings: WebSettings) {

@@ -1,4 +1,4 @@
-/* Click2Read Desktop Controller — explorador universal offline-first, 30 visores,
+/* Fider Desktop Controller — explorador universal offline-first, 30 visores,
  * salas colaborativas QR y herramientas locales integradas.
  * Sin dependencias ni pantallas de publicación web.
  */
@@ -139,7 +139,7 @@
     try {
       await apiJSON('/api/bootstrap');
     } catch (err) {
-      showToast('Iniciando motor Click2Read: ' + err.message);
+      showToast('Iniciando motor Fider: ' + err.message);
     }
     refreshDaemonStatus();
     if (global.Click2ReadExplorer && typeof global.Click2ReadExplorer.init === 'function') {

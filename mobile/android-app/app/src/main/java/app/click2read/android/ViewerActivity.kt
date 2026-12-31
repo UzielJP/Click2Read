@@ -11,7 +11,6 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -23,7 +22,7 @@ import java.io.File
  * - Corre separada de MainActivity (no carga ni muestra el explorador ni pide
  *   MANAGE_EXTERNAL_STORAGE).
  * - Usa el motor Go local (Click2ReadEngineService en 127.0.0.1) por detrás.
- * - Inyecta los metadatos del archivo antes de cargar viewer.html (cero race condition).
+ * - Entrega al visor los archivos de la solicitud vigente.
  * - Al tocar Atrás hace finish() y vuelve directo a la app de origen (WhatsApp/Descargas).
  */
 class ViewerActivity : AppCompatActivity() {
@@ -31,7 +30,6 @@ class ViewerActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var loopbackClient: LoopbackWebViewClient
     private lateinit var fullscreenChromeClient: FullscreenWebChromeClient
-    private lateinit var mediaController: Click2ReadMediaController
     private var engineService: Click2ReadEngineService? = null
     private var bound = false
     private var uiLoaded = false
@@ -40,6 +38,8 @@ class ViewerActivity : AppCompatActivity() {
     private var backEvalInFlight = false
     private var stagedFiles: List<StandaloneIntentHandler.StagedStandalone> = emptyList()
     private var stagingDone = false
+    private var stagingGeneration = 0
+    private var skippedFiles = 0
     private var isSendIntent = false
     private var pendingPayloadAfterLoad: JSONObject? = null
     private val ownedTempDirs = mutableListOf<File>()
@@ -63,7 +63,6 @@ class ViewerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        mediaController = Click2ReadMediaController(this)
         createAndAttachWebView()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -100,8 +99,12 @@ class ViewerActivity : AppCompatActivity() {
         stageIntentAsync(intent, initial = false)
     }
 
+    override fun onStop() {
+        if (pageReady) EngineActivityHelper.pauseMedia(webView)
+        super.onStop()
+    }
+
     override fun onDestroy() {
-        mediaController.release()
         engineService?.setEndpointListener(null)
         if (bound) {
             unbindService(connection)
@@ -158,7 +161,7 @@ class ViewerActivity : AppCompatActivity() {
             webViewClient = loopbackClient
             webChromeClient = fullscreenChromeClient
         }
-        setContentView(webView)
+        EngineActivityHelper.attachWebView(this, webView)
     }
 
     private fun startAndBindEngineService() {
@@ -168,18 +171,23 @@ class ViewerActivity : AppCompatActivity() {
     }
 
     private fun stageIntentAsync(incoming: Intent, initial: Boolean) {
+        val generation = ++stagingGeneration
+        pendingPayloadAfterLoad = null
         val uris = StandaloneIntentHandler.extractUris(incoming)
         val sendFlag = StandaloneIntentHandler.isSendAction(incoming)
         Thread {
             val staged = StandaloneIntentHandler.stageMultipleUrisReadOnly(this, incoming, uris)
-            synchronized(ownedTempDirs) {
-                staged.forEach { ownedTempDirs.add(it.isolatedDir) }
-            }
-            val payload = buildStandalonePayload(staged, sendFlag, true)
             runOnUiThread {
+                if (generation != stagingGeneration || isFinishing || isDestroyed) {
+                    Thread { staged.forEach { it.isolatedDir.deleteRecursively() } }.start()
+                    return@runOnUiThread
+                }
+                ownedTempDirs.addAll(staged.map { it.isolatedDir })
                 stagedFiles = staged
                 stagingDone = true
                 isSendIntent = sendFlag
+                skippedFiles = uris.size - staged.size
+                val payload = buildStandalonePayload(staged, sendFlag, true)
                 if (pageReady) {
                     dispatchFilesToWebView(payload)
                 } else if (!initial || uiLoaded) {
@@ -206,6 +214,7 @@ class ViewerActivity : AppCompatActivity() {
             put("files", arr)
             put("isSend", sendFlag)
             put("ready", ready)
+            put("skipped", skippedFiles)
         }
     }
 
@@ -311,11 +320,5 @@ class ViewerActivity : AppCompatActivity() {
             }
         }
 
-        @JavascriptInterface
-        fun updateMediaState(title: String, artist: String, playing: Boolean) {
-            runOnUiThread {
-                mediaController.updateNowPlaying(title, artist, playing)
-            }
-        }
     }
 }

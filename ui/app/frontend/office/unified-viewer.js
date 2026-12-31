@@ -47,12 +47,15 @@
     let switchTriggered = false;
     let fallbackHandle = null;
     let onKeyDown = null;
+    let updateSlideLabel = null;
+    let timer;
     let searchResult = null;
     let searchIdx = -1;
     let presCtrl = null;
 
     async function switchToFallback() {
       if (switchTriggered || !ctx || typeof ctx.onCompatibilityFallback !== 'function') return;
+      clearTimeout(timer);
       switchTriggered = true;
       closed = true;
       if (onKeyDown) { document.removeEventListener('keydown', onKeyDown, true); onKeyDown = null; }
@@ -79,7 +82,7 @@
 
     const searchBar = el('div', { className: 'v-subpanel hidden c2r-unified-search' });
     const sRow = el('div', { className: 'v-toolbar', style: { border: '0', padding: '0', background: 'transparent' } });
-    const sInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Buscar texto…', style: { flex: '1', minWidth: '140px' } });
+    const sInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Buscar…', enterKeyHint: 'search', style: { flex: '1', minWidth: '140px' } });
     const sPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑');
     const sNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↓');
     const sStat = el('span', { className: 'muted-note' });
@@ -104,8 +107,10 @@
         },
         stageHost,
         {
-          onStateChange: () => {
+          onStateChange: (state) => {
             if (closed) return;
+            if (updateSlideLabel) updateSlideLabel();
+            if (state && state.zoomPct) lblZoom.textContent = state.zoomPct + ' %';
             persistPos();
           },
           onWarning: (msg) => {
@@ -193,7 +198,6 @@
     }
 
     // Controles específicos por formato (siempre solo lectura)
-    let updateSlideLabel = null;
     let bModeRef = null;
     if (fmt === 'docx' && typeof reader.setLayoutMode === 'function') {
       const bMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, reader.getLayoutMode() === 'page' ? 'Vista: Página real' : 'Vista: Ajuste móvil');
@@ -245,11 +249,16 @@
       };
       bFit.onclick = () => {
         const next = reader.getFitMode() === 'width' ? 'screen' : 'width';
+        reader.setZoom(100);
+        lblZoom.textContent = '100 %';
         reader.setFitMode(next);
         bFit.textContent = next === 'width' ? 'Ajustar: Ancho' : 'Ajustar: Pantalla';
         persistPos();
       };
       if (bThumbs) {
+        const visible = reader.isThumbsVisible();
+        bThumbs.classList.toggle('blue', visible);
+        bThumbs.classList.toggle('silver', !visible);
         bThumbs.onclick = () => {
           const on = reader.toggleThumbs();
           bThumbs.classList.toggle('blue', on);
@@ -289,10 +298,12 @@
             bPres.textContent = 'Presentar';
           },
         });
-        bPres.onclick = () => {
+        bPres.onclick = async () => {
           if (presCtrl.isOpen()) {
             presCtrl.close();
           } else {
+            if (reader.ensureNotes) await reader.ensureNotes();
+            if (closed) return;
             const sl = typeof reader.getActiveSlideInfo === 'function' ? reader.getActiveSlideInfo() : { notes: '' };
             presCtrl.open(reader.getSlideIndex(), reader.getSlideCount(), sl.notes || '');
             bPres.textContent = 'Salir';
@@ -300,9 +311,11 @@
           }
         };
       }
-      bar.append(bPrev, jumpInp, slideTotal, bNext, bFit);
+      const controls = global.Click2ReadViewers.readerControls(bPrev, jumpInp, slideTotal, bNext, btnOut, lblZoom, btnIn);
+      contenedor.insertBefore(controls, searchBar);
+      bar.appendChild(bFit);
       if (bThumbs) bar.appendChild(bThumbs);
-      bar.append(btnOut, lblZoom, btnIn, bNotes, bPres);
+      bar.append(bNotes, bPres);
       if (bCanvas) bar.appendChild(bCanvas);
       updateSlideLabel();
     } else if (fmt === 'xlsx' || fmt === 'xlsm' || fmt === 'xls' || fmt === 'xlsb' || fmt === 'ods' || fmt === 'fods') {
@@ -317,7 +330,11 @@
       bar.append(fInp, bFreeze);
     }
 
-    bar.appendChild(btnSearch);
+    if (fmt === 'docx' && bModeRef) {
+      contenedor.insertBefore(global.Click2ReadViewers.readerControls(btnSearch, btnOut, lblZoom, btnIn), searchBar);
+    } else {
+      bar.appendChild(btnSearch);
+    }
     if (VC && VC.canOpenExternal && VC.canOpenExternal(ctx, input)) {
       const bExt = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Abrir con app externa del sistema' }, 'Abrir externamente');
       bExt.onclick = () => VC.openExternalAction(ctx, input);
@@ -342,9 +359,17 @@
     }
 
     // Búsqueda unificada en DOCX, PPTX y XLSX
+    sRow.classList.add('v-find');
+    sInp.setAttribute('aria-label', 'Buscar en el documento');
+    sPrev.setAttribute('aria-label', 'Anterior');
+    sNext.setAttribute('aria-label', 'Siguiente');
+    sStat.setAttribute('role', 'status');
     function runSearch(delta) {
+      if (timer) delta = 0;
+      clearTimeout(timer);
+      timer = null;
       const q = sInp.value.trim();
-      if (!q) { searchResult = null; searchIdx = -1; sStat.textContent = ''; return; }
+      if (!q) { reader.search(''); searchResult = null; searchIdx = -1; sStat.textContent = ''; return; }
       if (delta === 0 || !searchResult) {
         searchResult = reader.search(q);
         searchIdx = searchResult.total > 0 ? 0 : -1;
@@ -360,17 +385,21 @@
       }
     }
     btnSearch.onclick = () => {
-      searchBar.classList.toggle('hidden');
+      if (!searchBar.classList.contains('hidden')) return sClose.click();
+      searchBar.classList.remove('hidden');
       if (!searchBar.classList.contains('hidden')) sInp.focus();
     };
     sClose.onclick = () => {
+      clearTimeout(timer);
+      timer = null;
+      sInp.value = '';
       searchBar.classList.add('hidden');
       sStat.textContent = '';
       searchResult = null;
       searchIdx = -1;
       if (typeof reader.search === 'function') reader.search('');
     };
-    sInp.oninput = () => runSearch(0);
+    sInp.oninput = () => { clearTimeout(timer); timer = setTimeout(() => runSearch(0), 160); };
     sInp.onkeydown = (ev) => {
       if (ev.key === 'Enter') { ev.preventDefault(); runSearch(ev.shiftKey ? -1 : 1); }
     };
@@ -391,6 +420,10 @@
         ev.stopPropagation();
         sClose.click();
         return;
+      }
+      if (ev.key.startsWith('Arrow')) {
+        const stage = stageHost.querySelector('.c2r-pptx-stage');
+        if (stage && (stage.scrollWidth > stage.clientWidth + 1 || stage.scrollHeight > stage.clientHeight + 1)) return;
       }
       if ((fmt === 'pptx' || fmt === 'ppt') && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
         if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); reader.nextSlide(); if (updateSlideLabel) updateSlideLabel(); persistPos(); }
@@ -431,6 +464,7 @@
         }
       },
       cerrar() {
+        clearTimeout(timer);
         closed = true;
         if (onKeyDown) { document.removeEventListener('keydown', onKeyDown, true); onKeyDown = null; }
         if (presCtrl) { try { presCtrl.close(); } catch (_) {} presCtrl = null; }

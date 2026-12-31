@@ -163,6 +163,7 @@ class LoopbackWebViewClient(
             path == "/mobile-app.js" ||
             path == "/mobile.css" ||
             path == "/icon-256.png" ||
+            path == "/aero-laguna.jpg" ||
             path == "/viewer.html" ||
             path.startsWith("/shared/")
         ) && !path.contains("..") && !path.contains('\\') && !path.contains('\u0000')
@@ -177,6 +178,7 @@ class LoopbackWebViewClient(
                     lower.endsWith(".json") -> "application/json"
                     lower.endsWith(".html") -> "text/html"
                     lower.endsWith(".png") -> "image/png"
+                    lower.endsWith(".jpg") -> "image/jpeg"
                     lower.endsWith(".woff2") -> "font/woff2"
                     lower.endsWith(".svg") -> "image/svg+xml"
                     lower.endsWith(".ico") -> "image/x-icon"
@@ -261,6 +263,16 @@ class LoopbackWebViewClient(
             val cookieHdr = cookieHeaderFor(uri, hdrs)
             val hasMediaAuth = cookieHdr.contains("click2read_media_tok=") ||
                 !headerIgnoreCase(hdrs, "X-Click2Read-Token").isNullOrEmpty()
+            if (req.method == "GET" && path == "/explorer/file" && uri.port == ep.port &&
+                uri.getQueryParameter("thumb") == "1" && cookieHdr.contains("click2read_media_tok=") &&
+                isExactLoopbackOrigin(headerIgnoreCase(hdrs, "Origin"), ep) &&
+                headerIgnoreCase(hdrs, "Range") == null) {
+                val original = Uri.parse(ep.baseUrl).buildUpon().path(path)
+                    .appendQueryParameter("root", uri.getQueryParameter("root") ?: "")
+                    .appendQueryParameter("path", uri.getQueryParameter("path") ?: "")
+                    .build()
+                PhotoThumbnails.load(original.toString(), cookieHdr)?.let { return it }
+            }
             if (path != "/qr" && hasMediaAuth && uri.port == ep.port) {
                 return null
             }

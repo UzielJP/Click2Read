@@ -1,5 +1,5 @@
 'use strict';
-/* Módulo de herramienta local Click2Read: duplicates */
+/* Módulo de herramienta local Fider: duplicates */
 (function (global) {
   'use strict';
 
@@ -11,7 +11,7 @@
     const el = C.el;
     const makeInfoNote = C.makeInfoNote;
 
-  // 10. PANEL: BUSCADOR DE DUPLICADOS (solo lectura + Papelera Click2Read)
+  // 10. PANEL: BUSCADOR DE DUPLICADOS (solo lectura + Papelera Fider)
   // ==========================================================================
 
   function renderDuplicatesPanel(host, opts) {
@@ -23,13 +23,13 @@
     host.textContent = '';
     host.appendChild(makeInfoNote(
       'Buscador de duplicados (solo lectura):',
-      'Agrupa primero por tamaño exacto y luego por SHA-256 en streaming. Jamás borra nada automáticamente: podés enviar las copias elegidas a la Papelera recuperable de Click2Read.'
+      'Agrupa primero por tamaño exacto y luego por SHA-256 en streaming. Jamás borra nada automáticamente: podés enviar las copias elegidas a la Papelera recuperable de Fider.'
     ));
 
     const bar = el('div', 'v-toolbar');
     const btnScan = el('button', 'pill-btn blue sm', '🔍 Escanear carpeta');
     btnScan.type = 'button';
-    const btnTrashSel = el('button', 'pill-btn red sm', '🗑 Mover seleccionados a Papelera Click2Read');
+    const btnTrashSel = el('button', 'pill-btn red sm', '🗑 Mover seleccionados a Papelera Fider');
     btnTrashSel.type = 'button';
     btnTrashSel.disabled = true;
     bar.append(btnScan, btnTrashSel);
@@ -40,11 +40,21 @@
     host.append(bar, summary, resultsBox);
 
     const checkedPaths = new Set();
+    let groups = [];
+    let transferring = false;
+    const groupWouldBeRemoved = () => groups.some((group) =>
+      group.files.length > 0 && group.files.every((file) => checkedPaths.has(file.relPath)));
     function syncTrashBtn() {
-      btnTrashSel.disabled = checkedPaths.size === 0 || !root;
+      const removeEntireGroup = groupWouldBeRemoved();
+      btnTrashSel.disabled = checkedPaths.size === 0 || !root || transferring || removeEntireGroup;
+      btnTrashSel.title = removeEntireGroup ? 'Dejá al menos un archivo sin marcar en cada grupo.' : '';
+      if (removeEntireGroup) {
+        btnTrashSel.textContent = 'Dejá un archivo de cada grupo';
+        return;
+      }
       btnTrashSel.textContent = checkedPaths.size > 0
-        ? '🗑 Mover ' + checkedPaths.size + ' copia(s) a Papelera Click2Read'
-        : '🗑 Mover seleccionados a Papelera Click2Read';
+        ? '🗑 Mover ' + checkedPaths.size + ' copia(s) a Papelera Fider'
+        : '🗑 Mover seleccionados a Papelera Fider';
     }
 
     async function runScan() {
@@ -53,6 +63,7 @@
         return;
       }
       checkedPaths.clear();
+      groups = [];
       syncTrashBtn();
       btnScan.disabled = true;
       summary.textContent = 'Escaneando archivos (tamaño exacto + SHA-256 en streaming)…';
@@ -71,7 +82,8 @@
           return;
         }
 
-        rep.groups.forEach((grp) => {
+        groups = rep.groups;
+        groups.forEach((grp) => {
           const card = el('div', 'v-subpanel');
           const head = el('div', 'v-toolbar');
           head.append(
@@ -80,7 +92,7 @@
           );
           card.appendChild(head);
 
-          (grp.files || []).forEach((f, idx) => {
+          (grp.files || []).forEach((f) => {
             const row = el('label', 'v-hist-row');
             row.style.cursor = 'pointer';
             const left = el('span');
@@ -96,14 +108,7 @@
               syncTrashBtn();
             };
             const nameSpan = el('span', '', f.relPath);
-            if (idx === 0) {
-              const badge = el('span', 'filter-chip', 'Original sugerido');
-              badge.style.minHeight = '22px';
-              badge.style.padding = '2px 8px';
-              left.append(cb, nameSpan, badge);
-            } else {
-              left.append(cb, nameSpan);
-            }
+            left.append(cb, nameSpan);
             const right = el('span', 'muted-note', fmtSize(f.size));
             row.append(left, right);
             card.appendChild(row);
@@ -120,20 +125,42 @@
     btnScan.onclick = runScan;
     btnTrashSel.onclick = async () => {
       const targets = Array.from(checkedPaths);
-      if (targets.length === 0 || !root) return;
-      btnTrashSel.disabled = true;
+      if (targets.length === 0 || !root || transferring || groupWouldBeRemoved()) return;
+      if (!global.confirm('¿Mover ' + targets.length + ' archivo(s) seleccionados a la papelera?')) return;
+      transferring = true;
+      syncTrashBtn();
+      btnScan.disabled = true;
       let moved = 0;
-      for (const rel of targets) {
-        try {
-          await ToolsAPI.trashPath(root, rel);
-          moved++;
-        } catch (err) {
-          showToast('Error con ' + rel + ': ' + err.message);
+      const failed = [];
+      try {
+        const fresh = await ToolsAPI.findDuplicates(root, { dir: relDir });
+        const selected = new Set(targets);
+        for (const rel of targets) {
+          const old = groups.find((group) => group.files.some((file) => file.relPath === rel));
+          const current = (fresh.groups || []).find((group) => group.sha256 === old?.sha256 &&
+            group.files.some((file) => file.relPath === rel) &&
+            group.files.some((file) => !selected.has(file.relPath)));
+          if (!current) {
+            failed.push(rel);
+            continue;
+          }
+          try {
+            await ToolsAPI.trashPath(root, rel);
+            moved++;
+          } catch (err) {
+            failed.push(rel);
+          }
         }
+        showToast(moved + ' a la papelera.' + (failed.length ? ' No se movieron: ' + failed.join(', ') + '.' : ''));
+        if (moved && ctx.refresh) ctx.refresh();
+        await runScan();
+      } catch (err) {
+        showToast('No se pudieron verificar los duplicados: ' + err.message);
+      } finally {
+        transferring = false;
+        btnScan.disabled = false;
+        syncTrashBtn();
       }
-      showToast('Enviados ' + moved + ' archivo(s) a la Papelera recuperable de Click2Read.');
-      if (ctx.refresh) ctx.refresh();
-      await runScan();
     };
 
     if (root) runScan();

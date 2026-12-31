@@ -82,6 +82,7 @@
       try {
         res = await fetch(target, o);
       } catch (_netErr) {
+        if (o.signal?.aborted) throw _netErr;
         if (attempt + 1 < maxAttempts) {
           if (global.Click2ReadNative) {
             refreshAndroidEngine(true);
@@ -89,7 +90,7 @@
           await new Promise((r) => setTimeout(r, 400));
           continue;
         }
-        throw new Error('No pudimos conectar con el motor local en 127.0.0.1. Revisá que Click2Read siga abierto.');
+        throw new Error('No pudimos conectar con el motor local en 127.0.0.1. Revisá que Fider siga abierto.');
       }
       // Si el motor Go en Android se reinició con un token nuevo, refrescar y reintentar una vez.
       if (res.status === 401 && global.Click2ReadNative && attempt + 1 < maxAttempts) {
@@ -129,13 +130,15 @@
     list(root, opts) {
       const o = opts || {};
       return apiFetch('/api/explorer/list?' + qs({
+        counts: '0',
         root,
         dir: o.dir || '',
         sort: o.sortBy || 'name',
         desc: o.desc ? '1' : '',
         offset: o.offset || 0,
+        pages: o.pages ? 1 : '',
         limit: o.limit || 200
-      }));
+      }), { signal: o.signal });
     },
 
     search(root, opts) {
@@ -144,6 +147,8 @@
         root,
         q: o.query || '',
         ext: o.ext || '',
+        format: o.format || '', hideNoise: o.hideNoise ? 1 : '', hideDots: o.hideDots ? 1 : '', reuse: o.reuse ? 1 : '',
+        preview: o.preview ? 1 : '',
         category: o.category || '',
         minSize: o.minSize || '',
         filesOnly: o.filesOnly ? '1' : '',
@@ -151,8 +156,9 @@
         sort: o.sortBy || 'name',
         desc: o.desc ? '1' : '',
         offset: o.offset || 0,
+        pages: o.pages ? 1 : '',
         limit: o.limit || 200
-      }));
+      }), { signal: o.signal });
     },
 
     stat(root, relPath) {
@@ -179,8 +185,9 @@
       return '/explorer-file?' + qs(params);
     },
 
-    thumbURL(root, relPath) {
-      return this.fileURL(root, relPath, false, true);
+    thumbURL(root, relPath, version) {
+      const url = this.fileURL(root, relPath, false, true);
+      return version ? url + '&v=' + encodeURIComponent(version) : url;
     },
 
     async readText(root, relPath) {

@@ -72,7 +72,7 @@ test('Paso 7: mobile-adapter.js (SAF) fue eliminado y mobile/www/index.html usa 
   assert.ok(html.includes('./mobile-app.js'), 'index.html móvil debe cargar ./mobile-app.js');
   assert.ok(!combined.includes('data-mtab="guest"') && !combined.includes('data-mtab="tools"'), 'index.html móvil no debe tener Salas ni Herramientas en la barra inferior');
   assert.ok(combined.includes('m-viewer-gear-menu') && combined.includes('populateViewerGearTools'), 'móvil debe incluir herramientas en la tuerquita del visor');
-  assert.ok(combined.includes('modo reducido'), 'index.html móvil debe ofrecer modo reducido si se niega permiso');
+  assert.ok(html.includes('id="m-explore-device"'), 'el acceso global debe ofrecerse por separado');
   assert.ok(combined.includes('__CLICK2READ_OPEN_STANDALONE__'), 'mobile-app.js debe manejar content:// suelto');
   assert.ok(combined.includes('__CLICK2READ_ON_BACK__'), 'mobile-app.js debe manejar botón atrás');
 });
@@ -82,14 +82,18 @@ test('Paso 7: mobile/android-app AndroidManifest.xml, build.gradle.kts y network
   const xml = fs.readFileSync(manifestPath, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
   const gradleKts = fs.readFileSync(path.join(__dirname, '../android-app/app/build.gradle.kts'), 'utf8');
 
-  // AGP 8.7 exige useLegacyPackaging = true en Gradle en vez de android:extractNativeLibs en el manifest fuente.
+  // El motor ejecutable debe quedar extraído de los APK directos y de los generados desde el AAB.
   assert.ok(!xml.includes('android:extractNativeLibs'), 'usar useLegacyPackaging = true en build.gradle.kts en vez de android:extractNativeLibs en AndroidManifest.xml');
   assert.match(gradleKts, /useLegacyPackaging\s*=\s*true/);
+  assert.match(gradleKts, /useLegacyPackagingFromBundle\.set\(true\)/);
+  assert.match(gradleKts, /compileSdk\s*=\s*36/);
+  assert.match(gradleKts, /targetSdk\s*=\s*36/);
   assert.match(gradleKts, /compilerOptions\s*\{/);
   assert.ok(!gradleKts.includes('kotlinOptions'), 'no usar kotlinOptions obsoleto; usar compilerOptions');
 
   assert.match(xml, /android:theme="@style\/Theme\.AppCompat\./);
   assert.match(xml, /android:name="\.Click2ReadEngineService"[\s\S]*?android:exported="false"/);
+  assert.doesNotMatch(xml, /FOREGROUND_SERVICE|foregroundServiceType/);
   assert.match(xml, /android:networkSecurityConfig="@xml\/network_security_config"/);
   assert.match(xml, /android:configChanges="[^"]*orientation[^"]*screenSize/);
 
@@ -109,6 +113,18 @@ test('Paso 7: mobile/android-app AndroidManifest.xml, build.gradle.kts y network
   const netSec = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/res/xml/network_security_config.xml'), 'utf8');
   assert.match(netSec, /<base-config\s+cleartextTrafficPermitted="false"\s*\/>/);
   assert.match(netSec, /<domain\s+includeSubdomains="false">127\.0\.0\.1<\/domain>/);
+});
+
+test('Android abre archivos elegidos con OpenDocument y devuelve el control al cancelar', () => {
+  const activity = fs.readFileSync(path.join(__dirname,
+    '../android-app/app/src/main/java/app/click2read/android/MainActivity.kt'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../www/index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '../www/mobile-app.js'), 'utf8');
+  assert.match(activity, /ActivityResultContracts\.OpenDocument\(\)\) \{ uri ->\s*if \(uri == null\) return@registerForActivityResult/);
+  assert.match(activity, /Intent\(this, ViewerActivity::class\.java\)[\s\S]*?data = uri[\s\S]*?FLAG_GRANT_READ_URI_PERMISSION/);
+  assert.doesNotMatch(activity, /OpenDocumentTree|resolveTreeUriToReadablePath/);
+  assert.match(html, /id="m-open-file"[^>]*>Abrir un archivo/);
+  assert.match(app, /\$\('m-open-file'\)\.onclick = pickFile/);
 });
 
 test('Regresión Kotlin: comentarios de bloque anidados (/* ... */) y llaves balanceadas en mobile/android-app', () => {
@@ -179,10 +195,10 @@ test('Click2Read Brand Kit: íconos multiplataforma (Windows/Linux/macOS/Android
     assert.ok(fs.existsSync(path.join(root, rel)), 'falta recurso Click2Read: ' + rel);
   }
   const mHtml = fs.readFileSync(path.join(root, 'mobile/www/index.html'), 'utf8');
-  assert.ok(mHtml.includes('Click2Read') && !mHtml.includes('AERO 2007'), 'mobile/www/index.html debe mantener Click2Read sin banner AERO 2007');
+  assert.ok(mHtml.includes('Fider') && !mHtml.includes('AERO 2007'), 'mobile/www/index.html debe mostrar Fider sin banner AERO 2007');
   assert.ok(!mHtml.includes('data-mtab="guest"') && !mHtml.includes('data-mtab="tools"'), 'barra inferior móvil no debe incluir Salas ni Herramientas');
   const dHtml = fs.readFileSync(path.join(root, 'ui/app/frontend/index.html'), 'utf8');
-  assert.ok(dHtml.includes('Click2Read') && dHtml.includes('click2read.css') && dHtml.includes('click2read-shell.js') && !dHtml.includes('AERO 2007'), 'ui/app/frontend/index.html debe mantener Click2Read sin banner AERO 2007');
+  assert.ok(dHtml.includes('Fider') && dHtml.includes('click2read.css') && dHtml.includes('click2read-shell.js') && !dHtml.includes('AERO 2007'), 'ui/app/frontend/index.html debe mostrar Fider sin banner AERO 2007');
 });
 
 test('Factory-Bundled Packs Android: build.gradle.kts, Click2ReadEngineService y LoopbackWebViewClient cableados', () => {

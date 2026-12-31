@@ -62,8 +62,8 @@ jobs:
           go test -race -count=1 ./...
           (cd ui && go test -race -count=1 ./...)
 
-  android-debug-apk:
-    name: Android engine cross-compile + debug APK (Linux NDK/SDK)
+  android-build:
+    name: Android debug APK and unsigned release bundle (API 36)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,52 +78,28 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Sync shared web assets
-        run: node mobile/scripts/sync-shared-web.js --check
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
 
-      - name: Cross-compile Go engine for Android arm64 (libclick2read.so)
-        shell: bash
+      - name: Install Android SDK 36 and NDK
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;28.2.13676358"
+
+      - name: Build APK and AAB
         run: |
-          NDK_DIR="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
-          if [ -z "$NDK_DIR" ] && [ -d "${ANDROID_HOME:-}/ndk" ]; then
-            NDK_DIR="$(ls -d "${ANDROID_HOME}"/ndk/* | sort -V | tail -n 1)"
-          fi
-          CC_BIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-          if [ ! -x "$CC_BIN" ]; then
-            echo "Android NDK clang no disponible en el runner; omitiendo build nativo." >&2
-            exit 0
-          fi
-          mkdir -p mobile/android-app/app/src/main/jniLibs/arm64-v8a
-          GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$CC_BIN" \
-            go build -trimpath -ldflags="-s -w -extldflags=-Wl,-z,max-page-size=16384" \
-            -o mobile/android-app/app/src/main/jniLibs/arm64-v8a/libclick2read.so ./cmd/click2read
-          ls -lh mobile/android-app/app/src/main/jniLibs/arm64-v8a/libclick2read.so
+          bash scripts/build-android-apk.sh --debug
+          bash scripts/build-android-apk.sh --bundle
 
-      - name: Build Android debug APK (if gradle installed)
-        shell: bash
-        working-directory: mobile/android-app
-        run: |
-          if [ ! -f app/src/main/jniLibs/arm64-v8a/libclick2read.so ]; then
-            echo "libclick2read.so no generado; omitiendo APK."
-            exit 0
-          fi
-          if command -v gradle >/dev/null 2>&1; then
-            gradle assembleDebug --no-daemon
-            mkdir -p ../../dist-android
-            cp app/build/outputs/apk/debug/app-debug.apk ../../dist-android/Click2Read-android-arm64-debug.apk
-            (cd ../../dist-android && sha256sum Click2Read-android-arm64-debug.apk > android-checksums.txt)
-            ls -lh ../../dist-android/Click2Read-android-arm64-debug.apk
-            cat ../../dist-android/android-checksums.txt
-          else
-            echo "gradle no instalado en el runner; libclick2read.so compilado correctamente."
-          fi
-
-      - name: Upload Android APK installer artifact
-        if: hashFiles('dist-android/Click2Read-android-arm64-debug.apk') != ''
+      - name: Upload Android build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Click2Read-android-apk
-          path: dist-android/
+          name: Click2Read-android
+          if-no-files-found: error
+          path: |
+            dist/Click2Read-android-arm64-debug.apk
+            dist/android-checksums.txt
+            dist/Click2Read-android-arm64-release-unsigned.aab
+            dist/Click2Read-android-arm64-release-unsigned.aab.sha256
 
   desktop-installers:
     name: Build visual installers (Windows, Linux, macOS)
@@ -150,3 +126,46 @@ jobs:
             dist/Click2Read-app_linux_amd64.tar.gz
             dist/Click2Read-app_macos_arm64.tar.gz
             dist/checksums.txt
+
+  windows-installer-smoke:
+    name: Cold start from Windows installer
+    needs: desktop-installers
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Click2Read-desktop-installers
+
+      - name: Install and list a local file from an empty profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scratch = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
+          $target = Join-Path $scratch 'installed'
+          $files = Join-Path $scratch 'fixtures'
+          $env:CLICK2READ_DIR = Join-Path $scratch 'state'
+          New-Item -ItemType Directory -Path $files -Force | Out-Null
+          Set-Content (Join-Path $files 'document.txt') 'Click2Read'
+          $setup = Start-Process -FilePath './Click2Read-setup-windows-amd64.exe' -ArgumentList @('-silent', '-silent-dir', ('"' + $target + '"'), '-skip-os-register') -Wait -PassThru -WindowStyle Hidden
+          if ($setup.ExitCode -ne 0) { throw "Installer exit code $($setup.ExitCode)" }
+
+          $ui = Start-Process -FilePath (Join-Path $target 'click2read-ui.exe') -ArgumentList '-no-open' -PassThru -WindowStyle Hidden
+          $config = $null
+          try {
+            $configPath = Join-Path $env:CLICK2READ_DIR 'ui.json'
+            for ($attempt = 0; $attempt -lt 100 -and !(Test-Path $configPath); $attempt++) {
+              Start-Sleep -Milliseconds 100
+            }
+            $config = Get-Content -Raw $configPath | ConvertFrom-Json
+            $headers = @{ 'X-UI-Token' = $config.token }
+            $boot = Invoke-RestMethod -Uri ($config.url + '/api/bootstrap') -Headers $headers
+            if (!$boot.engine.ok) { throw 'Engine failed to start from the installed app' }
+            $query = [uri]::EscapeDataString($files)
+            $listing = Invoke-RestMethod -Uri ($config.url + '/api/explorer/list?root=' + $query) -Headers $headers
+            if ($listing.entries.name -notcontains 'document.txt') { throw 'Fixture is missing from the listing' }
+          } finally {
+            if ($config) {
+              Invoke-RestMethod -Method Post -Uri ($config.url + '/api/daemon/stop') -Headers $headers -ErrorAction SilentlyContinue | Out-Null
+            }
+            if (!$ui.HasExited) { Stop-Process -Id $ui.Id }
+          }

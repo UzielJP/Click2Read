@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Click2Read — Explorador y lector universal offline</title>
+  <title>Fider — Files and Reader</title>
   <link rel="icon" type="image/x-icon" href="/icon.ico">
   <link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -18,16 +18,16 @@
   <div class="bubble" style="width:19px;height:19px;left:24%;top:8%" aria-hidden="true"></div>
   <div class="bubble" style="width:27px;height:27px;right:13%;bottom:18%" aria-hidden="true"></div>
 
-  <div class="app-shell" id="appShell" role="application" aria-label="Click2Read · Explorador y lector">
+  <div class="app-shell" id="appShell">
     <header class="titlebar">
       <div class="brand" id="brand-home-btn" role="button" tabindex="0" title="Ir a Esta PC">
         <img class="brand-logo" src="/icon-256.png" width="32" height="32" alt="">
-        <span class="brand-name">Click2Read</span>
+        <span class="brand-name">Fider</span>
         <span class="title-caption" id="titleCaption">— Tus archivos, en un clic</span>
       </div>
       <div class="bar-right">
         <span id="home-engine-badge" class="privacy-chip" role="button" tabindex="0" title="Motor local en 127.0.0.1">● Tus archivos siguen privados</span>
-        <button id="click2read-win-close" class="btn small exit-pill" type="button" aria-label="Salir de Click2Read" title="Salir de Click2Read">⏻ Salir</button>
+        <button id="click2read-win-close" class="btn small exit-pill" type="button" aria-label="Salir de Fider" title="Salir de Fider">⏻ Salir</button>
       </div>
     </header>
 
@@ -53,8 +53,7 @@
         <button class="nav-item" type="button" data-location="pictures" title="Abrir Imágenes"><span class="nav-tile" data-tile="Y:photo"></span><span class="nav-label">Imágenes</span></button>
         <button class="nav-item" type="button" data-location="videos" title="Abrir Videos"><span class="nav-tile" data-tile="R:play"></span><span class="nav-label">Videos</span></button>
 
-        <div class="side-heading">Click2Read</div>
-        <button class="nav-item" type="button" data-nav="share" title="Compartir una carpeta con QR"><span class="nav-tile" data-tile="B:link"></span><span class="nav-label">Salas y QR</span></button>
+        <div class="side-heading">Fider</div>
         <button class="nav-item" type="button" data-nav="tools" title="Utilidades locales offline"><span class="nav-tile" data-tile="O:wrench"></span><span class="nav-label">Herramientas</span></button>
         <button class="nav-item" type="button" data-nav="activity" title="Actividad de la sesión"><span class="nav-tile" data-tile="S:clock"></span><span class="nav-label">Actividad</span></button>
 
@@ -116,7 +115,11 @@
             <div class="explorer-layout" id="click2read-explorer-layout">
               <section class="pane" aria-label="Contenido de la carpeta">
                 <div class="pane-head">
-                  <strong id="click2read-pane-title">Carpetas y ubicaciones</strong>
+                  <div class="format-heading"><strong id="click2read-pane-title">Carpetas y ubicaciones</strong>
+                    <button type="button" class="format-trigger" id="ex-format" popovertarget="ex-formats" hidden>Formato</button>
+                    <button type="button" class="format-clear" id="ex-format-clear" aria-label="Quitar filtro de formato" hidden>×</button>
+                    <div id="ex-formats" popover aria-label="Formatos"></div>
+                  </div>
                   <div class="pane-head-right">
                     <span id="ex-list-meta" class="hidden"></span>
                     <label>Orden
@@ -143,21 +146,20 @@
           <section id="view-activity" class="screen hidden" aria-label="Actividad de la sesión"></section>
           <section id="view-tools" class="screen hidden" aria-label="Herramientas locales"></section>
 
-          <section id="view-settings" class="screen hidden" aria-label="Ajustes de Click2Read">
+          <section id="view-settings" class="screen hidden" aria-label="Ajustes de Fider">
             <div class="section-intro"><div><h1>Ajustes</h1><p>Apariencia, accesibilidad, comportamiento del explorador y motor local en 127.0.0.1.</p></div></div>
             <div class="settings-grid">
               <section class="setting-card">
                 <h3>Explorador</h3>
                 <div class="setting-row"><span>Mostrar extensiones<small>Por ejemplo: libro.epub</small></span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="extensions"></button></div>
-                <div class="setting-row"><span>Mostrar todos los archivos<small>Incluye ocultos, dotfiles y archivos sin lector</small></span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="showHidden"></button></div>
+                <div class="setting-row"><span>Mostrar archivos ocultos y del sistema</span><button class="toggle" type="button" role="switch" aria-checked="false" data-setting="showHidden"></button></div>
                 <div class="setting-row"><span>Vista previa automática</span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="autoPreview"></button></div>
-                <div class="setting-row"><span>Preguntar antes de compartir salas</span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="confirm"></button></div>
               </section>
               <section class="setting-card">
                 <h3>Aspecto y accesibilidad</h3>
                 <div class="setting-row"><span>Animaciones suaves</span><button class="toggle" type="button" role="switch" aria-checked="true" data-setting="animations"></button></div>
                 <div class="setting-row"><span>Tema</span>
-                  <select id="ex-theme-select" class="aero-select sm"><option value="aero">Clásico azul</option><option value="mint">Menta</option><option value="graphite">Grafito</option><option value="night">Noche</option></select>
+                  <select id="ex-theme-select" class="aero-select sm"><option value="aero">Fider · Marfil</option><option value="mint">Menta</option><option value="graphite">Grafito</option><option value="night">Noche</option></select>
                 </div>
                 <div class="setting-row"><span>Densidad</span>
                   <select id="ex-density-select" class="aero-select sm"><option value="normal">Cómoda</option><option value="compact">Compacta</option></select>
@@ -180,8 +182,8 @@
             </div>
           </section>
 
-          <section id="view-help" class="screen hidden" aria-label="Ayuda de Click2Read">
-            <div class="section-intro"><div><h1>Ayuda — Click2Read</h1><p>Abrí lo que sea. Se queda en tu dispositivo. Se entiende.</p></div></div>
+          <section id="view-help" class="screen hidden" aria-label="Ayuda de Fider">
+            <div class="section-intro"><div><h1>Ayuda — Fider</h1><p>Abrí lo que sea. Se queda en tu dispositivo. Se entiende.</p></div></div>
             <div class="settings-grid">
               <section class="setting-card">
                 <h3>Formatos integrados (29 visores)</h3>
@@ -196,6 +198,11 @@
         </div>
       </main>
     </div>
+    <nav class="mobile-nav" aria-label="Navegación principal">
+      <button type="button" data-mobile="files" class="active" aria-current="page"><span class="mi" aria-hidden="true">📁</span>Explorar</button>
+      <button type="button" data-mobile="recent"><span class="mi" aria-hidden="true">◴</span>Recientes</button>
+      <button type="button" data-mobile="more" aria-haspopup="dialog"><span class="mi" aria-hidden="true">☰</span>Más</button>
+    </nav>
   </div>
 
   <div id="toast" class="aero-toast hidden" role="status" aria-live="polite"></div>
@@ -300,16 +307,12 @@
   <script src="/viewers-media.js"></script>
   <script src="/viewers-docs.js"></script>
   <script src="/viewers-extra.js"></script>
-  <script src="/share-live.js"></script>
   <script src="/tools/tool-common.js"></script>
   <script src="/tools/tool-batch-rename.js"></script>
   <script src="/tools/tool-duplicates.js"></script>
   <script src="/tools/tool-crypto.js"></script>
-  <script src="/tools/tool-redact.js"></script>
   <script src="/tools/tool-subtitles.js"></script>
-  <script src="/tools/tool-recorder.js"></script>
   <script src="/tools/tool-tags.js"></script>
-  <script src="/tools/tool-devtools.js"></script>
   <script src="/tools-suite.js"></script>
   <script src="/explorer-viewer-bar.js"></script>
   <script src="/explorer.js"></script>

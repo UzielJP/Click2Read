@@ -4,30 +4,24 @@
     <!-- Loopback 127.0.0.1 hacia el motor Go local y acceso invitado a salas HTTPS -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Servicio en primer plano para mantener vivo el motor Go y el audio en segundo plano -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-    <!-- Solo para el explorador completo (con pantalla explicativa previa y modo reducido si se niega).
+    <!-- Solo para el explorador completo (con pantalla explicativa previa).
          Abrir archivos individuales en ViewerActivity por content:// NO depende de este permiso. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 
     <application
-        android:label="Click2Read"
+        android:label="Fider"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"
+        android:requestLegacyExternalStorage="true"
         android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true">
 
         <service
             android:name=".Click2ReadEngineService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync|mediaPlayback" />
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -56,9 +50,10 @@
         <!-- Opción B: Visor dedicado en pantalla completa para "Abrir con Click2Read" y "Compartir hacia Click2Read" -->
         <activity
             android:name=".ViewerActivity"
-            android:label="Visor Click2Read"
+            android:label="Visor Fider"
             android:exported="true"
             android:documentLaunchMode="intoExisting"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
 
             <intent-filter>

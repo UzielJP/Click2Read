@@ -408,7 +408,7 @@ const wizardHTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#178bd7">
-<title>Instalación de Click2Read</title>
+<title>Instalación de Fider</title>
 <link rel="icon" type="image/x-icon" href="/icon.ico">
 <link rel="icon" type="image/png" href="/icon-256.png">
 <style>
@@ -614,7 +614,7 @@ const wizardHTML = `<!doctype html>
   .modalbox h2{margin:0 0 8px;color:#174f7c;font-weight:500}
   .modalbox p{color:#58738a;font-size:13px;margin:0 0 16px}
 
-  /* Desinstalador Click2Read */
+  /* Desinstalador Fider */
   .un-main{padding:26px 32px;flex:1}
   .un-hero{display:flex;gap:20px;align-items:center}
   .un-hero img{width:112px;height:112px;border-radius:22px;filter:drop-shadow(0 6px 12px rgba(146,24,12,.25))}
@@ -653,7 +653,7 @@ const wizardHTML = `<!doctype html>
     .un-footer button{flex:1}
   }
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+body{background:linear-gradient(150deg,#fff8e9,#a1deca);color:#073b3e}.btn.blue{background:linear-gradient(#116a69,#095459);border-color:#095459;color:white}.brand-name{color:#095459}</style>
 <script>/*__CFG__*/</script>
 </head>
 <body>
@@ -663,7 +663,7 @@ const wizardHTML = `<!doctype html>
 <div id="win" class="window">
   <header class="titlebar">
     <img id="hdr-icon" src="/app-icon-256.png" alt="">
-    <strong id="hdr-title">Instalación de Click2Read</strong>
+    <strong id="hdr-title">Instalación de Fider</strong>
     <span id="hdr-sub">· Asistente de instalación</span>
     <div class="win-actions">
       <i aria-hidden="true"></i>
@@ -676,8 +676,8 @@ const wizardHTML = `<!doctype html>
   <div id="mode-install" class="body hidden">
     <aside class="rail">
       <div class="brand">
-        <img src="/app-icon-256.png" alt="Click2Read">
-        <div class="brand-name">Click2Read<small>EXPLORADOR Y LECTOR UNIVERSAL</small></div>
+        <img src="/app-icon-256.png" alt="Fider">
+        <div class="brand-name">Fider<small>EXPLORADOR Y LECTOR UNIVERSAL</small></div>
       </div>
       <nav class="steps" id="side-steps" aria-label="Pasos de instalación">
         <div class="step active" data-s="1"><b class="n">1</b><span>Bienvenida</span></div>
@@ -693,12 +693,12 @@ const wizardHTML = `<!doctype html>
     <main class="content">
       <!-- Paso 1: Bienvenida -->
       <section class="page active" id="st-1">
-        <h1>Bienvenido a Click2Read</h1>
+        <h1>Bienvenido a Fider</h1>
         <p class="lead">Abrí lo que sea. Se queda en tu dispositivo. Se entiende.</p>
         <div class="welcome">
-          <img class="hero-icon" src="/app-icon-256.png" alt="Icono de Click2Read">
+          <img class="hero-icon" src="/app-icon-256.png" alt="Icono de Fider">
           <div>
-            <p>Click2Read reúne tus carpetas en un explorador offline-first con 29 visores integrados, herramientas locales y salas colaborativas opcionales.</p>
+            <p>Fider reúne tus carpetas en un explorador offline-first con 29 visores integrados, herramientas locales y salas colaborativas opcionales.</p>
             <div class="callout"><strong>Antes de empezar:</strong> cerrá otros programas si querés. No hace falta reiniciar la computadora.</div>
             <div class="safe"><span class="check">✓</span><span><b>Tu privacidad importa.</b><br>La instalación no modifica tus carpetas ni envía archivos a internet. Todo corre en 127.0.0.1.</span></div>
           </div>
@@ -712,13 +712,13 @@ const wizardHTML = `<!doctype html>
         <p class="lead">Leé estas reglas simples. Son pocas.</p>
         <div class="legal">
           <h3>Qué podés hacer</h3>
-          <p>Usar, copiar y mejorar Click2Read según los términos de su licencia de código abierto (Apache-2.0).</p>
+          <p>Usar, copiar y mejorar Fider según los términos de su licencia de código abierto (Apache-2.0).</p>
           <h3>Qué no se permite</h3>
           <p>Usar la aplicación para distribuir malware, engaños para robar datos o contenido ilegal.</p>
           <h3>Tu responsabilidad</h3>
           <p>Vos decidís qué carpetas abrís o compartís en una sala. Revisá los permisos antes de compartir.</p>
           <h3>Privacidad y seguridad</h3>
-          <p>Click2Read funciona de forma local en 127.0.0.1 y sin telemetría ni CDN.</p>
+          <p>Fider funciona de forma local en 127.0.0.1 y sin telemetría ni CDN.</p>
           <h3>Licencia</h3>
           <p>El proyecto se distribuye bajo Apache License 2.0, tal cual, sin garantía ni soporte.</p>
         </div>
@@ -739,11 +739,11 @@ const wizardHTML = `<!doctype html>
         <div class="options">
           <label class="option">
             <input id="opt-desktop" type="checkbox" checked>
-            <span><b>Crear acceso directo en el escritorio</b><small>Para abrir Click2Read con un doble clic.</small></span>
+            <span><b>Crear acceso directo en el escritorio</b><small>Para abrir Fider con un doble clic.</small></span>
           </label>
           <label class="option">
             <input id="opt-openwith-master" type="checkbox">
-            <span><b>Agregar “Abrir con Click2Read” al menú contextual</b><small>Integración opcional para tu cuenta (HKCU). No cambia la aplicación predeterminada.</small></span>
+            <span><b>Agregar “Abrir con Fider” al menú contextual</b><small>Integración opcional para tu cuenta (HKCU). No cambia la aplicación predeterminada.</small></span>
           </label>
           <div id="openwith-groups-wrap" class="extra-details hidden">
             <div style="font-size:11.5px;color:#546f85;margin-bottom:4px">Elegí los grupos de formatos (sin tocar <code>UserChoice</code>):</div>
@@ -751,7 +751,7 @@ const wizardHTML = `<!doctype html>
           </div>
           <label class="option">
             <input id="opt-autostart" type="checkbox">
-            <span><b>Abrir Click2Read al iniciar sesión</b><small>Desactivado por defecto. Podés cambiarlo más adelante.</small></span>
+            <span><b>Abrir Fider al iniciar sesión</b><small>Desactivado por defecto. Podés cambiarlo más adelante.</small></span>
           </label>
           <label class="option">
             <input id="opt-terminal" type="checkbox" checked>
@@ -766,24 +766,24 @@ const wizardHTML = `<!doctype html>
         <h1>Todo listo para instalar</h1>
         <p class="lead">Revisá el resumen. Si algo no te cierra, podés volver atrás.</p>
         <div class="summary" id="summary"></div>
-        <div class="callout">Al tocar <b>Instalar</b>, se copiará Click2Read y se aplicarán únicamente las opciones que elegiste. Tus archivos no se suben a ningún lado.</div>
+        <div class="callout">Al tocar <b>Instalar</b>, se copiará Fider y se aplicarán únicamente las opciones que elegiste. Tus archivos no se suben a ningún lado.</div>
       </section>
 
       <!-- Paso 5: Instalar -->
       <section class="page" id="st-5">
-        <h1>Instalando Click2Read…</h1>
+        <h1>Instalando Fider…</h1>
         <p class="lead">Estamos preparando todo. Podés seguir el avance aquí.</p>
         <div style="font-size:12px;color:#5d7d95" id="prog-pct">12 % completado</div>
         <div class="progress"><i id="pbar"></i></div>
         <div id="prog-list">
-          <div class="task active"><span class="dot">1</span>Preparando copia de archivos de Click2Read…</div>
+          <div class="task active"><span class="dot">1</span>Preparando copia de archivos de Fider…</div>
         </div>
         <div id="prog-err" class="callout-err hidden"></div>
       </section>
 
       <!-- Paso 6: Listo -->
       <section class="page" id="st-6">
-        <h1>¡Click2Read está listo!</h1>
+        <h1>¡Fider está listo!</h1>
         <p class="lead">La instalación terminó correctamente.</p>
         <div class="finish">
           <span class="bigcheck">✓</span>
@@ -792,7 +792,7 @@ const wizardHTML = `<!doctype html>
         <div class="options" style="margin-top:14px">
           <label class="option">
             <input type="checkbox" id="opt-launch" checked>
-            <span><b>Abrir Click2Read ahora</b><small>Iniciar la aplicación al cerrar el asistente.</small></span>
+            <span><b>Abrir Fider ahora</b><small>Iniciar la aplicación al cerrar el asistente.</small></span>
           </label>
           <label class="option">
             <input type="checkbox" id="opt-guide" checked>
@@ -802,7 +802,7 @@ const wizardHTML = `<!doctype html>
         <div id="default-apps-wrap" class="hidden" style="margin-top:10px">
           <button id="btn-default-apps" class="btn" type="button">Abrir Configuración › Aplicaciones predeterminadas</button>
         </div>
-        <div class="callout">Para desinstalarlo más adelante, usá “Desinstalar Click2Read” desde Configuración o Aplicaciones instaladas.</div>
+        <div class="callout">Para desinstalarlo más adelante, usá “Desinstalar Fider” desde Configuración o Aplicaciones instaladas.</div>
         <p class="smallnote"><b>¿Windows muestra una advertencia?</b> En compilaciones comunitarias sin firma paga puede aparecer SmartScreen. Antes de abrir, verificá siempre que el SHA-256 coincida con el publicado junto a la descarga.</p>
       </section>
 
@@ -821,13 +821,13 @@ const wizardHTML = `<!doctype html>
   <div id="mode-uninstall" class="hidden" style="display:flex;flex-direction:column;flex:1">
     <main id="un-1" class="un-main">
       <div class="un-hero">
-        <img src="/icon-256.png" alt="Desinstalar Click2Read">
+        <img src="/icon-256.png" alt="Desinstalar Fider">
         <div>
-          <h1>¿Querés desinstalar Click2Read?</h1>
+          <h1>¿Querés desinstalar Fider?</h1>
           <p>Podés volver a instalarlo cuando quieras.</p>
         </div>
       </div>
-      <div class="callout"><strong>Importante:</strong> desinstalar Click2Read no debe borrar tus carpetas ni archivos originales.</div>
+      <div class="callout"><strong>Importante:</strong> desinstalar Fider no debe borrar tus carpetas ni archivos originales.</div>
       <div class="options">
         <label class="option">
           <input type="checkbox" id="opt-keep-data" checked>
@@ -835,21 +835,21 @@ const wizardHTML = `<!doctype html>
         </label>
         <label class="option">
           <input type="checkbox" id="opt-remove-data">
-          <span><b>Eliminar también los datos locales de Click2Read</b><small>Solo se aplica a los datos propios de la aplicación. No elimina tus carpetas personales.</small></span>
+          <span><b>Eliminar también los datos locales de Fider</b><small>Solo se aplica a los datos propios de la aplicación. No elimina tus carpetas personales.</small></span>
         </label>
       </div>
-      <p class="smallnote">La integración “Abrir con Click2Read” y los accesos directos creados por el instalador se quitarán al desinstalar.</p>
+      <p class="smallnote">La integración “Abrir con Fider” y los accesos directos creados por el instalador se quitarán al desinstalar.</p>
       <div id="un-err" class="callout-err hidden"></div>
     </main>
     <main id="un-2" class="un-done hidden">
       <div class="finish" style="width:100%;max-width:480px;text-align:left">
         <span class="bigcheck">✓</span>
-        <div><b>Click2Read fue desinstalado</b><br><span style="font-size:12px;color:#5c7d67">Ya podés cerrar esta ventana. Tus carpetas y archivos personales quedaron intactos.</span></div>
+        <div><b>Fider fue desinstalado</b><br><span style="font-size:12px;color:#5c7d67">Ya podés cerrar esta ventana. Tus carpetas y archivos personales quedaron intactos.</span></div>
       </div>
     </main>
     <footer class="un-footer">
       <button id="btn-un-cancel" class="btn" type="button">Cancelar</button>
-      <button id="btn-un-confirm" class="btn red" type="button">Desinstalar Click2Read</button>
+      <button id="btn-un-confirm" class="btn red" type="button">Desinstalar Fider</button>
       <button id="btn-un-close" class="btn primary hidden" type="button">Cerrar</button>
     </footer>
   </div>
@@ -886,10 +886,10 @@ const wizardHTML = `<!doctype html>
   const closeWin = async () => { await api('/api/close', {}); window.close(); };
 
   if (cfg.mode === 'uninstall') {
-    document.title = 'Desinstalación de Click2Read';
+    document.title = 'Desinstalación de Fider';
     $('win').classList.add('compact');
     $('hdr-icon').src = '/icon-256.png';
-    $('hdr-title').textContent = 'Desinstalación de Click2Read';
+    $('hdr-title').textContent = 'Desinstalación de Fider';
     $('hdr-sub').textContent = '';
     $('mode-uninstall').classList.remove('hidden');
     $('btn-win-close').onclick = closeWin;
@@ -909,7 +909,7 @@ const wizardHTML = `<!doctype html>
         const er = $('un-err');
         er.textContent = r.data.error || 'No se pudo desinstalar.';
         er.classList.remove('hidden');
-        btn.disabled = false; btn.textContent = 'Desinstalar Click2Read';
+        btn.disabled = false; btn.textContent = 'Desinstalar Fider';
         return;
       }
       $('un-1').classList.add('hidden');
@@ -921,7 +921,7 @@ const wizardHTML = `<!doctype html>
     return;
   }
 
-  // Modo instalar (6 pasos Click2Read Brand Kit)
+  // Modo instalar (6 pasos Fider Brand Kit)
   $('mode-install').classList.remove('hidden');
   $('dir-input').value = cfg.defaultDir || '';
 

@@ -257,7 +257,7 @@ func (s *Server) Handler() http.Handler {
 	apiMux.HandleFunc("/api/updates/check", s.handleUpdatesCheck)
 	apiMux.HandleFunc("/api/shutdown", s.handleShutdown)
 	s.registerStandaloneRoutes(mux, apiMux)
-	s.registerExplorerAndShareProxy(mux, apiMux)
+	s.registerExplorerProxy(mux, apiMux)
 
 	mux.Handle("/api/", s.requireToken(apiMux))
 	return s.requireLoopbackHost(mux)

@@ -1,3 +1,2 @@
-// Package doctor checks the environment click2read needs: cloudflared, ssh,
-// ports and permissions.
+// Package doctor checks local state directory and loopback access for Click2Read.
 package doctor

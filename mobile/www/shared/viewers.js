@@ -1,4 +1,4 @@
-/* Registro modular de visores y editores (contrato de la Guía §3).
+/* Registro modular de visores (contrato de la Guía §3).
  * Contrato de módulo:
  * {
  *   id: string,
@@ -14,6 +14,28 @@
   'use strict';
 
   const modules = [];
+  const editorBase = typeof document !== 'undefined' && document.currentScript?.src;
+  const quickFormats = /^(?:js|mjs|cjs|ts|jsx|tsx|py|go|java|kt|c|h|cpp|cc|hpp|cs|rs|php|rb|swift|dart|html?|css|scss|json|ya?ml|xml|sql|ini|cfg|conf|toml|md|markdown|txt)$/i;
+  let editorLoad;
+  function loadQuickEditor() {
+    if (!editorLoad) editorLoad = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = new URL('quick-edit.js', editorBase).href;
+      const style = document.createElement('link');
+      style.rel = 'stylesheet';
+      style.href = new URL('quick-edit.css', editorBase).href;
+      style.onerror = script.onerror = () => {
+        style.remove();
+        editorLoad = null;
+        reject(new Error('No se pudo cargar Edición rápida.'));
+      };
+      script.onload = () => resolve();
+      style.onload = () => document.head.appendChild(script);
+      document.head.appendChild(style);
+
+    });
+    return editorLoad;
+  }
 
   function register(mod) {
     modules.push(mod);
@@ -86,8 +108,9 @@
         ? ctx.adapter.fileURL(ctx.root, archivo.relPath, false)
         : (archivo && archivo.url);
       try {
-        res = await fetch(target, { headers, cache: 'no-store' });
+        res = await fetch(target, { headers, cache: 'no-store', signal: ctx?.signal });
       } catch (err) {
+        if (ctx?.signal?.aborted) throw err;
         if (attempt + 1 < maxAttempts && global.Click2ReadNative) {
           refreshAndroidEngineForFetch();
           await new Promise((r) => setTimeout(r, 250));
@@ -102,6 +125,10 @@
       break;
     }
     if (!res || !res.ok) throw new Error('No se pudo leer el archivo (HTTP ' + (res ? res.status : 0) + ')');
+    if (ctx?.maxBytes && Number(res.headers.get('Content-Length')) > ctx.maxBytes) {
+      await res.body?.cancel();
+      throw Error('El archivo supera el límite de Edición rápida.');
+    }
     return res.arrayBuffer();
   }
 
@@ -127,6 +154,50 @@
       cur = cur.parentElement;
     }
     return null;
+  }
+
+  // The cards stay in document order even when their measured heights change.
+  function pageAtOffset(cards, offset) {
+    let low = 0, high = cards.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (cards[mid].offsetTop <= offset) low = mid + 1;
+      else high = mid;
+    }
+    return Math.max(0, low - 1);
+  }
+
+  function attachSlidePan(stage) {
+    stage.tabIndex = 0;
+    stage.setAttribute('role', 'region');
+    stage.setAttribute('aria-label', 'Diapositiva. Con zoom, arrastrá o usá las flechas para desplazarte.');
+    let drag;
+    const overflow = () => stage.scrollWidth > stage.clientWidth + 1 || stage.scrollHeight > stage.clientHeight + 1;
+    stage.addEventListener('pointermove', (ev) => {
+      if (ev.pointerType !== 'mouse') return;
+      if (!drag) {
+        stage.classList.toggle('v-can-pan', overflow());
+        return;
+      }
+      if (ev.pointerId !== drag.id) return;
+      stage.scrollLeft = drag.x - ev.clientX;
+      stage.scrollTop = drag.y - ev.clientY;
+    });
+    stage.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType !== 'mouse' || ev.button !== 0 || !overflow() ||
+          ev.target.closest('a,button,input,select,textarea') || ev.shiftKey) return;
+      ev.preventDefault();
+      stage.focus({ preventScroll: true });
+      stage.setPointerCapture(ev.pointerId);
+      stage.classList.add('v-can-pan', 'is-panning');
+      drag = { id: ev.pointerId, x: stage.scrollLeft + ev.clientX, y: stage.scrollTop + ev.clientY };
+    });
+    const end = () => { drag = null; stage.classList.remove('is-panning'); };
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(name, end);
+    stage.addEventListener('keydown', (ev) => {
+      if (!overflow() || !ev.key.startsWith('Arrow')) return;
+      ev.stopPropagation();
+    });
   }
 
   function attachSwipe(targetEl, onNext, onPrev, opts) {
@@ -197,10 +268,36 @@
         }
       }
     };
+    // Nested paged viewers get first refusal. Never turn a pan or selection into a page turn.
+    let pressed;
+    const rememberPress = ev => {
+      pressed = ev.isPrimary && ev.button === 0 ? { x: ev.clientX, y: ev.clientY, time: Date.now() } : null;
+    };
+    const edgeTap = ev => {
+      const down = pressed;
+      pressed = null;
+      if (!down || ev.defaultPrevented || ev.__click2readSwipeHandled || Date.now() - down.time > 480 ||
+          Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 9 || isTargetZoomed(ev.target, targetEl)) return;
+      if (ev.target.closest('button,a,input,select,textarea,summary,label,video,audio,[role="button"],[contenteditable],.v-toolbar,.v-subpanel') ||
+          !window.getSelection()?.isCollapsed || findHorizontalScroller(ev.target, targetEl)) return;
+      const rect = targetEl.getBoundingClientRect();
+      const edge = Math.min(88, rect.width * 0.18);
+      const dir = ev.clientX < rect.left + edge ? -1 : ev.clientX > rect.right - edge ? 1 : 0;
+      if (!dir) return;
+      ev.__click2readSwipeHandled = true;
+      const action = dir > 0 ? onNext : onPrev;
+      if (action?.(ev) === false && o.chainBoundary !== false) {
+        targetEl.dispatchEvent(new CustomEvent('click2read-viewer-swipe', { bubbles: true, detail: { dir } }));
+      }
+    };
+    targetEl.addEventListener('pointerdown', rememberPress);
+    targetEl.addEventListener('click', edgeTap);
     targetEl.addEventListener('touchstart', onStart, { passive: true });
     targetEl.addEventListener('touchmove', onMove, { passive: true });
     targetEl.addEventListener('touchend', onEnd, { passive: true });
     return () => {
+      targetEl.removeEventListener('pointerdown', rememberPress);
+      targetEl.removeEventListener('click', edgeTap);
       targetEl.removeEventListener('touchstart', onStart);
       targetEl.removeEventListener('touchmove', onMove);
       targetEl.removeEventListener('touchend', onEnd);
@@ -263,7 +360,7 @@
       }
     }
 
-    stageEl.__click2readIsZoomed = () => curScale() > 1.05 || (pinching && liveScale > 1.05);
+    stageEl.__click2readIsZoomed = () => (stageEl.classList.contains('c2r-pptx-stage') && stageEl.scrollWidth > stageEl.clientWidth + 1) || curScale() > 1.05 || (pinching && liveScale > 1.05);
 
     const onTouchStart = (ev) => {
       if (!ev.touches) return;
@@ -277,8 +374,9 @@
         const rect = stageEl.getBoundingClientRect();
         const vpX = midX - rect.left;
         const vpY = midY - rect.top;
-        const docX = stageEl.scrollLeft + vpX;
-        const docY = stageEl.scrollTop + vpY;
+        const frame = stageEl.classList.contains('c2r-pptx-stage') && target && target.getBoundingClientRect();
+        const docX = frame ? midX - frame.left : stageEl.scrollLeft + vpX;
+        const docY = frame ? midY - frame.top : stageEl.scrollTop + vpY;
         const tw = Math.max(1, (target && target.offsetWidth) || stageEl.scrollWidth || stageEl.clientWidth);
         const th = Math.max(1, (target && target.offsetHeight) || stageEl.scrollHeight || stageEl.clientHeight);
         pinchAnchor = { fx: Math.max(0, Math.min(1, docX / tw)), fy: Math.max(0, Math.min(1, docY / th)), vpX, vpY, docX, docY };
@@ -708,18 +806,31 @@
     const langLabel = (VC && typeof VC.formatLanguageLabel === 'function') ? VC.formatLanguageLabel(ext, archivo.name) : (ext ? ext.slice(1).toUpperCase() : 'Texto');
 
     contenedor.textContent = 'Cargando...';
-    const fullText = o.prefetchedText != null ? String(o.prefetchedText) : await readTextWithFallback(archivo, ctx);
-    contenedor.textContent = '';
-
     const LARGE_LIMIT = (isAndroid || (global.innerWidth && global.innerWidth <= 760)) ? 500000 : 1500000;
-    let showingTruncated = fullText.length > LARGE_LIMIT && kind !== 'csv' && !isJSONL;
+    let partial = false;
+    let fullText = o.prefetchedText != null ? String(o.prefetchedText) : null;
+    if (fullText === null && archivo.size > LARGE_LIMIT && archivo.url &&
+        (kind === 'text' || kind === 'markdown') && !isYAML && !isXML && !isBib) {
+      const url = new URL(archivo.url, global.location.href);
+      if (url.hostname === '127.0.0.1' && url.protocol === 'http:') {
+        try {
+          const res = await fetch(url, { headers: { Range: 'bytes=0-' + (LARGE_LIMIT - 1) }, signal: ctx?.signal });
+          if (res.status === 206) {
+            partial = true;
+            fullText = new TextDecoder().decode(await res.arrayBuffer(), { stream: true });
+          } else if (res.ok) fullText = await res.text();
+        } catch (err) {
+          if (ctx?.signal?.aborted) throw err;
+        }
+      }
+    }
+    if (fullText === null) fullText = await readTextWithFallback(archivo, ctx);
+    contenedor.textContent = '';
+    let showingTruncated = partial || (fullText.length > LARGE_LIMIT && kind !== 'csv' && !isJSONL);
     let text = showingTruncated ? fullText.slice(0, LARGE_LIMIT) : fullText;
 
     const bar = el('div', { className: 'v-toolbar' });
     const langBadge = el('span', { className: 'v-lang-badge' }, langLabel);
-    const btnToggleEdit = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Editar');
-    const btnSave = el('button', { className: 'pill-btn green sm hidden', type: 'button' }, 'Guardar (con respaldo)');
-    const btnHistory = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Historial');
     const btnSearchToggle = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Buscar en archivo (Ctrl+F)' }, 'Buscar');
 
     let savedWrap = null;
@@ -732,20 +843,18 @@
     const btnLines = isCodeLike ? el('button', { className: 'pill-btn sm ' + (showLineNums ? 'blue' : 'silver'), type: 'button', title: 'Mostrar números de línea' }, 'Líneas') : null;
 
     const info = el('span', { className: 'muted-note' }, (o.detectedNotice ? (o.detectedNotice + ' · ') : '') + fmtSize(archivo.size || fullText.length));
-    bar.append(langBadge, btnToggleEdit, btnSave, btnHistory, btnSearchToggle, btnWrap);
+    bar.append(langBadge, btnSearchToggle, btnWrap);
     if (btnLines) bar.appendChild(btnLines);
 
     let structuredMode = (kind === 'json' && fullText.length <= 2000000) || isYAML || isXML || isBib;
     let btnStructToggle = null;
-    let extraBtn = null;
     let btnTableFit = null;
     let btnMdToc = null;
     let tableFitCtrls = [];
 
     if (kind === 'json') {
       btnStructToggle = el('button', { className: 'pill-btn sm ' + (structuredMode ? 'blue' : 'silver'), type: 'button' }, structuredMode ? 'Vista: Árbol' : 'Vista: Código');
-      extraBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Formatear JSON');
-      bar.append(btnStructToggle, extraBtn);
+      bar.append(btnStructToggle);
     } else if (isYAML || isXML || isBib) {
       const sLbl = isBib ? 'Referencias' : 'Estructurada';
       btnStructToggle = el('button', { className: 'pill-btn sm ' + (structuredMode ? 'blue' : 'silver'), type: 'button' }, structuredMode ? ('Vista: ' + sLbl) : 'Vista: Código');
@@ -778,15 +887,19 @@
     // Barra de búsqueda interna en lectura
     const searchBar = el('div', { className: 'v-subpanel hidden' });
     const searchRow = el('div', { className: 'v-toolbar', style: { border: '0', padding: '0', background: 'transparent' } });
-    const searchInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Buscar texto en el archivo…', style: { flex: '1', minWidth: '150px' } });
-    const searchCaseBtn = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Distinguir mayúsculas/minúsculas' }, 'Aa');
+    const searchInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Buscar…', enterKeyHint: 'search', style: { flex: '1', minWidth: '150px' } });
     const searchPrevBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑');
     const searchNextBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↓');
     const searchStat = el('span', { className: 'muted-note' });
     const searchCloseBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar búsqueda' }, '×');
-    searchRow.append(searchInp, searchCaseBtn, searchPrevBtn, searchNextBtn, searchStat, searchCloseBtn);
+    searchRow.append(searchInp, searchPrevBtn, searchNextBtn, searchStat, searchCloseBtn);
+    searchRow.classList.add('v-find');
+    searchInp.setAttribute('aria-label', 'Buscar en el archivo');
+    searchPrevBtn.setAttribute('aria-label', 'Anterior');
+    searchNextBtn.setAttribute('aria-label', 'Siguiente');
+    searchStat.setAttribute('role', 'status');
     searchBar.appendChild(searchRow);
-    let searchCaseSensitive = false;
+    let findTimer;
     let searchHits = [];
     let searchHitIdx = -1;
 
@@ -794,16 +907,30 @@
     if (largeWarn) {
       const tw = el('div', { className: 'v-fallback-text' });
       tw.append(
-        el('strong', { className: 'v-fallback-title' }, 'Archivo grande (' + fmtSize(fullText.length) + ')'),
+        el('strong', { className: 'v-fallback-title' }, 'Archivo grande (' + fmtSize(archivo.size || fullText.length) + ')'),
         el('span', { className: 'v-fallback-detail' }, 'Se muestran los primeros ' + fmtSize(LARGE_LIMIT) + ' para mantener fluidez en pantalla.')
       );
       const bLoadAll = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Cargar completo');
-      bLoadAll.onclick = () => {
+      bLoadAll.onclick = async () => {
+        if (partial) {
+          bLoadAll.disabled = true;
+          bLoadAll.textContent = 'Cargando…';
+          try {
+            fullText = await readTextWithFallback(archivo, ctx);
+            if (!contenedor.isConnected) return;
+            partial = false;
+          } catch (err) {
+            bLoadAll.disabled = false;
+            bLoadAll.textContent = 'Reintentar';
+            ctx.notificar?.(err.message);
+            return;
+          }
+        }
         showingTruncated = false;
         text = fullText;
-        editArea.value = fullText;
         largeWarn.remove();
         renderPreview(fullText);
+        if (searchInp.value) runInFileSearch(0);
       };
       largeWarn.append(tw, bLoadAll);
     }
@@ -812,23 +939,31 @@
     const viewPane = el('div', { className: 'v-text-pane' + (wrapLines ? ' v-wrap-on' : ' v-wrap-off') });
     const viewInner = el('div', { className: 'v-text-inner' });
     viewPane.appendChild(viewInner);
-    const editArea = el('textarea', { className: 'v-code-editor hidden', spellcheck: 'false' });
-    editArea.value = fullText;
-    const histPane = el('div', { className: 'v-subpanel hidden' });
-
     function renderCodeWithOptionalLines(raw) {
       const shouldHighlight = isCodeLike && raw.length <= 250000;
       if (!showLineNums) {
         return shouldHighlight ? renderHighlightedCode(raw) : el('pre', { className: 'v-pre' }, raw);
       }
       const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
-      const wrap = el('div', { className: 'v-code-grid' });
-      const gutter = el('pre', { className: 'v-code-gutter', 'aria-hidden': 'true' });
-      const nums = [];
-      for (let i = 1; i <= lines.length; i++) nums.push(i);
-      gutter.textContent = nums.join('\n');
       const body = shouldHighlight ? renderHighlightedCode(raw) : el('pre', { className: 'v-pre' }, raw);
-      wrap.append(gutter, body);
+      if (lines.length > 10000) return body;
+      // Keep each number attached to the first visual row of its source line.
+      const wrap = el('div', { className: 'v-code-grid' });
+      wrap.style.setProperty('--line-digits', String(lines.length).length + 'ch');
+      body.classList.add('v-numbered');
+      let n = 1;
+      const marker = () => el('span', { className: 'v-line-number', 'data-line': n++, 'aria-hidden': 'true' });
+      const content = document.createDocumentFragment();
+      content.append(marker());
+      for (const token of Array.from(body.childNodes)) {
+        const parts = token.textContent.split(/\r?\n/);
+        parts.forEach((part, index) => {
+          if (index) content.append('\n', marker());
+          if (part) content.append(token.nodeType === 3 ? part : el('span', { className: token.className }, part));
+        });
+      }
+      body.replaceChildren(content);
+      wrap.append(body);
       return wrap;
     }
 
@@ -1110,39 +1245,46 @@
       }
     }
 
+    function clearHit() {
+      if (global.CSS && CSS.highlights) CSS.highlights.delete('c2r-find');
+    }
+
     function runInFileSearch(dir) {
-      const q = searchInp.value;
-      if (!q) {
+      if (findTimer) dir = 0;
+      clearTimeout(findTimer);
+      findTimer = null;
+      clearHit();
+      const q = searchInp.value.trim().toLowerCase();
+      if (!dir || !q) {
         searchHits = [];
-        searchHitIdx = -1;
-        searchStat.textContent = '';
-        return;
-      }
-      const hay = searchCaseSensitive ? text : text.toLowerCase();
-      const needle = searchCaseSensitive ? q : q.toLowerCase();
-      if (!dir) {
-        searchHits = [];
-        let pos = 0;
-        while (searchHits.length < 500) {
-          const found = hay.indexOf(needle, pos);
-          if (found < 0) break;
-          const lineNum = text.slice(0, found).split('\n').length;
-          searchHits.push({ pos: found, line: lineNum });
-          pos = found + Math.max(1, needle.length);
+        const walker = document.createTreeWalker(viewInner, NodeFilter.SHOW_TEXT);
+        let node;
+        while (q && searchHits.length < 501 && (node = walker.nextNode())) {
+          if (node.parentElement.closest('button,script,style,.hidden,[hidden]')) continue;
+          const value = node.data.toLowerCase();
+          let pos = 0;
+          while (searchHits.length < 501 && (pos = value.indexOf(q, pos)) >= 0) {
+            if (pos + q.length <= node.length) searchHits.push({ node, pos });
+            pos += q.length;
+          }
         }
-        searchHitIdx = searchHits.length ? 0 : -1;
+        searchHitIdx = 0;
       } else if (searchHits.length) {
-        searchHitIdx = (searchHitIdx + dir + searchHits.length) % searchHits.length;
-      }
-      if (!searchHits.length) {
-        searchStat.textContent = '0 coincidencias';
-        return;
+        const count = Math.min(500, searchHits.length);
+        searchHitIdx = (searchHitIdx + dir + count) % count;
       }
       const hit = searchHits[searchHitIdx];
-      searchStat.textContent = (searchHitIdx + 1) + ' / ' + searchHits.length + ' (Lín. ' + hit.line + ')';
-      const totalLines = Math.max(1, text.split('\n').length);
-      const ratio = Math.max(0, Math.min(1, (hit.line - 2) / totalLines));
-      viewPane.scrollTop = Math.round(viewPane.scrollHeight * ratio);
+      if (!hit) { searchStat.textContent = q ? 'Sin resultados' : ''; return; }
+      if (!viewInner.contains(hit.node)) return runInFileSearch(0);
+      const range = document.createRange();
+      range.setStart(hit.node, hit.pos);
+      range.setEnd(hit.node, hit.pos + q.length);
+      if (global.Highlight && global.CSS && CSS.highlights) CSS.highlights.set('c2r-find', new Highlight(range));
+      const rect = range.getBoundingClientRect();
+      const pane = viewPane.getBoundingClientRect();
+      viewPane.scrollTop += rect.top - pane.top - pane.height / 3;
+      if (rect.left < pane.left || rect.right > pane.right) viewPane.scrollLeft += rect.left - pane.left - 20;
+      searchStat.textContent = (searchHitIdx + 1) + '/' + (searchHits.length > 500 ? '500+' : searchHits.length);
     }
 
     function applyWrapState() {
@@ -1162,7 +1304,7 @@
         showLineNums = !showLineNums;
         btnLines.classList.toggle('blue', showLineNums);
         btnLines.classList.toggle('silver', !showLineNums);
-        renderPreview(editing ? editArea.value : text);
+        renderPreview(text);
       };
     }
     if (btnStructToggle) {
@@ -1179,25 +1321,28 @@
       btnMdToc.onclick = () => { mdTocPanel.classList.toggle('hidden'); };
     }
     btnSearchToggle.onclick = () => {
-      searchBar.classList.toggle('hidden');
+      if (!searchBar.classList.contains('hidden')) return searchCloseBtn.click();
+      searchBar.classList.remove('hidden');
       if (!searchBar.classList.contains('hidden')) searchInp.focus();
     };
-    searchCloseBtn.onclick = () => { searchBar.classList.add('hidden'); searchStat.textContent = ''; };
-    searchCaseBtn.onclick = () => {
-      searchCaseSensitive = !searchCaseSensitive;
-      searchCaseBtn.classList.toggle('blue', searchCaseSensitive);
-      searchCaseBtn.classList.toggle('silver', !searchCaseSensitive);
+    searchCloseBtn.onclick = () => {
+      searchBar.classList.add('hidden');
+      searchInp.value = '';
       runInFileSearch(0);
     };
-    searchInp.oninput = () => runInFileSearch(0);
+    searchInp.oninput = () => {
+      clearTimeout(findTimer);
+      findTimer = setTimeout(() => runInFileSearch(0), 140);
+    };
     searchInp.onkeydown = (ev) => {
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); searchCloseBtn.click(); }
       if (ev.key === 'Enter') { ev.preventDefault(); runInFileSearch(ev.shiftKey ? -1 : 1); }
     };
     searchPrevBtn.onclick = () => runInFileSearch(-1);
     searchNextBtn.onclick = () => runInFileSearch(1);
 
     const onViewerCtrlF = (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'f' && !editing) {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'f') {
         ev.preventDefault();
         searchBar.classList.remove('hidden');
         searchInp.focus();
@@ -1233,111 +1378,6 @@
     });
 
     renderPreview(text);
-    let editing = false;
-    let currentVersion = archivo.version || '';
-    let lastSavedText = fullText;
-    const isDirty = () => editing && editArea.value !== lastSavedText;
-    const onTextKeyDown = (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's' && editing) {
-        ev.preventDefault();
-        btnSave.click();
-      }
-    };
-    editArea.addEventListener('keydown', onTextKeyDown);
-    const onBeforeUnload = (ev) => {
-      if (isDirty()) { ev.preventDefault(); ev.returnValue = ''; }
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-
-    btnToggleEdit.onclick = () => {
-      if (editing && isDirty() && !window.confirm('Tenés cambios sin guardar. ¿Salir de la edición y descartarlos?')) {
-        return;
-      }
-      editing = !editing;
-      if (editing) editArea.value = lastSavedText;
-      viewPane.classList.toggle('hidden', editing);
-      editArea.classList.toggle('hidden', !editing);
-      btnSave.classList.toggle('hidden', !editing);
-      btnToggleEdit.textContent = editing ? 'Ver vista previa' : 'Editar';
-      if (editing) {
-        bar.classList.add('v-toolbar-pinned');
-        contenedor.insertBefore(bar, contenedor.firstChild);
-        editArea.focus();
-      } else {
-        bar.classList.remove('v-toolbar-pinned');
-        contenedor.insertBefore(bar, contenedor.firstChild);
-        renderPreview(editArea.value);
-      }
-      if (typeof contenedor.dispatchEvent === 'function') {
-        contenedor.dispatchEvent(new CustomEvent('click2read-toolbar-sync'));
-      }
-    };
-
-    if (extraBtn) {
-      extraBtn.onclick = () => {
-        try {
-          const pretty = JSON.stringify(JSON.parse(editArea.value), null, 2);
-          editArea.value = pretty;
-          renderPreview(pretty);
-          ctx.notificar('JSON formateado y validado.');
-        } catch (e) {
-          ctx.notificar('JSON inválido: ' + e.message);
-        }
-      };
-    }
-
-    btnSave.onclick = async () => {
-      try {
-        const res = await ctx.adapter.saveText(ctx.root, archivo.relPath, editArea.value, {
-          expectedVersion: currentVersion,
-          keepConflictCopy: true,
-          note: 'edición manual'
-        });
-        if (res.conflict) {
-          ctx.notificar('Conflicto detectado: se guardó copia paralela en ' + res.conflictCopyPath);
-        } else {
-          currentVersion = res.entry.version;
-          lastSavedText = editArea.value;
-          ctx.notificar('Guardado con copia de seguridad previa en historial.');
-          renderPreview(editArea.value);
-        }
-        if (ctx.onRefresh) ctx.onRefresh();
-      } catch (err) {
-        ctx.notificar('Error al guardar: ' + err.message);
-      }
-    };
-
-    btnHistory.onclick = async () => {
-      histPane.classList.toggle('hidden');
-      if (histPane.classList.contains('hidden')) return;
-      histPane.textContent = 'Cargando historial...';
-      try {
-        const out = await ctx.adapter.history(ctx.root, archivo.relPath);
-        histPane.textContent = '';
-        const list = out.history || [];
-        if (!list.length) {
-          histPane.appendChild(el('p', { className: 'muted-note' }, 'Todavía no hay versiones anteriores guardadas.'));
-          return;
-        }
-        list.forEach((h) => {
-          const row = el('div', { className: 'v-hist-row' });
-          row.appendChild(el('span', {}, h.savedAt + ' · ' + (h.author || 'local') + ' · ' + fmtSize(h.size) + (h.note ? ' · ' + h.note : '')));
-          const bRest = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Restaurar');
-          bRest.onclick = async () => {
-            await ctx.adapter.restoreHistory(ctx.root, archivo.relPath, h.versionId);
-            const fresh = await ctx.adapter.readText(ctx.root, archivo.relPath);
-            editArea.value = fresh;
-            renderPreview(fresh);
-            ctx.notificar('Versión restaurada (se respaldó el estado previo).');
-          };
-          row.appendChild(bRest);
-          histPane.appendChild(row);
-        });
-      } catch (err) {
-        histPane.textContent = err.message;
-      }
-    };
-
     // Recordar scroll en Modo Lectura + reportar posición al presentador.
     const scrollKey = 'click2read_scroll_' + archivo.relPath;
     viewPane.onscroll = () => {
@@ -1348,9 +1388,9 @@
       if (ctx.informarPosicion) ctx.informarPosicion('scroll=' + pct);
     };
 
-    contenedor.append(bar, searchBar, mdTocPanel, histPane);
+    contenedor.append(bar, readerControls(btnSearchToggle, btnMdToc, textFontCtrl.el), searchBar, mdTocPanel);
     if (largeWarn) contenedor.appendChild(largeWarn);
-    contenedor.append(viewPane, editArea);
+    contenedor.append(viewPane);
 
     try {
       const savedPct = Number(localStorage.getItem(scrollKey) || '0');
@@ -1369,13 +1409,13 @@
         }
       },
       cerrar() {
+        clearTimeout(findTimer);
+        clearHit();
         unbindTextFit();
         clearTableFits();
         pinchCtrl.destroy();
         textFontCtrl.destroy();
         document.removeEventListener('keydown', onViewerCtrlF);
-        editArea.removeEventListener('keydown', onTextKeyDown);
-        window.removeEventListener('beforeunload', onBeforeUnload);
       }
     };
   }
@@ -1386,9 +1426,12 @@
       : [{ type: 'text', text: String(rawText == null ? '' : rawText) }];
     tokens.forEach((tk) => {
       if (tk.type === 'code') node.appendChild(el('code', { className: 'v-md-code-inline' }, tk.text));
-      else if (tk.type === 'bold') node.appendChild(el('strong', {}, tk.text));
-      else if (tk.type === 'italic') node.appendChild(el('em', {}, tk.text));
-      else if (tk.type === 'strike') node.appendChild(el('del', {}, tk.text));
+      else if (tk.type === 'bold' || tk.type === 'italic' || tk.type === 'strike') {
+        const tag = tk.type === 'bold' ? 'strong' : (tk.type === 'italic' ? 'em' : 'del');
+        const styled = el(tag);
+        appendSafeInline(styled, tk.text);
+        node.appendChild(styled);
+      }
       else if (tk.type === 'link' && tk.href) {
         const a = el('a', { href: tk.href, className: 'v-md-link', target: '_blank', rel: 'noopener noreferrer' }, tk.text);
         node.appendChild(a);
@@ -1604,12 +1647,12 @@
       '.editorconfig', '.gitignore', '.gitattributes', '.dockerignore', '.npmrc',
       '.htaccess', '.lock', '.mod', '.sum', '.inf', '.reg'
     ],
-    puedeEditar: true,
+    puedeEditar: false,
     abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'text')
   });
-  register({ id: 'markdown', nombre: 'Markdown', extensiones: ['.md', '.markdown', '.mdx', '.mdown', '.mkd', '.rmd', '.qmd'], puedeEditar: true, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'markdown') });
-  register({ id: 'json', nombre: 'JSON', extensiones: ['.json', '.jsonl', '.ndjson'], puedeEditar: true, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'json') });
-  register({ id: 'csv', nombre: 'CSV / TSV', extensiones: ['.csv', '.tsv'], puedeEditar: true, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'csv') });
+  register({ id: 'markdown', nombre: 'Markdown', extensiones: ['.md', '.markdown', '.mdx', '.mdown', '.mkd', '.rmd', '.qmd'], puedeEditar: false, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'markdown') });
+  register({ id: 'json', nombre: 'JSON', extensiones: ['.json', '.jsonl', '.ndjson'], puedeEditar: false, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'json') });
+  register({ id: 'csv', nombre: 'CSV / TSV', extensiones: ['.csv', '.tsv'], puedeEditar: false, abrir: (c, a, ctx) => openTextBased(c, a, ctx, 'csv') });
 
 
 
@@ -1862,10 +1905,65 @@
       : 'light';
   }
 
+  function closeReaderSearch(body) {
+    const close = body?.querySelector('.v-subpanel:not(.hidden) .v-find button:last-child');
+    if (!close || !close.getClientRects().length) return false;
+    close.click();
+    return true;
+  }
+
+  async function openWithFeedback(mod, body, file, context) {
+    body.dataset.reader = mod.id;
+    body.dataset.prose = String(mod.id === 'text' && /\.(txt|text)$/i.test(file.name));
+    const status = el('div', { className: 'v-opening', role: 'status' });
+    const timer = setTimeout(() => {
+      if (!body.isConnected || context.signal?.aborted || body.innerText.trim()) return;
+      body.parentElement.appendChild(status);
+      status.textContent = 'Abriendo archivo…';
+    }, 400);
+    const clear = () => { clearTimeout(timer); status.remove(); };
+    context.signal?.addEventListener('abort', clear, { once: true });
+    try {
+      return await mod.abrir(body, file, context);
+    } finally {
+      clear();
+      context.signal?.removeEventListener('abort', clear);
+    }
+  }
+
+  function showOpenError(body, err, retry) {
+    const panel = el('div', { className: 'v-open-error' });
+    const title = el('strong', { role: 'alert' }, 'No se pudo abrir el archivo');
+    const button = el('button', { type: 'button', className: 'pill-btn blue' }, 'Reintentar');
+    button.onclick = retry;
+    panel.append(title, el('span', {}, 'Comprobá que el archivo siga disponible y tengas permiso para leerlo.'), button);
+    if (err?.message) {
+      const details = el('details', {});
+      details.append(el('summary', {}, 'Detalles'), el('p', {}, err.message));
+      panel.append(details);
+    }
+    body.replaceChildren(panel);
+  }
+
+  function readerControls(...items) {
+    const row = el('div', {
+      className: 'v-toolbar v-toolbar-pinned v-reader-controls',
+      role: 'group', 'aria-label': 'Controles de lectura'
+    });
+    for (const item of items.filter(Boolean)) {
+      if (item.title && item.tagName === 'BUTTON' && !item.hasAttribute('aria-label') && item.textContent.length <= 2) {
+        item.setAttribute('aria-label', item.title);
+      }
+      row.appendChild(item);
+    }
+    return row;
+  }
+
   function dockViewerToolbars(bodyEl, toolsSlotEl, onCountChange, onCloseDrawer) {
     if (!bodyEl || !toolsSlotEl) {
       return { disconnect() {}, sync() {} };
     }
+    const controller = new AbortController();
     const autoCloseRe = /editar|metadatos|organizar|historial|subt[íi]tulos|ver \/ editar|buscar|presentar/i;
     const controlsSec = toolsSlotEl.closest ? toolsSlotEl.closest('.c2r-gear-controls-sec') : null;
     const docked = [];
@@ -1922,7 +2020,9 @@
 
     return {
       sync,
+      signal: controller.signal,
       disconnect() {
+        controller.abort();
         if (observer) observer.disconnect();
         toolsSlotEl.removeEventListener('click', onSlotClick);
         bodyEl.removeEventListener('click2read-toolbar-sync', sync);
@@ -2065,22 +2165,27 @@
       source: 'viewer-gear'
     };
 
+    if (editorBase && ctx?.onQuickSave && !ctx.standalone && archivo.editable && archivo.version &&
+        archivo.size <= 1048576 && quickFormats.test(ext.slice(1)) && payload.root) {
+      addTool('✎ Edición rápida', async () => {
+        try {
+          await loadQuickEditor();
+          if (toolList.isConnected) await global.Click2ReadQuickEdit.open(archivo, ctx);
+        } catch (err) { ctx.notificar(err.message); }
+      });
+    }
     if (o.includeSendTo !== false && sendTo && typeof sendTo.openMenu === 'function' && payload.root) {
       addTool('↗ Enviar a…', () => sendTo.openMenu(payload));
     }
     if (suite && payload.root) {
-      if (typeof suite.openEncryptor === 'function') {
-        const isEnc = ext === '.c2renc';
-        addTool(isEnc ? '🔓 Descifrar (.c2renc)' : '🔒 Cifrar copia (.c2renc)', () => suite.openEncryptor({ payload, root: payload.root }));
+      if (ext === '.c2renc' && typeof suite.openEncryptor === 'function') {
+        addTool('🔓 Abrir copia cifrada', () => suite.openEncryptor({ payload, root: payload.root }));
       }
       if ((viewerId === 'image' || mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(archivo.name || '')) && typeof suite.openRedactor === 'function') {
         addTool('🖍️ Tapar datos (EXIF)', () => suite.openRedactor({ payload, root: payload.root }));
       }
       if ((viewerId === 'video' || ext === '.srt' || ext === '.vtt') && typeof suite.openSubtitleEditor === 'function') {
         addTool('💬 Editor de subtítulos', () => suite.openSubtitleEditor({ payload, root: payload.root }));
-      }
-      if (['text', 'markdown', 'json', 'yaml', 'xml', 'bibtex', 'csv', 'diff'].includes(viewerId) && typeof suite.openDevTools === 'function') {
-        addTool('🧰 Dev Tools / Base64', () => suite.openDevTools({ tab: 'base64', payload, root: payload.root }));
       }
       if (typeof suite.openTagsManager === 'function' && !(ctx && ctx.standalone)) {
         addTool('★ Etiquetas y favoritos', () => suite.openTagsManager({ root: payload.root, dir: parentDir(payload.relPath), entry: archivo }));
@@ -2122,6 +2227,8 @@
     el,
     fmtSize,
     fetchFileBuffer,
+    pageAtOffset,
+    attachSlidePan,
     attachSwipe,
     attachPinchZoom,
     observeAutoFit,
@@ -2141,6 +2248,7 @@
     renderHighlightedCode,
     renderPDFViewer: null,
     viewerSurfaceTheme,
+    readerControls, closeReaderSearch, openWithFeedback, showOpenError,
     dockViewerToolbars,
     pickFileInFolder,
     pickFolderInRoot,

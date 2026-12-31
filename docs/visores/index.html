@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Click2Read · Android</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;margin:0;background:linear-gradient(150deg,#f7fcff,#dfeef2) fixed;color:#133e50}main{max-width:1430px;margin:auto;padding:26px 24px}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header img{width:52px}h1{margin:0;font-size:24px;letter-spacing:-.5px}p{margin:3px 0;color:#42637a;font-size:14px}nav{margin:22px 0;gap:7px}button{cursor:pointer;font:600 14px system-ui;border:1px solid #c6dfe8;border-radius:25px;padding:11px 18px;background:white;color:inherit}button[aria-pressed=true]{background:#133e50;color:white}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:26px 18px}a{display:block;color:inherit;text-decoration:none;font-weight:600;max-width:360px}a:hover{color:#0778af}a img{display:block;width:100%;margin-top:10px;border-radius:20px;box-shadow:0 4px 14px #113b4e15;border:1px solid #abc7ce}a:focus-visible,button:focus-visible{outline:3px solid #0094b2}a span{display:block;font-size:12px;color:#42637a;margin-top:8px}body.review main{padding:6px;max-width:none}body.review section{grid-template-columns:repeat(6,1fr);gap:4px}body.review header,body.review nav{display:none}body.review img{margin:0;border-radius:0}body.review a{font-size:11px}
+</style><main><header><img alt="" src="../../assets/click2read/app/click2read-app-128.png"><div><h1>Click2Read · Android</h1><p>Explorador y 30 visores con archivos de ejemplo. Tocá cada captura para ampliarla.</p></div></header><nav></nav><section></section></main>
+<script>
+const items=[["Explorar","Lista compacta","lista"],["Explorar","Biblioteca","biblioteca"],["Explorar","Filtros","filtros"],["Explorar","Edición rápida","editor"],["Lectura","Texto","text"],["Lectura","Markdown","markdown"],["Lectura","PDF","pdf"],["Lectura","Libro EPUB","epub"],["Lectura","Cómic","cbz"],["Multimedia","Imagen","image"],["Multimedia","Audio","audio"],["Multimedia","Video","video"],["Multimedia","Modelo 3D","model3d"],["Multimedia","Fuente","font"],["Oficina","Documento Word","docx"],["Oficina","PowerPoint","pptx"],["Oficina","Hoja de cálculo","xlsx"],["Oficina","Documento ODT","odt"],["Oficina","Presentación ODP","odp"],["Oficina","Texto RTF","rtf"],["Oficina","Office clásico","legacy-office"],["Oficina","Documento XPS","xps"],["Datos","JSON","json"],["Datos","CSV","csv"],["Datos","SQLite","sqlite"],["Datos","Diferencias","diff"],["Datos","Cuaderno","notebook"],["Datos","Diagrama","diagram"],["Otros","Carpeta ZIP","archive"],["Otros","Paquete APK","apk"],["Otros","Sitio local","isolated-web"],["Otros","Contacto","contact-cal"],["Otros","Correo","eml"],["Otros","Ruta GPX","gpx"]]
+const nav=document.querySelector('nav'),section=document.querySelector('section')
+const categories=['Todos',...new Set(items.map(x=>x[0]))]
+function draw(cat){
+ section.replaceChildren()
+ for(const b of nav.children)b.setAttribute('aria-pressed',b.textContent===cat)
+ for(const [key,title,id] of items){
+ if(cat!=='Todos'&&key!==cat)continue
+ const a=document.createElement('a'),img=new Image()
+ a.href=id+'.png';a.textContent=title;img.alt='';img.src=a.href;a.append(img);section.append(a)
+ }
+}
+for(const cat of categories){const b=document.createElement('button');b.textContent=cat;b.onclick=()=>draw(cat);nav.append(b)}
+draw('Todos')
+</script></html>

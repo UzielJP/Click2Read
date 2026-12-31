@@ -253,9 +253,9 @@ func BuildWindowsOpenWithPlan(exePath string, selectedGroupIDs []string) Windows
 	regAppsKey := `HKCU\Software\RegisteredApplications`
 
 	plan.SetOps = append(plan.SetOps,
-		RegOp{Key: progKey, ValueName: "", ValueType: "REG_SZ", Data: "Archivo abierto con Click2Read"},
+		RegOp{Key: progKey, ValueName: "", ValueType: "REG_SZ", Data: "Archivo abierto con Fider"},
 		RegOp{Key: cmdKey, ValueName: "", ValueType: "REG_SZ", Data: cmdVal},
-		RegOp{Key: WindowsCapabilitiesKey, ValueName: "ApplicationName", ValueType: "REG_SZ", Data: "Click2Read"},
+		RegOp{Key: WindowsCapabilitiesKey, ValueName: "ApplicationName", ValueType: "REG_SZ", Data: "Fider"},
 		RegOp{Key: WindowsCapabilitiesKey, ValueName: "ApplicationDescription", ValueType: "REG_SZ", Data: "Explorador y visor universal de archivos local (sin anuncios ni IA)"},
 		RegOp{Key: regAppsKey, ValueName: "Click2Read", ValueType: "REG_SZ", Data: `Software\Click2Read\Capabilities`},
 	)

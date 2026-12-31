@@ -1,15 +1,36 @@
 #!/usr/bin/env bash
-# Compila el instalador APK de Android (arm64-v8a) con el motor Go empaquetado (libclick2read.so).
-# Requisitos: Go 1.27+, Node.js, JDK 17+, Android SDK/NDK y Gradle.
+# Compila Android (arm64-v8a) para pruebas locales o para Google Play.
+# Requisitos: Go 1.27+, Node.js, JDK 17+, Android SDK 36, NDK 28.2 y Gradle 8.13.
 set -euo pipefail
 
-node mobile/scripts/sync-shared-web.js
+cd "$(dirname "$0")/.."
+
+mode="${1:---debug}"
+version_name="${CLICK2READ_VERSION_NAME:-1.0.0}"
+version_code="${CLICK2READ_VERSION_CODE:-1}"
+if [[ ! "$version_name" =~ ^[A-Za-z0-9][A-Za-z0-9.+-]*$ ]]; then
+  echo "CLICK2READ_VERSION_NAME tiene un formato inválido." >&2
+  exit 2
+fi
+gradle_args=("--no-daemon" "-Pclick2readVersionName=$version_name" "-Pclick2readVersionCode=$version_code")
+case "$mode" in
+  --debug) gradle_task=assembleDebug ;;
+  --bundle) gradle_task=bundleRelease ;;
+  --signed-bundle)
+    gradle_task=bundleRelease
+    gradle_args+=("-Pclick2readSignRelease=true")
+    : "${CLICK2READ_KEYSTORE:?Falta la ruta absoluta al keystore de carga}"
+    : "${CLICK2READ_STORE_PASSWORD:?Falta la contraseña del keystore}"
+    : "${CLICK2READ_KEY_ALIAS:?Falta el alias de la clave de carga}"
+    : "${CLICK2READ_KEY_PASSWORD:?Falta la contraseña de la clave}"
+    ;;
+  *) echo "Uso: $0 [--debug | --bundle | --signed-bundle]" >&2; exit 2 ;;
+esac
+
 node mobile/scripts/sync-shared-web.js --check
 
-NDK_DIR="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
-if [ -z "$NDK_DIR" ] && [ -d "${ANDROID_HOME:-}/ndk" ]; then
-  NDK_DIR="$(ls -d "${ANDROID_HOME}"/ndk/* | sort -V | tail -n 1)"
-fi
+SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+NDK_DIR="${ANDROID_NDK_HOME:-$SDK_DIR/ndk/28.2.13676358}"
 case "$(uname -s)" in
   Darwin) HOST_TAG="darwin-x86_64" ;;
   *)      HOST_TAG="linux-x86_64" ;;
@@ -20,15 +41,57 @@ if [ ! -x "$CC_BIN" ]; then
   exit 1
 fi
 
-mkdir -p mobile/android-app/app/src/main/jniLibs/arm64-v8a
+engine="mobile/android-app/app/src/main/jniLibs/arm64-v8a/libclick2read.so"
+mkdir -p "$(dirname "$engine")"
 GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$CC_BIN" \
-  go build -trimpath -ldflags="-s -w -extldflags=-Wl,-z,max-page-size=16384" \
-  -o mobile/android-app/app/src/main/jniLibs/arm64-v8a/libclick2read.so ./cmd/click2read
+  go build -trimpath -ldflags="-s -w -X click2read/internal/cli.Version=$version_name -X click2read/internal/daemon.Version=$version_name -extldflags=-Wl,-z,max-page-size=16384" \
+  -o "$engine" ./cmd/click2read
+segments="$("$(dirname "$CC_BIN")/llvm-readelf" --program-headers --wide "$engine" | awk '$1 == "LOAD" {print $NF}')"
+if [ -z "$segments" ]; then
+  echo "No se encontraron segmentos LOAD en libclick2read.so." >&2
+  exit 1
+fi
+for alignment in $segments; do
+  if (( alignment < 16384 )); then
+    echo "Segmento LOAD de libclick2read.so alineado a menos de 16 KB ($alignment)." >&2
+    exit 1
+  fi
+done
 
-(cd mobile/android-app && gradle assembleDebug --no-daemon)
-
+(cd mobile/android-app && gradle "$gradle_task" "${gradle_args[@]}")
 mkdir -p dist
-cp mobile/android-app/app/build/outputs/apk/debug/app-debug.apk dist/Click2Read-android-arm64-debug.apk
-(cd dist && sha256sum Click2Read-android-arm64-debug.apk > android-checksums.txt)
-ls -lh dist/Click2Read-android-arm64-debug.apk
-cat dist/android-checksums.txt
+outputs="mobile/android-app/app/build/outputs"
+if [ "$mode" = "--debug" ]; then
+  source_file="$outputs/apk/debug/app-debug.apk"
+  output_name="Click2Read-android-arm64-debug.apk"
+  prefix=""
+else
+  source_file="$outputs/bundle/release/app-release.aab"
+  output_name="Click2Read-android-arm64-release-unsigned.aab"
+  prefix="base/"
+fi
+contents="$(jar tf "$source_file")"
+for entry in "lib/arm64-v8a/libclick2read.so" "assets/index.html" "assets/viewer.html" "assets/aero-laguna.jpg"; do
+  if ! grep -Fxq "${prefix}$entry" <<< "$contents"; then
+    echo "Falta $entry en $source_file." >&2
+    exit 1
+  fi
+done
+if [ "$mode" = "--signed-bundle" ]; then
+  output_name="Click2Read-android-arm64-release.aab"
+  grep -Eq '^META-INF/[^/]+\.(RSA|DSA|EC)$' <<< "$contents"
+  jarsigner -verify "$source_file"
+fi
+cp "$source_file" "dist/$output_name"
+if [ "$mode" = "--debug" ]; then
+  checksum_file=android-checksums.txt
+else
+  checksum_file="${output_name}.sha256"
+fi
+if command -v sha256sum >/dev/null 2>&1; then
+  (cd dist && sha256sum "$output_name" > "$checksum_file")
+else
+  (cd dist && shasum -a 256 "$output_name" > "$checksum_file")
+fi
+ls -lh "dist/$output_name"
+cat "dist/$checksum_file"

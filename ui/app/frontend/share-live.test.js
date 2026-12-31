@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const live = require('./share-live.js');
+const live = require('../../experimental/share-live.js');
 
 function createMockDocument() {
   function makeNode(tag) {

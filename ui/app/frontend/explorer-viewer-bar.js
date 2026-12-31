@@ -94,6 +94,7 @@
     const prevDisabled = !q.prev;
     const nextDisabled = !q.next;
     const label = q.total > 0 ? ((q.index + 1) + ' / ' + q.total) : '0 / 0';
+    if ($('ex-viewer-file-nav')) $('ex-viewer-file-nav').classList.toggle('hidden', q.total <= 1);
 
     if ($('ex-viewer-prev-file')) $('ex-viewer-prev-file').disabled = prevDisabled;
     if ($('ex-viewer-next-file')) $('ex-viewer-next-file').disabled = nextDisabled;
@@ -137,6 +138,8 @@
       try { st.activeViewerHandle.cerrar(); } catch {}
       st.activeViewerHandle = null;
     }
+    const body = $('ex-viewer-body');
+    if (body) body.replaceWith(body.cloneNode(false));
     if (document.fullscreenElement) {
       try { document.exitFullscreen(); } catch {}
     }

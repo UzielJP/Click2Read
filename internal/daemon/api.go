@@ -22,9 +22,12 @@ func (d *Daemon) api() http.Handler {
 	mux.HandleFunc("/shutdown", d.handleShutdown)
 	mux.HandleFunc("/shared/vendor/", d.handleSharedVendor)
 	mux.HandleFunc("/favicon.ico", d.handleFavicon)
-	d.registerExplorerAndShareRoutes(mux)
+	d.registerExplorerRoutes(mux)
 	d.registerLibreOfficeRoutes(mux)
-	d.registerShareLiveRoutes(mux)
+	if d.opts.EnableSharing {
+		d.registerShareRoutes(mux)
+		d.registerShareLiveRoutes(mux)
+	}
 	d.registerToolsBatchRoutes(mux)
 	d.registerPacksManageRoutes(mux)
 	return d.auth(mux)
@@ -184,6 +187,10 @@ func (d *Daemon) auth(next http.Handler) http.Handler {
 		if subtle.ConstantTimeCompare([]byte(tok), []byte(d.token)) != 1 {
 			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "no autorizado"})
 			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && strings.HasPrefix(r.URL.Path, "/explorer/") && r.URL.Path != "/explorer/media-cookie" {
+			defer d.mobilePages.Invalidate()
+			defer d.mobileIndex.Invalidate()
 		}
 		next.ServeHTTP(w, r)
 	})

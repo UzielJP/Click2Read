@@ -65,7 +65,7 @@ func main() {
 			}
 			fmt.Fprintf(os.Stdout, "Click2Read ya está corriendo en %s\n", existing.URL)
 			if !noOpen && alreadyVisible {
-				app.FocusDesktopWindow("Click2Read")
+				app.FocusDesktopWindow("Fider")
 			} else if !noOpen && !alreadyVisible {
 				_, _ = app.OpenDesktopWindow(app.DesktopWindowOptions{
 					URL:        openTarget,
@@ -126,7 +126,7 @@ func main() {
 	}
 
 	fmt.Fprintf(os.Stdout, "Click2Read escuchando en %s\n", url)
-	fmt.Fprintln(os.Stdout, "Cerrar esta ventana mantiene tus salas locales activas en el demonio de 127.0.0.1.")
+	fmt.Fprintln(os.Stdout, "Al cerrar esta ventana, el motor local puede seguir disponible.")
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

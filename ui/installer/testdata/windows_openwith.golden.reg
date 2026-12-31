@@ -13,14 +13,14 @@ Windows Registry Editor Version 5.00
 "Click2Read.File"=""
 
 [HKEY_CURRENT_USER\Software\Classes\Click2Read.File]
-@="Archivo abierto con Click2Read"
+@="Archivo abierto con Fider"
 
 [HKEY_CURRENT_USER\Software\Classes\Click2Read.File\shell\open\command]
 @="\"C:\\Users\\Demo\\AppData\\Local\\Click2Read\\click2read-ui.exe\" \"%1\""
 
 [HKEY_CURRENT_USER\Software\Click2Read\Capabilities]
 "ApplicationDescription"="Explorador y visor universal de archivos local (sin anuncios ni IA)"
-"ApplicationName"="Click2Read"
+"ApplicationName"="Fider"
 
 [HKEY_CURRENT_USER\Software\Click2Read\Capabilities\FileAssociations]
 ".cb7"="Click2Read.File"

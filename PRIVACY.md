@@ -1,24 +1,23 @@
-# Política de privacidad (Privacy Policy)
+# Política de privacidad de Click2Read
 
-`click2read` está diseñado bajo el principio de privacidad por defecto: **cero telemetría y ningún servidor central del proyecto**.
+Click2Read es un explorador y lector de archivos para Android y escritorio. El proyecto no recibe tu historial, los archivos que abrís, identificadores del dispositivo ni informes automáticos de errores. La app funciona con archivos locales sin conexión.
 
-## Qué hace en tu equipo
+## Archivos y permisos
 
-- Todo el procesamiento (inspección de carpetas, generación de plantillas, escáner de secretos y servidor web) se ejecuta localmente en tu equipo.
-- El servidor local escucha exclusivamente en `127.0.0.1` (loopback).
-- Los archivos de estado, copias de respaldo y logs se guardan únicamente en tu carpeta local de estado (`~/.click2read` en Linux/macOS o `%APPDATA%\click2read` en Windows).
-- No se recopilan métricas de uso, analíticas, identificadores de dispositivo ni reportes automáticos de errores.
+En Android, podés usar el selector del sistema o «Abrir con Click2Read» desde otra aplicación. Click2Read accede al archivo elegido. Para recorrer, buscar y organizar el almacenamiento compartido desde el explorador completo, Android pide un permiso adicional. Podés concederlo o revocarlo en Ajustes y seguir abriendo archivos individuales.
 
-## Conexiones de red iniciadas por el usuario
+El visor puede hacer una copia temporal del archivo recibido para leerlo. Las copias temporales se guardan en la caché privada de la app y se eliminan al cerrar el visor o en una limpieza posterior. Si elegís guardar o exportar una copia, se conserva en la ubicación de destino. En escritorio, Click2Read usa el acceso a archivos que le permite tu cuenta del sistema.
 
-`click2read` no realiza llamadas de red en segundo plano sin tu acción explícita. Las conexiones externas ocurren solo cuando vos lo solicitás:
+## Datos guardados en el dispositivo
 
-1. **Publicar un sitio con túnel (`quick`, `named` o `ssh`):** el tráfico HTTP del sitio publicado pasa por el proveedor de túnel que elegiste (Cloudflare o `localhost.run`), sujeto a la política de privacidad de ese proveedor.
-2. **Descargar `cloudflared` (`doctor --fix`):** consulta el API público de releases de GitHub de Cloudflare y descarga el binario oficial verificando su checksum SHA-256.
-3. **Despliegue en VPS propio o consultas DNS (cuando se usen):** se conecta únicamente al servidor o resolver que configuraste.
+En Android, al usar el explorador completo, Click2Read crea un índice de nombres y rutas relativas en el almacenamiento privado de la aplicación, excluido de las copias de seguridad. Consulta MediaStore para detectar cambios. El índice no contiene el contenido de tus archivos y se elimina cuando la aplicación detecta la revocación del permiso.
 
-## Datos sensibles y credenciales
+Click2Read guarda localmente preferencias, favoritos, archivos recientes del explorador, posiciones de lectura y datos para recuperar archivos de la papelera o del historial, cuando esas funciones están disponibles. Borrar los datos de la app en Ajustes de Android o desinstalarla elimina los datos privados de la app. Los originales y las copias que guardaste en otras ubicaciones se gestionan desde esas ubicaciones.
 
-- Las releases excluyen automáticamente `.git`, `node_modules`, `.env*`, `.click2read*`, archivos ocultos y symlinks.
-- El escáner de secretos bloquea la publicación por defecto y oculta los valores detectados en todas las salidas.
-- Los tokens del demonio y de túneles `named` nunca se imprimen ni se guardan en los logs.
+## Conexiones iniciadas por vos
+
+El motor que lee y organiza archivos se comunica con la interfaz en el mismo dispositivo. Abrir un enlace externo o elegir un archivo de un proveedor remoto mediante un selector del sistema queda sujeto al servicio que elegiste.
+
+## Contacto
+
+Podés plantear consultas de privacidad en el repositorio del proyecto. Usá datos ficticios si necesitás ilustrar un problema. [Click2Read en GitHub](https://github.com/UzielJP/Click2Read).

@@ -1,0 +1,97 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Click2Read · Filtros por formato</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#fff,transparent 65%),#e4f0f4;color:#14394c;font:15px 'Segoe UI',sans-serif}main{max-width:1240px;margin:auto;padding:24px 28px}header,.bar,.head,.row,.line,h2,label,.choices button,.tabs,footer{display:flex;align-items:center;gap:10px}header img{width:48px}h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:-.8px}p{font-size:14px;color:#49697b;margin-top:4px}section{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}article{min-width:0}button,input{font:inherit;color:inherit;background:none;border:none;min-width:0}button{cursor:pointer;min-height:46px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:14px}button:hover{background:#1598bb16}button:focus-visible,input:focus-visible{outline:3px solid #008dbf;outline-offset:-3px}h2{font-size:18px;margin:22px 0 12px;letter-spacing:-.35px}h2 b{border-radius:10px;background:#cbe6ef;font:700 14px/30px 'Segoe UI';color:#00698b;width:30px;text-align:center}h2 small{margin-left:auto;color:#076b67;font-size:12px;letter-spacing:0;background:#d1f2e9;padding:5px 10px;border-radius:18px}
+.phone{height:630px;position:relative;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(#ffffff37,#e1f4fb70),url('../mobile/www/aero-laguna.jpg') center/cover,#b3def0;border-radius:28px;border:1px solid #a9c6d1;box-shadow:0 12px 30px #195a731a;color:var(--ink);--ink:#123c56;--muted:#4c687b;--glass:#f9fdffed;--blue:#006893;--rule:#92b8c540;--paper:#fff;--hot:#ddf3fc}
+.night .phone{--ink:#edfaff;--muted:#bad3e1;--glass:#122939f5;--blue:#83dcff;--rule:#b3daff24;--paper:#183348;--hot:#1b4760;background-color:#07293c;background-blend-mode:multiply}
+svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}.bar,.head,.rail,.tabs,.pop{background:var(--glass);backdrop-filter:blur(18px)}.bar{padding:7px 9px;gap:4px;color:var(--blue)}label{height:46px;flex:1;background:var(--paper);border:1px solid var(--rule);border-radius:17px;padding:0 10px;min-width:0;gap:6px}input{width:100%;color:var(--ink)}input::placeholder{color:var(--muted)}.bar button{width:46px}.on,.bar .on:hover,button.on:hover{color:white;background:linear-gradient(#1688af,#05628d);box-shadow:inset 0 1px #ffffff73,0 2px 4px #00557722}
+.head{padding:0 10px;border-top:1px solid var(--rule);min-height:50px;gap:4px}.head button{font-size:16px;overflow-wrap:anywhere;color:var(--blue);padding:0 6px}.head svg{width:16px}.total{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}.head .pick{background:var(--hot);font-size:14px;min-height:39px;padding:0 11px}.rail{display:flex;overflow:auto;scrollbar-width:none;gap:6px;padding:0 10px 9px;flex:none}.rail button{flex:none;font-size:14px;padding:0 11px;border:1px solid var(--rule);background-color:var(--paper)}.dot{width:9px;height:9px;border-radius:50%;background:var(--t)}.rail .on .dot{background:white}
+.list{margin:8px 8px 0;overflow:auto;scrollbar-width:none;border-radius:19px;flex:1}.row{padding:11px 12px;min-height:66px;background:var(--glass);border-bottom:1px solid var(--rule);gap:12px}.row div,.choices div{min-width:0;flex:1}.row strong,.choices strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}.row small,.choices small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:3px}.badge{width:37px;height:41px;flex:none;color:var(--t);background:linear-gradient(150deg,white,color-mix(in srgb,var(--t) 17%,white));border:1px solid color-mix(in srgb,var(--t) 22%,white);border-radius:8px;display:grid;place-items:center;font:bold 11px 'Segoe UI';position:relative;box-shadow:0 2px 3px #11395c0b}.badge:before{content:'';position:absolute;top:0;right:0;width:10px;height:10px;border-radius:0 7px 0 4px;background:color-mix(in srgb,var(--t) 25%,white)}.row>svg{width:18px;color:var(--muted)}.tabs{margin:7px 8px 8px;justify-content:space-around;border-radius:21px;padding:5px;gap:0}.tabs span{font-size:11px;font-weight:600;display:grid;justify-items:center;gap:3px;padding:4px 0;width:24%;color:var(--muted)}.tabs span:first-child{background:var(--hot);color:var(--blue);border-radius:16px}
+.shade{position:absolute;inset:0;background:#092e4752;z-index:2}.pop{position:absolute;bottom:0;width:100%;padding:9px 12px 13px;border-radius:26px 26px 0 0;box-shadow:0 -8px 35px #13374b1c;max-height:95%;overflow:auto}.line{justify-content:space-between;font-size:18px;padding-left:10px}.line button{width:44px;color:var(--blue)}.choices button{width:100%;text-align:left;justify-content:flex-start;padding:7px 11px;min-height:58px}.choices button[aria-pressed=true]{background:var(--hot);color:var(--blue)}.choices .badge{height:35px;width:34px}.choices span{color:var(--muted);font-size:13px}.choices svg{color:var(--blue)}.grip{width:35px;height:4px;border-radius:2px;background:#829caf87;margin:auto}.menu .pop{bottom:auto;top:107px;left:9px;width:min(280px,94%);border:1px solid var(--rule);border-radius:20px;padding:6px;max-height:80%;box-shadow:0 9px 26px #0a2f4840;background:var(--paper)}.menu .choices button{min-height:49px}.menu .choices small{display:none}.menu .badge{height:31px}.menu .shade{background:#12395817}.menu .line,.menu .grip{display:none}.menu .head{padding-left:8px}.menu .head button{font-size:15px}.menu .head .pick{background:none;padding:0 5px}.menu .head .pick:before{content:"/";color:var(--muted);margin-right:4px;font-weight:400}
+article>p{line-height:1.45;margin:13px 4px}@media(max-width:380px){.head{flex-wrap:wrap}.head .total{font-size:12px}.head .pick{padding:0 6px}.head button{font-size:14px}}header button,footer button{padding:0 15px;background:#ffffffa8;border:1px solid #bfd7e0;border-radius:16px;color:#075779}header button{margin-left:auto}footer{justify-content:center;flex-wrap:wrap}footer [aria-pressed=true]{background:#0d617e;color:white}
+@media(max-width:1000px){section{grid-template-columns:1fr}main{max-width:450px;padding:14px 8px}h1{font-size:19px}header img{display:none}header button{padding:0 9px}footer{gap:4px}footer button{padding:0 8px}}
+</style>
+<main><header><img src="../assets/click2read/app/click2read-app-128.png" alt=""><div><h1>Click2Read · Filtros por formato</h1><p>Probá las tres variantes. Tocá Docs para cambiar de categoría.</p></div><button id="night">Modo noche</button></header><section></section><footer></footer></main>
+<script>
+const paths={find:'M17 17l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',filter:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',sort:'M3 6h11M3 12h8M3 18h5M18 4v16m-4-4 4 4 4-4',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',down:'M6 9l6 6 6-6',yes:'M4 12l5 5L20 6',x:'M6 6l12 12M6 18 18 6',more:'M4 12h.3M12 12h.3M20 12h.3',folder:'M2 6q0-2 2-2h5l2 2h9q2 0 2 2v10q0 2-2 2H4q-2 0-2-2z M2 9h20',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',plus:'M12 4v16M4 12h16'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" '+(k==='more'?'style="stroke-width:3.5"':'')+'><path d="'+paths[k]+'"/></svg>'
+const data={
+Docs:[
+['Word','DOC · DOCX · ODT','#155eb4','Documento.docx','Reseña.doc','Guía.odt','Carta de presentación.docx'],
+['Excel','XLS · XLSX · ODS','#08754a','Planilla.xlsx','Gastos de diciembre.ods','Presupuesto.xls'],
+['PowerPoint','PPT · PPTX · ODP','#af461f','Viaje.pptx','Ruta.odp'],
+['TXT','Texto plano','#385872','Diario.txt','Prueba.txt'],
+['Markdown','MD · MDX · Markdown','#7448aa','Notas.md','Bitácora.mdx'],
+['Otros docs','RTF · XPS · Pages','#785228','Carta.rtf','Mapa.xps']],
+Libros:[['EPUB','Libros digitales','#6444a5','El jardín.epub','Libro.epub'],['Kindle','MOBI · AZW · AZW3','#146d93','Lectura.mobi','Viajes.azw3'],['Cómics','CBZ · CBR · CB7','#b34c2d','Secuencia.cbz','Historias.cbr'],['Otros libros','DJVU · FB2','#325a73','Atlas.djvu']],
+Código:[['Fuentes','JS · TS · Python · Go','#175ead','config.js','main.go','m.py'],['Web','HTML · CSS','#a13d2a','Vista.html','estilos.css'],['Datos','JSON · CSV · SQLite','#0b7459','Datos.json','Tabla.csv','Rutas.sqlite'],['Configuración','INI · YAML · TOML','#65409d','ajustes.ini','proyecto.yaml'],['Otros','Logs · Parches','#485467','Grande.log','Cambios.diff']],
+PDF:[['PDF','PDF','#ae302d','Grande.pdf','Lectura.pdf','Apuntes.pdf']]}
+const badge=(t,c)=>'<i class="badge" style="--t:'+c+'">'+t+'</i>'
+const articles=[]
+const examples=location.hash==='#ejemplos'
+if(examples){document.body.classList.add('night');document.querySelector('#night').textContent='Modo día';document.querySelector('h1').textContent='Click2Read · Selector inferior';document.querySelector('header p').textContent='Un mismo control para cada categoría. Los ejemplos se pueden probar.'}
+for(const [idx,title,desc] of examples?[[1,'Docs · Word','La cruz quita solo el formato. Seguís en Docs y conservás la búsqueda.'],[1,'Libros','EPUB, Kindle y cómics se distinguen sin tener que recordar las extensiones.'],[1,'Código','Agrupá por uso. Para una extensión específica, escribí .py o .json en el buscador.']]:[
+ [0,'Accesos rápidos','Un toque para cambiar de formato. Deslizá la fila para ver el resto o tocá el contador para verlos todos.'],
+ [1,'Selector inferior','Todos los formatos a la vista, con extensiones y cantidades. Al elegir uno, recuperás el espacio de la lista.'],
+ [2,'Menú en el título','La ruta muestra el formato activo. Tocá Word para cambiarlo o la cruz para volver a todos los documentos.']]){
+ const a=document.createElement('article')
+ a.innerHTML='<h2><b>'+['A','B','C'][idx]+'</b>'+title+(!examples&&idx===1?'<small>Recomendada</small>':'')+'</h2><div class="phone '+(idx===2?'menu':'')+'"><div class="bar"><label>'+icon('find')+'<input type="search" aria-label="Buscar archivos" placeholder="Buscar archivos"></label><button class="on" data-action="cats" aria-label="Categorías">'+icon('filter')+'</button><button data-action="sort" aria-label="Invertir orden">'+icon('sort')+'</button></div><div class="head"></div><div class="rail"></div><div class="list"></div><div class="tabs">'+['Explorar','Recientes','Abrir','Más'].map((v,i)=>'<span>'+icon(['folder','clock','plus','more'][i])+v+'</span>').join('')+'</div><div class="shade" hidden><div class="pop" role="dialog" aria-label="Filtros"><div class="grip"></div><div class="line"></div><div class="choices"></div></div></div></div><p>'+desc+'</p>'
+ document.querySelector('section').append(a)
+ const el=s=>a.querySelector(s),input=el('input'),shade=el('.shade'),rail=el('.rail'),list=el('.list')
+ let cat='Docs',pick=idx===2?1:0,sort=false,opened=''
+ const btn=(action,label,extra='')=>'<button data-action="'+action+'" '+extra+'>'+label+'</button>'
+ function render(){
+ const groups=data[cat],all=groups.flatMap(([name,,color,...files],i)=>files.map(file=>({file,color,i:i+1})))
+ const names=['Todos',...groups.map(g=>g[0])]
+ const hits=all.filter(x=>x.file.toLowerCase().includes(input.value.trim().toLowerCase()))
+ const count=i=>hits.filter(x=>!i||x.i===i).length
+ const files=hits.filter(x=>!pick||pick===x.i).sort((a,b)=>(sort?-1:1)*a.file.localeCompare(b.file,'es'))
+ const many=groups.length>1
+ el('.head').innerHTML=btn('cats',cat+icon('down'))+(many&&idx!==0?btn('open',(pick?names[pick]:'Formato')+icon('down'),'class="pick"'):'')+(pick&&idx?btn('clear',icon('x'),'aria-label="Ver todos"'):'')+(many&&!idx?btn('open',files.length+' archivos'+icon('down'),'class="total"'):'<span class="total" aria-live="polite">'+files.length+(pick?' de '+hits.length:' archivos')+'</span>')
+ rail.style.display=!idx&&many?'flex':'none'
+ rail.innerHTML=names.map((name,i)=>btn('f'+i,(i?'<i class="dot" style="--t:'+groups[i-1][2]+'"></i>':'')+name,'aria-pressed="'+(pick===i)+'" class="'+(pick===i?'on':'')+'"')).join('')
+ if(!idx) {const on=rail.querySelector('.on');rail.scrollLeft=on.offsetLeft<rail.scrollLeft+10||on.offsetLeft+on.offsetWidth>rail.scrollLeft+rail.clientWidth?on.offsetLeft-12:rail.scrollLeft}
+ list.innerHTML=files.map(({file,color,i})=>{const ext=file.split('.').pop().toUpperCase();return '<div class="row">'+badge(ext,color)+'<div><strong>'+file+'</strong><small>'+['Documentos','Descargas','Trabajo','Facultad'][i%4]+' · '+(file.length*17)+' KB</small></div>'+icon('more')+'</div>'}).join('')||'<div class="row">Sin coincidencias</div>'
+ list.scrollTop=0
+ shade.hidden=!opened
+ for(const node of a.querySelectorAll('.bar,.head,.rail,.list'))node.inert=!!opened
+ if(!opened)return
+ const cats=opened==='cats'
+ el('.line').innerHTML=(cats?'Categorías':'Formatos · '+cat)+btn('close',icon('x'),'aria-label="Cerrar"')
+ el('.choices').innerHTML=(cats?Object.keys(data):names).map((n,i)=>{
+ const active=cats?n===cat:i===pick,g=cats?null:groups[i-1],sub=cats?'':i?g[1]:'Todos los formatos',c=g?g[2]:'#136a8a'
+ return btn(cats?'c'+n:'f'+i,(g?badge(({Word:'DOC',Excel:'XLS',PowerPoint:'PPT',Markdown:'MD'})[n]||g[3].split('.').pop().slice(0,4).toUpperCase(),c):icon('folder'))+'<div><strong>'+(n==='Todos'?'Todos los formatos':n)+'</strong><small>'+(i?sub:'')+'</small></div><span>'+(cats?data[n].reduce((v,g)=>v+g.length-3,0):count(i))+'</span>'+(active?icon('yes'):''),'aria-pressed="'+active+'"')
+ }).join('')
+ }
+ function reset(c){cat=c;pick=0;opened='';input.value='';render()}
+ articles.push(reset)
+ input.oninput=render
+ a.onclick=e=>{
+ const k=e.target===shade?'close':e.target.closest('button')?.dataset.action
+ if(!k)return
+ if(k==='cats'||k==='open')opened=k
+ else if(k==='sort')sort=!sort
+ else if(k==='clear')pick=0
+ else if(k==='close')opened=''
+ else if(k.startsWith('c')){reset(k.slice(1));return}
+ else if(k.startsWith('f')){pick=Number(k.slice(1));opened=''}
+ render()
+ const focus=opened?el('.choices [aria-pressed=true]'):el(!idx&&k.startsWith('f')?'.rail .on':'.head .pick')||el('.head button')
+ focus.focus({preventScroll:true})
+ }
+ a.onkeydown=e=>{if(e.key==='Escape'&&opened){opened='';render();el('.head button').focus()}}
+ if(examples){cat=['Docs','Libros','Código'][articles.length-1];pick=articles.length===1?1:0;a.querySelector('h2 b').textContent=articles.length}
+ opened=idx&&(!examples||!pick)?'open':''
+ render()
+}
+document.getElementById('night').onclick=e=>{e.currentTarget.textContent=document.body.classList.toggle('night')?'Modo día':'Modo noche'}
+const footer=document.querySelector('footer')
+footer.innerHTML='<span>Comparar con</span>'+Object.keys(data).map(n=>'<button>'+n+'</button>').join('')
+footer.onclick=e=>{if(e.target.tagName==='BUTTON')articles.forEach(reset=>reset(e.target.textContent))}
+const link=document.createElement('a')
+link.href=examples?'#':'#ejemplos'
+link.textContent=examples?'Comparar diseños':'Ver ejemplos de B'
+link.style.cssText='color:#075779;padding:10px'
+footer.append(link)
+window.onhashchange=()=>location.reload()
+</script></html>

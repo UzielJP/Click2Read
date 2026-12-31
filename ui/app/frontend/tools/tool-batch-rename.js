@@ -228,7 +228,7 @@
     const root = o.root || ctx.root;
     const initialPaths = (Array.isArray(o.paths) && o.paths.length)
       ? o.paths.slice()
-      : (ctx.selected.length ? ctx.selected.slice() : ctx.entries.map((e) => e.relPath));
+      : ctx.selected.slice();
 
     host.textContent = '';
     host.appendChild(makeInfoNote(
@@ -238,6 +238,9 @@
 
     let lastBatchId = '';
     let selectedPaths = initialPaths.slice();
+    let previewSeq = 0;
+    let approvedPreview = null;
+    let applying = false;
 
     const grid = el('div', 'v-subpanel');
     grid.style.display = 'grid';
@@ -368,10 +371,10 @@
       statusLine.textContent =
         items.length + ' elemento(s) · ' + (res.changeCount || 0) + ' con cambios · ' +
         conflicts.length + ' conflicto(s).';
-      btnApply.disabled = !res.canApply || !root;
+      btnApply.disabled = applying || !approvedPreview || !res.canApply || !root;
 
       if (items.length === 0) {
-        tableWrap.appendChild(el('div', 'muted-note', 'Seleccioná archivos o abrí una carpeta para previsualizar.'));
+        tableWrap.appendChild(el('div', 'muted-note', 'Marcá explícitamente los archivos en el explorador y volvé a abrir esta herramienta.'));
         return;
       }
 
@@ -422,6 +425,8 @@
 
     let previewTimer = null;
     async function refreshPreview(remote) {
+      const seq = ++previewSeq;
+      approvedPreview = null;
       if (selectedPaths.length === 0) {
         renderPreviewResult({ items: [], conflicts: [], changeCount: 0, canApply: false });
         return;
@@ -431,9 +436,13 @@
       renderPreviewResult(localPrev);
       if (remote && root) {
         try {
-          const srvPrev = await ToolsAPI.batchRenamePreview(root, selectedPaths, rule);
+          const paths = selectedPaths.slice();
+          const srvPrev = await ToolsAPI.batchRenamePreview(root, paths, rule);
+          if (seq !== previewSeq) return;
+          if (srvPrev.canApply) approvedPreview = { paths, rule };
           renderPreviewResult(srvPrev);
         } catch (err) {
+          if (seq !== previewSeq) return;
           statusLine.textContent = 'Error verificando en disco: ' + err.message;
           btnApply.disabled = true;
         }
@@ -451,17 +460,23 @@
 
     btnPreview.onclick = () => refreshPreview(true);
     btnApply.onclick = async () => {
-      if (!root || selectedPaths.length === 0) return;
+      if (!root || !approvedPreview || applying) return;
+      const { paths, rule } = approvedPreview;
+      if (JSON.stringify(rule) !== JSON.stringify(currentRule())) {
+        await refreshPreview(true);
+        return;
+      }
+      applying = true;
+      approvedPreview = null;
       btnApply.disabled = true;
       try {
-        const res = await ToolsAPI.batchRenameApply(root, selectedPaths, currentRule());
+        const res = await ToolsAPI.batchRenameApply(root, paths, rule);
         lastBatchId = res.batchId || '';
         btnUndo.disabled = !lastBatchId;
         selectedPaths = (res.items || []).map((it) => it.newRelPath);
         showToast('Renombrados ' + res.renamedCount + ' elemento(s).');
         if (ctx.refresh) ctx.refresh();
         if (typeof o.onDone === 'function') o.onDone(res);
-        await refreshPreview(true);
       } catch (err) {
         if (err.payload && err.payload.conflicts) {
           renderPreviewResult({
@@ -472,6 +487,9 @@
           });
         }
         showToast(err.message);
+      } finally {
+        applying = false;
+        await refreshPreview(true);
       }
     };
 

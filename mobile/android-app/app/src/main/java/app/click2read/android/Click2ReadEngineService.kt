@@ -1,18 +1,11 @@
 package app.click2read.android
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.pm.ServiceInfo
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
-import androidx.core.app.ServiceCompat
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.File
@@ -24,24 +17,15 @@ import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Servicio en primer plano que supervisa el motor Go empaquetado (libclick2read.so)
+ * Servicio enlazado a la interfaz que supervisa el motor Go empaquetado (libclick2read.so)
  * estrictamente en 127.0.0.1:
  * - Drena stdout/stderr del proceso Go en un hilo aparte (evita deadlock de pipe 64 KB).
- * - Configura GOMEMLIMIT=64MiB, GOGC=50, TMPDIR y HOME en almacenamiento privado de la app.
+ * - Configura el l?mite de memoria y dirige TMPDIR y HOME al almacenamiento privado de la app.
  * - Verifica /health con token antes de confiar en daemon.json y borra daemon.json obsoleto.
  * - Notifica a MainActivity en vivo cada vez que el motor cambia de puerto/token tras un reinicio.
  * - Compatible con Android 12–15 (START_NOT_STICKY, startForeground seguro y onTimeout API 35).
  */
 class Click2ReadEngineService : Service() {
-
-    companion object {
-        const val CHANNEL_ID = "click2read_engine_channel"
-        const val NOTIFICATION_ID = 4101
-        const val ACTION_ENABLE_BACKGROUND = "app.click2read.android.ACTION_ENABLE_BACKGROUND"
-        const val ACTION_DISABLE_BACKGROUND = "app.click2read.android.ACTION_DISABLE_BACKGROUND"
-        const val ACTION_STOP_AND_CLOSE = "app.click2read.android.ACTION_STOP_AND_CLOSE"
-        const val EXTRA_REASON = "reason"
-    }
 
     data class EngineEndpoint(val port: Int, val token: String) {
         val baseUrl: String get() = "http://127.0.0.1:$port"
@@ -57,7 +41,6 @@ class Click2ReadEngineService : Service() {
     private val restartLock = Object()
     @Volatile private var engineProcess: Process? = null
     @Volatile private var startingEngine: Boolean = false
-    @Volatile private var foregroundActive: Boolean = false
     @Volatile private var currentEndpoint: EngineEndpoint? = null
     @Volatile private var lastRestartAtMs: Long = 0L
     @Volatile private var endpointListener: ((EngineEndpoint) -> Unit)? = null
@@ -66,8 +49,6 @@ class Click2ReadEngineService : Service() {
 
     override fun onBind(intent: Intent?): IBinder = binder
 
-    fun isForegroundActive(): Boolean = foregroundActive
-
     fun setEndpointListener(listener: ((EngineEndpoint) -> Unit)?) {
         endpointListener = listener
         currentEndpoint?.let { ep ->
@@ -75,76 +56,23 @@ class Click2ReadEngineService : Service() {
         }
     }
 
+    private lateinit var indexMonitor: MediaIndexMonitor
+
+    fun refreshMediaIndex() = indexMonitor.update()
+
     override fun onCreate() {
         super.onCreate()
+        indexMonitor = MediaIndexMonitor(this)
+        refreshMediaIndex()
         StandaloneIntentHandler.pruneOldCache(this)
-        createNotificationChannel()
-        // Mientras la app está abierta y enlazada (bindService), NO promocionamos a foreground
-        // ni mostramos notificación del loop 127.0.0.1. Solo se muestra si el usuario autorizó
-        // expresamente mantener el motor en segundo plano o reproducción de audio.
         startSupervisor()
         startWatchdog()
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_STOP_AND_CLOSE -> {
-                stopEngineAndSelf()
-                return START_NOT_STICKY
-            }
-            ACTION_DISABLE_BACKGROUND -> {
-                demoteForegroundAndHideNotification()
-                return START_NOT_STICKY
-            }
-            ACTION_ENABLE_BACKGROUND -> {
-                if (Click2ReadPrefs.isBgLoopAuthorized(this)) {
-                    val reason = intent.getStringExtra(EXTRA_REASON)
-                        ?: "Motor local 127.0.0.1 activo en segundo plano (sin internet)"
-                    promoteForegroundSafely(reason)
-                    startSupervisor()
-                } else {
-                    demoteForegroundAndHideNotification()
-                }
-                return START_NOT_STICKY
-            }
-            else -> {
-                startSupervisor()
-                return START_NOT_STICKY
-            }
-        }
-    }
-
-    // Android 15 (API 35): evita RemoteServiceException si vence la cuota de dataSync.
-    override fun onTimeout(startId: Int, fgsType: Int) {
-        demoteForegroundAndHideNotification()
-    }
-
-    fun enableBackgroundForeground(reason: String) {
-        if (!Click2ReadPrefs.isBgLoopAuthorized(this)) {
-            demoteForegroundAndHideNotification()
-            return
-        }
-        promoteForegroundSafely(reason)
-    }
-
-    fun demoteForegroundAndHideNotification() {
-        foregroundActive = false
-        try {
-            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        } catch (_: Exception) {
-        }
-        try {
-            val nm = getSystemService(NotificationManager::class.java)
-            nm?.cancel(NOTIFICATION_ID)
-        } catch (_: Exception) {
-        }
     }
 
     fun stopEngineAndSelf() {
         running.set(false)
         endpointListener = null
         LoopbackWebViewClient.clearMediaCookies()
-        demoteForegroundAndHideNotification()
         try {
             engineProcess?.destroy()
         } catch (_: Exception) {
@@ -156,25 +84,6 @@ class Click2ReadEngineService : Service() {
         watchdogThread?.interrupt()
         watchdogThread = null
         stopSelf()
-    }
-
-    private fun promoteForegroundSafely(text: String) {
-        try {
-            val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            } else {
-                0
-            }
-            ServiceCompat.startForeground(
-                this,
-                NOTIFICATION_ID,
-                buildNotification(text),
-                fgsType
-            )
-            foregroundActive = true
-        } catch (_: Exception) {
-            foregroundActive = false
-        }
     }
 
     fun getEndpoint(): EngineEndpoint? = currentEndpoint
@@ -545,6 +454,7 @@ class Click2ReadEngineService : Service() {
                         .redirectErrorStream(true)
                     val env = pb.environment()
                     env["CLICK2READ_DIR"] = sDir.absolutePath
+                    env["CLICK2READ_INDEX_DIR"] = indexMonitor.directory.absolutePath
                     env["CLICK2READ_BUNDLED_PACKS_DIR"] = bundledDir.absolutePath
                     env["CLICK2READ_VENDOR_DIR"] = vendorDir.absolutePath
                     env["CLICK2READ_TEMPLATE_VENDOR_DIR"] = vendorDir.absolutePath
@@ -638,6 +548,7 @@ class Click2ReadEngineService : Service() {
     }
 
     override fun onDestroy() {
+        indexMonitor.close()
         running.set(false)
         endpointListener = null
         LoopbackWebViewClient.clearMediaCookies()
@@ -651,52 +562,4 @@ class Click2ReadEngineService : Service() {
         super.onDestroy()
     }
 
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(NotificationManager::class.java)
-            val ch = NotificationChannel(
-                CHANNEL_ID,
-                "Motor local Click2Read",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "Mantiene activo el explorador local y la reproducción en segundo plano."
-            }
-            nm.createNotificationChannel(ch)
-        }
-    }
-
-    private fun buildNotification(text: String): Notification {
-        val flagImmutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            PendingIntent.FLAG_IMMUTABLE
-        } else {
-            0
-        }
-        val openIntent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        }
-        val openPending = PendingIntent.getActivity(
-            this,
-            101,
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable
-        )
-        val stopIntent = Intent(this, Click2ReadEngineService::class.java).apply {
-            action = ACTION_STOP_AND_CLOSE
-        }
-        val stopPending = PendingIntent.getService(
-            this,
-            102,
-            stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable
-        )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_compass)
-            .setContentTitle("Click2Read · Motor local (127.0.0.1)")
-            .setContentText(text)
-            .setContentIntent(openPending)
-            .addAction(0, "Cerrar motor", stopPending)
-            .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
-    }
 }

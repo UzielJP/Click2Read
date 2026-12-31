@@ -18,7 +18,7 @@
   async function decodeSpecialImage(archivo, ctx, ui) {
     const ext = String(ui && ui.ext || archivo.ext || '').toLowerCase();
     const cleanups = [];
-    const buf = await V.fetchFileBuffer(archivo, ctx);
+    const buf = ui.buffer || await V.fetchFileBuffer(archivo, ctx);
 
     if (ext === '.heic' || ext === '.heif') {
       ui.status.textContent = 'Decodificando HEIC/HEIF (heic2any offline)…';
@@ -43,9 +43,12 @@
       if (!ifds || !ifds.length) throw new Error('Archivo TIFF vacío o dañado.');
 
       let activePage = 0;
+      let pageGeneration = 0;
+      let closed = false;
+      cleanups.push(() => { closed = true; ++pageGeneration; });
       const VC = global.Click2ReadViewerCommon || null;
       const pageCache = (VC && typeof VC.createLRUCache === 'function')
-        ? VC.createLRUCache(6, (_, entry) => { if (entry && entry.url) { try { URL.revokeObjectURL(entry.url); } catch {} } })
+        ? VC.createLRUCache(global.Click2ReadNative ? 2 : 6, (_, entry) => { if (entry && entry.url) { try { URL.revokeObjectURL(entry.url); } catch {} } })
         : new Map();
       cleanups.push(() => {
         if (typeof pageCache.clear === 'function') {
@@ -69,7 +72,10 @@
 
       async function showTiffPage(idx) {
         activePage = Math.max(0, Math.min(ifds.length - 1, idx));
-        const ifd = ifds[activePage];
+        const generation = ++pageGeneration;
+        const index = activePage;
+        // UTIF adds decoded pixel buffers to the directory it receives.
+        const ifd = { ...ifds[index] };
         if (!pageCache.has(activePage)) {
           UTIF.decodeImage(buf, ifd);
           const rgba = UTIF.toRGBA8(ifd);
@@ -79,12 +85,15 @@
           cv.width = w;
           cv.height = h;
           const c2d = cv.getContext('2d');
-          const imgData = c2d.createImageData(w, h);
-          imgData.data.set(rgba);
+          const imgData = new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.byteLength), w, h);
           c2d.putImageData(imgData, 0, 0);
           const url = await canvasToObjectURL(cv);
           cv.width = 0; cv.height = 0;
-          pageCache.set(activePage, { url, w, h });
+          if (closed || generation !== pageGeneration) {
+            if (url) URL.revokeObjectURL(url);
+            return;
+          }
+          pageCache.set(index, { url, w, h });
         }
         const rendered = pageCache.get(activePage);
         ui.img.src = rendered.url;
@@ -100,7 +109,7 @@
         const pLbl = el('strong', {}, 'Página 1 / ' + ifds.length);
         const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Pág. siguiente ›');
         const update = (next) => {
-          showTiffPage(next);
+          showTiffPage(next).catch(err => { if (!closed) ui.status.textContent = err.message; });
           pLbl.textContent = 'Página ' + (activePage + 1) + ' / ' + ifds.length;
           bPrev.disabled = activePage <= 0;
           bNext.disabled = activePage >= ifds.length - 1;
@@ -122,7 +131,8 @@
         }
       }
 
-      showTiffPage(0);
+      try { await showTiffPage(0); }
+      catch (err) { cleanups.forEach(fn => fn()); throw err; }
       return { cleanup: () => cleanups.forEach((fn) => fn()) };
     }
 
@@ -267,7 +277,6 @@
         badgeText: 'LibreOffice local',
         memKey: 'click2read_office_pdf_' + archivo.relPath,
         extraButtons: [bRaw],
-        enablePdfLibStudio: false,
         loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
         fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
         onError: async (err) => {
@@ -621,7 +630,7 @@
     id: 'diff',
     nombre: 'Diff / Patch',
     extensiones: ['.diff', '.patch'],
-    puedeEditar: true,
+    puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = 'Cargando diferencias…';
       const raw = await ctx.adapter.readText(ctx.root, archivo.relPath);
@@ -1019,7 +1028,7 @@
 
     const host = el('div', {
       className: 'v-3d-canvas',
-      style: { flex: '1 1 auto', width: '100%', height: '100%', minHeight: '220px', position: 'relative', overflow: 'hidden', borderRadius: '0', background: 'linear-gradient(180deg, #e7f3fc 0%, #f5fafe 60%, #ddebf5 100%)' }
+      style: { flex: '1 1 auto', width: '100%', height: '100%', minHeight: '220px', position: 'relative', overflow: 'hidden', borderRadius: '0', background: 'radial-gradient(ellipse at 50% 40%, #315e73, #092637)' }
     });
     contenedor.append(bar, host);
 
@@ -1108,8 +1117,9 @@
         if (node.geometry.index) triCount += Math.floor(node.geometry.index.count / 3);
         else if (node.geometry.attributes.position) triCount += Math.floor(node.geometry.attributes.position.count / 3);
       }
-      if (!node.material) {
-        node.material = new THREE.MeshStandardMaterial({ color: 0x4ca2e0, metalness: 0.2, roughness: 0.5 });
+      if (!node.material || (ext === '.obj' && !node.material.name && !node.material.map && !node.geometry?.attributes?.color && !Array.isArray(node.material))) {
+        node.material?.dispose?.();
+        node.material = new THREE.MeshStandardMaterial({ color: 0x287eac, metalness: 0.12, roughness: 0.6 });
       }
       const list = Array.isArray(node.material) ? node.material : [node.material];
       list.forEach((m) => materials.push(m));
@@ -1127,7 +1137,8 @@
 
     const fitHeight = Math.max(0.6, (size.y * normScale) * 0.5);
     function resetCamera() {
-      camera.position.set(3.2, fitHeight + 1.8, 3.6);
+      const distance = Math.max(1, 1 / camera.aspect);
+      camera.position.set(3.2 * distance, fitHeight + 1.8 * distance, 3.6 * distance);
       controls.target.set(0, fitHeight, 0);
       controls.update();
     }
@@ -1167,25 +1178,36 @@
       if (destroyed) return;
       const w = Math.max(240, Math.floor(width || host.clientWidth || 720));
       const h = Math.max(200, Math.floor(height || host.clientHeight || 480));
+      const oldAspect = camera.aspect;
       camera.aspect = w / h;
+      const ratio = Math.min(1, oldAspect) / Math.min(1, camera.aspect);
+      camera.position.sub(controls.target).multiplyScalar(ratio).add(controls.target);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      requestRender();
     }) : () => {};
 
+    function requestRender() {
+      if (!destroyed && !rafId) rafId = requestAnimationFrame(animate);
+    }
     function animate() {
+      rafId = 0;
       if (destroyed) return;
-      rafId = requestAnimationFrame(animate);
+      if (autoSpin) requestRender();
       if (autoSpin) rootObj.rotation.y += 0.008;
       controls.update();
       renderer.render(scene, camera);
     }
-    animate();
+    controls.addEventListener('change', requestRender);
+    for (const button of [bSpin,bWire,bReset,bShadow]) button.addEventListener('click', requestRender);
+    requestRender();
 
     return {
       irA() {},
       cerrar() {
         destroyed = true;
         if (rafId) cancelAnimationFrame(rafId);
+        controls.removeEventListener('change', requestRender);
         unbind3DFit();
         try { controls.dispose(); } catch {}
         scene.traverse((obj) => {
@@ -1494,7 +1516,7 @@
     id: 'diagram',
     nombre: 'Diagrama / Boceto (Diagram Studio)',
     extensiones: ['.mmd', '.mermaid', '.excalidraw'],
-    puedeEditar: true,
+    puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = 'Cargando diagrama…';
       const raw = await ctx.adapter.readText(ctx.root, archivo.relPath);

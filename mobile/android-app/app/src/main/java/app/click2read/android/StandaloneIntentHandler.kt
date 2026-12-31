@@ -3,6 +3,7 @@ package app.click2read.android
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
@@ -118,15 +119,19 @@ object StandaloneIntentHandler {
     }
 
     fun stageMultipleUrisReadOnly(context: Context, intent: Intent, uris: List<Uri>): List<StagedStandalone> {
-        pruneOldCache(context)
         val out = mutableListOf<StagedStandalone>()
+        var remainingBytes = MAX_STANDALONE_BYTES
         for (u in uris.take(20)) {
-            stageSingleUriReadOnly(context, intent, u)?.let { out.add(it) }
+            if (remainingBytes == 0L) break
+            stageSingleUriReadOnly(context, intent, u, remainingBytes)?.let {
+                out.add(it)
+                remainingBytes -= it.sizeBytes
+            }
         }
         return out
     }
 
-    fun stageSingleUriReadOnly(context: Context, intent: Intent, uri: Uri): StagedStandalone? {
+    private fun stageSingleUriReadOnly(context: Context, intent: Intent, uri: Uri, maxBytes: Long): StagedStandalone? {
         // Bloquear file:// que apunten al directorio privado de la app o /proc/ (H-4).
         if ("file".equals(uri.scheme, ignoreCase = true)) {
             val rawPath = uri.path ?: return null
@@ -141,14 +146,6 @@ object StandaloneIntentHandler {
                 return null
             }
         }
-        val flags = intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        if (flags != 0 && "content" == uri.scheme) {
-            try {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: SecurityException) {
-            }
-        }
-
         val safeName = sanitizeFileName(resolveDisplayName(context, intent, uri))
         val isolatedDir = File(File(context.cacheDir, "standalone"), UUID.randomUUID().toString()).apply {
             mkdirs()
@@ -157,22 +154,22 @@ object StandaloneIntentHandler {
 
         var total = 0L
         try {
-            context.contentResolver.openInputStream(uri)?.use { input ->
+            val stream = context.contentResolver.openInputStream(uri)
+                ?: throw java.io.IOException("No se pudo abrir el archivo recibido")
+            stream.use { input ->
                 destFile.outputStream().use { out ->
                     val buf = ByteArray(32 * 1024)
                     while (true) {
                         val n = input.read(buf)
                         if (n <= 0) break
                         total += n
-                        if (total > MAX_STANDALONE_BYTES) {
-                            destFile.delete()
-                            isolatedDir.deleteRecursively()
-                            return null
+                        if (total > maxBytes) {
+                            throw java.io.IOException("Se excedió el límite de archivos recibidos")
                         }
                         out.write(buf, 0, n)
                     }
                 }
-            } ?: return null
+            }
         } catch (_: Exception) {
             try { isolatedDir.deleteRecursively() } catch (_: Exception) {}
             return null
@@ -397,7 +394,7 @@ object StandaloneIntentHandler {
         }
         val src = File(dirFile, sanitizeFileName(fileName))
         if (!src.isFile) return null
-        val targetBase = if (StoragePermissionHelper.hasAllFilesAccess()) {
+        val targetBase = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && StoragePermissionHelper.hasAllFilesAccess(context)) {
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Click2Read")
         } else {
             File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, "Click2Read")

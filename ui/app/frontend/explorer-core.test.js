@@ -267,3 +267,38 @@ test('buildResponsiveIframeSrcdoc agrega viewport, CSP estricto, CSS responsive 
   assert.match(htmlDoc, /overflow-x:hidden/);
   assert.match(htmlDoc, /overflow-x:auto/);
 });
+
+test('la ventana conserva las filas visibles al desplazar una selección', () => {
+  const children = [];
+  const host = {
+    append(...nodes) { children.push(...nodes); },
+    insertBefore(row, next) { children.splice(children.indexOf(next), 0, row); }
+  };
+  const previous = global.document;
+  global.document = { createElement: () => ({ style: {} }) };
+  try {
+    const released = new Set();
+    const paint = core.createRowWindow(host, i => ({
+      i, remove() { children.splice(children.indexOf(this), 1); }
+    }), row => {
+      assert.ok(children.includes(row));
+      assert.equal(released.has(row), false);
+      released.add(row);
+    });
+    const move = n => paint(core.computeVisibleWindow(300, n * 72, 72, 720, 3));
+    move(90);
+    const selected = children.find(row => row.i === 95);
+    for (const top of [93, 92, 92]) {
+      move(top);
+      assert.equal(children.find(row => row.i === 95), selected);
+      assert.deepEqual(children.slice(1, -1).map(row => row.i), Array.from({ length: 16 }, (_, i) => top - 3 + i));
+    }
+    assert.equal(released.has(selected), false);
+    move(400);
+    assert.equal(released.has(selected), true);
+    assert.equal(children.at(-2).i, 299);
+  } finally {
+    if (previous === undefined) delete global.document;
+    else global.document = previous;
+  }
+});

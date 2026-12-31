@@ -1,16 +1,11 @@
-// Package doctor revisa el entorno que click2read necesita: cloudflared, ssh,
-// puertos y permisos del directorio de estado. Fix corrige lo corregible
-// (descarga cloudflared verificado).
 package doctor
 
 import (
 	"net"
 	"os"
-	"os/exec"
-	"path/filepath"
+
 	"runtime"
 
-	"click2read/internal/roomtunnel"
 	"click2read/internal/state"
 )
 
@@ -21,21 +16,9 @@ type Check struct {
 	Detail string `json:"detail,omitempty"`
 }
 
-// Run revisa cloudflared, ssh, puertos y permisos.
+// Run checks local loopback and state directory access.
 func Run() []Check {
-	checks := make([]Check, 0, 5)
-
-	if p, ok := roomtunnel.FindBinary(); ok {
-		checks = append(checks, Check{Name: "cloudflared", Status: "ok", Detail: p})
-	} else {
-		checks = append(checks, Check{Name: "cloudflared", Status: "error", Detail: "no encontrado; ejecutá `click2read doctor --fix` para descargarlo"})
-	}
-
-	if p, err := exec.LookPath("ssh"); err == nil {
-		checks = append(checks, Check{Name: "ssh", Status: "ok", Detail: p})
-	} else {
-		checks = append(checks, Check{Name: "ssh", Status: "warn", Detail: "no encontrado; el respaldo ssh (localhost.run) no estará disponible"})
-	}
+	checks := make([]Check, 0, 2)
 
 	if ln, err := net.Listen("tcp", "127.0.0.1:0"); err == nil {
 		ln.Close()
@@ -53,12 +36,13 @@ func Run() []Check {
 		checks = append(checks, Check{Name: "directorio de estado", Status: "error", Detail: err.Error()})
 		return checks
 	}
-	probe := filepath.Join(dir, ".write-test")
-	if err := os.WriteFile(probe, []byte("x"), 0o600); err != nil {
-		checks = append(checks, Check{Name: "directorio de estado", Status: "error", Detail: "no se puede escribir: " + err.Error()})
+	probe, err := os.CreateTemp(dir, ".write-test-*")
+	if err != nil {
+		checks = append(checks, Check{Name: "directorio de estado", Status: "error", Detail: err.Error()})
 		return checks
 	}
-	os.Remove(probe)
+	probe.Close()
+	os.Remove(probe.Name())
 	switch {
 	case runtime.GOOS == "windows":
 		checks = append(checks, Check{Name: "directorio de estado", Status: "ok", Detail: dir})
@@ -70,16 +54,4 @@ func Run() []Check {
 		}
 	}
 	return checks
-}
-
-// Fix corrige lo corregible: descarga cloudflared verificado si falta.
-func Fix() (Check, error) {
-	if p, ok := roomtunnel.FindBinary(); ok {
-		return Check{Name: "cloudflared", Status: "ok", Detail: p}, nil
-	}
-	p, err := roomtunnel.EnsureBinary()
-	if err != nil {
-		return Check{Name: "cloudflared", Status: "error", Detail: err.Error()}, err
-	}
-	return Check{Name: "cloudflared", Status: "ok", Detail: p}, nil
 }

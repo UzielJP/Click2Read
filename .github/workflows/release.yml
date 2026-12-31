@@ -57,8 +57,15 @@ jobs:
       - name: Build desktop visual installers (Windows, Linux, macOS)
         run: go run scripts/build-packages.go -version "${GITHUB_REF_NAME#v}"
 
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Install Android SDK 36 and NDK
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;28.2.13676358"
+
       - name: Build Android APK installer (arm64-v8a)
-        run: bash scripts/build-android-apk.sh
+        run: CLICK2READ_VERSION_NAME="${GITHUB_REF_NAME#v}" bash scripts/build-android-apk.sh --debug
 
       - name: Upload installers to GitHub Release
         env:

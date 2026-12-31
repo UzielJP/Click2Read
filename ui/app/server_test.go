@@ -32,11 +32,11 @@ func TestClick2ReadLoopbackSecurityAndManualUpdates(t *testing.T) {
 		t.Fatalf("GET /healthz = %d %s", recH.Code, recH.Body.String())
 	}
 
-	// GET / inyecta token y muestra marca Click2Read sin publicar sitios
+	// GET / inyecta token y muestra marca Fider sin publicar sitios
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://127.0.0.1/", nil))
 	body := rec.Body.String()
-	if rec.Code != http.StatusOK || !strings.Contains(body, srv.Token()) || !strings.Contains(body, "Click2Read") {
+	if rec.Code != http.StatusOK || !strings.Contains(body, srv.Token()) || !strings.Contains(body, "Fider — Files and Reader") {
 		t.Fatalf("GET / inesperado: code=%d", rec.Code)
 	}
 	if strings.Contains(body, `id="view-wizard"`) || strings.Contains(body, `id="view-sites"`) {

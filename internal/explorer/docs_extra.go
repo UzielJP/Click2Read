@@ -1502,7 +1502,7 @@ func (s *Store) ReadXPS(relPath string) (RichDocument, error) {
 	return RichDocument{
 		RelPath: cleanRel,
 		Format:  ext,
-		Notice:  "Vista previa de texto e imágenes extraídas de XPS/OXPS (stdlib puro). Para maquetación vectorial exacta usá «Abrir externamente».",
+		Notice:  "Vista de lectura. Para ver el diseño original, abrí el documento con un lector XPS.",
 		Blocks:  blocks,
 		Images:  images,
 	}, nil
