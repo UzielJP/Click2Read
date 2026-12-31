@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const SHARED_FILES = [
+  'language-en.js', 'language.js',
   'storage-keys.js',
   'ui-kit.js',
   'tokens.css',

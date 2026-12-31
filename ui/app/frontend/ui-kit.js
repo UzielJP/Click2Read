@@ -5,6 +5,8 @@
  */
 (function (root) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   const STORAGE_KEYS = root.FiderStorageKeys || {
     mobileState: 'fider_mobile_ui_state_v3',
@@ -75,7 +77,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = fileName || 'archivo';
+    a.download = fileName || uiText('archivo');
     document.body.appendChild(a);
     a.click();
     a.remove();

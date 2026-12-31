@@ -86,7 +86,7 @@ class MainActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             refreshStorageAccess()
             if (!granted) {
-                Toast.makeText(this, "Podés seguir abriendo archivos individuales.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, localized("Podés seguir abriendo archivos individuales.", "You can still open individual files."), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -300,30 +300,30 @@ class MainActivity : AppCompatActivity() {
             setPadding(52, 24, 52, 8)
         }
         val msg = TextView(this).apply {
-            text = "Estás saliendo de la app. ¿Deseás mantenerla abierta en segundo plano?"
+            text = localized("Estás saliendo de la app. ¿Deseás mantenerla abierta en segundo plano?", "Keep Fider running in the background?")
         }
         val cbRemember = CheckBox(this).apply {
-            text = "Conservar decisión y no volver a preguntar"
+            text = localized("Conservar decisión y no volver a preguntar", "Remember my choice")
         }
         container.addView(msg)
         container.addView(cbRemember)
 
         AlertDialog.Builder(this)
-            .setTitle("Salir de Fider")
+            .setTitle(localized("Salir de Fider", "Exit Fider"))
             .setView(container)
-            .setPositiveButton("Sí, mantener") { _, _ ->
+            .setPositiveButton(localized("Sí, mantener", "Yes, keep running")) { _, _ ->
                 if (cbRemember.isChecked) {
                     FiderPrefs.setExitBehavior(this, FiderPrefs.EXIT_BACKGROUND)
                 }
                 performExitBackground()
             }
-            .setNegativeButton("No, cerrar") { _, _ ->
+            .setNegativeButton(localized("No, cerrar", "No, close")) { _, _ ->
                 if (cbRemember.isChecked) {
                     FiderPrefs.setExitBehavior(this, FiderPrefs.EXIT_CLOSE)
                 }
                 performExitClose()
             }
-            .setNeutralButton("Cancelar", null)
+            .setNeutralButton(localized("Cancelar", "Cancel"), null)
             .show()
     }
 
@@ -414,7 +414,15 @@ class MainActivity : AppCompatActivity() {
         webView.loadDataWithBaseURL(base, injected, "text/html", "utf-8", null)
     }
 
+    private fun localized(es: String, en: String) = if (FiderPrefs.getLanguage(this) == "en") en else es
+
     private inner class NativeBridge {
+        @JavascriptInterface
+        fun getLanguage(): String = FiderPrefs.getLanguage(this@MainActivity)
+
+        @JavascriptInterface
+        fun setLanguage(language: String) = FiderPrefs.setLanguage(this@MainActivity, language)
+
         @JavascriptInterface
         fun openExternalUrl(url: String) {
             val clean = url.trim()
@@ -487,7 +495,7 @@ class MainActivity : AppCompatActivity() {
                     try {
                         startActivity(StoragePermissionHelper.buildAllFilesSettingsIntent(this@MainActivity))
                     } catch (_: android.content.ActivityNotFoundException) {
-                        Toast.makeText(this@MainActivity, "No se pudo abrir la configuración de acceso.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MainActivity, localized("No se pudo abrir la configuración de acceso.", "Could not open permission settings."), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -499,7 +507,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     openFileLauncher.launch(arrayOf("*/*"))
                 } catch (_: android.content.ActivityNotFoundException) {
-                    Toast.makeText(this@MainActivity, "El selector de archivos no está disponible.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, localized("El selector de archivos no está disponible.", "File picker unavailable."), Toast.LENGTH_SHORT).show()
                 }
             }
         }

@@ -10,6 +10,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
   const V = global.FiderViewers;
   if (!V) return;
   const { register, el, fmtSize } = V;
@@ -21,7 +23,7 @@
     const buf = ui.buffer || await V.fetchFileBuffer(archivo, ctx);
 
     if (ext === '.heic' || ext === '.heif') {
-      ui.status.textContent = 'Decodificando HEIC/HEIF (heic2any offline)…';
+      ui.status.textContent = uiText('Decodificando HEIC/HEIF (heic2any offline)…');
       const heic2any = await global.FiderVendor.loadHeic2Any();
       const srcBlob = new Blob([buf], { type: ext === '.heif' ? 'image/heif' : 'image/heic' });
       const converted = await heic2any({ blob: srcBlob, toType: 'image/png', quality: 0.92 });
@@ -37,10 +39,10 @@
     }
 
     if (ext === '.tif' || ext === '.tiff') {
-      ui.status.textContent = 'Decodificando TIFF (UTIF2 offline)…';
+      ui.status.textContent = uiText('Decodificando TIFF (UTIF2 offline)…');
       const UTIF = await global.FiderVendor.loadUTIF();
       const ifds = UTIF.decode(buf);
-      if (!ifds || !ifds.length) throw new Error('Archivo TIFF vacío o dañado.');
+      if (!ifds || !ifds.length) throw new Error(uiText('Archivo TIFF vacío o dañado.'));
 
       let activePage = 0;
       let pageGeneration = 0;
@@ -97,7 +99,7 @@
         }
         const rendered = pageCache.get(activePage);
         ui.img.src = rendered.url;
-        ui.status.textContent = 'TIFF · ' + rendered.w + ' × ' + rendered.h + ' px' + (ifds.length > 1 ? (' · Pág. ' + (activePage + 1) + '/' + ifds.length) : '');
+        ui.status.textContent = 'TIFF · ' + rendered.w + ' × ' + rendered.h + ' px' + (ifds.length > 1 ? (uiText(' · Pág. ') + (activePage + 1) + '/' + ifds.length) : '');
         if (ui.applyImgZoom) ui.applyImgZoom();
       }
 
@@ -105,12 +107,12 @@
         ui.specialBox.classList.remove('hidden');
         ui.specialBox.textContent = '';
         const pBar = el('div', { className: 'v-toolbar' });
-        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Pág. anterior');
-        const pLbl = el('strong', {}, 'Página 1 / ' + ifds.length);
-        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Pág. siguiente ›');
+        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Pág. anterior'));
+        const pLbl = el('strong', {}, uiText('Página 1 / ') + ifds.length);
+        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Pág. siguiente ›'));
         const update = (next) => {
           showTiffPage(next).catch(err => { if (!closed) ui.status.textContent = err.message; });
-          pLbl.textContent = 'Página ' + (activePage + 1) + ' / ' + ifds.length;
+          pLbl.textContent = uiText('Página ') + (activePage + 1) + ' / ' + ifds.length;
           bPrev.disabled = activePage <= 0;
           bNext.disabled = activePage >= ifds.length - 1;
         };
@@ -137,7 +139,7 @@
     }
 
     if (ext === '.psd') {
-      ui.status.textContent = 'Decodificando Photoshop PSD (ag-psd offline)…';
+      ui.status.textContent = uiText('Decodificando Photoshop PSD (ag-psd offline)…');
       const agPsd = await global.FiderVendor.loadAgPsd();
       const psd = agPsd.readPsd(buf, { skipLayerImageData: false, skipCompositeImageData: false });
 
@@ -185,7 +187,7 @@
       }
 
       const compUrl = await canvasToUrl(compositeCanvas);
-      if (!compUrl) throw new Error('El PSD no contiene imagen compuesta ni capas renderizables.');
+      if (!compUrl) throw new Error(uiText('El PSD no contiene imagen compuesta ni capas renderizables.'));
       ui.img.src = compUrl;
       ui.status.textContent = 'PSD · ' + (psd.width || ui.img.naturalWidth) + ' × ' + (psd.height || ui.img.naturalHeight) + ' px';
       if (ui.applyImgZoom) ui.applyImgZoom();
@@ -204,13 +206,13 @@
         ui.specialBox.classList.remove('hidden');
         ui.specialBox.textContent = '';
         const lBar = el('div', { className: 'v-toolbar' });
-        const selLayer = el('select', { className: 'aero-select sm', style: { maxWidth: '280px' }, 'aria-label': 'Capas PSD' });
-        selLayer.appendChild(el('option', { value: '-1' }, 'Vista compuesta (' + flatLayers.length + ' capas)'));
+        const selLayer = el('select', { className: 'aero-select sm', style: { maxWidth: '280px' }, 'aria-label': uiText('Capas PSD') });
+        selLayer.appendChild(el('option', { value: '-1' }, uiText('Vista compuesta (') + flatLayers.length + ' capas)'));
         flatLayers.forEach((item, idx) => {
           const ly = item.layer;
           const prefix = item.depth > 0 ? '  '.repeat(Math.min(3, item.depth)) + '↳ ' : '';
           const vis = ly.hidden ? ' [oculta]' : '';
-          selLayer.appendChild(el('option', { value: String(idx) }, prefix + (ly.name || ('Capa ' + (idx + 1))) + vis));
+          selLayer.appendChild(el('option', { value: String(idx) }, prefix + (ly.name || (uiText('Capa ') + (idx + 1))) + vis));
         });
         selLayer.onchange = async () => {
           const idx = Number(selLayer.value);
@@ -222,15 +224,15 @@
             const u = ly && ly.canvas ? await canvasToUrl(ly.canvas) : '';
             if (u) {
               ui.img.src = u;
-              ui.status.textContent = 'Capa: ' + (ly.name || ('#' + (idx + 1))) + ' (' + ly.canvas.width + ' × ' + ly.canvas.height + ' px)';
+              ui.status.textContent = uiText('Capa: ') + (ly.name || ('#' + (idx + 1))) + ' (' + ly.canvas.width + ' × ' + ly.canvas.height + ' px)';
             } else {
               ui.img.src = compUrl;
-              ui.status.textContent = 'Capa sin mapa de píxeles propio (mostrando compuesta).';
+              ui.status.textContent = uiText('Capa sin mapa de píxeles propio (mostrando compuesta).');
             }
           }
           if (ui.applyImgZoom) ui.applyImgZoom();
         };
-        lBar.append(el('span', { className: 'muted-note' }, 'Capas PSD:'), selLayer);
+        lBar.append(el('span', { className: 'muted-note' }, uiText('Capas PSD:')), selLayer);
         ui.specialBox.appendChild(lBar);
       }
 
@@ -262,7 +264,7 @@
       if (activeHandle && activeHandle.cerrar) { try { activeHandle.cerrar(); } catch {} activeHandle = null; }
       let actionBtn = null;
       if (canSwitchBackToLO) {
-        actionBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Vista fiel (LibreOffice)');
+        actionBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Vista fiel (LibreOffice)'));
         actionBtn.onclick = () => { showLibreOffice(); };
       }
       activeHandle = await renderOfflineFn(actionBtn);
@@ -270,11 +272,11 @@
 
     async function showLibreOffice() {
       if (activeHandle && activeHandle.cerrar) { try { activeHandle.cerrar(); } catch {} activeHandle = null; }
-      const bRaw = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Vista sin formato / extraer texto');
+      const bRaw = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Vista sin formato / extraer texto'));
       bRaw.onclick = () => { showOffline(true); };
       activeHandle = await V.renderPDFViewer(contenedor, archivo, ctx, {
-        loadingText: 'Preparando vista fiel con LibreOffice local…',
-        badgeText: 'LibreOffice local',
+        loadingText: uiText('Preparando vista fiel con LibreOffice local…'),
+        badgeText: uiText('LibreOffice local'),
         memKey: 'fider_office_pdf_' + archivo.relPath,
         extraButtons: [bRaw],
         loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
@@ -285,8 +287,8 @@
             const VC = global.FiderViewerCommon || null;
             if (VC && typeof VC.showFallbackNotice === 'function') {
               VC.showFallbackNotice(contenedor, {
-                title: 'LibreOffice local no pudo convertir el archivo',
-                detail: (err && err.message) || 'Se abrió en vista previa offline alternativa.'
+                title: uiText('LibreOffice local no pudo convertir el archivo'),
+                detail: (err && err.message) || uiText('Se abrió en vista previa offline alternativa.')
               });
             }
           }
@@ -328,7 +330,7 @@
     }
     const blocks = doc.blocks || [];
     if (!blocks.length && !(doc.tables || []).length && !(doc.images || []).length) {
-      page.appendChild(el('p', { className: 'muted-note' }, 'No se encontró texto ni imágenes legibles en este documento.'));
+      page.appendChild(el('p', { className: 'muted-note' }, uiText('No se encontró texto ni imágenes legibles en este documento.')));
     }
     blocks.forEach((b) => {
       if (b.kind === 'h1' || b.kind === 'h2' || b.kind === 'h3' || b.kind === 'h4') {
@@ -353,7 +355,7 @@
       if (V.attachTableAutoFit) tblFits.push(V.attachTableAutoFit(wrap, { minScale: 0.58 }));
     });
     (doc.images || []).forEach((im) => {
-      page.appendChild(el('img', { src: im.dataUri, alt: im.name || 'Imagen incrustada', style: { maxWidth: '100%', height: 'auto' } }));
+      page.appendChild(el('img', { src: im.dataUri, alt: im.name || uiText('Imagen incrustada'), style: { maxWidth: '100%', height: 'auto' } }));
     });
     contenedor.appendChild(page);
     const unbindFit = V.observeAutoFit ? V.observeAutoFit(page, () => {
@@ -395,7 +397,7 @@
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       return openWithNaturalLibreOffice(contenedor, archivo, ctx, async (backBtn) => {
-        contenedor.textContent = 'Leyendo documento OpenDocument (.odt)…';
+        contenedor.textContent = uiText('Leyendo documento OpenDocument (.odt)…');
         const doc = await ctx.adapter.readODT(ctx.root, archivo.relPath);
         return renderRichDocument(contenedor, doc, backBtn);
       });
@@ -405,13 +407,13 @@
   // 2. LIBREOFFICE IMPRESS (.odp) — natural PC bridge + modo presentación / notas / tablas offline
   register({
     id: 'odp',
-    nombre: 'Presentación (.odp)',
+    nombre: uiText('Presentación (.odp)'),
     extensiones: ['.odp'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       const VC = global.FiderViewerCommon || null;
       return openWithNaturalLibreOffice(contenedor, archivo, ctx, async (backBtn) => {
-        contenedor.textContent = 'Leyendo presentación OpenDocument (.odp)…';
+        contenedor.textContent = uiText('Leyendo presentación OpenDocument (.odp)…');
         const pres = await ctx.adapter.readODP(ctx.root, archivo.relPath);
         contenedor.textContent = '';
         const slideCount = Math.max(0, (pres.slides || []).length);
@@ -422,12 +424,12 @@
         const slideAR = (pres.aspectRatio && pres.aspectRatio > 0.35 && pres.aspectRatio < 3.5) ? pres.aspectRatio : (16 / 9);
 
         const bar = el('div', { className: 'v-toolbar' });
-        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
-        const jumpInp = el('input', { className: 'aero-input v-pptx-slide-input', type: 'number', min: '1', max: String(Math.max(1, slideCount)), value: String(idx + 1), 'aria-label': 'Ir a diapositiva' });
+        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Anterior'));
+        const jumpInp = el('input', { className: 'aero-input v-pptx-slide-input', type: 'number', min: '1', max: String(Math.max(1, slideCount)), value: String(idx + 1), 'aria-label': uiText('Ir a diapositiva') });
         const lbl = el('span', { className: 'muted-note' }, '/ ' + slideCount);
-        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
-        const bNotes = el('button', { className: 'pill-btn sm ' + (showNotes ? 'blue' : 'silver'), type: 'button' }, 'Notas');
-        const bPresent = el('button', { className: 'pill-btn blue sm', type: 'button' }, '▶ Presentar');
+        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Siguiente ›'));
+        const bNotes = el('button', { className: 'pill-btn sm ' + (showNotes ? 'blue' : 'silver'), type: 'button' }, uiText('Notas'));
+        const bPresent = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('▶ Presentar'));
         bar.append(bPrev, jumpInp, lbl, bNext, bNotes, bPresent);
         if (backBtn) bar.appendChild(backBtn);
 
@@ -438,7 +440,7 @@
         const floatPill = V.createFloatingIndicator ? V.createFloatingIndicator(contenedor) : { show() {}, destroy() {} };
         const notesPanel = el('div', { className: 'v-pptx-notes' + (showNotes ? '' : ' hidden') });
         const notesBody = el('div', { className: 'v-pptx-notes-body' });
-        notesPanel.append(el('strong', {}, 'Notas del presentador'), notesBody);
+        notesPanel.append(el('strong', {}, uiText('Notas del presentador')), notesBody);
         const thumbs = el('div', { className: 'v-pptx-thumbs' });
         contenedor.append(bar, stageWrap, notesPanel, thumbs);
 
@@ -492,8 +494,8 @@
           bPrev.disabled = idx <= 0;
           bNext.disabled = idx >= slideCount - 1;
           const noteVal = (s && s.notes) || '';
-          bNotes.textContent = noteVal ? 'Notas ●' : 'Notas';
-          notesBody.textContent = noteVal || 'Esta diapositiva no tiene notas del presentador.';
+          bNotes.textContent = noteVal ? uiText('Notas ●') : uiText('Notas');
+          notesBody.textContent = noteVal || uiText('Esta diapositiva no tiene notas del presentador.');
           thumbs.textContent = '';
           (pres.slides || []).forEach((_, i) => {
             const b = el('button', { className: 'v-pptx-thumb' + (i === idx ? ' active' : ''), type: 'button' }, String(i + 1));
@@ -534,7 +536,7 @@
           if (!VC || typeof VC.createPresentationController !== 'function') return;
           if (!presCtrl) {
             presCtrl = VC.createPresentationController({
-              title: archivo.name || 'Presentación ODP',
+              title: archivo.name || uiText('Presentación ODP'),
               onNavigate: (n) => goTo(n),
               onClose: () => draw()
             });
@@ -579,12 +581,12 @@
   // 3. RICH TEXT FORMAT (.rtf) — puente LibreOffice PC + parser Go enriquecido
   register({
     id: 'rtf',
-    nombre: 'Documento RTF (.rtf)',
+    nombre: uiText('Documento RTF (.rtf)'),
     extensiones: ['.rtf'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       return openWithNaturalLibreOffice(contenedor, archivo, ctx, async (backBtn) => {
-        contenedor.textContent = 'Leyendo archivo RTF…';
+        contenedor.textContent = uiText('Leyendo archivo RTF…');
         const doc = await ctx.adapter.readRTF(ctx.root, archivo.relPath);
         return renderRichDocument(contenedor, doc, backBtn);
       });
@@ -594,16 +596,16 @@
   // 3b. XPS / OXPS (.xps, .oxps) — stdlib puro Go
   register({
     id: 'xps',
-    nombre: 'Documento XPS / OXPS',
+    nombre: uiText('Documento XPS / OXPS'),
     extensiones: ['.xps', '.oxps'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      contenedor.textContent = 'Extrayendo contenido XPS/OXPS offline…';
+      contenedor.textContent = uiText('Extrayendo contenido XPS/OXPS offline…');
       const doc = await ctx.adapter.readXPS(ctx.root, archivo.relPath);
       const VC = global.FiderViewerCommon || null;
       let extBtn = null;
       if (VC && VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)) {
-        extBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Abrir externamente');
+        extBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Abrir externamente'));
         extBtn.onclick = () => VC.openExternalAction(ctx, archivo);
       }
       return renderRichDocument(contenedor, doc, extBtn);
@@ -613,12 +615,12 @@
   // 4. BINARIOS LEGADOS OLE2 (.pub Publisher, .doc) — natural PC bridge + offline Go extractor
   register({
     id: 'legacy-office',
-    nombre: 'Documento legado (.pub/.doc)',
+    nombre: uiText('Documento legado (.pub/.doc)'),
     extensiones: ['.pub', '.doc'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       return openWithNaturalLibreOffice(contenedor, archivo, ctx, async (backBtn) => {
-        contenedor.textContent = 'Extrayendo vista previa del archivo binario legado…';
+        contenedor.textContent = uiText('Extrayendo vista previa del archivo binario legado…');
         const doc = await ctx.adapter.readLegacyDoc(ctx.root, archivo.relPath);
         return renderRichDocument(contenedor, doc, backBtn);
       });
@@ -632,7 +634,7 @@
     extensiones: ['.diff', '.patch'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      contenedor.textContent = 'Cargando diferencias…';
+      contenedor.textContent = uiText('Cargando diferencias…');
       const raw = await ctx.adapter.readText(ctx.root, archivo.relPath);
       contenedor.textContent = '';
       const VC = global.FiderViewerCommon || null;
@@ -642,10 +644,10 @@
       let sideBySide = false;
 
       const bar = el('div', { className: 'v-toolbar' });
-      const fileSel = el('select', { className: 'aero-select sm', 'aria-label': 'Saltar a archivo modificado', style: { maxWidth: '240px' } });
+      const fileSel = el('select', { className: 'aero-select sm', 'aria-label': uiText('Saltar a archivo modificado'), style: { maxWidth: '240px' } });
       files.forEach((f, i) => fileSel.appendChild(el('option', { value: String(i) }, f.header + ' (+' + f.added + ' −' + f.deleted + ')')));
-      const btnMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Lado a lado');
-      const btnWrap = el('button', { className: 'pill-btn silver sm', type: 'button' }, wrapLines ? 'Ajuste: Sí' : 'Ajuste: No');
+      const btnMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Lado a lado'));
+      const btnWrap = el('button', { className: 'pill-btn silver sm', type: 'button' }, wrapLines ? uiText('Ajuste: Sí') : uiText('Ajuste: No'));
       if (files.length) bar.append(fileSel, btnMode);
       bar.appendChild(btnWrap);
 
@@ -729,7 +731,7 @@
       };
       btnMode.onclick = () => {
         sideBySide = !sideBySide;
-        btnMode.textContent = sideBySide ? 'Unificado' : 'Lado a lado';
+        btnMode.textContent = sideBySide ? uiText('Unificado') : uiText('Lado a lado');
         btnMode.classList.toggle('blue', sideBySide);
         btnMode.classList.toggle('silver', !sideBySide);
         renderDiff();
@@ -737,7 +739,7 @@
       function applyDiffWrap() {
         box.classList.toggle('v-wrap-on', wrapLines);
         box.classList.toggle('v-wrap-off', !wrapLines);
-        btnWrap.textContent = wrapLines ? 'Ajuste: Sí' : 'Ajuste: No';
+        btnWrap.textContent = wrapLines ? uiText('Ajuste: Sí') : uiText('Ajuste: No');
       }
       btnWrap.onclick = () => { userToggledWrap = true; wrapLines = !wrapLines; applyDiffWrap(); };
       contenedor.append(bar, box);
@@ -765,16 +767,16 @@
     extensiones: ['.ipynb'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      contenedor.textContent = 'Leyendo notebook…';
+      contenedor.textContent = uiText('Leyendo notebook…');
       const raw = await ctx.adapter.readText(ctx.root, archivo.relPath);
       let nb;
       try { nb = JSON.parse(raw); } catch (err) {
         contenedor.textContent = '';
         const VC = global.FiderViewerCommon || null;
         if (VC && typeof VC.showFallbackNotice === 'function') {
-          VC.showFallbackNotice(contenedor, { title: 'Notebook JSON inválido', detail: err.message, variant: 'error' });
+          VC.showFallbackNotice(contenedor, { title: uiText('Notebook JSON inválido'), detail: err.message, variant: 'error' });
         } else {
-          contenedor.textContent = 'Error JSON: ' + err.message;
+          contenedor.textContent = uiText('Error JSON: ') + err.message;
         }
         return { irA() {}, cerrar() {} };
       }
@@ -782,7 +784,7 @@
       const cells = Array.isArray(nb.cells) ? nb.cells : [];
       const lang = (nb.metadata && nb.metadata.kernelspec && nb.metadata.kernelspec.display_name) || 'Notebook';
       const bar = el('div', { className: 'v-toolbar' });
-      const cellSel = el('select', { className: 'aero-select sm', 'aria-label': 'Saltar a celda', style: { maxWidth: '260px' } });
+      const cellSel = el('select', { className: 'aero-select sm', 'aria-label': uiText('Saltar a celda'), style: { maxWidth: '260px' } });
       cells.forEach((c, i) => {
         const src = Array.isArray(c.source) ? c.source.join('') : String(c.source || '');
         const first = (src.split('\n').find((l) => l.trim()) || '').trim().slice(0, 36);
@@ -829,11 +831,11 @@
               } else if (out.data['image/svg+xml']) {
                 const svg = Array.isArray(out.data['image/svg+xml']) ? out.data['image/svg+xml'].join('') : String(out.data['image/svg+xml']);
                 const safeSrc = V.buildResponsiveIframeSrcdoc ? V.buildResponsiveIframeSrcdoc(svg, { isSvg: true }) : svg;
-                card.appendChild(el('iframe', { sandbox: '', credentialless: '', srcdoc: safeSrc, title: 'Gráfico SVG aislado', style: { width: '100%', height: '240px', border: '1px solid #cde2f3', borderRadius: '6px', marginTop: '8px', background: '#fff' } }));
+                card.appendChild(el('iframe', { sandbox: '', credentialless: '', srcdoc: safeSrc, title: uiText('Gráfico SVG aislado'), style: { width: '100%', height: '240px', border: '1px solid #cde2f3', borderRadius: '6px', marginTop: '8px', background: '#fff' } }));
               } else if (out.data['text/html']) {
                 const html = Array.isArray(out.data['text/html']) ? out.data['text/html'].join('') : String(out.data['text/html']);
                 const safeSrc = V.buildResponsiveIframeSrcdoc ? V.buildResponsiveIframeSrcdoc(html, { compact: true }) : html;
-                card.appendChild(el('iframe', { sandbox: '', credentialless: '', srcdoc: safeSrc, title: 'Salida HTML aislada', style: { width: '100%', height: '240px', border: '1px solid #cde2f3', borderRadius: '6px', marginTop: '8px', background: '#fff' } }));
+                card.appendChild(el('iframe', { sandbox: '', credentialless: '', srcdoc: safeSrc, title: uiText('Salida HTML aislada'), style: { width: '100%', height: '240px', border: '1px solid #cde2f3', borderRadius: '6px', marginTop: '8px', background: '#fff' } }));
               } else if (out.data['application/json']) {
                 card.appendChild(el('pre', { className: 'v-pre', style: { minHeight: '0', marginTop: '6px', background: '#f1f6fa' } }, JSON.stringify(out.data['application/json'], null, 2)));
               } else if (out.data['text/plain']) {
@@ -940,7 +942,7 @@
     let jsonObj, binChunk = null;
     if (isGLB) {
       const dv = new DataView(buf);
-      if (buf.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67) throw new Error('Archivo GLB inválido');
+      if (buf.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67) throw new Error(uiText('Archivo GLB inválido'));
       let off = 12;
       while (off + 8 <= buf.byteLength) {
         const len = dv.getUint32(off, true);
@@ -1019,11 +1021,11 @@
     let rafId = 0;
 
     const bar = el('div', { className: 'v-toolbar' });
-    const bWire = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Malla');
-    const bShadow = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Sombras');
-    const bSpin = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Auto-girar');
-    const bReset = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Restablecer');
-    const stats = el('span', { className: 'muted-note' }, 'WebGL PBR (Three.js offline) · Arrastrá para orbitar');
+    const bWire = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Malla'));
+    const bShadow = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Sombras'));
+    const bSpin = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Auto-girar'));
+    const bReset = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Restablecer'));
+    const stats = el('span', { className: 'muted-note' }, uiText('WebGL PBR (Three.js offline) · Arrastrá para orbitar'));
     bar.append(bWire, bShadow, bSpin, bReset, stats);
 
     const host = el('div', {
@@ -1101,7 +1103,7 @@
       const loader = new THREE.OBJLoader();
       rootObj = loader.parse(new TextDecoder().decode(buf));
     } else {
-      throw new Error('Formato 3D no reconocido: ' + ext);
+      throw new Error(uiText('Formato 3D no reconocido: ') + ext);
     }
 
     let meshCount = 0;
@@ -1144,11 +1146,11 @@
     }
     resetCamera();
 
-    stats.textContent = 'WebGL PBR · ' + meshCount + ' malla(s) · ' + triCount.toLocaleString('es-AR') + ' triángulos · Arrastrá para orbitar';
+    stats.textContent = 'WebGL PBR · ' + meshCount + ' malla(s) · ' + triCount.toLocaleString(uiText('es-AR')) + uiText(' triángulos · Arrastrá para orbitar');
 
     bWire.onclick = () => {
       wireframe = !wireframe;
-      bWire.textContent = wireframe ? 'Sólido' : 'Malla';
+      bWire.textContent = wireframe ? uiText('Sólido') : uiText('Malla');
       bWire.className = 'pill-btn ' + (wireframe ? 'blue' : 'silver') + ' sm';
       materials.forEach((m) => { if ('wireframe' in m) m.wireframe = wireframe; });
     };
@@ -1168,7 +1170,7 @@
       autoSpin = false;
       bSpin.className = 'pill-btn silver sm';
       wireframe = false;
-      bWire.textContent = 'Malla';
+      bWire.textContent = uiText('Malla');
       bWire.className = 'pill-btn silver sm';
       materials.forEach((m) => { if ('wireframe' in m) m.wireframe = false; });
       resetCamera();
@@ -1224,11 +1226,11 @@
 
   register({
     id: 'model3d',
-    nombre: 'Modelo 3D (.glb/.gltf/.stl/.obj)',
+    nombre: uiText('Modelo 3D (.glb/.gltf/.stl/.obj)'),
     extensiones: ['.glb', '.gltf', '.stl', '.obj'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      contenedor.textContent = 'Cargando modelo 3D…';
+      contenedor.textContent = uiText('Cargando modelo 3D…');
       const buf = await V.fetchFileBuffer(archivo, ctx);
       const ext = String(archivo.ext || '').toLowerCase() || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0].toLowerCase();
 
@@ -1238,10 +1240,10 @@
         try {
           return await openModel3DWebGL(contenedor, buf, ext);
         } catch (err) {
-          webglFallbackReason = err && err.message ? err.message : 'WebGL no pudo renderizar este modelo.';
+          webglFallbackReason = err && err.message ? err.message : uiText('WebGL no pudo renderizar este modelo.');
         }
       } else if (!hasWebGLSupport()) {
-        webglFallbackReason = 'WebGL no está disponible en este dispositivo/WebView.';
+        webglFallbackReason = uiText('WebGL no está disponible en este dispositivo/WebView.');
       }
 
       // 2. Respaldo Canvas 2D software renderer cero-CDN (cuando no hay WebGL disponible).
@@ -1255,18 +1257,18 @@
       let dragging = false, lx = 0, ly = 0;
 
       const bar = el('div', { className: 'v-toolbar' });
-      const bWire = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Malla');
-      const bReset = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Restablecer');
+      const bWire = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Malla'));
+      const bReset = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Restablecer'));
       const bIn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '+');
       const bOut = el('button', { className: 'pill-btn silver sm', type: 'button' }, '−');
-      const stats = el('span', { className: 'muted-note' }, 'Modo software 2D · ' + mesh.verts.length + ' vértices · ' + mesh.faces.length + ' caras · Arrastrá para rotar');
+      const stats = el('span', { className: 'muted-note' }, uiText('Modo software 2D · ') + mesh.verts.length + uiText(' vértices · ') + mesh.faces.length + uiText(' caras · Arrastrá para rotar'));
       bar.append(bWire, bOut, bIn, bReset, stats);
 
       const canvas = el('canvas', { className: 'v-3d-canvas' });
       contenedor.append(bar, canvas);
       if (webglFallbackReason && global.FiderViewerCommon && typeof global.FiderViewerCommon.showFallbackNotice === 'function') {
         global.FiderViewerCommon.showFallbackNotice(contenedor, {
-          title: 'Se abrió en renderizador 2D por software',
+          title: uiText('Se abrió en renderizador 2D por software'),
           detail: webglFallbackReason
         });
       }
@@ -1344,10 +1346,10 @@
       };
       canvas.onpointerup = () => { dragging = false; };
       canvas.onwheel = (ev) => { ev.preventDefault(); zoom = Math.max(0.3, Math.min(4, zoom * (ev.deltaY > 0 ? 0.9 : 1.1))); render(); };
-      bWire.onclick = () => { wireframe = !wireframe; bWire.textContent = wireframe ? 'Sólido' : 'Malla'; render(); };
+      bWire.onclick = () => { wireframe = !wireframe; bWire.textContent = wireframe ? uiText('Sólido') : uiText('Malla'); render(); };
       bIn.onclick = () => { zoom = Math.min(4, zoom * 1.2); render(); };
       bOut.onclick = () => { zoom = Math.max(0.3, zoom * 0.8); render(); };
-      bReset.onclick = () => { rotX = -0.35; rotY = 0.6; zoom = 1.0; wireframe = false; bWire.textContent = 'Malla'; render(); };
+      bReset.onclick = () => { rotX = -0.35; rotY = 0.6; zoom = 1.0; wireframe = false; bWire.textContent = uiText('Malla'); render(); };
 
       const unbind2DFit = V.observeAutoFit ? V.observeAutoFit(canvas, () => render()) : () => {};
       setTimeout(render, 20);
@@ -1365,21 +1367,21 @@
     extensiones: ['.sqlite', '.sqlite3', '.db'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      contenedor.textContent = 'Abriendo base de datos SQLite en memoria (solo lectura)…';
+      contenedor.textContent = uiText('Abriendo base de datos SQLite en memoria (solo lectura)…');
       const VC = global.FiderViewerCommon || null;
       const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
       const maxRecommendedBytes = (isAndroid ? 32 : 128) * 1024 * 1024;
       if (Number(archivo.size || 0) > maxRecommendedBytes) {
         const proceed = (VC && typeof VC.confirmHeavyWasm === 'function')
           ? await VC.confirmHeavyWasm({
-              title: 'Base SQLite grande (' + fmtSize(archivo.size) + ')',
+              title: uiText('Base SQLite grande (') + fmtSize(archivo.size) + ')',
               ramMb: Math.round(Number(archivo.size || 0) / (1024 * 1024) * 2),
-              message: 'sql.js carga la base completa en memoria RAM. Este archivo pesa ' + fmtSize(archivo.size) + ' y podría agotar la memoria en este dispositivo. ¿Continuar?',
-              confirmLabel: 'Abrir igual'
+              message: uiText('sql.js carga la base completa en memoria RAM. Este archivo pesa ') + fmtSize(archivo.size) + uiText(' y podría agotar la memoria en este dispositivo. ¿Continuar?'),
+              confirmLabel: uiText('Abrir igual')
             })
           : true;
         if (!proceed) {
-          contenedor.textContent = 'Apertura cancelada para proteger la memoria del dispositivo.';
+          contenedor.textContent = uiText('Apertura cancelada para proteger la memoria del dispositivo.');
           return { irA() {}, cerrar() {} };
         }
       }
@@ -1387,7 +1389,7 @@
       const u8 = new Uint8Array(buf);
       const magic = new TextDecoder().decode(u8.subarray(0, 16));
       if (!magic.startsWith('SQLite format 3')) {
-        contenedor.textContent = 'Este archivo no tiene encabezado SQLite 3 válido (puede ser otro formato binario .db).';
+        contenedor.textContent = uiText('Este archivo no tiene encabezado SQLite 3 válido (puede ser otro formato binario .db).');
         return { irA() {}, cerrar() {} };
       }
 
@@ -1396,7 +1398,7 @@
         const SQL = await global.FiderVendor.loadSQLJS();
         db = new SQL.Database(u8);
       } catch (err) {
-        contenedor.textContent = 'No se pudo iniciar sql.js offline: ' + (err && err.message || err);
+        contenedor.textContent = uiText('No se pudo iniciar sql.js offline: ') + (err && err.message || err);
         return { irA() {}, cerrar() {} };
       }
 
@@ -1404,10 +1406,10 @@
       const bar = el('div', { className: 'v-toolbar' });
       const tblSel = el('select', { className: 'aero-select sm' });
       const sqlInp = el('input', { type: 'text', className: 'aero-input', style: { flex: '1', minWidth: '180px', minHeight: '34px' }, placeholder: 'SELECT * FROM ... LIMIT 100;' });
-      const bRun = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Ejecutar SELECT');
-      const bSchema = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Ver esquema');
-      const bFitSQL = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Ajustar tabla');
-      const info = el('span', { className: 'muted-note' }, 'Copia en memoria · solo lectura');
+      const bRun = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Ejecutar SELECT'));
+      const bSchema = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Ver esquema'));
+      const bFitSQL = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Ajustar tabla'));
+      const info = el('span', { className: 'muted-note' }, uiText('Copia en memoria · solo lectura'));
       bar.append(tblSel, sqlInp, bRun, bSchema, bFitSQL, info);
 
       const resHost = el('div', { className: 'v-table-wrap' });
@@ -1419,7 +1421,7 @@
       const sqlFit = V.attachTableAutoFit ? V.attachTableAutoFit(resHost, {
         minScale: 0.56,
         onChange: (on) => {
-          bFitSQL.textContent = on ? 'Ajustar tabla' : 'Tabla 100 %';
+          bFitSQL.textContent = on ? uiText('Ajustar tabla') : uiText('Tabla 100 %');
           bFitSQL.className = 'pill-btn ' + (on ? 'blue' : 'silver') + ' sm';
         }
       }) : { refit() {}, setAutoFit() {}, setUserScale() {}, isAutoFit: () => false, destroy() {} };
@@ -1445,7 +1447,7 @@
         try {
           const out = db.exec(qStr);
           if (!out.length) {
-            resHost.appendChild(el('p', { className: 'muted-note', style: { padding: '12px' } }, 'Consulta ejecutada sin filas de resultado.'));
+            resHost.appendChild(el('p', { className: 'muted-note', style: { padding: '12px' } }, uiText('Consulta ejecutada sin filas de resultado.')));
             info.textContent = '0 filas';
             return;
           }
@@ -1464,13 +1466,13 @@
           sqlFit.refit();
           info.textContent = vals.length + ' fila(s) · ' + cols.length + ' col.' + (vals.length > 500 ? ' (mostrando 500)' : '');
         } catch (err) {
-          resHost.appendChild(el('div', { className: 'aero-callout-red' }, 'Error SQL: ' + err.message));
+          resHost.appendChild(el('div', { className: 'aero-callout-red' }, uiText('Error SQL: ') + err.message));
         }
       }
 
       if (!tables.length) {
-        tblSel.appendChild(el('option', { value: '' }, '(Sin tablas)'));
-        resHost.appendChild(el('p', { className: 'muted-note', style: { padding: '12px' } }, 'La base de datos no contiene tablas de usuario.'));
+        tblSel.appendChild(el('option', { value: '' }, uiText('(Sin tablas)')));
+        resHost.appendChild(el('p', { className: 'muted-note', style: { padding: '12px' } }, uiText('La base de datos no contiene tablas de usuario.')));
       } else {
         tables.forEach((t) => tblSel.appendChild(el('option', { value: t.name }, t.name + ' (' + t.type + ')')));
         const selectTable = (name, resetOffset) => {
@@ -1514,19 +1516,19 @@
   // 9. DIAGRAMAS MERMAID (.mmd, .mermaid) Y BOCETOS EXCALIDRAW (.excalidraw) -> Diagram Studio
   register({
     id: 'diagram',
-    nombre: 'Diagrama / Boceto (Diagram Studio)',
+    nombre: uiText('Diagrama / Boceto (Diagram Studio)'),
     extensiones: ['.mmd', '.mermaid', '.excalidraw'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      contenedor.textContent = 'Cargando diagrama…';
+      contenedor.textContent = uiText('Cargando diagrama…');
       const raw = await ctx.adapter.readText(ctx.root, archivo.relPath);
       const ext = String(archivo.ext || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
       const isExcalidraw = ext === '.excalidraw';
       contenedor.textContent = '';
 
       const bar = el('div', { className: 'v-toolbar' });
-      const bVisual = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Diagrama');
-      const bSource = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Código fuente');
+      const bVisual = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Diagrama'));
+      const bSource = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Código fuente'));
       const status = el('span', { className: 'muted-note' }, isExcalidraw ? 'Excalidraw offline' : 'Mermaid offline (strict)');
       bar.append(bVisual, bSource, status);
 
@@ -1553,7 +1555,7 @@
         const svgRoot = parsed && parsed.documentElement && parsed.documentElement.tagName.toLowerCase() === 'svg'
           ? parsed.documentElement
           : null;
-        if (!svgRoot) { stage.textContent = 'No se pudo interpretar el SVG.'; return; }
+        if (!svgRoot) { stage.textContent = uiText('No se pudo interpretar el SVG.'); return; }
         svgRoot.querySelectorAll('script, iframe, object, embed, animate, set, animateTransform').forEach((n) => n.remove());
         svgRoot.querySelectorAll('*').forEach((n) => {
           Array.from(n.attributes || []).forEach((at) => {
@@ -1632,14 +1634,14 @@
           });
           stage.textContent = '';
           stage.appendChild(svg);
-          status.textContent = 'Excalidraw · ' + elems.length + ' elemento(s)';
+          status.textContent = 'Excalidraw · ' + elems.length + uiText(' elemento(s)');
         } catch (err) {
-          status.textContent = 'Error leyendo Excalidraw: ' + (err && err.message || err);
+          status.textContent = uiText('Error leyendo Excalidraw: ') + (err && err.message || err);
           toggleMode(true);
         }
       } else {
         try {
-          stage.textContent = 'Renderizando diagrama Mermaid…';
+          stage.textContent = uiText('Renderizando diagrama Mermaid…');
           const mmd = await global.FiderVendor.loadMermaid();
           if (destroyed) return { irA() {}, cerrar() {} };
           if (typeof mmd.initialize === 'function') {
@@ -1648,9 +1650,9 @@
           const out = await mmd.render('c2r-mmd-' + Date.now() + '-' + Math.floor(Math.random() * 1000), raw);
           if (destroyed) return { irA() {}, cerrar() {} };
           mountCleanSvg(typeof out === 'string' ? out : (out && out.svg ? out.svg : ''));
-          status.textContent = 'Mermaid · render offline listo';
+          status.textContent = uiText('Mermaid · render offline listo');
         } catch (err) {
-          status.textContent = 'Error Mermaid: ' + (err && err.message || err);
+          status.textContent = uiText('Error Mermaid: ') + (err && err.message || err);
           toggleMode(true);
         }
       }

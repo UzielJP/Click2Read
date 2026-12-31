@@ -3,6 +3,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
   const V = global.FiderViewers;
   if (!V) return;
   const {
@@ -16,7 +18,7 @@
 
   register({
     id: 'image',
-    nombre: 'Imagen',
+    nombre: uiText('Imagen'),
     extensiones: ['.png', '.jpg', '.jpeg', '.jfif', '.jpe', '.pjpeg', '.webp', '.gif', '.bmp', '.ico', '.avif', '.heic', '.heif', '.tif', '.tiff', '.psd'],
     puedeEditar: true,
     async abrir(contenedor, archivo, ctx) {
@@ -26,12 +28,12 @@
       let specialCleanup = null;
 
       const bar = el('div', { className: 'v-toolbar' });
-      const bZoomOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alejar' }, '−');
+      const bZoomOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Alejar') }, '−');
       const lblZoom = el('span', { className: 'muted-note' }, '100 %');
-      const bZoomIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Acercar' }, '+');
-      const bZoomFit = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Ajustar');
-      const btnEdit = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Editar imagen');
-      const btnMeta = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Metadatos / GPS');
+      const bZoomIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Acercar') }, '+');
+      const bZoomFit = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Ajustar'));
+      const btnEdit = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Editar imagen'));
+      const btnMeta = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Metadatos / GPS'));
       const status = el('span', { className: 'muted-note' });
       bar.append(bZoomOut, lblZoom, bZoomIn, bZoomFit, btnEdit, btnMeta);
       bar.appendChild(status);
@@ -93,14 +95,14 @@
       }
 
       function showImageFallbackError(detailMsg) {
-        status.textContent = detailMsg || 'No se pudo visualizar esta imagen.';
+        status.textContent = detailMsg || uiText('No se pudo visualizar esta imagen.');
         const VC = global.FiderViewerCommon || null;
         if (VC && typeof VC.showFallbackNotice === 'function' && !contenedor.querySelector('.c2r-fallback-notice')) {
           VC.showFallbackNotice(contenedor, {
-            title: 'No se pudo cargar la imagen',
-            detail: detailMsg || 'El archivo puede estar dañado, incompleto o usar una variante de códec no soportada por este navegador.',
+            title: uiText('No se pudo cargar la imagen'),
+            detail: detailMsg || uiText('El archivo puede estar dañado, incompleto o usar una variante de códec no soportada por este navegador.'),
             actions: VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)
-              ? [{ label: 'Abrir con app externa', primary: true, onClick: () => VC.openExternalAction(ctx, archivo) }]
+              ? [{ label: uiText('Abrir con app externa'), primary: true, onClick: () => VC.openExternalAction(ctx, archivo) }]
               : []
           });
         }
@@ -109,18 +111,18 @@
       img.onerror = async () => {
         if (imgClosed) return;
         if (fallbackTried || isSpecial) {
-          showImageFallbackError('Formato o archivo de imagen no compatible con el visor integrado.');
+          showImageFallbackError(uiText('Formato o archivo de imagen no compatible con el visor integrado.'));
           return;
         }
         fallbackTried = true;
-        status.textContent = 'Reintentando lectura de imagen…';
+        status.textContent = uiText('Reintentando lectura de imagen…');
         try {
           const buf = await fetchFileBuffer(archivo, ctx);
           if (imgClosed) return;
           const bytes = new Uint8Array(buf);
           const magic = detectImageMagic(bytes);
           if (magic.kind === 'special' && global.FiderViewers && typeof global.FiderViewers.decodeSpecialImage === 'function') {
-            status.textContent = 'Detectado ' + magic.ext.toUpperCase().slice(1) + ' real; decodificando offline…';
+            status.textContent = uiText('Detectado ') + magic.ext.toUpperCase().slice(1) + ' real; decodificando offline…';
             const decoded = await global.FiderViewers.decodeSpecialImage(archivo, ctx, {
               buffer: buf, ext: magic.ext,
               img,
@@ -141,7 +143,7 @@
           img.src = fallbackBlobUrl;
         } catch (err) {
           if (imgClosed) return;
-          showImageFallbackError((err && err.message) ? err.message : 'No se pudo leer la imagen local.');
+          showImageFallbackError((err && err.message) ? err.message : uiText('No se pudo leer la imagen local.'));
         }
       };
 
@@ -245,7 +247,7 @@
       contenedor.append(bar, controls, specialBox, stage, editorBox, metaBox);
 
       if (isSpecial && global.FiderViewers && typeof global.FiderViewers.decodeSpecialImage === 'function') {
-        status.textContent = 'Decodificando ' + ext.toUpperCase().slice(1) + ' offline…';
+        status.textContent = uiText('Decodificando ') + ext.toUpperCase().slice(1) + ' offline…';
         try {
           const decoded = await global.FiderViewers.decodeSpecialImage(archivo, ctx, {
             ext,
@@ -259,7 +261,7 @@
             specialCleanup = decoded.cleanup;
           }
         } catch (err) {
-          status.textContent = 'No se pudo decodificar ' + ext + ': ' + (err && err.message || err);
+          status.textContent = uiText('No se pudo decodificar ') + ext + ': ' + (err && err.message || err);
         }
       } else if (isSpecial) {
         img.src = archivo.url;
@@ -303,24 +305,24 @@
         }
 
         const controls = el('div', { className: 'v-toolbar' });
-        const bRot = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Rotar 90°');
+        const bRot = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Rotar 90°'));
         bRot.onclick = () => { state.rot = (state.rot + 90) % 360; redraw(); };
 
         const selFilter = el('select', { className: 'aero-select sm' });
         [
-          ['none', 'Sin filtro'],
-          ['grayscale(100%)', 'Blanco y negro'],
+          ['none', uiText('Sin filtro')],
+          ['grayscale(100%)', uiText('Blanco y negro')],
           ['sepia(85%)', 'Sepia'],
-          ['contrast(125%) saturate(115%)', 'Vívido'],
-          ['brightness(115%)', 'Más luz'],
-          ['invert(100%)', 'Invertir']
+          ['contrast(125%) saturate(115%)', uiText('Vívido')],
+          ['brightness(115%)', uiText('Más luz')],
+          ['invert(100%)', uiText('Invertir')]
         ].forEach(([val, lbl]) => selFilter.appendChild(el('option', { value: val }, lbl)));
         selFilter.onchange = () => { state.filter = selFilter.value; redraw(); };
 
-        const rngScale = el('input', { type: 'range', min: '25', max: '150', value: '100', title: 'Redimensionar %' });
+        const rngScale = el('input', { type: 'range', min: '25', max: '150', value: '100', title: uiText('Redimensionar %') });
         rngScale.oninput = () => { state.scale = Number(rngScale.value); redraw(); };
 
-        const rngCrop = el('input', { type: 'range', min: '0', max: '40', value: '0', title: 'Recortar borde %' });
+        const rngCrop = el('input', { type: 'range', min: '0', max: '40', value: '0', title: uiText('Recortar borde %') });
         rngCrop.oninput = () => { state.crop = Number(rngCrop.value); redraw(); };
 
         const selFmt = el('select', { className: 'aero-select sm' });
@@ -329,25 +331,25 @@
         );
         selFmt.onchange = () => { state.format = selFmt.value; };
 
-        const bSaveCopy = el('button', { className: 'pill-btn green sm', type: 'button' }, 'Guardar copia editada');
+        const bSaveCopy = el('button', { className: 'pill-btn green sm', type: 'button' }, uiText('Guardar copia editada'));
         bSaveCopy.onclick = async () => {
           const dataURL = canvas.toDataURL(state.format, 0.92);
           if (state.format === 'image/webp' && !dataURL.startsWith('data:image/webp')) {
-            ctx.notificar('Este navegador no soporta exportar WebP; probá PNG o JPEG.');
+            ctx.notificar(uiText('Este navegador no soporta exportar WebP; probá PNG o JPEG.'));
             return;
           }
           const extMap = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
           const stem = archivo.relPath.replace(/\.[^/.]+$/, '');
           const copyPath = stem + '-editada' + (extMap[state.format] || '.png');
-          await ctx.adapter.saveBinary(ctx.root, copyPath, dataURL, { note: 'imagen editada con Canvas' });
-          ctx.notificar('Copia guardada en ' + copyPath + ' (original intacto).');
+          await ctx.adapter.saveBinary(ctx.root, copyPath, dataURL, { note: uiText('imagen editada con Canvas') });
+          ctx.notificar(uiText('Copia guardada en ') + copyPath + ' (original intacto).');
           if (ctx.onRefresh) ctx.onRefresh();
         };
 
         controls.append(
           bRot,
-          el('label', { className: 'v-mini-lbl' }, 'Tamaño'), rngScale,
-          el('label', { className: 'v-mini-lbl' }, 'Recorte'), rngCrop,
+          el('label', { className: 'v-mini-lbl' }, uiText('Tamaño')), rngScale,
+          el('label', { className: 'v-mini-lbl' }, uiText('Recorte')), rngCrop,
           selFilter, selFmt, bSaveCopy
         );
         editorBox.append(controls, canvas);
@@ -357,17 +359,17 @@
 
       btnMeta.onclick = async () => {
         metaBox.classList.remove('hidden');
-        metaBox.textContent = 'Analizando metadatos...';
+        metaBox.textContent = uiText('Analizando metadatos...');
         try {
           const rep = await ctx.adapter.imageMeta(ctx.root, archivo.relPath);
           metaBox.textContent = '';
-          metaBox.appendChild(el('p', {}, 'Formato: ' + rep.format.toUpperCase() + ' · EXIF: ' + (rep.hasExif ? 'Sí' : 'No') + ' · GPS: ' + (rep.hasGps ? 'Posible ubicación detectada' : 'No detectado')));
-          metaBox.appendChild(el('p', { className: 'muted-note' }, 'Bloques encontrados: ' + (rep.metadataBlocks.length ? rep.metadataBlocks.join(', ') : 'ninguno')));
+          metaBox.appendChild(el('p', {}, 'Formato: ' + rep.format.toUpperCase() + ' · EXIF: ' + (rep.hasExif ? uiText('Sí') : 'No') + ' · GPS: ' + (rep.hasGps ? uiText('Posible ubicación detectada') : uiText('No detectado'))));
+          metaBox.appendChild(el('p', { className: 'muted-note' }, uiText('Bloques encontrados: ') + (rep.metadataBlocks.length ? rep.metadataBlocks.join(', ') : 'ninguno')));
           if (rep.metadataBlocks.length) {
-            const btnStrip = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Crear copia sin ubicación ni metadatos');
+            const btnStrip = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Crear copia sin ubicación ni metadatos'));
             btnStrip.onclick = async () => {
               const out = await ctx.adapter.stripMeta(ctx.root, archivo.relPath, '');
-              ctx.notificar('Copia limpia guardada: ' + out.strippedRelPath + ' (bloques restantes: ' + (out.remainingBlocks || []).length + ')');
+              ctx.notificar(uiText('Copia limpia guardada: ') + out.strippedRelPath + ' (bloques restantes: ' + (out.remainingBlocks || []).length + ')');
               if (ctx.onRefresh) ctx.onRefresh();
             };
             metaBox.appendChild(btnStrip);
@@ -415,10 +417,10 @@
       contenedor.textContent = '';
       const stage = el('div', { className: 'v-media-stage' });
       const metaCard = el('div', { className: 'v-subpanel v-audio-card' });
-      const coverEl = el('img', { alt: 'Carátula', className: 'hidden v-audio-cover' });
+      const coverEl = el('img', { alt: uiText('Carátula'), className: 'hidden v-audio-cover' });
       const metaInfo = el('div', { style: { minWidth: '0', flex: '1' } });
       const titleEl = el('strong', { style: { display: 'block', fontSize: '15px', overflowWrap: 'anywhere' } }, archivo.name);
-      const subEl = el('div', { className: 'muted-note', style: { overflowWrap: 'anywhere' } }, 'Reproducción local directa (' + fmtSize(archivo.size) + ')');
+      const subEl = el('div', { className: 'muted-note', style: { overflowWrap: 'anywhere' } }, uiText('Reproducción local directa (') + fmtSize(archivo.size) + ')');
       metaInfo.append(titleEl, subEl);
       metaCard.append(coverEl, metaInfo);
       const msg = subEl;
@@ -428,13 +430,13 @@
       const savedAudio = (VC && VC.ViewerState) ? VC.ViewerState.load(audioStateKey, {}) : {};
       const audio = el('audio', { controls: 'true', src: archivo.url, style: { width: '100%', maxWidth: '640px', marginTop: '6px' } });
       audio.onerror = () => {
-        msg.textContent = 'Este formato de audio no está soportado por el navegador.';
+        msg.textContent = uiText('Este formato de audio no está soportado por el navegador.');
         if (VC && typeof VC.showFallbackNotice === 'function') {
           VC.showFallbackNotice(stage, {
-            title: 'Audio no compatible con el motor nativo',
-            detail: 'Podés abrirlo con un reproductor externo instalado.',
+            title: uiText('Audio no compatible con el motor nativo'),
+            detail: uiText('Podés abrirlo con un reproductor externo instalado.'),
             actions: VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)
-              ? [{ label: 'Abrir externamente', primary: true, onClick: () => VC.openExternalAction(ctx, archivo) }]
+              ? [{ label: uiText('Abrir externamente'), primary: true, onClick: () => VC.openExternalAction(ctx, archivo) }]
               : []
           });
         }
@@ -467,9 +469,9 @@
           }
         }).catch(() => {});
       }
-      const bBack15 = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Retroceder 15 segundos' }, '−15 s');
-      const bFwd15 = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Adelantar 15 segundos' }, '+15 s');
-      const speedSel = el('select', { className: 'aero-select sm', 'aria-label': 'Velocidad de reproducción' });
+      const bBack15 = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Retroceder 15 segundos') }, '−15 s');
+      const bFwd15 = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Adelantar 15 segundos') }, '+15 s');
+      const speedSel = el('select', { className: 'aero-select sm', 'aria-label': uiText('Velocidad de reproducción') });
       [0.75, 1, 1.25, 1.5, 2].forEach((r) => {
         const opt = el('option', { value: String(r) }, r + '×');
         if (Number(savedAudio && savedAudio.rate || 1) === r) opt.selected = true;
@@ -481,7 +483,7 @@
         audio.playbackRate = Number(speedSel.value) || 1;
         if (VC && VC.ViewerState) VC.ViewerState.save(audioStateKey, { time: Math.floor(audio.currentTime || 0), rate: audio.playbackRate });
       };
-      const btnQueue = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Enviar a la barra de Modo Música');
+      const btnQueue = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Enviar a la barra de Modo Música'));
       btnQueue.onclick = () => { if (ctx.onPlayAudio) ctx.onPlayAudio(archivo); };
       const audioActions = el('div', { className: 'v-toolbar', style: { marginTop: '10px' } });
       audioActions.append(bBack15, bFwd15, speedSel);
@@ -506,8 +508,8 @@
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = '';
       const bar = el('div', { className: 'v-toolbar' });
-      const msg = el('span', { className: 'muted-note' }, 'Reproductor local (' + fmtSize(archivo.size) + ')');
-      const btnSub = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Cargar subtítulos (.srt / .vtt)');
+      const msg = el('span', { className: 'muted-note' }, uiText('Reproductor local (') + fmtSize(archivo.size) + ')');
+      const btnSub = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Cargar subtítulos (.srt / .vtt)'));
       bar.append(msg, btnSub);
 
       const videoStage = el('div', { className: 'v-video-stage' });
@@ -534,14 +536,14 @@
       }
       const unbindVideoFit = observeAutoFit(videoStage, () => fitVideo());
       video.onerror = () => {
-        msg.textContent = 'Este formato o códec de video no está soportado por el navegador.';
+        msg.textContent = uiText('Este formato o códec de video no está soportado por el navegador.');
         const VC = global.FiderViewerCommon || null;
         if (VC && typeof VC.showFallbackNotice === 'function') {
           VC.showFallbackNotice(contenedor, {
-            title: 'Códec de video no soportado por el visor nativo',
-            detail: 'Podés abrirlo con tu reproductor externo si este formato o códec no es compatible.',
+            title: uiText('Códec de video no soportado por el visor nativo'),
+            detail: uiText('Podés abrirlo con tu reproductor externo si este formato o códec no es compatible.'),
             actions: VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)
-              ? [{ label: 'Abrir con app externa', primary: true, onClick: () => VC.openExternalAction(ctx, archivo) }]
+              ? [{ label: uiText('Abrir con app externa'), primary: true, onClick: () => VC.openExternalAction(ctx, archivo) }]
               : []
           });
         }
@@ -563,7 +565,7 @@
         tr.default = true;
         tr.src = trackObjectUrl;
         video.appendChild(tr);
-        ctx.notificar('Subtítulos cargados: ' + tr.label);
+        ctx.notificar(uiText('Subtítulos cargados: ') + tr.label);
       }
 
       const guess = archivo.relPath.replace(/\.[^/.]+$/, '.srt');
@@ -573,11 +575,11 @@
           startDir: parentDir(archivo.relPath),
           extensions: ['.srt', '.vtt'],
           fallbackDefault: guess,
-          title: 'Elegir subtítulos (.srt / .vtt)',
-          emptyHint: 'No hay subtítulos .srt ni .vtt en esta carpeta.'
+          title: uiText('Elegir subtítulos (.srt / .vtt)'),
+          emptyHint: uiText('No hay subtítulos .srt ni .vtt en esta carpeta.')
         });
         if (!pathSub || !pathSub.trim()) return;
-        try { await attachSubtitles(pathSub.trim()); } catch (e) { ctx.notificar('No se pudieron cargar subtítulos: ' + e.message); }
+        try { await attachSubtitles(pathSub.trim()); } catch (e) { ctx.notificar(uiText('No se pudieron cargar subtítulos: ') + e.message); }
       };
 
       // Autodetectar subtítulos con el mismo nombre junto al video.
@@ -588,7 +590,7 @@
             const match = list.find((e) => !e.isDir && (e.relPath.toLowerCase() === guess.toLowerCase() || e.relPath.toLowerCase() === guessVtt.toLowerCase()));
             if (match && !bar.querySelector('[data-auto-sub]')) {
               const bAuto = el('button', { className: 'pill-btn blue sm', type: 'button', 'data-auto-sub': '1' }, 'Cargar ' + match.name);
-              bAuto.onclick = () => attachSubtitles(match.relPath).catch((e) => ctx.notificar('No se pudieron cargar subtítulos: ' + e.message));
+              bAuto.onclick = () => attachSubtitles(match.relPath).catch((e) => ctx.notificar(uiText('No se pudieron cargar subtítulos: ') + e.message));
               bar.appendChild(bAuto);
               if (typeof contenedor.dispatchEvent === 'function') contenedor.dispatchEvent(new CustomEvent('fider-toolbar-sync'));
             }
@@ -627,14 +629,14 @@
       const ext = String(archivo.ext || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
       const isSvg = ext === '.svg';
       const bar = el('div', { className: 'v-toolbar' });
-      const notice = el('span', { className: 'muted-note' }, 'Vista aislada (sandbox) autoajustada.');
-      const btnCode = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Ver código fuente');
+      const notice = el('span', { className: 'muted-note' }, uiText('Vista aislada (sandbox) autoajustada.'));
+      const btnCode = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Ver código fuente'));
       bar.append(notice, btnCode);
 
       let showingOriginal = false;
       let btnOrig = null;
       if (!isSvg) {
-        btnOrig = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Vista original');
+        btnOrig = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Vista original'));
         bar.appendChild(btnOrig);
       }
 
@@ -682,11 +684,11 @@
           if (showingOriginal) {
             iframe.removeAttribute('srcdoc');
             iframe.src = archivo.url;
-            btnOrig.textContent = 'Vista autoajustada';
+            btnOrig.textContent = uiText('Vista autoajustada');
           } else if (cachedSrcdoc) {
             iframe.removeAttribute('src');
             iframe.srcdoc = cachedSrcdoc;
-            btnOrig.textContent = 'Vista original';
+            btnOrig.textContent = uiText('Vista original');
           }
         };
       }
@@ -711,7 +713,7 @@
   // 9. FORMATO NO VISIBLE (FG-104 / H2-08) + HASHES Y PARTIR ARCHIVOS (H7-05, H7-07)
   register({
     id: 'unsupported',
-    nombre: 'Formato no previsualizable',
+    nombre: uiText('Formato no previsualizable'),
     extensiones: [],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
@@ -724,7 +726,7 @@
             const txt = new TextDecoder('utf-8').decode(buf);
             return openTextBased(contenedor, archivo, ctx, 'text', {
               prefetchedText: txt,
-              detectedNotice: 'Detectado como texto UTF-8'
+              detectedNotice: uiText('Detectado como texto UTF-8')
             });
           }
         } catch {}
@@ -733,24 +735,24 @@
       const wrap = el('div', { className: 'v-text-pane v-wrap-on' });
       const box = el('div', { className: 'v-subpanel', style: { overflowWrap: 'anywhere', maxWidth: '100%' } });
       box.append(
-        el('h3', {}, 'Sin lector integrado para este formato'),
-        el('p', { className: 'muted-note' }, 'El archivo se muestra igual en su carpeta y no se modificó ni ocultó. Acá tenés sus datos reales:'),
-        el('div', {}, 'Nombre: ' + archivo.name),
-        el('div', {}, 'Ruta: ' + archivo.relPath),
-        el('div', {}, 'Tamaño: ' + fmtSize(archivo.size) + ' (' + archivo.size + ' bytes)'),
-        el('div', {}, 'Tipo MIME: ' + (archivo.mime || 'desconocido')),
-        el('div', {}, 'Modificado: ' + (archivo.modTime || '—'))
+        el('h3', {}, uiText('Sin lector integrado para este formato')),
+        el('p', { className: 'muted-note' }, uiText('El archivo se muestra igual en su carpeta y no se modificó ni ocultó. Acá tenés sus datos reales:')),
+        el('div', {}, uiText('Nombre: ') + archivo.name),
+        el('div', {}, uiText('Ruta: ') + archivo.relPath),
+        el('div', {}, uiText('Tamaño: ') + fmtSize(archivo.size) + ' (' + archivo.size + ' bytes)'),
+        el('div', {}, uiText('Tipo MIME: ') + (archivo.mime || 'desconocido')),
+        el('div', {}, uiText('Modificado: ') + (archivo.modTime || '—'))
       );
       const bar = el('div', { className: 'v-toolbar', style: { marginTop: '12px' } });
       const VC = global.FiderViewerCommon || null;
       if (VC && VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)) {
-        const bExt = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Abrir con app externa');
+        const bExt = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Abrir con app externa'));
         bExt.onclick = () => VC.openExternalAction(ctx, archivo);
         bar.appendChild(bExt);
       }
-      const bDl = el('a', { href: ctx.adapter.fileURL(ctx.root, archivo.relPath, true), className: 'pill-btn silver sm' }, 'Descargar');
-      const bHash = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Calcular SHA-256');
-      const bSplit = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Partir en bloques');
+      const bDl = el('a', { href: ctx.adapter.fileURL(ctx.root, archivo.relPath, true), className: 'pill-btn silver sm' }, uiText('Descargar'));
+      const bHash = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Calcular SHA-256'));
+      const bSplit = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Partir en bloques'));
       const extraOut = el('pre', { className: 'v-pre hidden', style: { marginTop: '10px' } });
       bHash.onclick = async () => {
         const h = await ctx.adapter.hashFile(ctx.root, archivo.relPath);
@@ -759,13 +761,13 @@
       };
       bSplit.onclick = async () => {
         const rawKb = (global.FiderShell && global.FiderShell.promptDialog)
-          ? await global.FiderShell.promptDialog('Partir archivo en bloques', 'Tamaño de cada parte en KB (mínimo 2 KB):', '1024')
-          : prompt('Tamaño de cada parte en KB (mínimo 2 KB):', '1024');
+          ? await global.FiderShell.promptDialog(uiText('Partir archivo en bloques'), uiText('Tamaño de cada parte en KB (mínimo 2 KB):'), '1024')
+          : prompt(uiText('Tamaño de cada parte en KB (mínimo 2 KB):'), '1024');
         const mb = Number(rawKb || '0');
         if (!mb || mb < 2) return;
         const res = await ctx.adapter.splitFile(ctx.root, archivo.relPath, mb * 1024, '');
         extraOut.classList.remove('hidden');
-        extraOut.textContent = 'Creadas ' + res.manifest.parts.length + ' partes.\nManifiesto: ' + res.manifestRelPath + '\nSHA-256 original: ' + res.manifest.sha256;
+        extraOut.textContent = uiText('Creadas ') + res.manifest.parts.length + ' partes.\nManifiesto: ' + res.manifestRelPath + '\nSHA-256 original: ' + res.manifest.sha256;
         if (ctx.onRefresh) ctx.onRefresh();
       };
       bar.append(bDl, bHash, bSplit);

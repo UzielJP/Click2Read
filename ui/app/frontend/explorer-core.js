@@ -12,6 +12,8 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   function fmtSize(bytes) {
     const n = Number(bytes || 0);
@@ -61,11 +63,11 @@
     const s = String(raw || '').trim();
     if (!s || s === '.') return '';
     if (s.includes('\0') || s.startsWith('/') || s.startsWith('\\') || /^[a-zA-Z]:/.test(s)) {
-      throw new Error('ruta relativa inválida');
+      throw new Error(uiText('ruta relativa inválida'));
     }
     const parts = s.replace(/\\/g, '/').split('/').filter((p) => p && p !== '.');
     if (parts.some((p) => p === '..' || p.includes(':'))) {
-      throw new Error('ruta fuera de la carpeta abierta');
+      throw new Error(uiText('ruta fuera de la carpeta abierta'));
     }
     return parts.join('/');
   }
@@ -584,7 +586,7 @@
 
   function renderFormatChoices(host, choices, selected, choose) {
     host.replaceChildren();
-    const all = { id: '', label: 'Todos los formatos', count: choices.reduce((n, item) => n + item.count, 0) };
+    const all = { id: '', label: uiText('Todos los formatos'), count: choices.reduce((n, item) => n + item.count, 0) };
     for (const item of [all, ...choices]) {
       if (item.id && !item.count && selected !== item.id) continue;
       const button = document.createElement('button');
@@ -597,7 +599,7 @@
       badge.setAttribute('aria-hidden', 'true');
       badge.textContent = item.hint?.split(' ')[0].slice(0, 4) || '☰';
       const label = document.createElement('span');
-      label.textContent = item.label;
+      label.textContent = uiText(item.label);
       if (item.hint && item.hint !== item.label) {
         const hint = document.createElement('small');
         hint.textContent = item.hint;
@@ -612,26 +614,26 @@
   }
 
   const FILTER_CATEGORIES = [
-    { id: '', label: 'Todos' },
-    { id: 'image', label: 'Imágenes' },
+    { id: '', label: uiText('Todos') },
+    { id: 'image', label: uiText('Imágenes') },
     { id: 'pdf', label: 'PDF' },
     { id: 'docs', label: 'Docs' },
-    { id: 'ebook', label: 'Libros' },
+    { id: 'ebook', label: uiText('Libros') },
     { id: 'audio', label: 'Audio' },
     { id: 'video', label: 'Video' },
     { id: 'archive', label: 'ZIP/Arch.' },
-    { id: 'code', label: 'Código' },
-    { id: 'other', label: 'Otros' }
+    { id: 'code', label: uiText('Código') },
+    { id: 'other', label: uiText('Otros') }
   ];
 
   const SORT_PRESETS = [
-    { value: 'name:0', label: 'Nombre (A–Z)', sortBy: 'name', desc: false },
-    { value: 'name:1', label: 'Nombre (Z–A)', sortBy: 'name', desc: true },
-    { value: 'date:1', label: 'Más nuevo', sortBy: 'date', desc: true },
-    { value: 'date:0', label: 'Más viejo', sortBy: 'date', desc: false },
-    { value: 'size:1', label: 'Más pesado', sortBy: 'size', desc: true },
-    { value: 'size:0', label: 'Más liviano', sortBy: 'size', desc: false },
-    { value: 'type:0', label: 'Tipo', sortBy: 'type', desc: false }
+    { value: 'name:0', label: uiText('Nombre (A–Z)'), sortBy: 'name', desc: false },
+    { value: 'name:1', label: uiText('Nombre (Z–A)'), sortBy: 'name', desc: true },
+    { value: 'date:1', label: uiText('Más nuevo'), sortBy: 'date', desc: true },
+    { value: 'date:0', label: uiText('Más viejo'), sortBy: 'date', desc: false },
+    { value: 'size:1', label: uiText('Más pesado'), sortBy: 'size', desc: true },
+    { value: 'size:0', label: uiText('Más liviano'), sortBy: 'size', desc: false },
+    { value: 'type:0', label: uiText('Tipo'), sortBy: 'type', desc: false }
   ];
 
   function parseSortPreset(val) {
@@ -666,48 +668,48 @@
   }
 
   function friendlyFileTypeLabel(entry) {
-    if (!entry) return 'Archivo';
-    if (entry.isDir) return 'Carpeta';
+    if (!entry) return uiText('Archivo');
+    if (entry.isDir) return uiText('Carpeta');
     const ext = String(entry.ext || '').replace(/^\./, '').toUpperCase();
     const cat = String(entry.category || '').toLowerCase();
-    if (cat === 'image') return ext ? ('Imagen ' + ext) : 'Imagen';
+    if (cat === 'image') return ext ? (uiText('Imagen ') + ext) : uiText('Imagen');
     if (cat === 'pdf') return 'PDF';
     if (cat === 'audio') return ext ? ('Audio ' + ext) : 'Audio';
     if (cat === 'video') return ext ? ('Video ' + ext) : 'Video';
-    if (cat === 'ebook') return ext ? ('Libro ' + ext) : 'Libro';
-    if (cat === 'archive') return ext ? ('Archivo ' + ext) : 'Comprimido';
-    if (cat === 'office') return ext ? ('Documento ' + ext) : 'Documento Office';
+    if (cat === 'ebook') return ext ? (uiText('Libro ') + ext) : uiText('Libro');
+    if (cat === 'archive') return ext ? (uiText('Archivo ') + ext) : uiText('Comprimido');
+    if (cat === 'office') return ext ? (uiText('Documento ') + ext) : uiText('Documento Office');
     if (cat === 'markdown') return 'Markdown';
-    if (cat === 'data') return ext ? ('Datos ' + ext) : 'Datos';
+    if (cat === 'data') return ext ? (uiText('Datos ') + ext) : uiText('Datos');
     if (cat === 'web') return ext ? ('Web ' + ext) : 'Web';
-    if (cat === 'text') return ext && ext.length <= 6 ? ('Texto ' + ext) : 'Texto';
-    return ext && ext.length <= 6 ? ext : 'Archivo';
+    if (cat === 'text') return ext && ext.length <= 6 ? (uiText('Texto ') + ext) : uiText('Texto');
+    return ext && ext.length <= 6 ? ext : uiText('Archivo');
   }
 
   function formatFolderMeta(entry) {
     if (!entry || !entry.isDir) return '';
     if (typeof entry.itemCount === 'number' && entry.itemCount >= 0) {
-      if (entry.itemCount === 0) return 'Vacía';
-      return entry.itemCount === 1 ? '1 elemento' : (entry.itemCount + ' elementos');
+      if (entry.itemCount === 0) return uiText('Vacía');
+      return entry.itemCount === 1 ? uiText('1 elemento') : (entry.itemCount + uiText(' elementos'));
     }
     if (typeof entry.entries === 'number') {
-      return entry.entries === 1 ? '1 elemento' : (entry.entries + ' elementos');
+      return entry.entries === 1 ? uiText('1 elemento') : (entry.entries + uiText(' elementos'));
     }
-    return 'Carpeta';
+    return uiText('Carpeta');
   }
 
   function dateGroupLabel(isoStr, nowMs) {
     const t = Date.parse(isoStr || '');
-    if (!Number.isFinite(t)) return 'Anteriores';
+    if (!Number.isFinite(t)) return uiText('Anteriores');
     const now = typeof nowMs === 'number' ? nowMs : Date.now();
     const dNow = new Date(now);
     const startToday = new Date(dNow.getFullYear(), dNow.getMonth(), dNow.getDate()).getTime();
     const startYesterday = startToday - 86400000;
     const startWeek = startToday - 6 * 86400000;
-    if (t >= startToday) return 'Hoy';
-    if (t >= startYesterday) return 'Ayer';
-    if (t >= startWeek) return 'Últimos 7 días';
-    return 'Anteriores';
+    if (t >= startToday) return uiText('Hoy');
+    if (t >= startYesterday) return uiText('Ayer');
+    if (t >= startWeek) return uiText('Últimos 7 días');
+    return uiText('Anteriores');
   }
 
   function remapRecentPaths(entries, root, source, destination, destinationRoot = root) {

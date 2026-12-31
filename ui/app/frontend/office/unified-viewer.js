@@ -4,6 +4,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   const VC = global.FiderViewerCommon || null;
 
@@ -32,11 +34,11 @@
   async function openUnifiedOffice(contenedor, input, ctx) {
     const regApi = global.FiderOfficeReaders;
     if (!regApi || !regApi.OfficeReaderRegistry) {
-      throw new Error('OfficeReaderRegistry no está cargado.');
+      throw new Error(uiText('OfficeReaderRegistry no está cargado.'));
     }
     const reader = regApi.OfficeReaderRegistry.createReader(input.ext || input.name);
     if (!reader) {
-      throw new Error('Formato Office no registrado en OfficeReaderRegistry: ' + (input.ext || input.name));
+      throw new Error(uiText('Formato Office no registrado en OfficeReaderRegistry: ') + (input.ext || input.name));
     }
 
     const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
@@ -67,26 +69,26 @@
 
     const inputExtLow = String(input.ext || '').toLowerCase();
     const isInputLegacyPpt = inputExtLow === '.ppt' || inputExtLow === '.pps' || inputExtLow === '.pot';
-    const warnFallbackLabel = isInputLegacyPpt ? 'Solo texto (respaldo)' : 'Abrir con PptxViewJS';
+    const warnFallbackLabel = isInputLegacyPpt ? uiText('Solo texto (respaldo)') : uiText('Abrir con PptxViewJS');
 
     const bar = el('div', { className: 'v-toolbar c2r-unified-bar' });
     const badge = el('span', { className: 'v-lang-badge' }, String(input.ext || '').replace('.', '').toUpperCase() || 'OFFICE');
-    const readOnlyPill = el('span', { className: 'muted-note c2r-ro-pill' }, 'Solo lectura');
-    const btnSearch = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Buscar en el documento (Ctrl+F)' }, 'Buscar');
-    const btnOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alejar' }, '−');
+    const readOnlyPill = el('span', { className: 'muted-note c2r-ro-pill' }, uiText('Solo lectura'));
+    const btnSearch = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Buscar en el documento (Ctrl+F)') }, uiText('Buscar'));
+    const btnOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Alejar') }, '−');
     const lblZoom = el('span', { className: 'muted-note' }, '100 %');
-    const btnIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Acercar' }, '+');
-    const info = el('span', { className: 'muted-note' }, 'Cargando…');
+    const btnIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Acercar') }, '+');
+    const info = el('span', { className: 'muted-note' }, uiText('Cargando…'));
 
     bar.append(badge, readOnlyPill);
 
     const searchBar = el('div', { className: 'v-subpanel hidden c2r-unified-search' });
     const sRow = el('div', { className: 'v-toolbar', style: { border: '0', padding: '0', background: 'transparent' } });
-    const sInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Buscar…', enterKeyHint: 'search', style: { flex: '1', minWidth: '140px' } });
+    const sInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: uiText('Buscar…'), enterKeyHint: 'search', style: { flex: '1', minWidth: '140px' } });
     const sPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑');
     const sNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↓');
     const sStat = el('span', { className: 'muted-note' });
-    const sClose = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar búsqueda' }, '×');
+    const sClose = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': uiText('Cerrar búsqueda') }, '×');
     sRow.append(sInp, sPrev, sNext, sStat, sClose);
     searchBar.appendChild(sRow);
 
@@ -121,11 +123,11 @@
                 actions.push({ label: warnFallbackLabel, primary: true, onClick: switchToFallback });
               }
               if (VC.canOpenExternal && VC.canOpenExternal(ctx, input)) {
-                actions.push({ label: 'Abrir externamente', primary: actions.length === 0, onClick: () => VC.openExternalAction(ctx, input) });
+                actions.push({ label: uiText('Abrir externamente'), primary: actions.length === 0, onClick: () => VC.openExternalAction(ctx, input) });
               }
               warnHost.textContent = '';
               VC.showFallbackNotice(warnHost, {
-                title: 'Aviso de renderizado en diapositiva',
+                title: uiText('Aviso de renderizado en diapositiva'),
                 detail: String(msg),
                 actions,
               });
@@ -144,12 +146,12 @@
           actions.push({ label: warnFallbackLabel, primary: true, onClick: switchToFallback });
         }
         if (VC.canOpenExternal && VC.canOpenExternal(ctx, input)) {
-          actions.push({ label: 'Abrir externamente', primary: actions.length === 0, onClick: () => VC.openExternalAction(ctx, input) });
+          actions.push({ label: uiText('Abrir externamente'), primary: actions.length === 0, onClick: () => VC.openExternalAction(ctx, input) });
         }
         VC.showFallbackNotice(warnHost, {
           title: err && err.name === 'ZipBombError'
-            ? 'Archivo bloqueado por seguridad (protección ZIP)'
-            : 'No se pudo visualizar este documento Office',
+            ? uiText('Archivo bloqueado por seguridad (protección ZIP)')
+            : uiText('No se pudo visualizar este documento Office'),
           detail: String(err && err.message ? err.message : err),
           actions,
         });
@@ -200,14 +202,14 @@
     // Controles específicos por formato (siempre solo lectura)
     let bModeRef = null;
     if (fmt === 'docx' && typeof reader.setLayoutMode === 'function') {
-      const bMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, reader.getLayoutMode() === 'page' ? 'Vista: Página real' : 'Vista: Ajuste móvil');
+      const bMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, reader.getLayoutMode() === 'page' ? uiText('Vista: Página real') : uiText('Vista: Ajuste móvil'));
       bModeRef = bMode;
       bMode.onclick = async () => {
         const next = reader.getLayoutMode() === 'page' ? 'mobile' : 'page';
         bMode.disabled = true;
         try {
           await reader.setLayoutMode(next);
-          bMode.textContent = next === 'page' ? 'Vista: Página real' : 'Vista: Ajuste móvil';
+          bMode.textContent = next === 'page' ? uiText('Vista: Página real') : uiText('Vista: Ajuste móvil');
           persistPos();
         } finally { bMode.disabled = false; }
       };
@@ -215,22 +217,22 @@
       btnOut.onclick = () => { const z = Math.max(50, reader.getZoom() - 15); reader.setZoom(z); lblZoom.textContent = z + ' %'; persistPos(); };
       btnIn.onclick = () => { const z = Math.min(250, reader.getZoom() + 15); reader.setZoom(z); lblZoom.textContent = z + ' %'; persistPos(); };
     } else if ((fmt === 'pptx' || fmt === 'ppt') && typeof reader.nextSlide === 'function') {
-      const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Diapositiva anterior' }, '‹');
-      const jumpInp = el('input', { type: 'number', min: '1', max: String(reader.getSlideCount()), value: String(reader.getSlideIndex() + 1), className: 'aero-input sm c2r-slide-jump', 'aria-label': 'Número de diapositiva' });
+      const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Diapositiva anterior') }, '‹');
+      const jumpInp = el('input', { type: 'number', min: '1', max: String(reader.getSlideCount()), value: String(reader.getSlideIndex() + 1), className: 'aero-input sm c2r-slide-jump', 'aria-label': uiText('Número de diapositiva') });
       const slideTotal = el('span', { className: 'muted-note' }, `/ ${reader.getSlideCount()}`);
-      const bNext = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Diapositiva siguiente' }, '›');
-      const bFit = el('button', { className: 'pill-btn silver sm', type: 'button' }, reader.getFitMode() === 'width' ? 'Ajustar: Ancho' : 'Ajustar: Pantalla');
+      const bNext = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Diapositiva siguiente') }, '›');
+      const bFit = el('button', { className: 'pill-btn silver sm', type: 'button' }, reader.getFitMode() === 'width' ? uiText('Ajustar: Ancho') : uiText('Ajustar: Pantalla'));
       const bThumbs = typeof reader.toggleThumbs === 'function'
-        ? el('button', { className: 'pill-btn blue sm', type: 'button', title: 'Mostrar u ocultar miniaturas' }, 'Miniaturas')
+        ? el('button', { className: 'pill-btn blue sm', type: 'button', title: uiText('Mostrar u ocultar miniaturas') }, uiText('Miniaturas'))
         : null;
-      const bNotes = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Notas');
-      const bPres = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Presentar');
+      const bNotes = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Notas'));
+      const bPres = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Presentar'));
       const bCanvas = (ctx && typeof ctx.onCompatibilityFallback === 'function')
         ? el('button', {
             className: 'pill-btn silver sm',
             type: 'button',
-            title: fmt === 'ppt' ? 'Ver texto e imágenes extraídos por el motor Go (respaldo)' : 'Cambiar al motor PptxViewJS (Canvas)'
-          }, fmt === 'ppt' ? 'Solo texto (respaldo)' : 'Motor: Canvas')
+            title: fmt === 'ppt' ? uiText('Ver texto e imágenes extraídos por el motor Go (respaldo)') : uiText('Cambiar al motor PptxViewJS (Canvas)')
+          }, fmt === 'ppt' ? uiText('Solo texto (respaldo)') : uiText('Motor: Canvas'))
         : null;
 
       updateSlideLabel = () => {
@@ -252,7 +254,7 @@
         reader.setZoom(100);
         lblZoom.textContent = '100 %';
         reader.setFitMode(next);
-        bFit.textContent = next === 'width' ? 'Ajustar: Ancho' : 'Ajustar: Pantalla';
+        bFit.textContent = next === 'width' ? uiText('Ajustar: Ancho') : uiText('Ajustar: Pantalla');
         persistPos();
       };
       if (bThumbs) {
@@ -285,7 +287,7 @@
           }
         };
         presCtrl = VC.createPresentationController({
-          title: meta.title || 'Presentación',
+          title: meta.title || uiText('Presentación'),
           onNavigate: (nextIdx) => {
             reader.goToSlide(nextIdx);
             updateSlideLabel();
@@ -295,7 +297,7 @@
           onResize: () => renderPresSlide(),
           onClose: () => {
             if (typeof reader.disposePresentationSlide === 'function') reader.disposePresentationSlide();
-            bPres.textContent = 'Presentar';
+            bPres.textContent = uiText('Presentar');
           },
         });
         bPres.onclick = async () => {
@@ -306,7 +308,7 @@
             if (closed) return;
             const sl = typeof reader.getActiveSlideInfo === 'function' ? reader.getActiveSlideInfo() : { notes: '' };
             presCtrl.open(reader.getSlideIndex(), reader.getSlideCount(), sl.notes || '');
-            bPres.textContent = 'Salir';
+            bPres.textContent = uiText('Salir');
             renderPresSlide();
           }
         };
@@ -319,8 +321,8 @@
       if (bCanvas) bar.appendChild(bCanvas);
       updateSlideLabel();
     } else if (fmt === 'xlsx' || fmt === 'xlsm' || fmt === 'xls' || fmt === 'xlsb' || fmt === 'ods' || fmt === 'fods') {
-      const fInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Filtrar filas…', style: { maxWidth: '160px', minHeight: '30px' } });
-      const bFreeze = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Inmovilizar fila 1');
+      const fInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: uiText('Filtrar filas…'), style: { maxWidth: '160px', minHeight: '30px' } });
+      const bFreeze = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Inmovilizar fila 1'));
       fInp.oninput = () => reader.setFilter(fInp.value);
       bFreeze.onclick = () => {
         const on = reader.toggleFreezeRow1();
@@ -336,7 +338,7 @@
       bar.appendChild(btnSearch);
     }
     if (VC && VC.canOpenExternal && VC.canOpenExternal(ctx, input)) {
-      const bExt = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Abrir con app externa del sistema' }, 'Abrir externamente');
+      const bExt = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Abrir con app externa del sistema') }, uiText('Abrir externamente'));
       bExt.onclick = () => VC.openExternalAction(ctx, input);
       bar.appendChild(bExt);
     }
@@ -346,13 +348,13 @@
     if (!warnHost.querySelector('.v-fallback-banner') && Array.isArray(meta.warnings) && meta.warnings.length && VC && typeof VC.showFallbackNotice === 'function') {
       const actions = [];
       if (ctx && typeof ctx.onCompatibilityFallback === 'function') {
-        actions.push({ label: fmt === 'ppt' ? 'Solo texto (respaldo)' : 'Abrir con PptxViewJS', primary: true, onClick: switchToFallback });
+        actions.push({ label: fmt === 'ppt' ? uiText('Solo texto (respaldo)') : uiText('Abrir con PptxViewJS'), primary: true, onClick: switchToFallback });
       }
       if (VC.canOpenExternal && VC.canOpenExternal(ctx, input)) {
-        actions.push({ label: 'Abrir externamente', primary: actions.length === 0, onClick: () => VC.openExternalAction(ctx, input) });
+        actions.push({ label: uiText('Abrir externamente'), primary: actions.length === 0, onClick: () => VC.openExternalAction(ctx, input) });
       }
       VC.showFallbackNotice(warnHost, {
-        title: 'Avisos de compatibilidad',
+        title: uiText('Avisos de compatibilidad'),
         detail: meta.warnings.join(' · '),
         actions,
       });
@@ -360,9 +362,9 @@
 
     // Búsqueda unificada en DOCX, PPTX y XLSX
     sRow.classList.add('v-find');
-    sInp.setAttribute('aria-label', 'Buscar en el documento');
-    sPrev.setAttribute('aria-label', 'Anterior');
-    sNext.setAttribute('aria-label', 'Siguiente');
+    sInp.setAttribute('aria-label', uiText('Buscar en el documento'));
+    sPrev.setAttribute('aria-label', uiText('Anterior'));
+    sNext.setAttribute('aria-label', uiText('Siguiente'));
     sStat.setAttribute('role', 'status');
     function runSearch(delta) {
       if (timer) delta = 0;
@@ -381,7 +383,7 @@
         if (updateSlideLabel) updateSlideLabel();
         sStat.textContent = `${searchIdx + 1}/${searchResult.total}`;
       } else {
-        sStat.textContent = '0 resultados';
+        sStat.textContent = uiText('0 resultados');
       }
     }
     btnSearch.onclick = () => {
@@ -440,7 +442,7 @@
           reader.restorePosition(saved);
           if (updateSlideLabel) updateSlideLabel();
           if (bModeRef && typeof reader.getLayoutMode === 'function') {
-            bModeRef.textContent = reader.getLayoutMode() === 'page' ? 'Vista: Página real' : 'Vista: Ajuste móvil';
+            bModeRef.textContent = reader.getLayoutMode() === 'page' ? uiText('Vista: Página real') : uiText('Vista: Ajuste móvil');
           }
           if (saved.zoomPct) lblZoom.textContent = saved.zoomPct + ' %';
         }

@@ -6,6 +6,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   function engineCfg() {
     return global.__FIDER_ENGINE__ || null;
@@ -90,7 +92,7 @@
           await new Promise((r) => setTimeout(r, 400));
           continue;
         }
-        throw new Error('No pudimos conectar con el motor local en 127.0.0.1. Revisá que Fider siga abierto.');
+        throw new Error(uiText('No pudimos conectar con el motor local en 127.0.0.1. Revisá que Fider siga abierto.'));
       }
       // Si el motor Go en Android se reinició con un token nuevo, refrescar y reintentar una vez.
       if (res.status === 401 && global.FiderNative && attempt + 1 < maxAttempts) {
@@ -214,7 +216,7 @@
         }
         break;
       }
-      if (!res || !res.ok) throw new Error('No se pudo leer el archivo (HTTP ' + (res ? res.status : 0) + ')');
+      if (!res || !res.ok) throw new Error(uiText('No se pudo leer el archivo (HTTP ') + (res ? res.status : 0) + ')');
       return res.text();
     },
 
@@ -228,7 +230,7 @@
           content,
           expectedVersion: o.expectedVersion || '',
           keepConflictCopy: !!o.keepConflictCopy,
-          note: o.note || 'edición desde explorador'
+          note: o.note || uiText('edición desde explorador')
         }
       });
     },
@@ -242,7 +244,7 @@
           relPath,
           dataBase64,
           expectedVersion: o.expectedVersion || '',
-          note: o.note || 'guardado binario'
+          note: o.note || uiText('guardado binario')
         }
       });
     },
@@ -445,7 +447,7 @@
         const ok = nb.openExternalFile(String(root || ''), String(relPath || ''));
         return ok
           ? Promise.resolve({ ok: true })
-          : Promise.reject(new Error('No se pudo abrir este archivo externamente en Android (bloqueado o sin aplicación).'));
+          : Promise.reject(new Error(uiText('No se pudo abrir este archivo externamente en Android (bloqueado o sin aplicación).')));
       }
       return apiFetch('/api/explorer/open-external', {
         method: 'POST',

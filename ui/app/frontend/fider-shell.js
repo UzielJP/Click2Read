@@ -3,6 +3,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   const SETTINGS_KEY = 'fider_ui_settings_v1';
   const $ = (id) => document.getElementById(id);
@@ -68,8 +70,8 @@
     const icons = { Salas: '🔗', Herramientas: '🧰', Lectura: '📚' };
     state.activity.unshift({
       text,
-      area: area || 'Archivos',
-      when: new Date().toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }),
+      area: area || uiText('Archivos'),
+      when: new Date().toLocaleString(uiText('es-AR'), { dateStyle: 'short', timeStyle: 'short' }),
       icon: icons[area] || '▣'
     });
     state.activity = state.activity.slice(0, 60);
@@ -154,8 +156,8 @@
         title,
         (message ? '<p style="margin:0 0 10px">' + esc(message) + '</p>' : '') +
         '<input id="fider-prompt-input" aria-labelledby="fider-dialog-title" class="fider-input" type="text" value="' + esc(defaultValue || '') + '" placeholder="' + esc(placeholder || '') + '" autocomplete="off">',
-        '<button class="btn" type="button" id="fider-prompt-cancel">Cancelar</button>' +
-        '<button class="btn primary" type="button" id="fider-prompt-ok">Aceptar</button>',
+        ("<button class=\"btn\" type=\"button\" id=\"fider-prompt-cancel\">" + uiText("Cancelar") + "</button>") +
+        ("<button class=\"btn primary\" type=\"button\" id=\"fider-prompt-ok\">" + uiText("Aceptar") + "</button>"),
         false
       );
       const inp = $('fider-prompt-input');
@@ -182,8 +184,8 @@
       openDialog(
         title,
         '<p style="margin:0">' + esc(message || '') + '</p>',
-        '<button class="btn" type="button" id="fider-confirm-cancel">Cancelar</button>' +
-        '<button class="btn ' + (danger ? 'danger' : 'primary') + '" type="button" id="fider-confirm-ok">' + esc(confirmLabel || 'Confirmar') + '</button>',
+        ("<button class=\"btn\" type=\"button\" id=\"fider-confirm-cancel\">" + uiText("Cancelar") + "</button>") +
+        '<button class="btn ' + (danger ? 'danger' : 'primary') + '" type="button" id="fider-confirm-ok">' + esc(confirmLabel || uiText('Confirmar')) + '</button>',
         false
       );
       const okBtn = $('fider-confirm-ok');
@@ -225,34 +227,34 @@
     const hasClip = !!(ex && typeof ex.hasClipboard === 'function' && ex.hasClipboard());
 
     pop.innerHTML =
-      '<div class="lb">Acciones rápidas</div>' +
-      item('pick', 'Y', 'folder', 'Abrir carpeta…') +
-      item('open-path', 'B', 'home', 'Abrir ruta manual…') +
-      item('tools', 'O', 'wrench', 'Herramientas locales') +
-      '<hr><div class="lb">Operaciones de archivo</div>' +
-      item('new-folder', 'G', 'plus', 'Nueva carpeta', false, !inFolder) +
-      item('new-file', 'B', 'doc', 'Nuevo archivo', false, !inFolder) +
-      item('copy-clip', 'B', 'doc', 'Copiar al portapapeles', false, !inFolder || !hasSel) +
-      item('cut-clip', 'O', 'pencil', 'Cortar al portapapeles', false, !inFolder || !hasSel) +
-      item('paste', 'G', 'down', 'Pegar aquí', false, !inFolder || !hasClip) +
-      item('duplicate', 'P', 'doc', 'Duplicar', false, !inFolder || !hasSel) +
-      item('copy', 'B', 'doc', 'Copiar a otra carpeta…', false, !inFolder || !hasSel) +
-      item('move', 'O', 'folder', 'Mover a otra carpeta…', false, !inFolder || !hasSel) +
-      item('rename', 'P', 'pencil', 'Renombrar', false, !inFolder || !hasSel) +
-      item('select-all', 'S', 'spark', 'Seleccionar todo', false, !inFolder) +
-      item('zip', 'Y', 'zip', 'Crear archivo ZIP', false, !inFolder || !hasSel) +
-      item('diff', 'S', 'diff', 'Comparar 2 archivos marcados', false, !inFolder || !twoSel) +
-      item('trash', 'R', 'trash', 'Enviar a papelera', false, !inFolder || !hasSel) +
-      item('open-trash', 'S', 'trash', 'Ver papelera recuperable', false, !inFolder) +
-      '<hr><div class="lb">Modos del explorador</div>' +
-      item('mode-files', 'B', 'folder', 'Archivos', exSt.mode === 'files') +
-      item('mode-music', 'O', 'music', 'Música', exSt.mode === 'music', !inFolder) +
-      item('mode-photos', 'Y', 'photo', 'Fotos y diapositivas', exSt.mode === 'photos', !inFolder) +
-      item('mode-reader', 'P', 'book', 'Lectura (PDF/EPUB/MD)', exSt.mode === 'reader', !inFolder) +
+      ("<div class=\"lb\">" + uiText("Acciones rápidas") + "</div>") +
+      item('pick', 'Y', 'folder', uiText('Abrir carpeta…')) +
+      item('open-path', 'B', 'home', uiText('Abrir ruta manual…')) +
+      item('tools', 'O', 'wrench', uiText('Herramientas locales')) +
+      ("<hr><div class=\"lb\">" + uiText("Operaciones de archivo") + "</div>") +
+      item('new-folder', 'G', 'plus', uiText('Nueva carpeta'), false, !inFolder) +
+      item('new-file', 'B', 'doc', uiText('Nuevo archivo'), false, !inFolder) +
+      item('copy-clip', 'B', 'doc', uiText('Copiar al portapapeles'), false, !inFolder || !hasSel) +
+      item('cut-clip', 'O', 'pencil', uiText('Cortar al portapapeles'), false, !inFolder || !hasSel) +
+      item('paste', 'G', 'down', uiText('Pegar aquí'), false, !inFolder || !hasClip) +
+      item('duplicate', 'P', 'doc', uiText('Duplicar'), false, !inFolder || !hasSel) +
+      item('copy', 'B', 'doc', uiText('Copiar a otra carpeta…'), false, !inFolder || !hasSel) +
+      item('move', 'O', 'folder', uiText('Mover a otra carpeta…'), false, !inFolder || !hasSel) +
+      item('rename', 'P', 'pencil', uiText('Renombrar'), false, !inFolder || !hasSel) +
+      item('select-all', 'S', 'spark', uiText('Seleccionar todo'), false, !inFolder) +
+      item('zip', 'Y', 'zip', uiText('Crear archivo ZIP'), false, !inFolder || !hasSel) +
+      item('diff', 'S', 'diff', uiText('Comparar 2 archivos marcados'), false, !inFolder || !twoSel) +
+      item('trash', 'R', 'trash', uiText('Enviar a papelera'), false, !inFolder || !hasSel) +
+      item('open-trash', 'S', 'trash', uiText('Ver papelera recuperable'), false, !inFolder) +
+      ("<hr><div class=\"lb\">" + uiText("Modos del explorador") + "</div>") +
+      item('mode-files', 'B', 'folder', uiText('Archivos'), exSt.mode === 'files') +
+      item('mode-music', 'O', 'music', uiText('Música'), exSt.mode === 'music', !inFolder) +
+      item('mode-photos', 'Y', 'photo', uiText('Fotos y diapositivas'), exSt.mode === 'photos', !inFolder) +
+      item('mode-reader', 'P', 'book', uiText('Lectura (PDF/EPUB/MD)'), exSt.mode === 'reader', !inFolder) +
       item('mode-video', 'R', 'play', 'Video', exSt.mode === 'video', !inFolder) +
-      '<hr><div class="lb">Vista</div>' +
-      item('v-list', '', '', 'Lista', exSt.viewMode === 'list') +
-      item('v-grid', '', '', 'Iconos', exSt.viewMode === 'grid');
+      ("<hr><div class=\"lb\">" + uiText("Vista") + "</div>") +
+      item('v-list', '', '', uiText('Lista'), exSt.viewMode === 'list') +
+      item('v-grid', '', '', uiText('Iconos'), exSt.viewMode === 'grid');
 
     const isMobile = global.matchMedia && global.matchMedia('(max-width:680px)').matches;
     bd.className = 'fider-pbd' + (isMobile ? ' dim' : '');
@@ -276,7 +278,7 @@
         closePopoverMenu();
         if (act === 'pick' && $('ex-btn-pick')) $('ex-btn-pick').click();
         else if (act === 'open-path') {
-          const val = await promptDialog('Abrir carpeta por ruta', 'Pegá la ruta local de tu carpeta (ej. C:\\Users\\...\\Documentos):', exSt.root || '', 'C:\\ruta\\a\\tu\\carpeta');
+          const val = await promptDialog(uiText('Abrir carpeta por ruta'), uiText('Pegá la ruta local de tu carpeta (ej. C:\\Users\\...\\Documentos):'), exSt.root || '', uiText('C:\\ruta\\a\\tu\\carpeta'));
           if (val && val.trim() && ex && ex.openFolder) ex.openFolder(val.trim());
         } else if (act === 'tools' && global.__FIDER_APP__) global.__FIDER_APP__.showScreen('tools');
         else if (act === 'new-folder' && ex && ex.actions) ex.actions.newFolder();
@@ -312,7 +314,7 @@
     dlg.classList.toggle('folder-action-dialog', !!isFolderSheet);
     $('fider-dialog-title').textContent = title;
     $('fider-dialog-body').innerHTML = bodyHTML;
-    $('fider-dialog-foot').innerHTML = footHTML || '<button class="btn" type="button" data-fider-close>Cancelar</button>';
+    $('fider-dialog-foot').innerHTML = footHTML || ("<button class=\"btn\" type=\"button\" data-fider-close>" + uiText("Cancelar") + "</button>");
     bd.classList.add('show');
     bd.querySelectorAll('[data-fider-close]').forEach((b) => { b.onclick = closeDialog; });
     $('fider-dialog-close').focus();
@@ -333,19 +335,19 @@
 
   function openFolderActions(info) {
     const subtitleParts = [];
-    if (typeof info.files === 'number') subtitleParts.push(info.files + ' archivos');
-    if (typeof info.entries === 'number') subtitleParts.push(info.entries + ' elementos');
-    if (!subtitleParts.length) subtitleParts.push('Carpeta local');
+    if (typeof info.files === 'number') subtitleParts.push(info.files + uiText(' archivos'));
+    if (typeof info.entries === 'number') subtitleParts.push(info.entries + uiText(' elementos'));
+    if (!subtitleParts.length) subtitleParts.push(uiText('Carpeta local'));
 
     const extraOps = [];
-    if (info.onCopy) extraOps.push('<button class="btn small" type="button" data-fa-copy>Copiar</button>');
-    if (info.onCut) extraOps.push('<button class="btn small" type="button" data-fa-cut>Cortar</button>');
-    if (info.onMove) extraOps.push('<button class="btn small" type="button" data-fa-move>Mover a…</button>');
-    if (info.onDuplicate) extraOps.push('<button class="btn small" type="button" data-fa-dup>Duplicar</button>');
-    if (info.onRename) extraOps.push('<button class="btn small" type="button" data-fa-rename>Renombrar</button>');
-    if (info.onZip) extraOps.push('<button class="btn small" type="button" data-fa-zip>Crear ZIP</button>');
-    if (info.onProperties) extraOps.push('<button class="btn small" type="button" data-fa-props>Propiedades</button>');
-    if (info.onTrash) extraOps.push('<button class="btn small danger" type="button" data-fa-trash>Papelera</button>');
+    if (info.onCopy) extraOps.push(("<button class=\"btn small\" type=\"button\" data-fa-copy>" + uiText("Copiar") + "</button>"));
+    if (info.onCut) extraOps.push(("<button class=\"btn small\" type=\"button\" data-fa-cut>" + uiText("Cortar") + "</button>"));
+    if (info.onMove) extraOps.push(("<button class=\"btn small\" type=\"button\" data-fa-move>" + uiText("Mover a…") + "</button>"));
+    if (info.onDuplicate) extraOps.push(("<button class=\"btn small\" type=\"button\" data-fa-dup>" + uiText("Duplicar") + "</button>"));
+    if (info.onRename) extraOps.push(("<button class=\"btn small\" type=\"button\" data-fa-rename>" + uiText("Renombrar") + "</button>"));
+    if (info.onZip) extraOps.push(("<button class=\"btn small\" type=\"button\" data-fa-zip>" + uiText("Crear ZIP") + "</button>"));
+    if (info.onProperties) extraOps.push(("<button class=\"btn small\" type=\"button\" data-fa-props>" + uiText("Propiedades") + "</button>"));
+    if (info.onTrash) extraOps.push(("<button class=\"btn small danger\" type=\"button\" data-fa-trash>" + uiText("Papelera") + "</button>"));
 
     const body =
       '<div class="folder-action-head">' +
@@ -355,13 +357,13 @@
       '<div class="folder-action-choices">' +
         '<button class="folder-choice primary-choice" type="button" data-fa-open>' +
           '<span class="folder-choice-icon">↗</span>' +
-          '<span><b>Abrir carpeta</b><small>Explorar sus archivos en Fider.</small></span>' +
+          ("<span><b>" + uiText("Abrir carpeta") + "</b><small>" + uiText("Explorar sus archivos en Fider.") + "</small></span>") +
           '<span class="folder-choice-arrow">›</span>' +
         '</button>' +
       '</div>' +
       (extraOps.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:11px">' + extraOps.join('') + '</div>' : '');
 
-    openDialog('Opciones de carpeta · ' + info.name, body, '<button class="btn" type="button" data-fider-close>Cancelar</button>', true);
+    openDialog(uiText('Opciones de carpeta · ') + info.name, body, ("<button class=\"btn\" type=\"button\" data-fider-close>" + uiText("Cancelar") + "</button>"), true);
     const root = $('fider-dialog-body');
     const bOpen = root.querySelector('[data-fa-open]');
     if (bOpen) bOpen.onclick = () => { closeDialog(); info.onOpen && info.onOpen(); };
@@ -387,12 +389,12 @@
     const host = $('view-activity');
     if (!host) return;
     host.innerHTML =
-      '<div class="section-intro"><div><h1>Actividad</h1><p>Registro local de las acciones realizadas en esta sesión.</p></div></div>' +
-      '<div class="info-note"><span>◷</span><span>Todas las acciones ocurren en tu dispositivo (127.0.0.1). Ningún evento sale de tu computadora.</span></div>' +
+      ("<div class=\"section-intro\"><div><h1>" + uiText("Actividad") + "</h1><p>" + uiText("Registro local de las acciones realizadas en esta sesión.") + "</p></div></div>") +
+      ("<div class=\"info-note\"><span>◷</span><span>" + uiText("Todas las acciones ocurren en tu dispositivo (127.0.0.1). Ningún evento sale de tu computadora.") + "</span></div>") +
       '<div class="activity-list">' +
         (state.activity.length
           ? state.activity.map((a) => '<div class="activity-item"><span class="activity-icon">' + a.icon + '</span><div><b>' + esc(a.text) + '</b><small>' + esc(a.when) + ' · ' + esc(a.area) + '</small></div></div>').join('')
-          : '<div class="empty-state"><div class="empty-ico">◴</div><strong>Todavía no hay actividad</strong>Las acciones que hagas en esta sesión aparecerán acá.</div>') +
+          : ("<div class=\"empty-state\"><div class=\"empty-ico\">◴</div><strong>" + uiText("Todavía no hay actividad") + "</strong>" + uiText("Las acciones que hagas en esta sesión aparecerán acá.") + "</div>")) +
       '</div>';
   }
 
@@ -422,9 +424,9 @@
     intro.className = 'section-intro';
     const introLeft = document.createElement('div');
     const h1 = document.createElement('h1');
-    h1.textContent = 'Herramientas locales';
+    h1.textContent = uiText('Herramientas locales');
     const p = document.createElement('p');
-    p.textContent = 'Organizá archivos, revisá duplicados y ajustá subtítulos.';
+    p.textContent = uiText('Organizá archivos, revisá duplicados y ajustá subtítulos.');
     introLeft.append(h1, p);
     const introRight = document.createElement('div');
     introRight.style.display = 'flex';
@@ -433,13 +435,13 @@
     introRight.style.flexWrap = 'wrap';
     const folderChip = document.createElement('span');
     folderChip.className = 'status-pill' + (displayFolder ? ' ok' : '');
-    folderChip.textContent = displayFolder ? ('📁 ' + displayFolder) : 'Sin carpeta abierta (algunas herramientas piden abrir una)';
+    folderChip.textContent = displayFolder ? ('📁 ' + displayFolder) : uiText('Sin carpeta abierta (algunas herramientas piden abrir una)');
     introRight.appendChild(folderChip);
     if (!displayFolder) {
       const btnPick = document.createElement('button');
       btnPick.type = 'button';
       btnPick.className = 'btn small primary';
-      btnPick.textContent = 'Elegir carpeta';
+      btnPick.textContent = uiText('Elegir carpeta');
       btnPick.onclick = async () => {
         if (global.FiderAdapter && global.FiderAdapter.pickFolder) {
           try {
@@ -459,16 +461,16 @@
     if (!suite) {
       const note = document.createElement('div');
       note.className = 'info-note';
-      note.textContent = 'El módulo FiderToolsSuite no está cargado en esta vista.';
+      note.textContent = uiText('El módulo FiderToolsSuite no está cargado en esta vista.');
       host.appendChild(note);
       return;
     }
 
     const sections = [
-      ['batch', '✏ Renombrado masivo', suite.renderBatchRenamePanel],
-      ['dups', '🔍 Duplicados', suite.renderDuplicatesPanel],
-      ['subs', '💬 Subtítulos', suite.renderSubtitlePanel],
-      ['tags', '★ Etiquetas', suite.renderTagsBar]
+      ['batch', uiText('✏ Renombrado masivo'), suite.renderBatchRenamePanel],
+      ['dups', uiText('🔍 Duplicados'), suite.renderDuplicatesPanel],
+      ['subs', uiText('💬 Subtítulos'), suite.renderSubtitlePanel],
+      ['tags', uiText('★ Etiquetas'), suite.renderTagsBar]
     ];
     if (initialSection && sections.some((s) => s[0] === initialSection)) {
       activeToolSection = initialSection;
@@ -515,18 +517,18 @@
     if ($('fileActions')) $('fileActions').style.display = explorerMode ? '' : 'none';
 
     const names = {
-      explorer: 'Archivos',
-      tools: 'Herramientas',
-      activity: 'Actividad',
-      settings: 'Ajustes',
-      help: 'Ayuda'
+      explorer: uiText('Archivos'),
+      tools: uiText('Herramientas'),
+      activity: uiText('Actividad'),
+      settings: uiText('Ajustes'),
+      help: uiText('Ayuda')
     };
     if ($('titleCaption')) {
       if (!explorerMode) {
         $('titleCaption').textContent = '— ' + (names[name] || 'Fider');
       } else {
-        const curLbl = ($('fider-page-title') && $('fider-page-title').textContent) || 'Esta PC';
-        $('titleCaption').textContent = '— Archivos · ' + curLbl;
+        const curLbl = ($('fider-page-title') && $('fider-page-title').textContent) || uiText('Esta PC');
+        $('titleCaption').textContent = uiText('— Archivos · ') + curLbl;
       }
     }
     $$('[data-nav]').forEach((b) => {
@@ -622,7 +624,7 @@
         if (found && found.path && global.FiderExplorer) {
           global.FiderExplorer.openFolder(found.path, true);
         } else {
-          toast('Esa carpeta no existe en este usuario. Usá «Abrir carpeta» para elegir otra ubicación.');
+          toast(uiText('Esa carpeta no existe en este usuario. Usá «Abrir carpeta» para elegir otra ubicación.'));
         }
       };
     });
@@ -656,15 +658,15 @@
         }
         // "Más"
         openDialog(
-          'Más opciones',
+          uiText('Más opciones'),
           '<div class="choice-grid">' +
-            '<button class="choice" type="button" data-more="tools"><b>⚙ Acciones y modos</b><small>Copiar, mover, ZIP, papelera, música y fotos.</small></button>' +
-            '<button class="choice" type="button" data-more="tools-suite"><b>🧰 Herramientas locales</b><small>Renombrado en lote, duplicados, etiquetas y subtítulos.</small></button>' +
-            '<button class="choice" type="button" data-more="activity"><b>◴ Actividad</b><small>Ver cambios de esta sesión.</small></button>' +
-            '<button class="choice" type="button" data-more="settings"><b>⚙ Ajustes</b><small>Preferencias y motor local en 127.0.0.1.</small></button>' +
-            '<button class="choice" type="button" data-more="help"><b>❔ Ayuda</b><small>Cómo se usa Fider.</small></button>' +
+            ("<button class=\"choice\" type=\"button\" data-more=\"tools\"><b>" + uiText("⚙ Acciones y modos") + "</b><small>" + uiText("Copiar, mover, ZIP, papelera, música y fotos.") + "</small></button>") +
+            ("<button class=\"choice\" type=\"button\" data-more=\"tools-suite\"><b>" + uiText("🧰 Herramientas locales") + "</b><small>" + uiText("Renombrado en lote, duplicados, etiquetas y subtítulos.") + "</small></button>") +
+            ("<button class=\"choice\" type=\"button\" data-more=\"activity\"><b>" + uiText("◴ Actividad") + "</b><small>" + uiText("Ver cambios de esta sesión.") + "</small></button>") +
+            ("<button class=\"choice\" type=\"button\" data-more=\"settings\"><b>" + uiText("⚙ Ajustes") + "</b><small>" + uiText("Preferencias y motor local en 127.0.0.1.") + "</small></button>") +
+            ("<button class=\"choice\" type=\"button\" data-more=\"help\"><b>" + uiText("❔ Ayuda") + "</b><small>" + uiText("Cómo se usa Fider.") + "</small></button>") +
           '</div>',
-          '<button class="btn" type="button" data-fider-close>Cerrar</button>',
+          ("<button class=\"btn\" type=\"button\" data-fider-close>" + uiText("Cerrar") + "</button>"),
           true
         );
         $('fider-dialog-body').querySelectorAll('[data-more]').forEach((x) => {
@@ -707,7 +709,7 @@
           if (global.FiderExplorer._ctx.st.virtualMode === 'folder') global.FiderExplorer._ctx.loadCurrentDir(false);
           else global.FiderExplorer.renderEntries();
         }
-        toast('Preferencia actualizada');
+        toast(uiText('Preferencia actualizada'));
       };
     });
 
@@ -735,7 +737,7 @@
         const val = ev.target.value;
         state.settings.exitBehavior = ['ask', 'background', 'close'].includes(val) ? val : 'ask';
         saveSettings();
-        toast('Preferencia al salir actualizada');
+        toast(uiText('Preferencia al salir actualizada'));
       };
     }
 
@@ -814,16 +816,16 @@
     if (mode === 'background') { performExitAction('background'); return; }
     if (mode === 'close') { performExitAction('close'); return; }
     openDialog(
-      '¿Salir de Fider?',
-      '<p style="margin:0 0 10px">Estás saliendo de la app. ¿Deseás mantenerla abierta en segundo plano?</p>' +
-      '<p class="muted-note" style="margin:0 0 12px">Al volver, Fider puede reutilizar el motor que lee tus archivos.</p>' +
+      uiText('¿Salir de Fider?'),
+      ("<p style=\"margin:0 0 10px\">" + uiText("Estás saliendo de la app. ¿Deseás mantenerla abierta en segundo plano?") + "</p>") +
+      ("<p class=\"muted-note\" style=\"margin:0 0 12px\">" + uiText("Al volver, Fider puede reutilizar el motor que lee tus archivos.") + "</p>") +
       '<label style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border:1px solid #c6def0;border-radius:9px;background:#f2f9ff;font-size:12.5px;color:#1d4667">' +
         '<input id="fider-exit-remember" type="checkbox" style="margin-top:2px">' +
-        '<span>Conservar decisión y no volver a preguntar (podés cambiarlo en <b>Ajustes › Motor local y arranque</b>).</span>' +
+        ("<span>" + uiText("Conservar decisión y no volver a preguntar (podés cambiarlo en") + " <b>" + uiText("Ajustes › Motor local y arranque") + "</b>).</span>") +
       '</label>',
-      '<button class="btn" type="button" data-fider-close>Cancelar</button>' +
-      '<button class="btn" type="button" id="fider-exit-no">No, cerrar</button>' +
-      '<button class="btn primary" type="button" id="fider-exit-yes">Sí, mantener en segundo plano</button>',
+      ("<button class=\"btn\" type=\"button\" data-fider-close>" + uiText("Cancelar") + "</button>") +
+      ("<button class=\"btn\" type=\"button\" id=\"fider-exit-no\">" + uiText("No, cerrar") + "</button>") +
+      ("<button class=\"btn primary\" type=\"button\" id=\"fider-exit-yes\">" + uiText("Sí, mantener en segundo plano") + "</button>"),
       false
     );
     const yesBtn = $('fider-exit-yes');

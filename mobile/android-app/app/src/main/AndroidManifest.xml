@@ -50,7 +50,7 @@
         <!-- Opción B: Visor dedicado en pantalla completa para "Abrir con Fider" y "Compartir hacia Fider" -->
         <activity
             android:name=".ViewerActivity"
-            android:label="Visor Fider"
+            android:label="Fider"
             android:exported="true"
             android:documentLaunchMode="intoExisting"
             android:windowSoftInputMode="adjustResize"

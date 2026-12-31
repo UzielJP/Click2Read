@@ -3,6 +3,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
   const V = global.FiderViewers;
   if (!V) return;
   const {
@@ -25,37 +27,37 @@
     const savedState = (VC && VC.ViewerState) ? VC.ViewerState.load(stateKey, {}) : {};
 
     const bar = el('div', { className: 'v-toolbar' });
-    const bSide = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Índice y miniaturas' }, '☰ Índice');
-    const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Página anterior' }, '‹');
-    const pageInput = el('input', { type: 'number', min: '1', value: '1', className: 'aero-input', style: { width: '58px', textAlign: 'center', minHeight: '34px', padding: '4px 6px' }, 'aria-label': 'Página actual' });
+    const bSide = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Índice y miniaturas') }, uiText('☰ Índice'));
+    const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Página anterior') }, '‹');
+    const pageInput = el('input', { type: 'number', min: '1', value: '1', className: 'aero-input', style: { width: '58px', textAlign: 'center', minHeight: '34px', padding: '4px 6px' }, 'aria-label': uiText('Página actual') });
     const pageTotalLbl = el('span', { className: 'muted-note' }, '/ —');
-    const bNext = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Página siguiente' }, '›');
-    const bFit = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alternar ajustar ancho o página completa' }, savedState.fitMode === 'fit-page' ? 'Ajustar: Página' : 'Ajustar: Ancho');
-    const bZoomOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alejar' }, '−');
+    const bNext = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Página siguiente') }, '›');
+    const bFit = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Alternar ajustar ancho o página completa') }, savedState.fitMode === 'fit-page' ? uiText('Ajustar: Página') : uiText('Ajustar: Ancho'));
+    const bZoomOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Alejar') }, '−');
     const zoomLbl = el('span', { className: 'muted-note' }, '100 %');
-    const bZoomIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Acercar' }, '+');
-    const bMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Página única');
-    const bSearchToggle = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Buscar en el PDF (Ctrl+F)' }, 'Buscar');
-    const infoLbl = el('span', { className: 'muted-note' }, o.loadingText || 'Cargando PDF…');
+    const bZoomIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Acercar') }, '+');
+    const bMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Página única'));
+    const bSearchToggle = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Buscar en el PDF (Ctrl+F)') }, uiText('Buscar'));
+    const infoLbl = el('span', { className: 'muted-note' }, o.loadingText || uiText('Cargando PDF…'));
     bar.append(bSide, bPrev, pageInput, pageTotalLbl, bNext, bFit, bZoomOut, zoomLbl, bZoomIn, bMode, bSearchToggle, infoLbl);
 
     if (o.downloadUrl !== false) {
       const dlHref = o.downloadUrl || (ctx.adapter && ctx.adapter.fileURL(ctx.root, archivo.relPath, true));
       if (dlHref) {
-        bar.appendChild(el('a', { href: dlHref, className: 'pill-btn silver sm' }, 'Descargar'));
+        bar.appendChild(el('a', { href: dlHref, className: 'pill-btn silver sm' }, uiText('Descargar')));
       }
     }
 
     const searchBar = el('div', { className: 'v-subpanel v-pdf-search hidden' });
     const searchRow = el('div', { className: 'v-toolbar', style: { border: '0', padding: '0', background: 'transparent' } });
-    const searchInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Buscar…', enterKeyHint: 'search', style: { flex: '1', minWidth: '150px' } });
-    const bSearchPrev = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Coincidencia anterior' }, '↑');
-    const bSearchNext = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Siguiente coincidencia' }, '↓');
+    const searchInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: uiText('Buscar…'), enterKeyHint: 'search', style: { flex: '1', minWidth: '150px' } });
+    const bSearchPrev = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Coincidencia anterior') }, '↑');
+    const bSearchNext = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Siguiente coincidencia') }, '↓');
     const searchStatus = el('span', { className: 'muted-note' });
-    const bSearchClose = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar búsqueda' }, '×');
+    const bSearchClose = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': uiText('Cerrar búsqueda') }, '×');
     searchRow.append(searchInp, bSearchPrev, bSearchNext, searchStatus, bSearchClose);
     searchRow.classList.add('v-find');
-    searchInp.setAttribute('aria-label', 'Buscar en el PDF');
+    searchInp.setAttribute('aria-label', uiText('Buscar en el PDF'));
     searchStatus.setAttribute('role', 'status');
     searchBar.appendChild(searchRow);
 
@@ -105,10 +107,10 @@
     }
 
     const mainLayout = el('div', { className: 'v-pdf-layout' });
-    const sidebar = el('aside', { className: 'v-pdf-sidebar hidden', 'aria-label': 'Índice y miniaturas del PDF' });
+    const sidebar = el('aside', { className: 'v-pdf-sidebar hidden', 'aria-label': uiText('Índice y miniaturas del PDF') });
     const sideTabs = el('div', { className: 'v-pdf-side-tabs' });
-    const tabOutline = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Índice');
-    const tabThumbs = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Miniaturas');
+    const tabOutline = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Índice'));
+    const tabThumbs = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Miniaturas'));
     sideTabs.append(tabOutline, tabThumbs);
     const sideBody = el('div', { className: 'v-pdf-side-body' });
     sidebar.append(sideTabs, sideBody);
@@ -163,7 +165,7 @@
         const h = Math.max(120, Math.round(parseFloat(card.style.height || '') || card.offsetHeight || 280));
         const cv = card.querySelector('canvas');
         if (cv) { try { cv.width = 0; cv.height = 0; } catch {} }
-        card.textContent = 'Página ' + pNum + ' / ' + (pdfDoc ? pdfDoc.numPages : '?');
+        card.textContent = uiText('Página ') + pNum + ' / ' + (pdfDoc ? pdfDoc.numPages : '?');
         card.style.minHeight = h + 'px';
         card.style.height = h + 'px';
         card.dataset.rendered = '0';
@@ -253,7 +255,7 @@
       } catch (err) {
         if (seq === renderSeq) {
           card.dataset.rendered = '0';
-          card.textContent = 'Error renderizando página ' + pageNum + ': ' + (err && err.message || err);
+          card.textContent = uiText('Error renderizando página ') + pageNum + ': ' + (err && err.message || err);
         }
       } finally {
         card.dataset.rendering = '0';
@@ -272,7 +274,7 @@
         try { outline = await pdfDoc.getOutline(); } catch {}
         if (destroyed || sidebarTab !== 'outline') return;
         if (!Array.isArray(outline) || !outline.length) {
-          sideBody.appendChild(el('p', { className: 'muted-note', style: { padding: '8px' } }, 'Este PDF no incluye índice / marcadores internos.'));
+          sideBody.appendChild(el('p', { className: 'muted-note', style: { padding: '8px' } }, uiText('Este PDF no incluye índice / marcadores internos.')));
           return;
         }
         async function resolveOutlinePage(dest) {
@@ -292,7 +294,7 @@
               className: 'v-side-item',
               type: 'button',
               style: { paddingLeft: (8 + Math.min(4, depth) * 12) + 'px' }
-            }, String(it.title || 'Sección'));
+            }, String(it.title || uiText('Sección')));
             btn.onclick = async () => {
               const p = await resolveOutlinePage(it.dest);
               if (p > 0) goToPage(p);
@@ -311,7 +313,7 @@
             'data-thumb-page': String(i)
           });
           const slot = el('div', { className: 'v-pdf-thumb-slot' }, String(i));
-          btn.append(slot, el('span', { className: 'muted-note' }, 'Pág. ' + i));
+          btn.append(slot, el('span', { className: 'muted-note' }, uiText('Pág. ') + i));
           btn.onclick = () => goToPage(i);
           sideBody.appendChild(btn);
           list.push(btn);
@@ -388,7 +390,7 @@
         return;
       }
       const needle = q.toLowerCase();
-      searchStatus.textContent = 'Buscando…';
+      searchStatus.textContent = uiText('Buscando…');
       for (let i = 1; i <= pdfDoc.numPages && !destroyed; i++) {
         let txt = textCache.get(i);
         if (txt === undefined) {
@@ -408,18 +410,18 @@
       }
       if (destroyed || activeSearchQuery !== q) return;
       if (!searchMatches.length) {
-        searchStatus.textContent = '0 resultados';
+        searchStatus.textContent = uiText('0 resultados');
         return;
       }
       searchIdx = 0;
-      searchStatus.textContent = '1 / ' + searchMatches.length + ' pág.';
+      searchStatus.textContent = '1 / ' + searchMatches.length + uiText(' pág.');
       goToPage(searchMatches[0].pageNum);
     }
 
     function stepSearch(delta) {
       if (!searchMatches.length) return;
       searchIdx = (searchIdx + delta + searchMatches.length) % searchMatches.length;
-      searchStatus.textContent = (searchIdx + 1) + ' / ' + searchMatches.length + ' pág.';
+      searchStatus.textContent = (searchIdx + 1) + ' / ' + searchMatches.length + uiText(' pág.');
       goToPage(searchMatches[searchIdx].pageNum);
     }
 
@@ -446,7 +448,7 @@
       activeSearchQuery = '';
       searchMatches = [];
       if (!searchInp.value.trim()) runPdfSearch('');
-      else searchStatus.textContent = 'Enter para buscar';
+      else searchStatus.textContent = uiText('Enter para buscar');
     };
     searchInp.onkeydown = (ev) => {
       if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); bSearchClose.click(); return; }
@@ -467,8 +469,8 @@
       bPrev.disabled = currentPage <= 1;
       bNext.disabled = !total || currentPage >= total;
       zoomLbl.textContent = Math.round(zoomScale * 100) + ' %';
-      bMode.textContent = singlePage ? 'Todas las páginas' : 'Página única';
-      bFit.textContent = fitMode === 'fit-page' ? 'Ajustar: Página' : 'Ajustar: Ancho';
+      bMode.textContent = singlePage ? uiText('Todas las páginas') : uiText('Página única');
+      bFit.textContent = fitMode === 'fit-page' ? uiText('Ajustar: Página') : uiText('Ajustar: Ancho');
       persistPdfState();
       if (sidebarOpen && sidebarTab === 'thumbs') {
         sideBody.querySelectorAll('.v-pdf-thumb').forEach((b) => {
@@ -503,7 +505,7 @@
         const card = el('div', {
           className: 'v-pdf-page-card',
           style: { width: estW + 'px', minHeight: estH + 'px', height: estH + 'px', display: 'grid', placeItems: 'center', color: '#8fa6bb', fontSize: '13px' }
-        }, 'Renderizando página ' + targetPage + '…');
+        }, uiText('Renderizando página ') + targetPage + '…');
         stageInner.appendChild(card);
         await renderPageToCard(targetPage, card, mySeq);
         return;
@@ -526,7 +528,7 @@
           className: 'v-pdf-page-card',
           'data-page': String(i),
           style: cardStyle
-        }, 'Página ' + i + ' / ' + total);
+        }, uiText('Página ') + i + ' / ' + total);
         stageInner.appendChild(card);
         cards.push(card);
       }
@@ -729,8 +731,8 @@
             return;
           }
           const msg = reason === 2
-            ? 'Contraseña incorrecta. Reingresá la contraseña del PDF:'
-            : 'Este PDF está protegido con contraseña. Ingresala para abrirlo:';
+            ? uiText('Contraseña incorrecta. Reingresá la contraseña del PDF:')
+            : uiText('Este PDF está protegido con contraseña. Ingresala para abrirlo:');
           const val = await askInput('PDF protegido', msg, '');
           if (!val) {
             try { loadingTask.destroy(); } catch {}
@@ -767,7 +769,7 @@
       if (destroyed) { try { pdfDoc.destroy(); } catch {} return { irA() {}, cerrar() {} }; }
       const savedP = Number(savedState.page || localStorage.getItem(memKey) || '1');
       currentPage = Math.max(1, Math.min(pdfDoc.numPages, savedP || 1));
-      infoLbl.textContent = 'PDF · ' + pdfDoc.numPages + ' pág. (' + (o.badgeText || 'PDF.js offline') + ')';
+      infoLbl.textContent = 'PDF · ' + pdfDoc.numPages + uiText(' pág. (') + (o.badgeText || 'PDF.js offline') + ')';
       await redrawStage();
     } catch (err) {
       if (typeof o.onError === 'function') {
@@ -782,21 +784,21 @@
       }
       stage.textContent = '';
       const errMsg = (err && err.name === 'PasswordException')
-        ? 'Este PDF está protegido con contraseña.'
+        ? uiText('Este PDF está protegido con contraseña.')
         : 'PDF.js no pudo renderizar este PDF (' + (err && err.message || 'error') + ').';
       infoLbl.textContent = errMsg;
       const acts = [];
       if (VC && VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)) {
-        acts.push({ label: 'Abrir externamente', primary: true, onClick: () => VC.openExternalAction(ctx, archivo) });
+        acts.push({ label: uiText('Abrir externamente'), primary: true, onClick: () => VC.openExternalAction(ctx, archivo) });
       }
       if (VC && typeof VC.showFallbackNotice === 'function') {
-        VC.showFallbackNotice(contenedor, { title: 'No se pudo mostrar el PDF con PDF.js', detail: errMsg, variant: 'error', actions: acts });
+        VC.showFallbackNotice(contenedor, { title: uiText('No se pudo mostrar el PDF con PDF.js'), detail: errMsg, variant: 'error', actions: acts });
       }
       const obj = el('object', { data: o.fallbackUrl || archivo.url, type: 'application/pdf', className: 'v-pdf-frame' });
       const fallback = el('div', { className: 'v-subpanel' });
       fallback.append(
         el('p', {}, errMsg),
-        el('a', { href: ctx.adapter.fileURL(ctx.root, archivo.relPath, true), className: 'pill-btn blue sm' }, 'Descargar ' + archivo.name)
+        el('a', { href: ctx.adapter.fileURL(ctx.root, archivo.relPath, true), className: 'pill-btn blue sm' }, uiText('Descargar ') + archivo.name)
       );
       obj.appendChild(fallback);
       stage.appendChild(obj);

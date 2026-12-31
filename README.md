@@ -1,25 +1,61 @@
-# Fider
+# Fider · Files and Reader
 
-> **Your files, one click away, opened to be understood.**
-> *Open anything. It stays on your device. It makes sense.*
+**English** · [Español](README.es.md)
 
-**Fider** is an offline-first file explorer and reader for PC and Android, with local previews, zero telemetry, zero CDN, and no external Go dependencies.
+Offline file manager and universal viewer for Android and Windows. Browse folders, preview 130+ file extensions and make quick code edits. Built with Go and Kotlin. No telemetry.
 
-- **Local Explorer (`127.0.0.1`):** virtualized listings (tested up to 10,000 files), recursive search, external Trash/History/Tags outside user folders.
-- **30 Built-in Viewers (+ safe `unsupported` fallback):** images (PNG/JPG/WebP/HEIC/TIFF/PSD), PDF (`pdf.js` + `pdf-lib` + pure Go PDF 1.5+ `/ObjStm`/`/XRef`), Office (`.xlsx`/`.xls`/`.ods`/`.docx`/`.pptx`/`.odt`/`.odp`/`.rtf`/`.pub`/`.doc`/`.ppt`), EPUB, CBZ/CBR/CB7, ZIP/TAR/GZ/RAR/7Z/XZ, APK AXML, SQLite, 3D models, Mermaid/Excalidraw diagrams, notebooks, diffs, audio/ID3, video/subtitles, EML, VCF/ICS, fonts, GPX, and sandboxed HTML/SVG.
-- **On-demand viewers:** built-in viewers load from local `vendor/` assets. Optional catalog packs start disabled and require a signed package.
-- **Android Native App (`mobile/android-app/`):** bundles `libfider.so` (`applicationId: app.click2read.android`) and shares synced frontend/viewer files with desktop.
+Looking for a presentation but forgot where you saved it? Choose **Docs → PowerPoint** to narrow the list. Open the slides, zoom in on a figure and return to your files without switching apps.
 
-The format list describes preview categories. Media playback depends on the codecs available to the host, and legacy Office previews may require a local LibreOffice installation on desktop. Android can open one file through the system picker before you grant full-device browsing access.
+<p align="center">
+  <img src="docs/fider-android-filtros.png" width="29%" alt="Android file filters">
+  <img src="docs/fider-windows-dia.png" width="67%" alt="Windows explorer view">
+</p>
 
-```bash
-go build ./cmd/fider
-go test -count=1 ./...
-(cd ui && go build ./... && go test -count=1 ./...)
+## What you can do
+
+- **Browse**. Search a folder or your device, filter by format and return to favorites and recent files.
+- **Read**. Open PDFs, EPUBs, comics, documents, spreadsheets and slides. Preview photos, audio, video, archives, Markdown and SQLite databases.
+- **Organize**. Copy, move or rename files, find duplicates and recover items from Fider’s trash.
+- **Edit code**. Open a supported file from its folder. Quick edit handles UTF-8 text up to 1 MiB and saves a backup.
+
+The [format catalog](formats/catalog.json) lists 30 viewers and 139 extensions. Playback depends on available codecs. Some legacy Office previews require a local LibreOffice installation on desktop.
+
+## Language and privacy
+
+Choose **English** or **Español** under **More → Settings** on Android or **Settings → Appearance and accessibility** on Windows. Changing languages reloads the interface and saves your choice on the device.
+
+On Android, use the system picker to open a single file. Browsing shared storage requires additional access that you can revoke in Android settings. The viewer may create a temporary copy of the selected file.
+
+The Go engine listens on `127.0.0.1`. Viewers load local assets without a CDN or telemetry. Manual update checks require a connection.
+
+## Run from source
+
+Use Go 1.27 and Node.js. In Windows PowerShell, start at the repository root
+
+```powershell
+go build -o fider.exe ./cmd/fider
+Set-Location ui
+go run ./cmd/fider-ui -engine "$PWD\..\fider.exe"
+```
+
+The [Android app](mobile/android-app/) bundles the Go engine with a Kotlin host. After editing the shared frontend, run this from the repository root
+
+```sh
+node mobile/scripts/sync-shared-web.js
+```
+
+## Verification
+
+```sh
+gofmt -l .
+go vet ./...
+go test ./...
+go -C ui vet ./...
+go -C ui test ./...
 node scripts/gen-formats.mjs --check
 node mobile/scripts/sync-shared-web.js --check
 node scripts/lint-js.mjs
-node --test ui/app/frontend/*.test.js mobile/android/*.test.js
+node --test
 ```
 
-Licensed under **Apache-2.0**. See [README.es.md](README.es.md) and [docs/migration/PROVENANCE.md](docs/migration/PROVENANCE.md).
+[Apache-2.0](LICENSE) · [Project history](docs/migration/PROVENANCE.md)

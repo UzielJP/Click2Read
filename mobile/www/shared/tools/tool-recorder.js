@@ -1,4 +1,6 @@
 'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 /* Módulo de herramienta local Fider: recorder */
 (function (global) {
   'use strict';
@@ -49,14 +51,14 @@
 
     host.textContent = '';
     host.appendChild(makeInfoNote(
-      'Grabador local (Pantalla / Cámara / Micrófono):',
-      'Usa la API nativa MediaRecorder del navegador. Todo queda en tu dispositivo y se guarda como copia .webm en la carpeta activa.'
+      uiText('Grabador local (Pantalla / Cámara / Micrófono):'),
+      uiText('Usa la API nativa MediaRecorder del navegador. Todo queda en tu dispositivo y se guarda como copia .webm en la carpeta activa.')
     ));
 
     if (!sup.supported) {
       host.appendChild(makeInfoNote(
-        'No disponible en este navegador:',
-        'Tu navegador o WebView actual no expone MediaRecorder/mediaDevices. Abrí Fider en un escritorio moderno (Edge/Chrome/Firefox) para grabar pantalla, cámara o micrófono.'
+        uiText('No disponible en este navegador:'),
+        uiText('Tu navegador o WebView actual no expone MediaRecorder/mediaDevices. Abrí Fider en un escritorio moderno (Edge/Chrome/Firefox) para grabar pantalla, cámara o micrófono.')
       ));
       return () => {};
     }
@@ -64,27 +66,27 @@
     const bar = el('div', 'v-toolbar');
     const modeSel = el('select', 'aero-select sm');
     if (sup.hasScreen) {
-      const op = el('option', '', '🖥 Pantalla (video + audio)');
+      const op = el('option', '', uiText('🖥 Pantalla (video + audio)'));
       op.value = 'screen';
       modeSel.appendChild(op);
     }
     if (sup.hasCameraMic) {
-      const opCam = el('option', '', '📷 Cámara + Micrófono');
+      const opCam = el('option', '', uiText('📷 Cámara + Micrófono'));
       opCam.value = 'camera';
-      const opMic = el('option', '', '🎙 Solo Micrófono');
+      const opMic = el('option', '', uiText('🎙 Solo Micrófono'));
       opMic.value = 'mic';
       modeSel.append(opCam, opMic);
     }
 
-    const btnStart = el('button', 'pill-btn red sm', '● Iniciar grabación');
+    const btnStart = el('button', 'pill-btn red sm', uiText('● Iniciar grabación'));
     btnStart.type = 'button';
-    const btnStop = el('button', 'pill-btn silver sm', '■ Detener');
+    const btnStop = el('button', 'pill-btn silver sm', uiText('■ Detener'));
     btnStop.type = 'button';
     btnStop.disabled = true;
-    const btnSave = el('button', 'pill-btn green sm', '💾 Guardar .webm en carpeta');
+    const btnSave = el('button', 'pill-btn green sm', uiText('💾 Guardar .webm en carpeta'));
     btnSave.type = 'button';
     btnSave.disabled = true;
-    const btnSend = el('button', 'btn small', '➜ Enviar a…');
+    const btnSend = el('button', 'btn small', uiText('➜ Enviar a…'));
     btnSend.type = 'button';
     btnSend.disabled = true;
     const timerBadge = el('span', 'filter-chip', '00:00');
@@ -170,7 +172,7 @@
           btnStop.disabled = true;
           btnSave.disabled = false;
           btnSend.disabled = false;
-          showToast('Grabación lista (' + fmtSize(recordedBlob.size) + ').');
+          showToast(uiText('Grabación lista (') + fmtSize(recordedBlob.size) + ').');
         };
 
         // Si el usuario detiene desde la barra nativa de compartir pantalla.
@@ -190,7 +192,7 @@
         btnStop.disabled = false;
       } catch (err) {
         stopTracks();
-        showToast('No se pudo iniciar la grabación: ' + err.message);
+        showToast(uiText('No se pudo iniciar la grabación: ') + err.message);
       }
     };
 
@@ -205,8 +207,8 @@
         const bytes = new Uint8Array(await recordedBlob.arrayBuffer());
         const targetRel = joinRelPath(ctx.dir, recordedName);
         if (root) {
-          await ToolsAPI.saveBinaryCopy(root, targetRel, bytes, 'grabación local MediaRecorder');
-          showToast('Grabación guardada en: ' + targetRel);
+          await ToolsAPI.saveBinaryCopy(root, targetRel, bytes, uiText('grabación local MediaRecorder'));
+          showToast(uiText('Grabación guardada en: ') + targetRel);
           if (ctx.refresh) ctx.refresh();
         } else {
           triggerDownloadBlob(recordedBlob, recordedName);

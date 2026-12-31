@@ -1,4 +1,6 @@
 'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 /* Módulo de herramienta local Fider: devtools */
 (function (global) {
   'use strict';
@@ -73,22 +75,22 @@
 
   function decodeJWT(rawToken, nowSec) {
     const token = String(rawToken || '').trim();
-    if (!token) throw new Error('Pegá un token JWT para decodificar.');
+    if (!token) throw new Error(uiText('Pegá un token JWT para decodificar.'));
     const parts = token.split('.');
     if (parts.length < 2 || parts.length > 3) {
-      throw new Error('Formato JWT inválido (se esperan 3 partes separadas por punto).');
+      throw new Error(uiText('Formato JWT inválido (se esperan 3 partes separadas por punto).'));
     }
     let header;
     let payload;
     try {
       header = JSON.parse(decodeBase64URLToString(parts[0]));
     } catch (_e) {
-      throw new Error('Header JWT inválido o no es JSON UTF-8.');
+      throw new Error(uiText('Header JWT inválido o no es JSON UTF-8.'));
     }
     try {
       payload = JSON.parse(decodeBase64URLToString(parts[1]));
     } catch (_e) {
-      throw new Error('Payload JWT inválido o no es JSON UTF-8.');
+      throw new Error(uiText('Payload JWT inválido o no es JSON UTF-8.'));
     }
     const refNow = typeof nowSec === 'number' && Number.isFinite(nowSec) ? nowSec : Math.floor(Date.now() / 1000);
     const dates = {};
@@ -108,7 +110,7 @@
       expired,
       notYetValid,
       dates,
-      note: 'Decodificado 100% offline; la firma criptográfica no se verificó.'
+      note: uiText('Decodificado 100% offline; la firma criptográfica no se verificó.')
     };
   }
 
@@ -149,11 +151,11 @@
     'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
   ];
   const CRON_DOW_MAP = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
-  const CRON_DOW_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const CRON_DOW_NAMES = ['domingo', 'lunes', 'martes', uiText('miércoles'), 'jueves', 'viernes', uiText('sábado')];
 
   function parseCronField(raw, min, max, nameMap, isDow) {
     const token = String(raw || '').trim().toUpperCase();
-    if (!token) throw new Error('campo cron vacío');
+    if (!token) throw new Error(uiText('campo cron vacío'));
     const values = new Set();
     const segments = token.split(',');
 
@@ -161,7 +163,7 @@
       if (nameMap && Object.prototype.hasOwnProperty.call(nameMap, v)) {
         return nameMap[v];
       }
-      if (!/^\d+$/.test(v)) throw new Error('valor cron inválido: ' + v);
+      if (!/^\d+$/.test(v)) throw new Error(uiText('valor cron inválido: ') + v);
       let n = Number(v);
       if (isDow && n === 7) n = 0;
       if (n < min || n > max) throw new Error('valor fuera de rango (' + min + '-' + max + '): ' + v);
@@ -169,12 +171,12 @@
     };
 
     for (const seg of segments) {
-      if (!seg) throw new Error('segmento cron vacío');
+      if (!seg) throw new Error(uiText('segmento cron vacío'));
       const slashParts = seg.split('/');
-      if (slashParts.length > 2) throw new Error('paso cron inválido: ' + seg);
+      if (slashParts.length > 2) throw new Error(uiText('paso cron inválido: ') + seg);
       const base = slashParts[0];
       const step = slashParts.length === 2 ? Number(slashParts[1]) : 1;
-      if (!Number.isInteger(step) || step <= 0) throw new Error('paso cron inválido: ' + seg);
+      if (!Number.isInteger(step) || step <= 0) throw new Error(uiText('paso cron inválido: ') + seg);
 
       if (base === '*') {
         for (let v = min; v <= max; v += step) values.add(isDow && v === 7 ? 0 : v);
@@ -182,11 +184,11 @@
       }
       if (base.includes('-')) {
         const range = base.split('-');
-        if (range.length !== 2) throw new Error('rango cron inválido: ' + seg);
+        if (range.length !== 2) throw new Error(uiText('rango cron inválido: ') + seg);
         let a = resolveVal(range[0]);
         let b = resolveVal(range[1]);
         if (isDow && range[1] === '7') b = 7;
-        if (a > b) throw new Error('rango invertido en cron: ' + seg);
+        if (a > b) throw new Error(uiText('rango invertido en cron: ') + seg);
         for (let v = a; v <= b; v += step) values.add(isDow && v === 7 ? 0 : v);
         continue;
       }
@@ -206,11 +208,11 @@
 
   function humanizeCron(expr) {
     const raw = String(expr || '').trim();
-    if (!raw) return { valid: false, error: 'Ingresá una expresión cron de 5 campos.' };
+    if (!raw) return { valid: false, error: uiText('Ingresá una expresión cron de 5 campos.') };
     const normalized = CRON_ALIASES[raw.toLowerCase()] || raw.replace(/\s+/g, ' ');
     const parts = normalized.split(' ');
     if (parts.length !== 5) {
-      return { valid: false, error: 'Se esperan exactamente 5 campos (minuto hora día-mes mes día-semana).' };
+      return { valid: false, error: uiText('Se esperan exactamente 5 campos (minuto hora día-mes mes día-semana).') };
     }
     let fields;
     try {
@@ -234,33 +236,33 @@
 
     // Tiempo (minuto y hora)
     if (mRaw === '*' && hRaw === '*') {
-      segments.push('Cada minuto');
+      segments.push(uiText('Cada minuto'));
     } else if (/^\*\/(\d+)$/.test(mRaw) && hRaw === '*') {
       const step = Number(mRaw.slice(2));
-      segments.push(step === 1 ? 'Cada minuto' : 'Cada ' + step + ' minutos');
+      segments.push(step === 1 ? uiText('Cada minuto') : uiText('Cada ') + step + ' minutos');
     } else if (fields.minute.values.length === 1 && hRaw === '*') {
       const mm = fields.minute.values[0];
-      segments.push(mm === 0 ? 'Cada hora en punto' : 'Cada hora al minuto :' + String(mm).padStart(2, '0'));
+      segments.push(mm === 0 ? uiText('Cada hora en punto') : uiText('Cada hora al minuto :') + String(mm).padStart(2, '0'));
     } else if (fields.minute.values.length === 1 && /^\*\/(\d+)$/.test(hRaw)) {
       const stepH = Number(hRaw.slice(2));
       const mm = fields.minute.values[0];
-      segments.push('Cada ' + stepH + ' horas (minuto :' + String(mm).padStart(2, '0') + ')');
+      segments.push(uiText('Cada ') + stepH + ' horas (minuto :' + String(mm).padStart(2, '0') + ')');
     } else if (fields.minute.values.length === 1 && fields.hour.values.length === 1) {
       const hh = String(fields.hour.values[0]).padStart(2, '0');
       const mm = String(fields.minute.values[0]).padStart(2, '0');
       segments.push('A las ' + hh + ':' + mm);
     } else {
-      const mDesc = mRaw === '*' ? 'cada minuto' : 'en minuto(s) ' + fields.minute.values.join(', ');
-      const hDesc = hRaw === '*' ? 'todas las horas' : 'a la(s) ' + fields.hour.values.map((h) => String(h).padStart(2, '0') + 'h').join(', ');
+      const mDesc = mRaw === '*' ? 'cada minuto' : uiText('en minuto(s) ') + fields.minute.values.join(', ');
+      const hDesc = hRaw === '*' ? uiText('todas las horas') : 'a la(s) ' + fields.hour.values.map((h) => String(h).padStart(2, '0') + 'h').join(', ');
       segments.push(mDesc.charAt(0).toUpperCase() + mDesc.slice(1) + ', ' + hDesc);
     }
 
     // Día del mes
     if (domRaw !== '*') {
       if (fields.dom.values.length === 1) {
-        segments.push('el día ' + fields.dom.values[0] + ' de cada mes');
+        segments.push(uiText('el día ') + fields.dom.values[0] + ' de cada mes');
       } else {
-        segments.push('los días ' + fields.dom.values.join(', ') + ' del mes');
+        segments.push(uiText('los días ') + fields.dom.values.join(', ') + uiText(' del mes'));
       }
     }
 
@@ -276,7 +278,7 @@
       if (dVals.length === 5 && dVals.join(',') === '1,2,3,4,5') {
         segments.push('de lunes a viernes');
       } else if (dVals.length === 2 && dVals.join(',') === '0,6') {
-        segments.push('fines de semana (sábado y domingo)');
+        segments.push(uiText('fines de semana (sábado y domingo)'));
       } else {
         segments.push('los ' + dVals.map((d) => CRON_DOW_NAMES[d]).join(', '));
       }
@@ -378,7 +380,7 @@
   function contrastRatio(fgHex, bgHex) {
     const fg = parseHexColor(fgHex);
     const bg = parseHexColor(bgHex);
-    if (!fg || !bg) throw new Error('Color hexadecimal inválido (use #RRGGBB o #RGB).');
+    if (!fg || !bg) throw new Error(uiText('Color hexadecimal inválido (use #RRGGBB o #RGB).'));
     const l1 = relativeLuminance(fg);
     const l2 = relativeLuminance(bg);
     const lighter = Math.max(l1, l2);
@@ -393,7 +395,7 @@
     const aaNormal = ratio >= 4.5;
     const aaaLarge = ratio >= 4.5;
     const aaaNormal = ratio >= 7.0;
-    let grade = 'Insuficiente';
+    let grade = uiText('Insuficiente');
     if (aaaNormal) grade = 'AAA';
     else if (aaNormal) grade = 'AA';
     else if (aaLarge) grade = 'AA Grande';
@@ -425,12 +427,12 @@
       base: c.hex,
       bestText,
       swatches: [
-        { label: 'Brillo', hex: mix(c, white, 0.78) },
-        { label: 'Claro', hex: mix(c, white, 0.42) },
+        { label: uiText('Brillo'), hex: mix(c, white, 0.78) },
+        { label: uiText('Claro'), hex: mix(c, white, 0.42) },
         { label: 'Base', hex: c.hex },
-        { label: 'Oscuro', hex: mix(c, black, 0.35) },
-        { label: 'Profundo', hex: mix(c, black, 0.65) },
-        { label: 'Complementario', hex: comp }
+        { label: uiText('Oscuro'), hex: mix(c, black, 0.35) },
+        { label: uiText('Profundo'), hex: mix(c, black, 0.65) },
+        { label: uiText('Complementario'), hex: comp }
       ]
     };
   }
@@ -643,7 +645,7 @@
     const textIn = el('textarea', 'aero-input sm');
     textIn.rows = 4;
     textIn.style.width = '100%';
-    textIn.value = 'Fechas: 2026-03-14 y 2026-12-19 en el registro local.';
+    textIn.value = uiText('Fechas: 2026-03-14 y 2026-12-19 en el registro local.');
 
     const summary = el('div', 'muted-note');
     summary.style.margin = '8px 0';
@@ -657,11 +659,11 @@
       const res = runRegexTest(patIn.value, flagsIn.value, textIn.value);
       preview.textContent = '';
       if (!res.ok) {
-        summary.textContent = '⚠ Error de regex: ' + res.error;
+        summary.textContent = uiText('⚠ Error de regex: ') + res.error;
         summary.style.color = '#b91c1c';
         return;
       }
-      summary.textContent = 'Coincidencias: ' + res.count + (res.truncated ? ' (mostrando primeras 2000)' : '');
+      summary.textContent = uiText('Coincidencias: ') + res.count + (res.truncated ? ' (mostrando primeras 2000)' : '');
       summary.style.color = '#173b59';
 
       // Resaltado seguro con DOM puro (<mark> creado con textContent, cero innerHTML).
@@ -689,7 +691,7 @@
   }
 
   function renderDevJWT(stage) {
-    stage.appendChild(makeInfoNote('JWT Offline:', 'Decodifica header y payload localmente sin enviar el token por red. No verifica firmas remotas.'));
+    stage.appendChild(makeInfoNote('JWT Offline:', uiText('Decodifica header y payload localmente sin enviar el token por red. No verifica firmas remotas.')));
     const ta = el('textarea', 'aero-input sm');
     ta.rows = 3;
     ta.style.width = '100%';
@@ -713,16 +715,16 @@
     const plainIn = el('textarea', 'aero-input sm');
     plainIn.rows = 3;
     plainIn.style.width = '100%';
-    plainIn.placeholder = 'Texto UTF-8…';
+    plainIn.placeholder = uiText('Texto UTF-8…');
     const b64In = el('textarea', 'aero-input sm');
     b64In.rows = 3;
     b64In.style.width = '100%';
     b64In.placeholder = 'Base64…';
 
     const bar = el('div', 'v-toolbar');
-    const btnEnc = el('button', 'btn small', 'Texto → Base64');
+    const btnEnc = el('button', 'btn small', uiText('Texto → Base64'));
     btnEnc.type = 'button';
-    const btnDec = el('button', 'btn small', 'Base64 → Texto');
+    const btnDec = el('button', 'btn small', uiText('Base64 → Texto'));
     btnDec.type = 'button';
     const fileIn = el('input');
     fileIn.type = 'file';
@@ -758,12 +760,12 @@
       out.textContent = arr.join('\n');
     };
     [1, 5, 10].forEach((n) => {
-      const b = el('button', 'btn small', 'Generar ' + n + ' UUID v4');
+      const b = el('button', 'btn small', uiText('Generar ') + n + ' UUID v4');
       b.type = 'button';
       b.onclick = () => gen(n);
       bar.appendChild(b);
     });
-    const btnCopy = el('button', 'pill-btn blue sm', 'Copiar');
+    const btnCopy = el('button', 'pill-btn blue sm', uiText('Copiar'));
     btnCopy.type = 'button';
     btnCopy.onclick = () => {
       if (navigator.clipboard && out.textContent) {
@@ -781,19 +783,19 @@
     inp.style.width = '100%';
     const desc = el('div', 'info-note');
     const nextList = el('pre', 'v-subpanel');
-    stage.append(makeLabeledInput('Expresión Cron (5 campos o @daily/@hourly)', inp), desc, nextList);
+    stage.append(makeLabeledInput(uiText('Expresión Cron (5 campos o @daily/@hourly)'), inp), desc, nextList);
 
     function update() {
       const res = humanizeCron(inp.value);
       desc.textContent = '';
       if (!res.valid) {
-        desc.append(el('b', '', '⚠ Inválida: '), el('span', '', res.error));
+        desc.append(el('b', '', uiText('⚠ Inválida: ')), el('span', '', res.error));
         nextList.textContent = '';
         return;
       }
       desc.append(el('b', '', 'Resumen: '), el('span', '', res.description + ' (' + res.normalized + ')'));
       const dates = nextCronDates(inp.value, 5);
-      nextList.textContent = 'Próximas ejecuciones (UTC):\n' + dates.map((d) => '• ' + d.toISOString()).join('\n');
+      nextList.textContent = uiText('Próximas ejecuciones (UTC):\n') + dates.map((d) => '• ' + d.toISOString()).join('\n');
     }
     inp.oninput = update;
     update();
@@ -812,12 +814,12 @@
       if (sz === 32) opt.selected = true;
       sizeSel.appendChild(opt);
     });
-    const btnFav = el('button', 'pill-btn green sm', '🖼 Generar favicon.png');
+    const btnFav = el('button', 'pill-btn green sm', uiText('🖼 Generar favicon.png'));
     btnFav.type = 'button';
     bar.append(
-      makeLabeledInput('Texto / Símbolo', fgIn),
-      makeLabeledInput('Fondo', bgIn),
-      makeLabeledInput('Tamaño Favicon', sizeSel),
+      makeLabeledInput(uiText('Texto / Símbolo'), fgIn),
+      makeLabeledInput(uiText('Fondo'), bgIn),
+      makeLabeledInput(uiText('Tamaño Favicon'), sizeSel),
       btnFav
     );
 
@@ -825,7 +827,7 @@
     const swatchesRow = el('div', 'v-toolbar');
     swatchesRow.style.marginTop = '8px';
     const favPreview = el('img');
-    favPreview.alt = 'Vista previa favicon PNG';
+    favPreview.alt = uiText('Vista previa favicon PNG');
     favPreview.style.width = '48px';
     favPreview.style.height = '48px';
     favPreview.style.borderRadius = '8px';
@@ -836,7 +838,7 @@
     function update() {
       const ev = evaluateWCAG(fgIn.value, bgIn.value);
       wcagBox.textContent = '';
-      const sample = el('div', '', 'Texto de muestra — Contraste ' + ev.ratioText + ' (' + ev.grade + ')');
+      const sample = el('div', '', uiText('Texto de muestra — Contraste ') + ev.ratioText + ' (' + ev.grade + ')');
       sample.style.background = ev.bg;
       sample.style.color = ev.fg;
       sample.style.padding = '10px 12px';
@@ -884,7 +886,7 @@
       if (root) {
         const rel = joinRelPath(ctx.dir, fname);
         await ToolsAPI.saveBinaryCopy(root, rel, pngBytes, 'favicon PNG generado localmente');
-        showToast('Favicon guardado en: ' + rel);
+        showToast(uiText('Favicon guardado en: ') + rel);
         if (ctx.refresh) ctx.refresh();
       } else {
         triggerDownloadBlob(new Blob([pngBytes], { type: 'image/png' }), fname);

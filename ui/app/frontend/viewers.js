@@ -12,6 +12,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   const modules = [];
   const editorBase = typeof document !== 'undefined' && document.currentScript?.src;
@@ -27,7 +29,7 @@
       style.onerror = script.onerror = () => {
         style.remove();
         editorLoad = null;
-        reject(new Error('No se pudo cargar Edición rápida.'));
+        reject(new Error(uiText('No se pudo cargar Edición rápida.')));
       };
       script.onload = () => resolve();
       style.onload = () => document.head.appendChild(script);
@@ -124,10 +126,10 @@
       }
       break;
     }
-    if (!res || !res.ok) throw new Error('No se pudo leer el archivo (HTTP ' + (res ? res.status : 0) + ')');
+    if (!res || !res.ok) throw new Error(uiText('No se pudo leer el archivo (HTTP ') + (res ? res.status : 0) + ')');
     if (ctx?.maxBytes && Number(res.headers.get('Content-Length')) > ctx.maxBytes) {
       await res.body?.cancel();
-      throw Error('El archivo supera el límite de Edición rápida.');
+      throw Error(uiText('El archivo supera el límite de Edición rápida.'));
     }
     return res.arrayBuffer();
   }
@@ -170,7 +172,7 @@
   function attachSlidePan(stage) {
     stage.tabIndex = 0;
     stage.setAttribute('role', 'region');
-    stage.setAttribute('aria-label', 'Diapositiva. Con zoom, arrastrá o usá las flechas para desplazarte.');
+    stage.setAttribute('aria-label', uiText('Diapositiva. Con zoom, arrastrá o usá las flechas para desplazarte.'));
     let drag;
     const overflow = () => stage.scrollWidth > stage.clientWidth + 1 || stage.scrollHeight > stage.clientHeight + 1;
     stage.addEventListener('pointermove', (ev) => {
@@ -717,7 +719,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = fileName || 'archivo';
+    a.download = fileName || uiText('archivo');
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -757,14 +759,14 @@
     const copyPath = makeSafeCopyRelPath(relPath, suffix, mime === 'application/pdf' ? '.pdf' : '');
     if (ctx && ctx.adapter && typeof ctx.adapter.saveBinary === 'function' && !ctx.standalone && ctx.puedeGuardar !== false) {
       const dataUrl = bytesToBase64(uint8Bytes, mime);
-      await ctx.adapter.saveBinary(ctx.root, copyPath, dataUrl, { note: note || 'copia nueva generada offline' });
-      if (ctx.notificar) ctx.notificar('Copia nueva guardada en ' + copyPath + ' (original intacto).');
+      await ctx.adapter.saveBinary(ctx.root, copyPath, dataUrl, { note: note || uiText('copia nueva generada offline') });
+      if (ctx.notificar) ctx.notificar(uiText('Copia nueva guardada en ') + copyPath + ' (original intacto).');
       if (ctx.onRefresh) ctx.onRefresh();
       return { saved: true, copyPath };
     }
     const baseName = copyPath.split('/').pop() || 'copia.pdf';
     downloadBlob(new Blob([uint8Bytes], { type: mime }), baseName);
-    if (ctx && ctx.notificar) ctx.notificar('Copia nueva descargada como ' + baseName + ' (original intacto).');
+    if (ctx && ctx.notificar) ctx.notificar(uiText('Copia nueva descargada como ') + baseName + ' (original intacto).');
     return { saved: false, copyPath: baseName };
   }
 
@@ -788,7 +790,7 @@
     if (ctx && ctx.adapter && typeof ctx.adapter.readText === 'function') {
       return ctx.adapter.readText(ctx.root, archivo.relPath);
     }
-    throw new Error('No se pudo leer el archivo de texto.');
+    throw new Error(uiText('No se pudo leer el archivo de texto.'));
   }
 
   // 2. TEXTO / CÓDIGO / MARKDOWN / JSON / YAML / XML / BIBTEX / CSV (H2-01, H2-04, Sprint D)
@@ -803,9 +805,9 @@
     const isBib = ext === '.bib';
     const isRmd = ext === '.rmd' || ext === '.qmd';
     const isCodeLike = kind === 'text' && CODE_HL_EXTS.has(ext);
-    const langLabel = (VC && typeof VC.formatLanguageLabel === 'function') ? VC.formatLanguageLabel(ext, archivo.name) : (ext ? ext.slice(1).toUpperCase() : 'Texto');
+    const langLabel = (VC && typeof VC.formatLanguageLabel === 'function') ? VC.formatLanguageLabel(ext, archivo.name) : (ext ? ext.slice(1).toUpperCase() : uiText('Texto'));
 
-    contenedor.textContent = 'Cargando...';
+    contenedor.textContent = uiText('Cargando...');
     const LARGE_LIMIT = (isAndroid || (global.innerWidth && global.innerWidth <= 760)) ? 500000 : 1500000;
     let partial = false;
     let fullText = o.prefetchedText != null ? String(o.prefetchedText) : null;
@@ -831,16 +833,16 @@
 
     const bar = el('div', { className: 'v-toolbar' });
     const langBadge = el('span', { className: 'v-lang-badge' }, langLabel);
-    const btnSearchToggle = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Buscar en archivo (Ctrl+F)' }, 'Buscar');
+    const btnSearchToggle = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Buscar en archivo (Ctrl+F)') }, uiText('Buscar'));
 
     let savedWrap = null;
     try { savedWrap = localStorage.getItem('fider_code_wrap_pref'); } catch {}
     let userToggledWrap = savedWrap !== null;
     let wrapLines = savedWrap !== null ? (savedWrap === '1') : !!(global.innerWidth && global.innerWidth <= 760);
-    const btnWrap = el('button', { className: 'pill-btn silver sm', type: 'button' }, wrapLines ? 'Ajuste: Sí' : 'Ajuste: No');
+    const btnWrap = el('button', { className: 'pill-btn silver sm', type: 'button' }, wrapLines ? uiText('Ajuste: Sí') : uiText('Ajuste: No'));
 
     let showLineNums = isCodeLike && text.length <= 250000;
-    const btnLines = isCodeLike ? el('button', { className: 'pill-btn sm ' + (showLineNums ? 'blue' : 'silver'), type: 'button', title: 'Mostrar números de línea' }, 'Líneas') : null;
+    const btnLines = isCodeLike ? el('button', { className: 'pill-btn sm ' + (showLineNums ? 'blue' : 'silver'), type: 'button', title: uiText('Mostrar números de línea') }, uiText('Líneas')) : null;
 
     const info = el('span', { className: 'muted-note' }, (o.detectedNotice ? (o.detectedNotice + ' · ') : '') + fmtSize(archivo.size || fullText.length));
     bar.append(langBadge, btnSearchToggle, btnWrap);
@@ -853,17 +855,17 @@
     let tableFitCtrls = [];
 
     if (kind === 'json') {
-      btnStructToggle = el('button', { className: 'pill-btn sm ' + (structuredMode ? 'blue' : 'silver'), type: 'button' }, structuredMode ? 'Vista: Árbol' : 'Vista: Código');
+      btnStructToggle = el('button', { className: 'pill-btn sm ' + (structuredMode ? 'blue' : 'silver'), type: 'button' }, structuredMode ? uiText('Vista: Árbol') : uiText('Vista: Código'));
       bar.append(btnStructToggle);
     } else if (isYAML || isXML || isBib) {
-      const sLbl = isBib ? 'Referencias' : 'Estructurada';
-      btnStructToggle = el('button', { className: 'pill-btn sm ' + (structuredMode ? 'blue' : 'silver'), type: 'button' }, structuredMode ? ('Vista: ' + sLbl) : 'Vista: Código');
+      const sLbl = isBib ? uiText('Referencias') : uiText('Estructurada');
+      btnStructToggle = el('button', { className: 'pill-btn sm ' + (structuredMode ? 'blue' : 'silver'), type: 'button' }, structuredMode ? (uiText('Vista: ') + sLbl) : uiText('Vista: Código'));
       bar.appendChild(btnStructToggle);
     } else if (kind === 'csv') {
-      btnTableFit = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Ajustar tabla');
+      btnTableFit = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Ajustar tabla'));
       bar.appendChild(btnTableFit);
     } else if (kind === 'markdown') {
-      btnMdToc = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Índice');
+      btnMdToc = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Índice'));
       bar.appendChild(btnMdToc);
     }
 
@@ -887,16 +889,16 @@
     // Barra de búsqueda interna en lectura
     const searchBar = el('div', { className: 'v-subpanel hidden' });
     const searchRow = el('div', { className: 'v-toolbar', style: { border: '0', padding: '0', background: 'transparent' } });
-    const searchInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Buscar…', enterKeyHint: 'search', style: { flex: '1', minWidth: '150px' } });
+    const searchInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: uiText('Buscar…'), enterKeyHint: 'search', style: { flex: '1', minWidth: '150px' } });
     const searchPrevBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑');
     const searchNextBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↓');
     const searchStat = el('span', { className: 'muted-note' });
-    const searchCloseBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar búsqueda' }, '×');
+    const searchCloseBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': uiText('Cerrar búsqueda') }, '×');
     searchRow.append(searchInp, searchPrevBtn, searchNextBtn, searchStat, searchCloseBtn);
     searchRow.classList.add('v-find');
-    searchInp.setAttribute('aria-label', 'Buscar en el archivo');
-    searchPrevBtn.setAttribute('aria-label', 'Anterior');
-    searchNextBtn.setAttribute('aria-label', 'Siguiente');
+    searchInp.setAttribute('aria-label', uiText('Buscar en el archivo'));
+    searchPrevBtn.setAttribute('aria-label', uiText('Anterior'));
+    searchNextBtn.setAttribute('aria-label', uiText('Siguiente'));
     searchStat.setAttribute('role', 'status');
     searchBar.appendChild(searchRow);
     let findTimer;
@@ -907,21 +909,21 @@
     if (largeWarn) {
       const tw = el('div', { className: 'v-fallback-text' });
       tw.append(
-        el('strong', { className: 'v-fallback-title' }, 'Archivo grande (' + fmtSize(archivo.size || fullText.length) + ')'),
-        el('span', { className: 'v-fallback-detail' }, 'Se muestran los primeros ' + fmtSize(LARGE_LIMIT) + ' para mantener fluidez en pantalla.')
+        el('strong', { className: 'v-fallback-title' }, uiText('Archivo grande (') + fmtSize(archivo.size || fullText.length) + ')'),
+        el('span', { className: 'v-fallback-detail' }, uiText('Se muestran los primeros ') + fmtSize(LARGE_LIMIT) + uiText(' para mantener fluidez en pantalla.'))
       );
-      const bLoadAll = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Cargar completo');
+      const bLoadAll = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Cargar completo'));
       bLoadAll.onclick = async () => {
         if (partial) {
           bLoadAll.disabled = true;
-          bLoadAll.textContent = 'Cargando…';
+          bLoadAll.textContent = uiText('Cargando…');
           try {
             fullText = await readTextWithFallback(archivo, ctx);
             if (!contenedor.isConnected) return;
             partial = false;
           } catch (err) {
             bLoadAll.disabled = false;
-            bLoadAll.textContent = 'Reintentar';
+            bLoadAll.textContent = uiText('Reintentar');
             ctx.notificar?.(err.message);
             return;
           }
@@ -986,13 +988,13 @@
           else if (typeof val === 'boolean') { cls = 'v-json-bool'; disp = String(val); }
           else if (val === null) { cls = 'v-json-null'; disp = 'null'; }
           const vSpan = el('span', { className: cls }, disp);
-          vSpan.title = 'Clic para copiar ruta ' + jsonPath;
+          vSpan.title = uiText('Clic para copiar ruta ') + jsonPath;
           vSpan.style.cursor = 'pointer';
           vSpan.onclick = () => {
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(jsonPath + ' = ' + disp).catch(() => {});
             }
-            if (ctx.notificar) ctx.notificar('Copiado: ' + jsonPath);
+            if (ctx.notificar) ctx.notificar(uiText('Copiado: ') + jsonPath);
           };
           row.appendChild(vSpan);
           return row;
@@ -1016,18 +1018,18 @@
         const box = el('div', { className: 'v-json-children' });
         childNodes.forEach((cn) => box.appendChild(cn));
         if (keys.length > 300) {
-          box.appendChild(el('div', { className: 'muted-note' }, '… ' + (keys.length - 300) + ' elementos adicionales omitidos en vista árbol (cambiá a Vista: Código para ver todo).'));
+          box.appendChild(el('div', { className: 'muted-note' }, '… ' + (keys.length - 300) + uiText(' elementos adicionales omitidos en vista árbol (cambiá a Vista: Código para ver todo).')));
         }
         det.appendChild(box);
         return det;
       }
       const rootNode = buildNode(data, null, pathPrefix || '$', 0);
       if (rootNode) container.appendChild(rootNode);
-      else container.appendChild(el('p', { className: 'muted-note' }, 'Sin coincidencias para el filtro.'));
+      else container.appendChild(el('p', { className: 'muted-note' }, uiText('Sin coincidencias para el filtro.')));
     }
 
     function renderStructuredJSONView(container, raw) {
-      const fInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Filtrar claves o valores…', style: { width: '100%', maxWidth: '300px', marginBottom: '8px' } });
+      const fInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: uiText('Filtrar claves o valores…'), style: { width: '100%', maxWidth: '300px', marginBottom: '8px' } });
       const treeBox = el('div', { className: 'v-json-tree' });
       if (isJSONL) {
         const rawLines = String(raw || '').replace(/\r\n/g, '\n').split('\n').filter((l) => l.trim().length > 0);
@@ -1039,13 +1041,13 @@
           pager.textContent = '';
           const totalPages = Math.max(1, Math.ceil(rawLines.length / PAGE));
           pg = Math.max(0, Math.min(totalPages - 1, pg));
-          const bP = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
-          const bN = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
+          const bP = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Anterior'));
+          const bN = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Siguiente ›'));
           bP.disabled = pg <= 0;
           bN.disabled = pg >= totalPages - 1;
           bP.onclick = () => { pg--; drawJSONL(); };
           bN.onclick = () => { pg++; drawJSONL(); };
-          pager.append(bP, el('span', { className: 'muted-note' }, 'Registros ' + (pg * PAGE + 1) + '–' + Math.min(rawLines.length, (pg + 1) * PAGE) + ' de ' + rawLines.length), bN);
+          pager.append(bP, el('span', { className: 'muted-note' }, uiText('Registros ') + (pg * PAGE + 1) + '–' + Math.min(rawLines.length, (pg + 1) * PAGE) + uiText(' de ') + rawLines.length), bN);
           const fLow = fInp.value.trim().toLowerCase();
           rawLines.slice(pg * PAGE, (pg + 1) * PAGE).forEach((ln, idx) => {
             const recNum = pg * PAGE + idx + 1;
@@ -1053,7 +1055,7 @@
               const obj = JSON.parse(ln);
               renderJsonTree(treeBox, obj, '$[' + recNum + ']', fLow);
             } catch (_) {
-              treeBox.appendChild(el('div', { className: 'aero-callout-red' }, 'Línea ' + recNum + ' inválida: ' + ln.slice(0, 120)));
+              treeBox.appendChild(el('div', { className: 'aero-callout-red' }, uiText('Línea ') + recNum + uiText(' inválida: ') + ln.slice(0, 120)));
             }
           });
         }
@@ -1066,11 +1068,11 @@
       let parsed;
       try {
         parsed = JSON.parse(raw);
-        info.textContent = 'JSON válido · ' + fmtSize(raw.length);
+        info.textContent = uiText('JSON válido · ') + fmtSize(raw.length);
       } catch (e) {
-        container.appendChild(el('div', { className: 'aero-callout-red', style: { marginBottom: '8px' } }, 'JSON inválido: ' + e.message));
+        container.appendChild(el('div', { className: 'aero-callout-red', style: { marginBottom: '8px' } }, uiText('JSON inválido: ') + e.message));
         container.appendChild(el('pre', { className: 'v-pre' }, raw));
-        info.textContent = 'JSON con error';
+        info.textContent = uiText('JSON con error');
         return;
       }
       function draw() {
@@ -1091,7 +1093,7 @@
       const doc = parser.parseFromString(raw, 'application/xml');
       const parseErr = doc.querySelector('parsererror');
       if (parseErr) {
-        container.appendChild(el('div', { className: 'aero-callout-red', style: { marginBottom: '8px' } }, 'Error XML: ' + (parseErr.textContent || '').slice(0, 240)));
+        container.appendChild(el('div', { className: 'aero-callout-red', style: { marginBottom: '8px' } }, uiText('Error XML: ') + (parseErr.textContent || '').slice(0, 240)));
       }
       function buildXmlNode(node, depth) {
         if (node.nodeType === 3) {
@@ -1149,7 +1151,7 @@
         box.appendChild(row);
       });
       if (items.length > 1500) {
-        box.appendChild(el('p', { className: 'muted-note' }, '… ' + (items.length - 1500) + ' líneas adicionales (cambiá a Vista: Código).'));
+        box.appendChild(el('p', { className: 'muted-note' }, '… ' + (items.length - 1500) + uiText(' líneas adicionales (cambiá a Vista: Código).')));
       }
       container.appendChild(box);
     }
@@ -1157,7 +1159,7 @@
     function renderBibTeXCards(container, raw) {
       const entries = (VC && typeof VC.parseBibTeX === 'function') ? VC.parseBibTeX(raw) : [];
       if (!entries.length) {
-        container.appendChild(el('p', { className: 'muted-note' }, 'No se detectaron referencias BibTeX (@article, @book, etc.).'));
+        container.appendChild(el('p', { className: 'muted-note' }, uiText('No se detectaron referencias BibTeX (@article, @book, etc.).')));
         container.appendChild(renderCodeWithOptionalLines(raw));
         return;
       }
@@ -1174,10 +1176,10 @@
         const venue = f.journal || f.booktitle || f.publisher || '';
         if (venue) card.appendChild(el('div', { className: 'muted-note' }, venue));
         const cite = (f.author ? f.author + ' ' : '') + (f.year ? '(' + f.year + '). ' : '') + (f.title || en.key) + (venue ? '. ' + venue : '') + '.';
-        const btnCopy = el('button', { className: 'pill-btn silver sm', type: 'button', style: { marginTop: '6px' } }, 'Copiar cita');
+        const btnCopy = el('button', { className: 'pill-btn silver sm', type: 'button', style: { marginTop: '6px' } }, uiText('Copiar cita'));
         btnCopy.onclick = () => {
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cite).catch(() => {});
-          if (ctx.notificar) ctx.notificar('Cita copiada.');
+          if (ctx.notificar) ctx.notificar(uiText('Cita copiada.'));
         };
         card.appendChild(btnCopy);
         list.appendChild(card);
@@ -1195,7 +1197,7 @@
           const split = VC.splitFrontmatter(raw);
           if (split.frontmatter) {
             const fmCard = el('div', { className: 'v-subpanel', style: { marginBottom: '12px' } });
-            fmCard.append(el('strong', {}, 'Metadatos (' + langLabel + ')'), el('pre', { className: 'v-pre', style: { minHeight: '0', marginTop: '6px' } }, split.frontmatter));
+            fmCard.append(el('strong', {}, uiText('Metadatos (') + langLabel + ')'), el('pre', { className: 'v-pre', style: { minHeight: '0', marginTop: '6px' } }, split.frontmatter));
             viewInner.appendChild(fmCard);
           }
           mdBody = split.body;
@@ -1205,11 +1207,11 @@
         // Construir TOC navegable desde h1..h4
         const heads = Array.from(viewInner.querySelectorAll('h1, h2, h3, h4'));
         if (!heads.length) {
-          mdTocPanel.appendChild(el('p', { className: 'muted-note' }, 'Sin encabezados para índice.'));
+          mdTocPanel.appendChild(el('p', { className: 'muted-note' }, uiText('Sin encabezados para índice.')));
         } else {
           heads.forEach((h, i) => {
             const lvl = Number(h.tagName.slice(1)) || 1;
-            const b = el('button', { className: 'v-side-item', type: 'button', style: { paddingLeft: ((lvl - 1) * 12 + 8) + 'px' } }, h.textContent || ('Sección ' + (i + 1)));
+            const b = el('button', { className: 'v-side-item', type: 'button', style: { paddingLeft: ((lvl - 1) * 12 + 8) + 'px' } }, h.textContent || (uiText('Sección ') + (i + 1)));
             b.onclick = () => h.scrollIntoView({ behavior: 'smooth', block: 'start' });
             mdTocPanel.appendChild(b);
           });
@@ -1227,10 +1229,10 @@
           const pre = el('pre', { className: 'v-pre' });
           try {
             pre.textContent = isJSONL ? raw : JSON.stringify(JSON.parse(raw), null, 2);
-            info.textContent = (isJSONL ? 'JSONL' : 'JSON válido') + ' · ' + fmtSize(raw.length);
+            info.textContent = (isJSONL ? 'JSONL' : uiText('JSON válido')) + ' · ' + fmtSize(raw.length);
           } catch (e) {
             pre.textContent = raw;
-            info.textContent = 'JSON con error: ' + e.message;
+            info.textContent = uiText('JSON con error: ') + e.message;
           }
           viewInner.appendChild(pre);
         }
@@ -1274,7 +1276,7 @@
         searchHitIdx = (searchHitIdx + dir + count) % count;
       }
       const hit = searchHits[searchHitIdx];
-      if (!hit) { searchStat.textContent = q ? 'Sin resultados' : ''; return; }
+      if (!hit) { searchStat.textContent = q ? uiText('Sin resultados') : ''; return; }
       if (!viewInner.contains(hit.node)) return runInFileSearch(0);
       const range = document.createRange();
       range.setStart(hit.node, hit.pos);
@@ -1290,7 +1292,7 @@
     function applyWrapState() {
       viewPane.classList.toggle('v-wrap-on', wrapLines);
       viewPane.classList.toggle('v-wrap-off', !wrapLines);
-      btnWrap.textContent = wrapLines ? 'Ajuste: Sí' : 'Ajuste: No';
+      btnWrap.textContent = wrapLines ? uiText('Ajuste: Sí') : uiText('Ajuste: No');
     }
 
     btnWrap.onclick = () => {
@@ -1310,8 +1312,8 @@
     if (btnStructToggle) {
       btnStructToggle.onclick = () => {
         structuredMode = !structuredMode;
-        const sLbl = isBib ? 'Referencias' : (kind === 'json' ? 'Árbol' : 'Estructurada');
-        btnStructToggle.textContent = structuredMode ? ('Vista: ' + sLbl) : 'Vista: Código';
+        const sLbl = isBib ? uiText('Referencias') : (kind === 'json' ? uiText('Árbol') : uiText('Estructurada'));
+        btnStructToggle.textContent = structuredMode ? (uiText('Vista: ') + sLbl) : uiText('Vista: Código');
         btnStructToggle.classList.toggle('blue', structuredMode);
         btnStructToggle.classList.toggle('silver', !structuredMode);
         renderPreview(text);
@@ -1501,7 +1503,7 @@
 
   function renderCSVTable(container, raw, sep, fitBtn) {
     const VC = global.FiderViewerCommon || null;
-    const filter = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Filtrar filas…', style: { width: '100%', maxWidth: '280px' } });
+    const filter = el('input', { type: 'search', className: 'aero-input sm', placeholder: uiText('Filtrar filas…'), style: { width: '100%', maxWidth: '280px' } });
     const statLbl = el('span', { className: 'muted-note' });
     const topBar = el('div', { className: 'v-toolbar', style: { marginBottom: '8px' } });
     topBar.append(filter, statLbl);
@@ -1540,7 +1542,7 @@
       const htr = el('tr');
       header.forEach((hc, cIdx) => {
         const arrow = sortCol === cIdx ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
-        const th = el('th', { className: 'v-xlsx-colhdr', title: 'Clic para ordenar' }, String(hc) + arrow);
+        const th = el('th', { className: 'v-xlsx-colhdr', title: uiText('Clic para ordenar') }, String(hc) + arrow);
         th.onclick = () => {
           if (sortCol === cIdx) {
             if (sortDir === 'asc') sortDir = 'desc';
@@ -1564,13 +1566,13 @@
       statLbl.textContent = filtered.length + ' / ' + bodyRows.length + ' filas · ' + header.length + ' col. (sep: ' + (sep === '\t' ? 'TAB' : sep) + ')';
       if (totalPages > 1) {
         pagerBar.classList.remove('hidden');
-        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
-        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
+        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Anterior'));
+        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Siguiente ›'));
         bPrev.disabled = pageIdx <= 0;
         bNext.disabled = pageIdx >= totalPages - 1;
         bPrev.onclick = () => { pageIdx--; draw(filter.value); };
         bNext.onclick = () => { pageIdx++; draw(filter.value); };
-        pagerBar.append(bPrev, el('span', { className: 'muted-note' }, 'Pág. ' + (pageIdx + 1) + ' / ' + totalPages), bNext);
+        pagerBar.append(bPrev, el('span', { className: 'muted-note' }, uiText('Pág. ') + (pageIdx + 1) + ' / ' + totalPages), bNext);
       }
       if (fitCtrl) fitCtrl.refit();
     }
@@ -1581,7 +1583,7 @@
       minScale: 0.56,
       onChange: (on) => {
         if (!fitBtn) return;
-        fitBtn.textContent = on ? 'Ajustar tabla' : 'Tabla 100 %';
+        fitBtn.textContent = on ? uiText('Ajustar tabla') : uiText('Tabla 100 %');
         fitBtn.className = 'pill-btn ' + (on ? 'blue' : 'silver') + ' sm';
       }
     });
@@ -1627,7 +1629,7 @@
 
   register({
     id: 'text',
-    nombre: 'Texto y código',
+    nombre: uiText('Texto y código'),
     extensiones: [
       '.txt', '.log', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.go', '.py',
       '.css', '.scss', '.less', '.sass', '.styl', '.pcss', '.xml', '.yml', '.yaml',
@@ -1703,12 +1705,12 @@
       const bd = el('div', { className: 'fider-picker-bd', role: 'dialog', 'aria-modal': 'true' });
       const modal = el('section', { className: 'fider-picker-modal' });
       const head = el('header', { className: 'fider-picker-head' });
-      const titleEl = el('span', {}, o.title || 'Elegir archivo');
-      const closeBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar' }, '×');
+      const titleEl = el('span', {}, o.title || uiText('Elegir archivo'));
+      const closeBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': uiText('Cerrar') }, '×');
       head.append(titleEl, closeBtn);
 
       const nav = el('div', { className: 'fider-picker-nav' });
-      const upBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑ Subir');
+      const upBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('↑ Subir'));
       const pathLbl = el('span', { className: 'fider-picker-path' }, '/');
       nav.append(upBtn, pathLbl);
 
@@ -1721,8 +1723,8 @@
         placeholder: 'O escribir ruta relativa…',
         value: o.fallbackDefault || ''
       });
-      const manualOk = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Usar ruta');
-      const cancelBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Cancelar');
+      const manualOk = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Usar ruta'));
+      const cancelBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Cancelar'));
       manualRow.append(manualInp, manualOk, cancelBtn);
       foot.appendChild(manualRow);
 
@@ -1748,9 +1750,9 @@
       }
 
       async function load() {
-        pathLbl.textContent = curDir ? ('/ ' + curDir) : '/ (carpeta raíz)';
+        pathLbl.textContent = curDir ? ('/ ' + curDir) : uiText('/ (carpeta raíz)');
         upBtn.disabled = !curDir;
-        listEl.textContent = 'Cargando…';
+        listEl.textContent = uiText('Cargando…');
         try {
           const res = await adapter.list(root, { dir: curDir, sortBy: 'name', limit: 300 });
           const items = (res && res.entries) || [];
@@ -1774,10 +1776,10 @@
             listEl.appendChild(b);
           });
           if (!dirs.length && !files.length) {
-            listEl.appendChild(el('p', { className: 'muted-note', style: { padding: '14px' } }, o.emptyHint || 'No hay archivos compatibles en esta carpeta.'));
+            listEl.appendChild(el('p', { className: 'muted-note', style: { padding: '14px' } }, o.emptyHint || uiText('No hay archivos compatibles en esta carpeta.')));
           }
         } catch (err) {
-          listEl.textContent = 'Error listando carpeta: ' + err.message;
+          listEl.textContent = uiText('Error listando carpeta: ') + err.message;
         }
       }
 
@@ -1803,14 +1805,14 @@
       const bd = el('div', { className: 'fider-picker-bd', role: 'dialog', 'aria-modal': 'true' });
       const modal = el('section', { className: 'fider-picker-modal' });
       const head = el('header', { className: 'fider-picker-head' });
-      head.append(el('span', {}, o.title || 'Elegir carpeta de destino'));
-      const closeBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar' }, '×');
+      head.append(el('span', {}, o.title || uiText('Elegir carpeta de destino')));
+      const closeBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': uiText('Cerrar') }, '×');
       head.appendChild(closeBtn);
 
       const nav = el('div', { className: 'fider-picker-nav' });
-      const upBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑ Subir');
+      const upBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('↑ Subir'));
       const pathLbl = el('span', { className: 'fider-picker-path' }, '/');
-      const newDirBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '＋ Carpeta');
+      const newDirBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('＋ Carpeta'));
       nav.append(upBtn, pathLbl, newDirBtn);
 
       const listEl = el('div', { className: 'fider-picker-list' });
@@ -1819,11 +1821,11 @@
       const nameInp = el('input', {
         className: 'fider-picker-input',
         type: 'text',
-        placeholder: 'Nombre final del archivo o carpeta',
+        placeholder: uiText('Nombre final del archivo o carpeta'),
         value: o.defaultFileName || ''
       });
-      const okBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, o.confirmLabel || 'Confirmar');
-      const cancelBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Cancelar');
+      const okBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, o.confirmLabel || uiText('Confirmar'));
+      const cancelBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Cancelar'));
       nameRow.append(nameInp, okBtn, cancelBtn);
       foot.appendChild(nameRow);
 
@@ -1849,9 +1851,9 @@
       }
 
       async function load() {
-        pathLbl.textContent = curDir ? ('/ ' + curDir) : '/ (carpeta raíz)';
+        pathLbl.textContent = curDir ? ('/ ' + curDir) : uiText('/ (carpeta raíz)');
         upBtn.disabled = !curDir;
-        listEl.textContent = 'Cargando…';
+        listEl.textContent = uiText('Cargando…');
         try {
           const res = await adapter.list(root, { dir: curDir, sortBy: 'name', limit: 300 });
           const dirs = ((res && res.entries) || []).filter((e) => e.isDir);
@@ -1862,10 +1864,10 @@
             listEl.appendChild(b);
           });
           if (!dirs.length) {
-            listEl.appendChild(el('p', { className: 'muted-note', style: { padding: '14px' } }, 'No hay subcarpetas acá. Podés guardar en esta carpeta o crear una nueva.'));
+            listEl.appendChild(el('p', { className: 'muted-note', style: { padding: '14px' } }, uiText('No hay subcarpetas acá. Podés guardar en esta carpeta o crear una nueva.')));
           }
         } catch (err) {
-          listEl.textContent = 'Error listando carpeta: ' + err.message;
+          listEl.textContent = uiText('Error listando carpeta: ') + err.message;
         }
       }
 
@@ -1877,8 +1879,8 @@
 
       newDirBtn.onclick = async () => {
         const nm = (global.FiderShell && typeof global.FiderShell.promptDialog === 'function')
-          ? await global.FiderShell.promptDialog('Nueva carpeta', 'Nombre de la carpeta:', 'Nueva carpeta')
-          : global.prompt('Nombre de la carpeta:', 'Nueva carpeta');
+          ? await global.FiderShell.promptDialog(uiText('Nueva carpeta'), uiText('Nombre de la carpeta:'), uiText('Nueva carpeta'))
+          : global.prompt(uiText('Nombre de la carpeta:'), uiText('Nueva carpeta'));
         if (!nm || !nm.trim()) return;
         try {
           const rel = curDir ? (curDir + '/' + nm.trim()) : nm.trim();
@@ -1919,7 +1921,7 @@
     const timer = setTimeout(() => {
       if (!body.isConnected || context.signal?.aborted || body.innerText.trim()) return;
       body.parentElement.appendChild(status);
-      status.textContent = 'Abriendo archivo…';
+      status.textContent = uiText('Abriendo archivo…');
     }, 400);
     const clear = () => { clearTimeout(timer); status.remove(); };
     context.signal?.addEventListener('abort', clear, { once: true });
@@ -1933,13 +1935,13 @@
 
   function showOpenError(body, err, retry) {
     const panel = el('div', { className: 'v-open-error' });
-    const title = el('strong', { role: 'alert' }, 'No se pudo abrir el archivo');
-    const button = el('button', { type: 'button', className: 'pill-btn blue' }, 'Reintentar');
+    const title = el('strong', { role: 'alert' }, uiText('No se pudo abrir el archivo'));
+    const button = el('button', { type: 'button', className: 'pill-btn blue' }, uiText('Reintentar'));
     button.onclick = retry;
-    panel.append(title, el('span', {}, 'Comprobá que el archivo siga disponible y tengas permiso para leerlo.'), button);
+    panel.append(title, el('span', {}, uiText('Comprobá que el archivo siga disponible y tengas permiso para leerlo.')), button);
     if (err?.message) {
       const details = el('details', {});
-      details.append(el('summary', {}, 'Detalles'), el('p', {}, err.message));
+      details.append(el('summary', {}, uiText('Detalles')), el('p', {}, err.message));
       panel.append(details);
     }
     body.replaceChildren(panel);
@@ -1948,7 +1950,7 @@
   function readerControls(...items) {
     const row = el('div', {
       className: 'v-toolbar v-toolbar-pinned v-reader-controls',
-      role: 'group', 'aria-label': 'Controles de lectura'
+      role: 'group', 'aria-label': uiText('Controles de lectura')
     });
     for (const item of items.filter(Boolean)) {
       if (item.title && item.tagName === 'BUTTON' && !item.hasAttribute('aria-label') && item.textContent.length <= 2) {
@@ -2083,10 +2085,10 @@
   }
 
   function createFontScaleControl(onChange) {
-    const wrap = el('div', { className: 'c2r-font-ctrl', role: 'group', 'aria-label': 'Tamaño de letra' });
-    const bDec = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Achicar letra', 'aria-label': 'Achicar letra' }, 'A−');
-    const lbl = el('span', { className: 'c2r-font-lbl muted-note', title: 'Restablecer tamaño (100 %)' }, getReaderFontScale() + '%');
-    const bInc = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Agrandar letra', 'aria-label': 'Agrandar letra' }, 'A+');
+    const wrap = el('div', { className: 'c2r-font-ctrl', role: 'group', 'aria-label': uiText('Tamaño de letra') });
+    const bDec = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Achicar letra'), 'aria-label': uiText('Achicar letra') }, 'A−');
+    const lbl = el('span', { className: 'c2r-font-lbl muted-note', title: uiText('Restablecer tamaño (100 %)') }, getReaderFontScale() + '%');
+    const bInc = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Agrandar letra'), 'aria-label': uiText('Agrandar letra') }, 'A+');
     lbl.style.cursor = 'pointer';
     function sync(val) {
       const s = clampReaderFontScale(val != null ? val : getReaderFontScale());
@@ -2137,11 +2139,11 @@
     if (TEXT_SIZE_VIEWER_IDS.has(viewerId)) {
       const targetFont = fontSlot || fallbackHost;
       targetFont.appendChild(el('div', { className: 'c2r-gear-sep' }));
-      targetFont.appendChild(el('div', { className: 'c2r-gear-heading' }, 'Tamaño de letra'));
+      targetFont.appendChild(el('div', { className: 'c2r-gear-heading' }, uiText('Tamaño de letra')));
       const row = el('div', { className: 'c2r-gear-font-row' });
-      const bDec = el('button', { type: 'button', 'aria-label': 'Achicar letra' }, 'A−');
-      const bRst = el('button', { type: 'button', title: 'Restablecer a 100 %', style: { flex: '1' } }, getReaderFontScale() + '%');
-      const bInc = el('button', { type: 'button', 'aria-label': 'Agrandar letra' }, 'A+');
+      const bDec = el('button', { type: 'button', 'aria-label': uiText('Achicar letra') }, 'A−');
+      const bRst = el('button', { type: 'button', title: uiText('Restablecer a 100 %'), style: { flex: '1' } }, getReaderFontScale() + '%');
+      const bInc = el('button', { type: 'button', 'aria-label': uiText('Agrandar letra') }, 'A+');
       const updateLbl = () => { bRst.textContent = getReaderFontScale() + '%'; };
       bDec.onclick = (ev) => { ev.stopPropagation(); setReaderFontScale(getReaderFontScale() - 15); updateLbl(); };
       bInc.onclick = (ev) => { ev.stopPropagation(); setReaderFontScale(getReaderFontScale() + 15); updateLbl(); };
@@ -2167,7 +2169,7 @@
 
     if (editorBase && ctx?.onQuickSave && !ctx.standalone && archivo.editable && archivo.version &&
         archivo.size <= 1048576 && quickFormats.test(ext.slice(1)) && payload.root) {
-      addTool('✎ Edición rápida', async () => {
+      addTool(uiText('✎ Edición rápida'), async () => {
         try {
           await loadQuickEditor();
           if (toolList.isConnected) await global.FiderQuickEdit.open(archivo, ctx);
@@ -2175,43 +2177,43 @@
       });
     }
     if (o.includeSendTo !== false && sendTo && typeof sendTo.openMenu === 'function' && payload.root) {
-      addTool('↗ Enviar a…', () => sendTo.openMenu(payload));
+      addTool(uiText('↗ Enviar a…'), () => sendTo.openMenu(payload));
     }
     if (suite && payload.root) {
       if (ext === '.c2renc' && typeof suite.openEncryptor === 'function') {
-        addTool('🔓 Abrir copia cifrada', () => suite.openEncryptor({ payload, root: payload.root }));
+        addTool(uiText('🔓 Abrir copia cifrada'), () => suite.openEncryptor({ payload, root: payload.root }));
       }
       if ((viewerId === 'image' || mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(archivo.name || '')) && typeof suite.openRedactor === 'function') {
-        addTool('🖍️ Tapar datos (EXIF)', () => suite.openRedactor({ payload, root: payload.root }));
+        addTool(uiText('🖍️ Tapar datos (EXIF)'), () => suite.openRedactor({ payload, root: payload.root }));
       }
       if ((viewerId === 'video' || ext === '.srt' || ext === '.vtt') && typeof suite.openSubtitleEditor === 'function') {
-        addTool('💬 Editor de subtítulos', () => suite.openSubtitleEditor({ payload, root: payload.root }));
+        addTool(uiText('💬 Editor de subtítulos'), () => suite.openSubtitleEditor({ payload, root: payload.root }));
       }
       if (typeof suite.openTagsManager === 'function' && !(ctx && ctx.standalone)) {
-        addTool('★ Etiquetas y favoritos', () => suite.openTagsManager({ root: payload.root, dir: parentDir(payload.relPath), entry: archivo }));
+        addTool(uiText('★ Etiquetas y favoritos'), () => suite.openTagsManager({ root: payload.root, dir: parentDir(payload.relPath), entry: archivo }));
       }
       if (typeof suite.openDuplicates === 'function' && !(ctx && ctx.standalone)) {
-        addTool('🔍 Buscar duplicados', () => suite.openDuplicates({ root: payload.root, dir: parentDir(payload.relPath) }));
+        addTool(uiText('🔍 Buscar duplicados'), () => suite.openDuplicates({ root: payload.root, dir: parentDir(payload.relPath) }));
       }
     }
     if (o.downloadUrl) {
-      addTool('↓ Guardar / Descargar', () => {
+      addTool(uiText('↓ Guardar / Descargar'), () => {
         const a = document.createElement('a');
         a.href = o.downloadUrl;
-        a.download = archivo.name || 'archivo';
+        a.download = archivo.name || uiText('archivo');
         document.body.appendChild(a);
         a.click();
         a.remove();
       });
     }
     if (o.includeExternal !== false && VC && typeof VC.canOpenExternal === 'function' && VC.canOpenExternal(ctx, archivo)) {
-      addTool('↗ Abrir con app externa', () => VC.openExternalAction(ctx, archivo));
+      addTool(uiText('↗ Abrir con app externa'), () => VC.openExternalAction(ctx, archivo));
     }
 
     if (toolList.children.length > 0) {
       const targetTools = toolsSlot || fallbackHost;
       targetTools.appendChild(el('div', { className: 'c2r-gear-sep' }));
-      targetTools.appendChild(el('div', { className: 'c2r-gear-heading' }, 'Herramientas del archivo'));
+      targetTools.appendChild(el('div', { className: 'c2r-gear-heading' }, uiText('Herramientas del archivo')));
       targetTools.appendChild(toolList);
     }
 

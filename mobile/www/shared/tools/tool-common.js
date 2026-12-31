@@ -1,4 +1,6 @@
 'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 /* Utilidades comunes de tools-suite: constantes FIDERENC, base64, bus FiderSendTo, ToolsAPI y overlay DOM. */
 (function (global) {
   'use strict';
@@ -18,7 +20,7 @@
   function getWebCrypto() {
     const c = (global && global.crypto) || (typeof crypto !== 'undefined' ? crypto : null);
     if (!c || !c.subtle || typeof c.getRandomValues !== 'function') {
-      throw new Error('Web Crypto API no disponible en este entorno.');
+      throw new Error(uiText('Web Crypto API no disponible en este entorno.'));
     }
     return c;
   }
@@ -103,7 +105,7 @@
     const cleaned = String(b64 || '').replace(/\s+/g, '');
     if (cleaned.length === 0) return new Uint8Array(0);
     if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned) || cleaned.length % 4 !== 0) {
-      throw new Error('Cadena Base64 inválida.');
+      throw new Error(uiText('Cadena Base64 inválida.'));
     }
     if (typeof Buffer !== 'undefined' && typeof Buffer.from === 'function') {
       const buf = Buffer.from(cleaned, 'base64');
@@ -131,7 +133,7 @@
     const pad = s.length % 4;
     if (pad === 2) s += '==';
     else if (pad === 3) s += '=';
-    else if (pad === 1) throw new Error('Segmento Base64URL inválido.');
+    else if (pad === 1) throw new Error(uiText('Segmento Base64URL inválido.'));
     return decodeBase64UTF8(s);
   }
 
@@ -166,7 +168,7 @@
 
     function registerTarget(def) {
       if (!def || !def.id || typeof def.handler !== 'function') {
-        throw new Error('Target de FiderSendTo inválido (requiere id y handler).');
+        throw new Error(uiText('Target de FiderSendTo inválido (requiere id y handler).'));
       }
       targets.set(String(def.id), {
         id: String(def.id),
@@ -209,10 +211,10 @@
         const cfg = global.__FIDER_ENGINE__ || null;
         const headers = cfg && cfg.token ? { [cfg.tokenHeader || 'X-Fider-Token']: cfg.token } : undefined;
         const res = await fetch(global.FiderAdapter.fileURL(p.root, p.relPath, false), headers ? { headers } : undefined);
-        if (!res.ok) throw new Error('No se pudo leer el archivo origen (HTTP ' + res.status + ')');
+        if (!res.ok) throw new Error(uiText('No se pudo leer el archivo origen (HTTP ') + res.status + ')');
         return new Uint8Array(await res.arrayBuffer());
       }
-      throw new Error('Payload sin datos (se requiere blob, bytes, text o root+relPath).');
+      throw new Error(uiText('Payload sin datos (se requiere blob, bytes, text o root+relPath).'));
     }
 
     async function ensureBlob(payload) {
@@ -231,7 +233,7 @@
 
     async function send(targetId, payload) {
       const t = targets.get(String(targetId));
-      if (!t) throw new Error('Destino "Enviar a..." no encontrado: ' + targetId);
+      if (!t) throw new Error(uiText('Destino "Enviar a..." no encontrado: ') + targetId);
       const enriched = Object.assign({}, payload || {});
       if (!enriched.name && enriched.relPath) enriched.name = baseOfRel(enriched.relPath);
       const result = await t.handler(enriched);
@@ -245,14 +247,14 @@
       const wrap = document.createElement('div');
       wrap.className = 'v-subpanel';
       wrap.setAttribute('role', 'menu');
-      wrap.setAttribute('aria-label', 'Enviar a otra herramienta');
+      wrap.setAttribute('aria-label', uiText('Enviar a otra herramienta'));
 
       const title = document.createElement('div');
       title.className = 'info-note';
       const b = document.createElement('b');
-      b.textContent = 'Enviar a…';
+      b.textContent = uiText('Enviar a…');
       const span = document.createElement('span');
-      span.textContent = 'Elegí una herramienta para continuar sin descargar ni volver a subir (' + sanitizeFilename((payload && payload.name) || 'archivo') + ').';
+      span.textContent = uiText('Elegí una herramienta para continuar sin descargar ni volver a subir (') + sanitizeFilename((payload && payload.name) || uiText('archivo')) + ').';
       title.append(b, span);
       wrap.appendChild(title);
 
@@ -261,7 +263,7 @@
       if (list.length === 0) {
         const empty = document.createElement('span');
         empty.className = 'muted-note';
-        empty.textContent = 'No hay destinos compatibles para este archivo.';
+        empty.textContent = uiText('No hay destinos compatibles para este archivo.');
         bar.appendChild(empty);
       } else {
         list.forEach((t) => {
@@ -282,7 +284,7 @@
         container.textContent = '';
         container.appendChild(wrap);
       } else {
-        openOverlayModal('Enviar a…', (body) => body.appendChild(wrap));
+        openOverlayModal(uiText('Enviar a…'), (body) => body.appendChild(wrap));
       }
       return wrap;
     }
@@ -405,11 +407,11 @@
     async saveBinaryCopy(root, relPath, bytes, note) {
       const b64 = bytesToBase64(bytes);
       if (global.FiderAdapter && typeof global.FiderAdapter.saveBinary === 'function') {
-        return global.FiderAdapter.saveBinary(root, relPath, b64, { note: note || 'copia generada por Fider' });
+        return global.FiderAdapter.saveBinary(root, relPath, b64, { note: note || uiText('copia generada por Fider') });
       }
       return localFetch('/api/explorer/save-binary', {
         method: 'POST',
-        body: { root, relPath, dataBase64: b64, note: note || 'copia generada por Fider' }
+        body: { root, relPath, dataBase64: b64, note: note || uiText('copia generada por Fider') }
       });
     },
     async saveTextWithBackup(root, relPath, content, opts) {
@@ -425,7 +427,7 @@
           content,
           expectedVersion: o.expectedVersion || '',
           keepConflictCopy: !!o.keepConflictCopy,
-          note: o.note || 'edición desde Fider'
+          note: o.note || uiText('edición desde Fider')
         }
       });
     },
@@ -535,11 +537,11 @@
     const titles = el('div', 'ex-viewer-titles');
     titles.append(
       el('strong', '', titleText),
-      el('div', 'ex-viewer-sub', '100% local · sin internet · tus originales protegidos')
+      el('div', 'ex-viewer-sub', uiText('100% local · sin internet · tus originales protegidos'))
     );
     meta.appendChild(titles);
 
-    const closeBtn = el('button', 'btn small ex-viewer-close-btn', '✕ Cerrar');
+    const closeBtn = el('button', 'btn small ex-viewer-close-btn', uiText('✕ Cerrar'));
     closeBtn.type = 'button';
     const close = () => {
       if (overlay._cleanup) {

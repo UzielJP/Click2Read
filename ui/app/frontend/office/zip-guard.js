@@ -4,6 +4,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   const EOCD_SIG = 0x06054b50;
   const CD_SIG = 0x02014b50;
@@ -64,13 +66,13 @@
       ? input
       : (input instanceof ArrayBuffer ? new Uint8Array(input) : null);
     if (!bytes || bytes.byteLength < 22) {
-      throw new ZipBombError('El archivo no contiene una estructura ZIP válida.', 'invalid_zip');
+      throw new ZipBombError(uiText('El archivo no contiene una estructura ZIP válida.'), 'invalid_zip');
     }
 
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const localSig = view.getUint32(0, true);
     if (localSig !== LOCAL_SIG && localSig !== EOCD_SIG) {
-      throw new ZipBombError('Firma ZIP inválida (no comienza con PK).', 'invalid_zip');
+      throw new ZipBombError(uiText('Firma ZIP inválida (no comienza con PK).'), 'invalid_zip');
     }
 
     const limits = Object.assign(
@@ -91,7 +93,7 @@
       }
     }
     if (eocdOff < 0) {
-      throw new ZipBombError('No se encontró el directorio central ZIP (archivo corrupto o truncado).', 'invalid_zip');
+      throw new ZipBombError(uiText('No se encontró el directorio central ZIP (archivo corrupto o truncado).'), 'invalid_zip');
     }
 
     const totalEntries = view.getUint16(eocdOff + 10, true);
@@ -99,17 +101,17 @@
     const cdOffset = view.getUint32(eocdOff + 16, true);
 
     if (totalEntries === 0xffff || cdSize === ZIP64_MAGIC || cdOffset === ZIP64_MAGIC) {
-      throw new ZipBombError('Archivo ZIP64 rechazado por seguridad (excede límites del lector ligero).', 'zip64_blocked');
+      throw new ZipBombError(uiText('Archivo ZIP64 rechazado por seguridad (excede límites del lector ligero).'), 'zip64_blocked');
     }
     if (totalEntries > limits.maxEntries) {
       throw new ZipBombError(
-        `El archivo contiene demasiadas entradas internas (${totalEntries} > ${limits.maxEntries}).`,
+        `${uiText("El archivo contiene demasiadas entradas internas (")}${totalEntries} > ${limits.maxEntries}).`,
         'too_many_entries',
         { entryCount: totalEntries }
       );
     }
     if (cdOffset + cdSize > bytes.byteLength) {
-      throw new ZipBombError('Directorio central ZIP fuera de los límites del archivo.', 'invalid_zip');
+      throw new ZipBombError(uiText('Directorio central ZIP fuera de los límites del archivo.'), 'invalid_zip');
     }
 
     let pos = cdOffset;
@@ -122,13 +124,13 @@
     while (pos < cdOffset + cdSize) {
       if (seen >= limits.maxEntries) {
         throw new ZipBombError(
-          `El archivo contiene más entradas internas que las permitidas (${seen + 1} > ${limits.maxEntries}).`,
+          `${uiText("El archivo contiene más entradas internas que las permitidas (")}${seen + 1} > ${limits.maxEntries}).`,
           'too_many_entries',
           { entryCount: seen + 1 }
         );
       }
       if (pos + 46 > bytes.byteLength || view.getUint32(pos, true) !== CD_SIG) {
-        throw new ZipBombError('Entrada corrupta en el directorio central ZIP.', 'invalid_zip');
+        throw new ZipBombError(uiText('Entrada corrupta en el directorio central ZIP.'), 'invalid_zip');
       }
       const flags = view.getUint16(pos + 8, true);
       const compSize = view.getUint32(pos + 20, true);
@@ -138,20 +140,20 @@
       const commentLen = view.getUint16(pos + 32, true);
 
       if (pos + 46 + nameLen > bytes.byteLength) {
-        throw new ZipBombError('Nombre de entrada ZIP truncado.', 'invalid_zip');
+        throw new ZipBombError(uiText('Nombre de entrada ZIP truncado.'), 'invalid_zip');
       }
       if (compSize === ZIP64_MAGIC || uncompSize === ZIP64_MAGIC) {
-        throw new ZipBombError('Entrada ZIP64 rechazada por seguridad.', 'zip64_blocked');
+        throw new ZipBombError(uiText('Entrada ZIP64 rechazada por seguridad.'), 'zip64_blocked');
       }
 
       const name = decodeEntryName(bytes, pos + 46, nameLen, (flags & 0x0800) !== 0);
       if (isUnsafeEntryName(name)) {
-        throw new ZipBombError('Ruta interna insegura detectada en el paquete ZIP: ' + name, 'unsafe_entry');
+        throw new ZipBombError(uiText('Ruta interna insegura detectada en el paquete ZIP: ') + name, 'unsafe_entry');
       }
 
       if (uncompSize > limits.maxSingleEntryBytes) {
         throw new ZipBombError(
-          `Una entrada interna supera el tamaño máximo seguro (${(uncompSize / 1048576).toFixed(1)} MB > ${(limits.maxSingleEntryBytes / 1048576).toFixed(0)} MB): ${name}`,
+          `${uiText("Una entrada interna supera el tamaño máximo seguro (")}${(uncompSize / 1048576).toFixed(1)} MB > ${(limits.maxSingleEntryBytes / 1048576).toFixed(0)} MB): ${name}`,
           'entry_too_large',
           { name, uncompSize }
         );
@@ -162,7 +164,7 @@
 
       if (totalUncompressed > limits.maxTotalUncompressedBytes) {
         throw new ZipBombError(
-          `Posible bomba ZIP bloqueada: tamaño descomprimido acumulado (${(totalUncompressed / 1048576).toFixed(1)} MB) supera el límite seguro de ${(limits.maxTotalUncompressedBytes / 1048576).toFixed(0)} MB.`,
+          `${uiText("Posible bomba ZIP bloqueada: tamaño descomprimido acumulado (")}${(totalUncompressed / 1048576).toFixed(1)}${uiText(" MB) supera el límite seguro de ")}${(limits.maxTotalUncompressedBytes / 1048576).toFixed(0)} MB.`,
           'total_too_large',
           { totalCompressed, totalUncompressed }
         );
@@ -173,7 +175,7 @@
         if (ratio > maxRatio) maxRatio = ratio;
         if (uncompSize >= limits.ratioCheckMinUncompressedBytes && ratio > limits.maxCompressionRatio) {
           throw new ZipBombError(
-            `Posible bomba ZIP bloqueada: ratio de compresión extremo (${ratio.toFixed(0)}× > ${limits.maxCompressionRatio}×) en ${name}.`,
+            `${uiText("Posible bomba ZIP bloqueada: ratio de compresión extremo (")}${ratio.toFixed(0)}× > ${limits.maxCompressionRatio}${uiText("×) en ")}${name}.`,
             'ratio_exceeded',
             { name, compSize, uncompSize, ratio }
           );

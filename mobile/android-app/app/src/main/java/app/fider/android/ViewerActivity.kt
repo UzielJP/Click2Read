@@ -254,6 +254,9 @@ class ViewerActivity : AppCompatActivity() {
 
     private inner class ViewerNativeBridge {
         @JavascriptInterface
+        fun getLanguage(): String = FiderPrefs.getLanguage(this@ViewerActivity)
+
+        @JavascriptInterface
         fun getEngineConfig(): String {
             return buildEngineConfigJson(engineService?.getEndpoint()).toString()
         }

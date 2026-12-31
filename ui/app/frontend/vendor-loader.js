@@ -4,6 +4,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   // Polyfill para WebViews de Android 10–13 donde Promise.withResolvers aún no existe.
   if (typeof Promise.withResolvers !== 'function') {
@@ -54,7 +56,7 @@
       s.onload = () => resolve();
       s.onerror = () => {
         delete inflight[src];
-        reject(new Error('No se pudo cargar el módulo local ' + fileName));
+        reject(new Error(uiText('No se pudo cargar el módulo local ') + fileName));
       };
       document.head.appendChild(s);
     });
@@ -66,7 +68,7 @@
       await loadScriptOnce('pdf.min.js');
     }
     const lib = global.pdfjsLib;
-    if (!lib) throw new Error('PDF.js no se inicializó correctamente.');
+    if (!lib) throw new Error(uiText('PDF.js no se inicializó correctamente.'));
     if (lib.GlobalWorkerOptions) {
       if (isCrossOriginVendor()) {
         if (!pdfBlobWorkerUrl) {
@@ -88,7 +90,7 @@
       await loadScriptOnce('pdf-lib.min.js');
     }
     if (!global.PDFLib || !global.PDFLib.PDFDocument) {
-      throw new Error('pdf-lib no se inicializó correctamente.');
+      throw new Error(uiText('pdf-lib no se inicializó correctamente.'));
     }
     return global.PDFLib;
   }
@@ -98,7 +100,7 @@
       await loadScriptOnce('jszip.min.js');
     }
     if (!global.JSZip) {
-      throw new Error('JSZip no se inicializó correctamente.');
+      throw new Error(uiText('JSZip no se inicializó correctamente.'));
     }
     return global.JSZip;
   }
@@ -109,7 +111,7 @@
       await loadScriptOnce('docx-preview.min.js');
     }
     if (!global.docx || typeof global.docx.renderAsync !== 'function') {
-      throw new Error('docx-preview no se inicializó correctamente.');
+      throw new Error(uiText('docx-preview no se inicializó correctamente.'));
     }
     return global.docx;
   }
@@ -119,7 +121,7 @@
       await loadScriptOnce('xlsx.full.min.js');
     }
     if (!global.XLSX || typeof global.XLSX.read !== 'function') {
-      throw new Error('SheetJS no se inicializó correctamente.');
+      throw new Error(uiText('SheetJS no se inicializó correctamente.'));
     }
     return global.XLSX;
   }
@@ -133,7 +135,7 @@
       await loadScriptOnce('PptxViewJS.min.js');
     }
     if (!global.PptxViewJS || typeof global.PptxViewJS.PPTXViewer !== 'function') {
-      throw new Error('PptxViewJS no se inicializó correctamente.');
+      throw new Error(uiText('PptxViewJS no se inicializó correctamente.'));
     }
     return global.PptxViewJS;
   }
@@ -144,7 +146,7 @@
       await loadScriptOnce('epub.min.js');
     }
     if (typeof global.ePub !== 'function') {
-      throw new Error('epub.js no se inicializó correctamente.');
+      throw new Error(uiText('epub.js no se inicializó correctamente.'));
     }
     return global.ePub;
   }
@@ -189,7 +191,7 @@
         await loadScriptOnce('three.min.js');
       }
       if (!global.THREE) {
-        throw new Error('Three.js no se inicializó correctamente.');
+        throw new Error(uiText('Three.js no se inicializó correctamente.'));
       }
       await Promise.all([
         global.THREE.OrbitControls ? Promise.resolve() : loadScriptOnce('three-orbit-controls.js'),
@@ -210,7 +212,7 @@
       await loadScriptOnce('heic2any.min.js');
     }
     if (typeof global.heic2any !== 'function') {
-      throw new Error('heic2any no se inicializó correctamente.');
+      throw new Error(uiText('heic2any no se inicializó correctamente.'));
     }
     return global.heic2any;
   }
@@ -223,7 +225,7 @@
       await loadScriptOnce('utif.js');
     }
     if (!global.UTIF || typeof global.UTIF.decode !== 'function') {
-      throw new Error('UTIF no se inicializó correctamente.');
+      throw new Error(uiText('UTIF no se inicializó correctamente.'));
     }
     return global.UTIF;
   }
@@ -233,7 +235,7 @@
       await loadScriptOnce('ag-psd.bundle.js');
     }
     if (!global.agPsd || typeof global.agPsd.readPsd !== 'function') {
-      throw new Error('ag-psd no se inicializó correctamente.');
+      throw new Error(uiText('ag-psd no se inicializó correctamente.'));
     }
     return global.agPsd;
   }
@@ -246,7 +248,7 @@
         await loadScriptOnce('sql-wasm.js');
       }
       if (typeof global.initSqlJs !== 'function') {
-        throw new Error('sql.js no se inicializó correctamente.');
+        throw new Error(uiText('sql.js no se inicializó correctamente.'));
       }
       const wasmURL = vendorBase() + 'sql-wasm.wasm';
       return global.initSqlJs({ locateFile: () => wasmURL });
@@ -276,7 +278,7 @@
       await loadScriptOnce('pptx-renderer.min.js');
     }
     if (!global.FiderPptxRenderer || typeof global.FiderPptxRenderer.PptxViewer !== 'function') {
-      throw new Error('@aiden0z/pptx-renderer no se inicializó correctamente.');
+      throw new Error(uiText('@aiden0z/pptx-renderer no se inicializó correctamente.'));
     }
     return global.FiderPptxRenderer;
   }
@@ -287,7 +289,7 @@
       await loadScriptOnce('ppt-legacy.min.js');
     }
     if (!global.FiderPptLegacy || typeof global.FiderPptLegacy.parsePpt !== 'function' || typeof global.FiderPptLegacy.renderSlide !== 'function') {
-      throw new Error('@file-viewer/ppt no se inicializó correctamente.');
+      throw new Error(uiText('@file-viewer/ppt no se inicializó correctamente.'));
     }
     return global.FiderPptLegacy;
   }
@@ -297,7 +299,7 @@
       await loadScriptOnce('office-kit-xlsx.min.js');
     }
     if (!global.FiderOfficeKitXlsx || typeof global.FiderOfficeKitXlsx.loadWorkbook !== 'function') {
-      throw new Error('@office-kit/xlsx no se inicializó correctamente.');
+      throw new Error(uiText('@office-kit/xlsx no se inicializó correctamente.'));
     }
     return global.FiderOfficeKitXlsx;
   }
@@ -307,7 +309,7 @@
       await loadScriptOnce('mermaid.min.js');
     }
     if (!global.mermaid || typeof global.mermaid.render !== 'function') {
-      throw new Error('Mermaid no se inicializó correctamente.');
+      throw new Error(uiText('Mermaid no se inicializó correctamente.'));
     }
     return global.mermaid;
   }

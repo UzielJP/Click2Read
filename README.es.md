@@ -1,37 +1,61 @@
-# Fider
+# Fider · Files and Reader
 
-> **Tus archivos, en un clic, abiertos para entender.**
-> *Abrí lo que sea. Se queda en tu dispositivo. Se entiende.*
+[English](README.md) · **Español**
 
-**Fider** es el explorador universal offline-first y lector multi-formato extraído de la base histórica `UzielJP/Fider` (commit `9f40dd6`). Existe con un propósito claro: **mirar hacia adentro** — abrir, recorrer y comprender tus archivos locales en PC y Android sin subirlos a la nube, sin telemetría, sin CDN y sin dependencias externas en el motor Go.
+Explorador de archivos y lector sin conexión para Android y Windows. Navegá por carpetas, abrí archivos de más de 130 extensiones y hacé cambios rápidos en código. Desarrollado con Go y Kotlin, sin telemetría.
 
-## Qué hace Fider
+¿Guardaste una presentación y no te acordás dónde? Elegí **Docs → PowerPoint** para acotar la búsqueda. Abrí las diapositivas, ampliá una figura y volvé a la lista desde el mismo visor.
 
-- **Explorador local (`127.0.0.1`):** navegación rápida y virtualizada (probada con 10.000 archivos), búsqueda recursiva, ordenamientos, copiar/mover/renombrar con aviso de conflictos, papelera e historial externos (`<estado>/explorer-meta/`) sin crear dotfiles en tus carpetas.
-- **30 visores integrados (+ fallback seguro `unsupported`):**
-  - **Imágenes y medios:** PNG/JPG/WebP/GIF/BMP/ICO/AVIF/HEIC/TIFF/PSD, Audio (+ ID3v2/v1 y carátula), Video (+ `.srt`/`.vtt`).
-  - **Documentos y oficina:** PDF (`pdf.js` + `pdf-lib` + operaciones Go puras PDF 1.5+ `/ObjStm`/`/XRef`), Excel/Calc (`.xlsx`/`.xls`/`.ods`), Word (`.docx`), PowerPoint (`.pptx`/`.ppt`), LibreOffice (`.odt`/`.odp`/`.rtf`), Office legado (`.pub`/`.doc` + puente LibreOffice local en PC).
-  - **Libros, cómics y archivos:** EPUB, CBZ/CBR/CB7, ZIP/TAR/GZ/RAR/7Z/XZ (WASM + anti Zip-Slip), APK (decodificador binario AXML), Markdown, JSON, CSV/TSV, SQLite (`sql.js`), diagramas Mermaid/Excalidraw (`mermaid.min.js`/`rough.min.js` en `vendor/`), modelos 3D (`three.js`), Jupyter `.ipynb`, `.diff`/`.patch`, EML, VCF/ICS, fuentes, GPX y HTML/SVG en sandbox aislado.
-- **«Abrir con Fider»** sin imponerse como app predeterminada: `HKCU` reversible en Windows (sin tocar `UserChoice`), `.desktop` `%F` en Linux, `Alternate` en macOS/iOS y `ViewerActivity` en Android (`content://` sin `MANAGE_EXTERNAL_STORAGE`).
-- **Visores locales bajo demanda:** las bibliotecas incluidas se cargan desde `vendor/`. Los siete packs del catálogo arrancan apagados y requieren un paquete firmado para activarse.
-- **Android nativo (`mobile/android-app/`):** empaqueta `libfider.so` (`applicationId: app.click2read.android`) compartiendo los mismos módulos frontend/visores con escritorio.
+<p align="center">
+  <img src="docs/fider-android-filtros.png" width="29%" alt="Filtros en Android">
+  <img src="docs/fider-windows-dia.png" width="67%" alt="Explorador de Windows">
+</p>
 
-La lista describe categorías de previsualización. La reproducción de medios depende de los códecs disponibles y algunos formatos de Office antiguos requieren LibreOffice instalado en PC. En Android, podés abrir un archivo con el selector del sistema antes de conceder acceso al explorador completo.
+## Qué podés hacer
 
-## Compilar y probar
+- **Explorar**. Buscá en una carpeta o en el dispositivo, filtrá por formato y volvé a tus favoritos y recientes.
+- **Leer**. Consultá PDF, EPUB, cómics, documentos, planillas y presentaciones. También podés abrir fotos, audio, video, archivos comprimidos, Markdown y bases SQLite.
+- **Organizar**. Copiá, mové o renombrá archivos, buscá duplicados y recuperá elementos de la papelera de Fider.
+- **Editar código**. Abrí un archivo compatible desde su carpeta. La edición rápida admite texto UTF-8 de hasta 1 MiB y guarda una copia de respaldo.
 
-```bash
-go build ./cmd/fider
-go test -count=1 ./...
-(cd ui && go build ./... && go test -count=1 ./...)
+El [catálogo de formatos](formats/catalog.json) incluye 30 visores y 139 extensiones. La reproducción depende de los códecs disponibles. Algunos documentos de Office antiguos requieren LibreOffice instalado en la PC.
+
+## Idioma y privacidad
+
+Elegí **Español** o **English** en **Más → Configuración** en Android o **Ajustes → Aspecto y accesibilidad** en Windows. El cambio recarga la interfaz y se guarda en el dispositivo.
+
+En Android podés abrir un archivo con el selector del sistema. Para explorar todo el almacenamiento compartido necesitás conceder acceso adicional. Podés revocarlo en los ajustes de Android. El visor puede crear una copia temporal del archivo elegido.
+
+El motor de Go escucha en `127.0.0.1`. Los visores se cargan desde recursos locales, sin CDN ni telemetría. La comprobación manual de actualizaciones requiere conexión.
+
+## Ejecutar desde el código fuente
+
+Usá Go 1.27 y Node.js. Desde la raíz del repositorio, en PowerShell para Windows
+
+```powershell
+go build -o fider.exe ./cmd/fider
+Set-Location ui
+go run ./cmd/fider-ui -engine "$PWD\..\fider.exe"
+```
+
+La [app Android](mobile/android-app/) integra el motor de Go con Kotlin. Si modificás la interfaz compartida, ejecutá desde la raíz
+
+```sh
+node mobile/scripts/sync-shared-web.js
+```
+
+## Verificación
+
+```sh
+gofmt -l .
+go vet ./...
+go test ./...
+go -C ui vet ./...
+go -C ui test ./...
 node scripts/gen-formats.mjs --check
 node mobile/scripts/sync-shared-web.js --check
 node scripts/lint-js.mjs
-node --test ui/app/frontend/*.test.js mobile/android/*.test.js
+node --test
 ```
 
-## Migración de estado
-
-Al iniciar, Fider lee `~/.fider` (`%APPDATA%\fider`, sobrescribible con `FIDER_DIR`). Si no existe estado previo allí, migra de forma selectiva, atómica e idempotente **únicamente** `explorer-meta/` y packs de lectura (excluyendo `web-studio*`, sitios, releases, VPS y credenciales cloud) desde `fider` / `fider` / `fider`, sin modificar ni borrar el directorio origen.
-
-Ver [docs/migration/PROVENANCE.md](docs/migration/PROVENANCE.md). Licencia **Apache-2.0**.
+[Apache-2.0](LICENSE) · [Origen del proyecto](docs/migration/PROVENANCE.md)

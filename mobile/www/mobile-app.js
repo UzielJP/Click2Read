@@ -1,3 +1,4 @@
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
   (function () {
     const kit = window.FiderKit || (window.Fider && window.Fider.kit);
     const KEYS = (window.Fider && window.Fider.keys) || window.FiderStorageKeys || {};
@@ -109,12 +110,12 @@
       $('m-viewer-file-nav').hidden = q.total <= 1;
       if ($('m-viewer-prev-file')) $('m-viewer-prev-file').disabled = !q.prev;
       if ($('m-viewer-next-file')) $('m-viewer-next-file').disabled = !q.next;
-      if ($('m-viewer-file-counter')) $('m-viewer-file-counter').textContent = q.total > 0 ? ('Archivo ' + (q.index + 1) + ' de ' + q.total) : '';
+      if ($('m-viewer-file-counter')) $('m-viewer-file-counter').textContent = q.total > 0 ? (uiText('Archivo ') + (q.index + 1) + uiText(' de ') + q.total) : '';
       if ($('m-viewer-all-types-toggle')) $('m-viewer-all-types-toggle').checked = !!state.viewerAllTypes;
       if ($('m-viewer-nav-mode-hint')) {
         $('m-viewer-nav-mode-hint').textContent = state.viewerAllTypes
-          ? 'Recorriendo todos los tipos (' + q.total + ')'
-          : 'Solo archivos del mismo tipo (' + q.total + ')';
+          ? uiText('Recorriendo todos los tipos (') + q.total + ')'
+          : uiText('Solo archivos del mismo tipo (') + q.total + ')';
       }
     }
 
@@ -157,15 +158,15 @@
       const progress = $('m-reading-progress');
       if (id === 'pdf') {
         const search = body.querySelector('.v-reader-controls button:last-child');
-        if (search?.textContent === 'Buscar') {
+        if (search?.textContent === uiText('Buscar')) {
           search.classList.add('m-find-icon');
-          search.setAttribute('aria-label','Buscar en el PDF');
+          search.setAttribute('aria-label',uiText('Buscar en el PDF'));
         }
       }
       for (const node of body.querySelectorAll('.v-reader-controls button')) {
-        if (node.textContent === '‹ Anterior' || node.textContent === 'Siguiente ›') {
+        if (node.textContent === uiText('‹ Anterior') || node.textContent === uiText('Siguiente ›')) {
           node.setAttribute('aria-label', node.textContent);
-          node.textContent = node.textContent.includes('Anterior') ? '‹' : '›';
+          node.textContent = node.textContent.includes(uiText('Anterior')) ? '‹' : '›';
         }
       }
       progress.hidden = true;
@@ -280,8 +281,8 @@
       if (nextAuto) state.viewerAutoTheme = nextAuto;
       const eff = state.viewerThemeOverride === 'auto' ? state.viewerAutoTheme : state.viewerThemeOverride;
       $('m-viewer-view').setAttribute('data-vtheme', eff);
-      const lbl = state.viewerThemeOverride === 'auto' ? 'Automático' : (state.viewerThemeOverride === 'dark' ? 'Oscuro' : 'Claro');
-      if ($('m-gear-bg')) $('m-gear-bg').textContent = '◑ Fondo: ' + lbl;
+      const lbl = state.viewerThemeOverride === 'auto' ? uiText('Automático') : (state.viewerThemeOverride === 'dark' ? uiText('Oscuro') : uiText('Claro'));
+      if ($('m-gear-bg')) $('m-gear-bg').textContent = uiText('◑ Fondo: ') + lbl;
     }
 
     function closeViewerToolsDrawer() {
@@ -316,7 +317,7 @@
       $('m-viewer-view').classList.toggle('immersive', state.viewerImmersive);
       $('m-viewer-reveal-bar').classList.toggle('hidden', !state.viewerImmersive);
       if ($('m-gear-immersive')) {
-        $('m-gear-immersive').textContent = state.viewerImmersive ? '⤡ Mostrar barra superior' : '⤢ Ocultar barra superior';
+        $('m-gear-immersive').textContent = state.viewerImmersive ? uiText('⤡ Mostrar barra superior') : uiText('⤢ Ocultar barra superior');
       }
     }
 
@@ -365,11 +366,11 @@
       if (!entry || !entry.isDir || !state.root) return;
       if (isPinned(entry.relPath)) {
         state.pins = state.pins.filter((p) => !(p.root === state.root && p.relPath === entry.relPath));
-        toast('Quitado de Favoritos');
+        toast(uiText('Quitado de Favoritos'));
       } else {
         state.pins.unshift({ root: state.root, relPath: entry.relPath, name: entry.name });
         state.pins = state.pins.slice(0, 20);
-        toast('Fijado en Favoritos');
+        toast(uiText('Fijado en Favoritos'));
       }
       savePins();
       renderPinsBar();
@@ -377,12 +378,12 @@
 
     function renderPinsBar() {
       const list = state.pins.filter(p => p.root === state.root);
-      document.querySelector('[data-mtab="pins"]').setAttribute('aria-label', 'Favoritos, ' + list.length + ' carpetas');
+      document.querySelector('[data-mtab="pins"]').setAttribute('aria-label', uiText('Favoritos, ') + list.length + uiText(' carpetas'));
     }
 
     function openFavorites() {
       const list = state.pins.filter(p => p.root === state.root);
-      openSheet('Favoritos', list.length ? '' : '<p>Usá el menú de una carpeta y elegí «Fijar en Favoritos» para encontrarla acá.</p>');
+      openSheet(uiText('Favoritos'), list.length ? '' : ("<p>" + uiText("Usá el menú de una carpeta y elegí «Fijar en Favoritos» para encontrarla acá.") + "</p>"));
       for (const pin of list) {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -408,13 +409,13 @@
     function syncLayout() {
       const grid = state.viewMode === 'grid';
       document.querySelector('.m-shell').classList.toggle('library', grid);
-      $('m-layout').setAttribute('aria-label', grid ? 'Vista de lista' : 'Vista de biblioteca');
+      $('m-layout').setAttribute('aria-label', grid ? uiText('Vista de lista') : uiText('Vista de biblioteca'));
       $('m-layout').querySelector('path').setAttribute('d', grid ? 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11' : 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z');
       const tag = core.FILTER_CATEGORIES.find(x => x.id === state.filterCat)?.label;
       const active = [state.filterCat && tag, state.minSize && '> 50 MB'].filter(Boolean).join(' · ');
       $('m-filters').classList.toggle('active', !!active);
-      $('m-filters').setAttribute('aria-label', active ? 'Filtrar archivos, ' + active : 'Filtrar archivos');
-      $('m-search').placeholder = active || (grid ? 'Biblioteca' : state.dir ? 'Buscar' : 'Buscar archivos');
+      $('m-filters').setAttribute('aria-label', active ? uiText('Filtrar archivos, ') + active : uiText('Filtrar archivos'));
+      $('m-search').placeholder = active || (grid ? uiText('Biblioteca') : state.dir ? uiText('Buscar') : uiText('Buscar archivos'));
       $('m-crumbs').hidden = !state.dir && state.tab === 'files';
       $('m-pane-title').closest('.m-pane-head').hidden = state.tab === 'files' && !active && !$('m-search').value.trim();
     }
@@ -445,7 +446,7 @@
       formatChoices = choices || [];
       const active = formatChoices.find(c => c.id === state.format);
       $('m-subformat').hidden = !formatChoices.length;
-      $('m-subformat').textContent = active?.label || 'Formato';
+      $('m-subformat').textContent = uiText(active?.label) || uiText('Formato');
       $('m-format-clear').hidden = !active;
     }
     function chooseFormat(id) {
@@ -459,14 +460,14 @@
     $('m-format-clear').onclick = () => chooseFormat('');
     $('m-subformat').onclick = () => {
       const label = core.FILTER_CATEGORIES.find(c => c.id === state.filterCat)?.label;
-      openSheet('Formatos · ' + label, '');
+      openSheet(uiText('Formatos · ') + label, '');
       core.renderFormatChoices($('m-sheet-body'), formatChoices, state.format, chooseFormat);
     };
 
     function renderFilterChips() {
       const row = $('m-filter-row');
       if (!row) return;
-      const cats = (core && core.FILTER_CATEGORIES) || [{ id: '', label: 'Todos' }];
+      const cats = (core && core.FILTER_CATEGORIES) || [{ id: '', label: uiText('Todos') }];
       row.textContent = '';
       cats.forEach((c, index) => {
         const b = document.createElement('button');
@@ -523,7 +524,7 @@
       if (scBtn) {
         scBtn.classList.toggle('active', !!state.scopeAll);
         scBtn.setAttribute('aria-pressed', String(!!state.scopeAll));
-        scBtn.textContent = state.scopeAll ? 'Dispositivo' : 'Esta carpeta';
+        scBtn.textContent = state.scopeAll ? uiText('Dispositivo') : uiText('Esta carpeta');
       }
       const clr = $('m-search-clear');
       const inp = $('m-search');
@@ -565,10 +566,10 @@
         btn.className = 'm-btn primary';
         btn.style.marginLeft = '10px';
         btn.style.marginTop = '6px';
-        btn.textContent = 'Reintentar';
+        btn.textContent = uiText('Reintentar');
         btn.onclick = () => {
           btn.disabled = true;
-          btn.textContent = 'Reconectando…';
+          btn.textContent = uiText('Reconectando…');
           setTimeout(() => {
             try {
               const raw = nativeBridge.ensureEngine();
@@ -579,8 +580,8 @@
               }
             } catch {}
             btn.disabled = false;
-            btn.textContent = 'Reintentar';
-            toast('El explorador todavía se está preparando.');
+            btn.textContent = uiText('Reintentar');
+            toast(uiText('El explorador todavía se está preparando.'));
           }, 20);
         };
         b.appendChild(btn);
@@ -605,22 +606,22 @@
 
     function pickFile() {
       if (typeof nativeBridge?.pickFile === 'function') nativeBridge.pickFile();
-      else toast('El selector de archivos está disponible en la app de Android.');
+      else toast(uiText('El selector de archivos está disponible en la app de Android.'));
     }
 
     function openStorageSheet() {
       if (state.root) {
-        openSheet('Acceso a archivos', '<p>El explorador tiene acceso al almacenamiento compartido. Podés cambiar el permiso en Ajustes de Android.</p>');
+        openSheet(uiText('Acceso a archivos'), ("<p>" + uiText("El explorador tiene acceso al almacenamiento compartido. Podés cambiar el permiso en Ajustes de Android.") + "</p>"));
         return;
       }
-      openSheet('Explorar el dispositivo',
-        '<p>El acceso a todos los archivos permite recorrer carpetas, buscar y organizar el almacenamiento compartido. Fider procesa estos archivos en tu dispositivo.</p>' +
-        '<p>También podés abrir archivos de a uno desde el selector de Android.</p>' +
-        '<button id="m-perm-grant" class="m-btn primary" type="button">Configurar acceso a archivos</button>');
+      openSheet(uiText('Explorar el dispositivo'),
+        ("<p>" + uiText("El acceso a todos los archivos permite recorrer carpetas, buscar y organizar el almacenamiento compartido. Fider procesa estos archivos en tu dispositivo.") + "</p>") +
+        ("<p>" + uiText("También podés abrir archivos de a uno desde el selector de Android.") + "</p>") +
+        ("<button id=\"m-perm-grant\" class=\"m-btn primary\" type=\"button\">" + uiText("Configurar acceso a archivos") + "</button>"));
       $('m-perm-grant').onclick = () => {
         closeSheet();
         if (typeof nativeBridge?.requestAllFilesAccess === 'function') nativeBridge.requestAllFilesAccess();
-        else toast('Configurá el acceso desde la app de Android.');
+        else toast(uiText('Configurá el acceso desde la app de Android.'));
       };
     }
 
@@ -632,7 +633,7 @@
           '<p style="margin:0 0 8px">' + esc(label) + '</p>' +
           '<input id="m-prompt-in" class="m-input" type="text" value="' + esc(defaultVal || '') + '" autocomplete="off">' +
           '<div class="m-card-actions" style="margin-top:10px">' +
-            '<button id="m-prompt-ok" class="m-btn primary" type="button">Aceptar</button>' +
+            ("<button id=\"m-prompt-ok\" class=\"m-btn primary\" type=\"button\">" + uiText("Aceptar") + "</button>") +
           '</div>'
         );
         activeSheetOnClose = () => finish(null);
@@ -654,7 +655,7 @@
         openSheet(title,
           '<p style="margin:0 0 12px">' + esc(msg) + '</p>' +
           '<div class="m-card-actions">' +
-            '<button id="m-confirm-ok" class="m-btn primary" type="button">' + esc(okLabel || 'Confirmar') + '</button>' +
+            '<button id="m-confirm-ok" class="m-btn primary" type="button">' + esc(okLabel || uiText('Confirmar')) + '</button>' +
           '</div>'
         );
         activeSheetOnClose = () => finish(false);
@@ -683,7 +684,7 @@
       if ('mediaSession' in navigator) {
         try {
           navigator.mediaSession.metadata = new MediaMetadata({
-            title: title || 'Audio local',
+            title: title || uiText('Audio local'),
             artist: artist || 'Fider'
           });
         } catch {}
@@ -702,7 +703,7 @@
 
     function uniqueMobileCopyRel(srcRel, existingSet) {
       const parts = String(srcRel || '').split('/');
-      const baseName = parts.pop() || 'archivo';
+      const baseName = parts.pop() || uiText('archivo');
       const parent = parts.join('/');
       const dot = baseName.lastIndexOf('.');
       const hasExt = dot > 0;
@@ -742,16 +743,16 @@
         } else {
           cbBar.hidden = false;
           cbBar.textContent = '';
-          const verb = cb.mode === 'cut' ? 'Cortado' : 'Copiado';
-          const lbl = cb.items.length === 1 ? ('“' + cb.items[0].name + '”') : (cb.items.length + ' elementos');
+          const verb = cb.mode === 'cut' ? uiText('Cortado') : uiText('Copiado');
+          const lbl = cb.items.length === 1 ? ('“' + cb.items[0].name + '”') : (cb.items.length + uiText(' elementos'));
           const sp = document.createElement('span');
           sp.className = 'm-clip-msg';
           sp.textContent = (cb.mode === 'cut' ? '✂ ' : '📋 ') + verb + ': ' + lbl;
           const bPaste = document.createElement('button');
-          bPaste.type = 'button'; bPaste.className = 'm-btn primary'; bPaste.textContent = 'Pegar aquí';
+          bPaste.type = 'button'; bPaste.className = 'm-btn primary'; bPaste.textContent = uiText('Pegar aquí');
           bPaste.onclick = () => pasteMobileClipboard();
           const bCancel = document.createElement('button');
-          bCancel.type = 'button'; bCancel.className = 'm-btn'; bCancel.textContent = '✕'; bCancel.setAttribute('aria-label', 'Cancelar portapapeles');
+          bCancel.type = 'button'; bCancel.className = 'm-btn'; bCancel.textContent = '✕'; bCancel.setAttribute('aria-label', uiText('Cancelar portapapeles'));
           bCancel.onclick = () => { state.clipboard = null; syncMobileBars(); renderVirtualizedRows($('m-list-view'), state.tab === 'recent' ? state.recent : state.entries); };
           cbBar.append(sp, bPaste, bCancel);
         }
@@ -770,10 +771,10 @@
           selBar.textContent = '';
           const cnt = document.createElement('span');
           cnt.className = 'm-sel-count';
-          cnt.textContent = state.selected.size + ' seleccionado(s)';
+          cnt.textContent = state.selected.size + uiText(' seleccionado(s)');
           const bAll = document.createElement('button');
           bAll.type = 'button'; bAll.className = 'm-btn';
-          bAll.textContent = (state.selected.size === state.entries.length && state.entries.length > 0) ? 'Ninguno' : 'Todo';
+          bAll.textContent = (state.selected.size === state.entries.length && state.entries.length > 0) ? uiText('Ninguno') : uiText('Todo');
           bAll.onclick = () => {
             if (state.selected.size === state.entries.length && state.entries.length > 0) state.selected.clear();
             else state.entries.forEach((x) => { if (x.relPath) state.selected.add(x.relPath); });
@@ -781,7 +782,7 @@
             renderVirtualizedRows($('m-list-view'), state.entries);
           };
           const bDone = document.createElement('button');
-          bDone.type = 'button'; bDone.className = 'm-btn primary'; bDone.textContent = 'Listo';
+          bDone.type = 'button'; bDone.className = 'm-btn primary'; bDone.textContent = uiText('Listo');
           bDone.onclick = () => exitMobileSelectMode();
           selBar.append(cnt, bAll, bDone);
         }
@@ -804,11 +805,11 @@
             return b;
           };
           selBottom.append(
-            mkAct('📋', 'Copiar', '', () => setMobileClipboard('copy', getMobileSelectedEntries()), none),
-            mkAct('✂', 'Cortar', '', () => setMobileClipboard('cut', getMobileSelectedEntries()), none),
-            mkAct('↪', 'Mover', '', () => moveOrCopyMobileEntries(true, getMobileSelectedEntries()), none),
+            mkAct('📋', uiText('Copiar'), '', () => setMobileClipboard('copy', getMobileSelectedEntries()), none),
+            mkAct('✂', uiText('Cortar'), '', () => setMobileClipboard('cut', getMobileSelectedEntries()), none),
+            mkAct('↪', uiText('Mover'), '', () => moveOrCopyMobileEntries(true, getMobileSelectedEntries()), none),
             mkAct('🗜', 'ZIP', '', () => createZipMobile(getMobileSelectedEntries()), none),
-            mkAct('🗑', 'Eliminar', 'is-danger', () => trashMobileEntries(getMobileSelectedEntries()), none)
+            mkAct('🗑', uiText('Eliminar'), 'is-danger', () => trashMobileEntries(getMobileSelectedEntries()), none)
           );
         }
       }
@@ -823,7 +824,7 @@
 
     function setMobileClipboard(mode, entries) {
       const list = (entries || []).filter((x) => x && x.relPath);
-      if (!state.root || !list.length) { toast('Seleccioná al menos un elemento.'); return; }
+      if (!state.root || !list.length) { toast(uiText('Seleccioná al menos un elemento.')); return; }
       state.clipboard = {
         mode: mode === 'cut' ? 'cut' : 'copy',
         root: state.root,
@@ -832,7 +833,7 @@
       if (state.selectMode) { state.selectMode = false; state.selected.clear(); }
       syncMobileBars();
       renderVirtualizedRows($('m-list-view'), state.entries);
-      toast(`${state.clipboard.mode === 'cut' ? 'Cortado(s)' : 'Copiado(s)'}: ${list.length === 1 ? '“' + list[0].name + '”' : list.length + ' elementos'}. Navegá y tocá «Pegar aquí».`);
+      toast(`${state.clipboard.mode === 'cut' ? uiText('Cortado(s)') : uiText('Copiado(s)')}: ${list.length === 1 ? '“' + list[0].name + '”' : list.length + uiText(' elementos')}${uiText(". Navegá y tocá «Pegar aquí».")}`);
     }
 
     async function pasteMobileClipboard() {
@@ -863,7 +864,7 @@
               const retryDst = uniqueMobileCopyRel(item.relPath, existingSet);
               try { await fn(cb.root, item.relPath, retryDst, false, state.root); okCount++; continue; } catch (e2) { hadErr = true; toast(e2.message); continue; }
             }
-            if (await confirmSheet('Destino existente', `Ya existe “${dstRel}”. ¿Sobrescribir guardando respaldo?`, 'Sobrescribir')) {
+            if (await confirmSheet(uiText('Destino existente'), `Ya existe “${dstRel}${uiText("”. ¿Sobrescribir guardando respaldo?")}`, uiText('Sobrescribir'))) {
               try { await fn(cb.root, item.relPath, dstRel, true, state.root); okCount++; } catch (e3) { hadErr = true; toast(e3.message); }
             }
           } else {
@@ -875,7 +876,7 @@
       if (isCut && !hadErr && okCount > 0) state.clipboard = null;
       syncMobileBars();
       if (okCount > 0) {
-        toast(`${isCut ? 'Movido(s)' : 'Copiado(s)'} ${okCount} elemento(s).`);
+        toast(`${isCut ? uiText('Movido(s)') : uiText('Copiado(s)')} ${okCount}${uiText(" elemento(s).")}`);
         renderList(false);
       }
     }
@@ -902,12 +903,12 @@
           }
         }
       }
-      if (okCount > 0) { toast(okCount === 1 ? 'Elemento duplicado' : `${okCount} duplicados`); renderList(false); }
+      if (okCount > 0) { toast(okCount === 1 ? uiText('Elemento duplicado') : `${okCount} duplicados`); renderList(false); }
     }
 
     async function moveOrCopyMobileEntries(isMove, entries) {
       if (!state.root || !entries || !entries.length) return;
-      const label = isMove ? 'Mover' : 'Copiar';
+      const label = isMove ? uiText('Mover') : uiText('Copiar');
       const fn = isMove ? moveTrackedFile : ad.copy.bind(ad);
       const isSingle = entries.length === 1;
       const singleName = isSingle ? entries[0].name : '';
@@ -915,11 +916,11 @@
       const dest = (window.FiderViewers && typeof window.FiderViewers.pickFolderInRoot === 'function')
         ? await window.FiderViewers.pickFolderInRoot(ad, state.root, {
             startDir: state.dir,
-            title: isSingle ? `${label} “${singleName}”` : `${label} ${entries.length} elementos`,
+            title: isSingle ? `${label} “${singleName}”` : `${label} ${entries.length}${uiText(" elementos")}`,
             defaultFileName: defFile,
-            confirmLabel: label + ' aquí'
+            confirmLabel: label + uiText(' aquí')
           })
-        : await promptSheet(label, isSingle ? `Destino relativo para “${singleName}”:` : `Carpeta destino para ${entries.length} elementos:`, state.dir);
+        : await promptSheet(label, isSingle ? `${uiText("Destino relativo para “")}${singleName}”:` : `${uiText("Carpeta destino para ")}${entries.length}${uiText(" elementos:")}`, state.dir);
       if (dest === null || dest === undefined) return;
       const cleanDest = String(dest).trim().replace(/^\/+|\/+$/g, '');
       let okCount = 0;
@@ -930,7 +931,7 @@
           await fn(state.root, item.relPath, dstRel, false, state.root);
           okCount++;
         } catch (err) {
-          if (err && err.status === 409 && await confirmSheet('Destino existente', `Ya existe “${dstRel}”. ¿Sobrescribir guardando respaldo?`, 'Sobrescribir')) {
+          if (err && err.status === 409 && await confirmSheet(uiText('Destino existente'), `Ya existe “${dstRel}${uiText("”. ¿Sobrescribir guardando respaldo?")}`, uiText('Sobrescribir'))) {
             try { await fn(state.root, item.relPath, dstRel, true, state.root); okCount++; } catch (e2) { toast(e2.message); }
           } else { toast(err.message); }
         }
@@ -945,8 +946,8 @@
     async function createZipMobile(entries) {
       if (!state.root || !entries || !entries.length) return;
       const paths = entries.map((x) => x.relPath).filter(Boolean);
-      const defZip = (state.dir ? state.dir + '/' : '') + (entries.length === 1 ? (entries[0].name.replace(/\.[^.]+$/, '') || 'archivo') : 'archivos') + '.zip';
-      const dest = await promptSheet('Crear archivo ZIP', 'Nombre del archivo ZIP:', defZip);
+      const defZip = (state.dir ? state.dir + '/' : '') + (entries.length === 1 ? (entries[0].name.replace(/\.[^.]+$/, '') || uiText('archivo')) : uiText('archivos')) + '.zip';
+      const dest = await promptSheet(uiText('Crear archivo ZIP'), uiText('Nombre del archivo ZIP:'), defZip);
       if (!dest || !dest.trim()) return;
       try {
         const e = await ad.archiveCreate(state.root, paths, dest.trim(), false);
@@ -960,16 +961,16 @@
       if (!state.root || !entry) return;
       const stem = (entry.name || 'archivo.zip').replace(/\.zip$/i, '') || 'extraido';
       const defDir = state.dir ? `${state.dir}/${stem}` : stem;
-      const dest = await promptSheet('Extraer ZIP', 'Carpeta destino (vacío para raíz):', defDir);
+      const dest = await promptSheet(uiText('Extraer ZIP'), uiText('Carpeta destino (vacío para raíz):'), defDir);
       if (dest === null || dest === undefined) return;
       try {
         await ad.archiveExtract(state.root, entry.relPath, String(dest).trim(), false);
-        toast('ZIP extraído.');
+        toast(uiText('ZIP extraído.'));
         renderList(false);
       } catch (err) {
-        if (err && err.status === 409 && await confirmSheet('Destino existente', 'Ya existen archivos en ese destino. ¿Sobrescribir?', 'Sobrescribir')) {
+        if (err && err.status === 409 && await confirmSheet(uiText('Destino existente'), uiText('Ya existen archivos en ese destino. ¿Sobrescribir?'), uiText('Sobrescribir'))) {
           await ad.archiveExtract(state.root, entry.relPath, String(dest).trim(), true);
-          toast('ZIP extraído.');
+          toast(uiText('ZIP extraído.'));
           renderList(false);
         } else { toast(err.message); }
       }
@@ -978,9 +979,9 @@
     async function trashMobileEntries(entries) {
       if (!state.root || !entries || !entries.length) return;
       const msg = entries.length === 1
-        ? `¿Enviar “${entries[0].name}” a la papelera recuperable?`
-        : `¿Enviar ${entries.length} elementos a la papelera recuperable?`;
-      if (!await confirmSheet('Enviar a la papelera', msg, 'Enviar a papelera')) return;
+        ? `${uiText("¿Enviar “")}${entries[0].name}” a la papelera recuperable?`
+        : `${uiText("¿Enviar ")}${entries.length}${uiText(" elementos a la papelera recuperable?")}`;
+      if (!await confirmSheet(uiText('Enviar a la papelera'), msg, uiText('Enviar a papelera'))) return;
       const root = state.root;
       const failed = [];
       for (const item of entries) {
@@ -996,26 +997,26 @@
         state.selected = new Set(failed.map((item) => item.relPath));
       }
       const moved = entries.length - failed.length;
-      toast(moved + ' a la papelera.' + (failed.length ? ' No se movieron: ' + failed.map((item) => item.name).join(', ') + '.' : ''));
+      toast(moved + ' a la papelera.' + (failed.length ? uiText(' No se movieron: ') + failed.map((item) => item.name).join(', ') + '.' : ''));
       renderList(false);
     }
 
     function openPropsSheet(entry) {
       const sizeStr = entry.isDir
-        ? (core && core.formatFolderMeta ? core.formatFolderMeta(entry) : 'Carpeta')
+        ? (core && core.formatFolderMeta ? core.formatFolderMeta(entry) : uiText('Carpeta'))
         : (core ? core.fmtSize(entry.size || 0) : ((entry.size || 0) + ' B'));
-      const typeStr = core && core.friendlyFileTypeLabel ? core.friendlyFileTypeLabel(entry) : (entry.isDir ? 'Carpeta' : extLabel(entry));
-      const exactBytes = entry.isDir ? '' : (' (' + Number(entry.size || 0).toLocaleString('es-AR') + ' bytes)');
-      openSheet('Información · ' + entry.name,
+      const typeStr = core && core.friendlyFileTypeLabel ? core.friendlyFileTypeLabel(entry) : (entry.isDir ? uiText('Carpeta') : extLabel(entry));
+      const exactBytes = entry.isDir ? '' : (' (' + Number(entry.size || 0).toLocaleString(uiText('es-AR')) + ' bytes)');
+      openSheet(uiText('Información · ') + entry.name,
         '<div class="m-props-grid">' +
-          '<b>Nombre</b><span>' + esc(entry.name) + '</span>' +
-          '<b>Tipo</b><span>' + esc(typeStr) + '</span>' +
-          '<b>Peso</b><span id="m-prop-size">' + esc(sizeStr + exactBytes) + '</span>' +
-          '<b>Modificado</b><span>' + esc(entry.modTime ? new Date(entry.modTime).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' }) : (entry.date || '—')) + '</span>' +
-          '<b>Ruta</b><span style="word-break:break-all">' + esc(entry.relPath || '/') + '</span>' +
+          ("<b>" + uiText("Nombre") + "</b><span>") + esc(entry.name) + '</span>' +
+          ("<b>" + uiText("Tipo") + "</b><span>") + esc(typeStr) + '</span>' +
+          ("<b>" + uiText("Peso") + "</b><span id=\"m-prop-size\">") + esc(sizeStr + exactBytes) + '</span>' +
+          ("<b>" + uiText("Modificado") + "</b><span>") + esc(entry.modTime ? new Date(entry.modTime).toLocaleString(uiText('es-AR'), { dateStyle: 'medium', timeStyle: 'short' }) : (entry.date || '—')) + '</span>' +
+          ("<b>" + uiText("Ruta") + "</b><span style=\"word-break:break-all\">") + esc(entry.relPath || '/') + '</span>' +
         '</div>' +
         '<div class="m-card-actions" style="margin-top:12px">' +
-          '<button id="m-prop-copy-path" class="m-btn" type="button">Copiar ruta</button>' +
+          ("<button id=\"m-prop-copy-path\" class=\"m-btn\" type=\"button\">" + uiText("Copiar ruta") + "</button>") +
         '</div>'
       );
       const cpBtn = $('m-prop-copy-path');
@@ -1023,7 +1024,7 @@
         cpBtn.onclick = () => {
           const full = state.root ? (state.root.replace(/[\\/]+$/, '') + '/' + (entry.relPath || '')) : (entry.relPath || '');
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).catch(() => {});
-          toast('Ruta copiada');
+          toast(uiText('Ruta copiada'));
         };
       }
       if (entry.isDir && state.root && ad && typeof ad.folderSize === 'function') {
@@ -1032,7 +1033,7 @@
         const applySz = (res) => {
           if (!sizeEl) return;
           const total = core ? core.fmtSize(res.size || 0) : ((res.size || 0) + ' B');
-          sizeEl.textContent = total + ' (' + (res.files || 0) + ' archivos, ' + (res.dirs || 0) + ' carpetas' + (res.truncated ? ', parcial' : '') + ')';
+          sizeEl.textContent = total + ' (' + (res.files || 0) + ' archivos, ' + (res.dirs || 0) + uiText(' carpetas') + (res.truncated ? ', parcial' : '') + ')';
         };
         if (state.folderSizeCache.has(cacheKey)) {
           applySz(state.folderSizeCache.get(cacheKey));
@@ -1055,27 +1056,27 @@
       const choice = (attr, cls, ico, title, sub) =>
         `<button class="m-choice${cls ? ' ' + cls : ''}" type="button" ${attr}><span class="m-choice-ico">${ico}</span><span><b>${title}</b><small>${sub}</small></span><span>›</span></button>`;
       const parts = [];
-      parts.push(choice('data-mi-open', '', '↗', isDir ? 'Abrir carpeta' : 'Abrir en visor', isDir ? 'Entrar y explorar sus archivos.' : 'Ver en el visor integrado.'));
+      parts.push(choice('data-mi-open', '', '↗', isDir ? uiText('Abrir carpeta') : uiText('Abrir en visor'), isDir ? uiText('Entrar y explorar sus archivos.') : uiText('Ver en el visor integrado.')));
       if (isDir && entry.relPath && !isRecent) {
-        parts.push(choice('data-mi-pin', '', isPinned(entry.relPath) ? '★' : '☆', isPinned(entry.relPath) ? 'Quitar de Favoritos' : 'Fijar en Favoritos', 'Acceso rápido en la pantalla principal.'));
+        parts.push(choice('data-mi-pin', '', isPinned(entry.relPath) ? '★' : '☆', isPinned(entry.relPath) ? uiText('Quitar de Favoritos') : uiText('Fijar en Favoritos'), uiText('Acceso rápido en la pantalla principal.')));
       }
       if (!isDir) {
-        parts.push(choice('data-mi-ext', '', '⧉', 'Abrir con app externa', 'Elegir otra aplicación de Android.'));
+        parts.push(choice('data-mi-ext', '', '⧉', uiText('Abrir con app externa'), uiText('Elegir otra aplicación de Android.')));
       }
       if (!isRecent && entry.relPath) {
-        parts.push(choice('data-mi-copy', '', '📋', 'Copiar', 'Copiar al portapapeles para pegar en otra carpeta.'));
-        parts.push(choice('data-mi-cut', '', '✂', 'Cortar', 'Mover al pegar en otra carpeta.'));
-        parts.push(choice('data-mi-move', '', '↪', 'Mover a…', 'Elegir carpeta destino directamente.'));
-        parts.push(choice('data-mi-dup', '', '⧉', 'Duplicar', 'Crear una copia aquí mismo.'));
-        parts.push(choice('data-mi-ren', 'green', '✎', 'Renombrar', 'Cambiar el nombre de forma segura.'));
-        parts.push(choice('data-mi-zip', '', '🗜️', 'Comprimir en ZIP', 'Empaquetar en un archivo .zip.'));
-        if (isZip) parts.push(choice('data-mi-unzip', '', '📤', 'Extraer ZIP', 'Descomprimir en una carpeta.'));
+        parts.push(choice('data-mi-copy', '', '📋', uiText('Copiar'), uiText('Copiar al portapapeles para pegar en otra carpeta.')));
+        parts.push(choice('data-mi-cut', '', '✂', uiText('Cortar'), uiText('Mover al pegar en otra carpeta.')));
+        parts.push(choice('data-mi-move', '', '↪', uiText('Mover a…'), uiText('Elegir carpeta destino directamente.')));
+        parts.push(choice('data-mi-dup', '', '⧉', uiText('Duplicar'), uiText('Crear una copia aquí mismo.')));
+        parts.push(choice('data-mi-ren', 'green', '✎', uiText('Renombrar'), uiText('Cambiar el nombre de forma segura.')));
+        parts.push(choice('data-mi-zip', '', '🗜️', uiText('Comprimir en ZIP'), uiText('Empaquetar en un archivo .zip.')));
+        if (isZip) parts.push(choice('data-mi-unzip', '', '📤', uiText('Extraer ZIP'), uiText('Descomprimir en una carpeta.')));
       }
-      parts.push(choice('data-mi-props', '', 'ⓘ', 'Información', isDir ? 'Calcular peso total, elementos y ruta.' : 'Ver peso exacto, tipo, ruta y fecha.'));
+      parts.push(choice('data-mi-props', '', 'ⓘ', uiText('Información'), isDir ? uiText('Calcular peso total, elementos y ruta.') : uiText('Ver peso exacto, tipo, ruta y fecha.')));
       if (!isRecent && entry.relPath) {
-        parts.push(choice('data-mi-trash', '', '🗑️', 'Eliminar (Papelera)', 'Podés restaurarlo desde Más › Papelera.'));
+        parts.push(choice('data-mi-trash', '', '🗑️', uiText('Eliminar (Papelera)'), uiText('Podés restaurarlo desde Más › Papelera.')));
       }
-      openSheet((isDir ? 'Carpeta · ' : '') + entry.name, parts.join(''));
+      openSheet((isDir ? uiText('Carpeta · ') : '') + entry.name, parts.join(''));
       const body = $('m-sheet-body');
       const bind = (sel, fn) => { const b = body.querySelector(sel); if (b) b.onclick = () => { closeSheet(); fn(); }; };
       bind('[data-mi-open]', () => isDir ? (pushNavState(), $('m-search').value = '', state.format = '', state.filterCat = '', state.minSize = 0, state.scopeAll = false, state.dir = entry.relPath, persistState(), syncSearchScopeUI(), renderFilterChips(), renderList(false)) : openEntry(entry, false));
@@ -1087,7 +1088,7 @@
       bind('[data-mi-dup]', () => duplicateMobileEntries([entry]));
       bind('[data-mi-ren]', async () => {
         const root = state.root;
-        const next = await promptSheet('Renombrar', `Nuevo nombre para “${entry.name}”:`, entry.name);
+        const next = await promptSheet(uiText('Renombrar'), `${uiText("Nuevo nombre para “")}${entry.name}”:`, entry.name);
         if (!next || !next.trim() || next.trim() === entry.name) return;
         const name = next.trim();
         try {
@@ -1095,12 +1096,12 @@
             await ad.rename(root, entry.relPath, name, false);
           } catch (err) {
             if (err.status !== 409) throw err;
-            if (!await confirmSheet('Destino existente', `Ya existe “${name}”. ¿Reemplazar?`, 'Reemplazar')) return;
+            if (!await confirmSheet(uiText('Destino existente'), `Ya existe “${name}${uiText("”. ¿Reemplazar?")}`, uiText('Reemplazar'))) return;
             await ad.rename(root, entry.relPath, name, true);
           }
           const parent = entry.relPath.slice(0, entry.relPath.lastIndexOf('/') + 1);
           updateRecentPaths(root, entry.relPath, parent + name);
-          toast('Renombrado a ' + name);
+          toast(uiText('Renombrado a ') + name);
           renderList(false);
         } catch (err) {
           toast(err.message);
@@ -1177,7 +1178,7 @@
       return chip;
     }
 
-    const shortDate = new Intl.DateTimeFormat("es-AR", { day: "2-digit", month: "short" });
+    const shortDate = new Intl.DateTimeFormat(uiText("es-AR"), { day: "2-digit", month: "short" });
     function renderVirtualizedRows(host, entries, opts) {
       const o = opts || {};
       const scroller = document.querySelector('.m-main');
@@ -1201,7 +1202,7 @@
         host.style.minHeight = prevMinH;
         const p = document.createElement('p');
         p.className = 'm-empty';
-        p.textContent = o.emptyText || 'Esta carpeta está vacía.';
+        p.textContent = o.emptyText || uiText('Esta carpeta está vacía.');
         host.appendChild(p);
         return;
       }
@@ -1244,7 +1245,7 @@
           const mb = document.createElement('button');
           mb.type = 'button';
           mb.className = 'm-item-more';
-          mb.setAttribute('aria-label', 'Opciones de ' + e.name);
+          mb.setAttribute('aria-label', uiText('Opciones de ') + e.name);
           mb.textContent = '•••';
           mb.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); openItemSheet(e); };
           return mb;
@@ -1294,7 +1295,7 @@
         const isDot = String(e.name || '').startsWith('.');
         const typeTxt = core && core.friendlyFileTypeLabel ? core.friendlyFileTypeLabel(e) : extLabel(e);
         const sizeTxt = e.isDir
-          ? (core && core.formatFolderMeta ? core.formatFolderMeta(e) : 'Carpeta')
+          ? (core && core.formatFolderMeta ? core.formatFolderMeta(e) : uiText('Carpeta'))
           : (core ? core.fmtSize(e.size || 0) : ((e.size || 0) + ' B'));
         const timestamp = Date.parse(e.modTime);
         const dateShort = Number.isFinite(timestamp) ? shortDate.format(timestamp) : '';
@@ -1438,7 +1439,7 @@
       $('m-list-pane').setAttribute('aria-busy', String(loading));
       $('m-list-view').inert = loading && !append;
       $('m-load-more').disabled = loading;
-      $('m-load-more').textContent = loading ? 'Cargando…' : 'Cargar más archivos';
+      $('m-load-more').textContent = loading ? uiText('Cargando…') : uiText('Cargar más archivos');
     }
 
     let listRequest;
@@ -1486,23 +1487,23 @@
 
       if (state.tab === 'recent') {
         $('m-utilities').append($('m-up'));
-        $('m-crumbs').textContent = 'Recientes';
-        $('m-title').textContent = 'Recientes';
-        $('m-pane-title').textContent = 'Archivos recientes';
+        $('m-crumbs').textContent = uiText('Recientes');
+        $('m-title').textContent = uiText('Recientes');
+        $('m-pane-title').textContent = uiText('Archivos recientes');
         const recent = state.root ? state.recent : [];
-        $('m-meta').textContent = recent.length === 1 ? '1 archivo' : recent.length + ' archivos';
+        $('m-meta').textContent = recent.length === 1 ? uiText('1 archivo') : recent.length + uiText(' archivos');
         renderVirtualizedRows($('m-list-view'), recent, {
-          emptyText: state.root ? 'Acá van a aparecer los archivos que abras desde el explorador.' : 'El historial del explorador aparece al conceder acceso al dispositivo.',
+          emptyText: state.root ? uiText('Acá van a aparecer los archivos que abras desde el explorador.') : uiText('El historial del explorador aparece al conceder acceso al dispositivo.'),
         });
         return;
       }
       if (!state.root) return;
 
-      const folderLabel = state.dir ? state.dir.split('/').pop() : 'Archivos';
+      const folderLabel = state.dir ? state.dir.split('/').pop() : uiText('Archivos');
       if (!append) renderMobileCrumbs(state.dir);
       $('m-scope-btn').hidden = !state.dir;
       $('m-title').textContent = folderLabel;
-      $('m-pane-title').textContent = state.dir ? 'Elementos' : 'Archivos';
+      $('m-pane-title').textContent = state.dir ? uiText('Elementos') : uiText('Archivos');
 
       if (!window.__FIDER_ENGINE__ || !window.__FIDER_ENGINE__.baseURL) {
         if (nativeBridge && typeof nativeBridge.getEngineConfig === 'function') {
@@ -1516,8 +1517,8 @@
         }
       }
       if (!window.__FIDER_ENGINE__ || !window.__FIDER_ENGINE__.baseURL) {
-        showBanner('Preparando el explorador…', true);
-        renderVirtualizedRows($('m-list-view'), [], { emptyText: 'El listado aparecerá cuando esté listo.' });
+        showBanner(uiText('Preparando el explorador…'), true);
+        renderVirtualizedRows($('m-list-view'), [], { emptyText: uiText('El listado aparecerá cuando esté listo.') });
         return;
       }
 
@@ -1526,8 +1527,8 @@
         state.selected.clear();
         state.selectMode = false;
         syncMobileBars();
-        $('m-meta').textContent = 'Buscando…';
-        renderVirtualizedRows($('m-list-view'), [], { emptyText: 'Buscando…' });
+        $('m-meta').textContent = uiText('Buscando…');
+        renderVirtualizedRows($('m-list-view'), [], { emptyText: uiText('Buscando…') });
       }
       setListLoading(true, append);
       try {
@@ -1537,12 +1538,12 @@
         const searchDir = state.scopeAll ? '' : state.dir;
         const catObj = core && core.FILTER_CATEGORIES ? core.FILTER_CATEGORIES.find((c) => c.id === state.filterCat) : null;
         if (isFiltered) {
-          const scopeLbl = state.scopeAll ? 'Inicio' : folderLabel;
+          const scopeLbl = state.scopeAll ? uiText('Inicio') : folderLabel;
           const parts = [];
           if (catObj && catObj.id) parts.push(catObj.label);
           if (state.minSize > 0) parts.push('> ' + (core ? core.fmtSize(state.minSize) : state.minSize));
           if (q) parts.push('“' + q + '”');
-          $('m-pane-title').textContent = (parts.length ? parts.join(' · ') : 'Todos los archivos') + (state.dir ? ' en ' + scopeLbl : '');
+          $('m-pane-title').textContent = (parts.length ? parts.join(' · ') : uiText('Todos los archivos')) + (state.dir ? ' en ' + scopeLbl : '');
         }
         const search = preview => ad.search(state.root, {
               preview,
@@ -1571,7 +1572,7 @@
         if (res.pending) {
           state.entries = res.entries.filter(x => showAll || !x.name.startsWith('.'));
           if (state.entries.length) {
-            $('m-meta').textContent = 'Primeros resultados · Buscando más…';
+            $('m-meta').textContent = uiText('Primeros resultados · Buscando más…');
             renderVirtualizedRows($('m-list-view'), state.entries);
             $('m-list-view').inert = false;
           }
@@ -1590,22 +1591,22 @@
         $('m-load-more-wrap').hidden = !state.hasMore;
         const partialTxt = res.truncated ? ' (parcial)' : '';
         $('m-meta').textContent = state.hasMore
-          ? (showAll || res.formats?.length ? state.entries.length + ' de ' + rawTotal : state.entries.length + ' cargados') + partialTxt
-          : state.total + (state.total === 1 ? ' elemento' : ' elementos') + partialTxt;
+          ? (showAll || res.formats?.length ? state.entries.length + uiText(' de ') + rawTotal : state.entries.length + uiText(' cargados')) + partialTxt
+          : state.total + (state.total === 1 ? uiText(' elemento') : uiText(' elementos')) + partialTxt;
         if (append && mainScroll.onscroll && $('m-list-view').childElementCount > 1) {
           mainScroll.onscroll();
         } else renderVirtualizedRows($('m-list-view'), state.entries, {
           preserveScroll: !!append,
           restoreScrollTop: restoreTarget,
-          emptyText: state.hasMore ? 'Buscando archivos visibles…'
-            : (isFiltered ? 'No encontramos archivos con esta búsqueda y estos filtros.' : 'Esta carpeta está vacía.')
+          emptyText: state.hasMore ? uiText('Buscando archivos visibles…')
+            : (isFiltered ? uiText('No encontramos archivos con esta búsqueda y estos filtros.') : uiText('Esta carpeta está vacía.'))
         });
         if (state.format && res.formats && !state.hasMore) {
-          $('m-meta').textContent = rawTotal + ' de ' + res.formats.reduce((sum, item) => sum + item.count, 0);
+          $('m-meta').textContent = rawTotal + uiText(' de ') + res.formats.reduce((sum, item) => sum + item.count, 0);
         }
         if (isFiltered) $('m-announcement').textContent = rawTotal
-          ? 'Resultados de búsqueda: ' + state.entries.length + ' visibles.'
-          : 'Sin resultados.';
+          ? uiText('Resultados de búsqueda: ') + state.entries.length + uiText(' visibles.')
+          : uiText('Sin resultados.');
         if (state.viewing && !state.standalone) {
           syncMobileViewerQueue(state.viewerActiveEntry, state.entries);
           updateFilmstrip();
@@ -1619,9 +1620,9 @@
           state.entries = [];
           state.hasMore = false;
           $('m-meta').textContent = '';
-          renderVirtualizedRows($('m-list-view'), [], { emptyText: 'No pudimos mostrar esta ubicación.' });
+          renderVirtualizedRows($('m-list-view'), [], { emptyText: uiText('No pudimos mostrar esta ubicación.') });
         }
-        showBanner(append ? 'No pudimos cargar más archivos.' : 'No pudimos abrir esta ubicación.', !append);
+        showBanner(append ? uiText('No pudimos cargar más archivos.') : uiText('No pudimos abrir esta ubicación.'), !append);
         $('m-announcement').textContent = $('m-banner').textContent;
       } finally {
         if (seq === state.listSeq) setListLoading(false);
@@ -1648,7 +1649,7 @@
       $('m-viewer-view').hidden = false;
       document.querySelector('.m-shell').inert = true;
       $('m-viewer-close').focus({ preventScroll: true });
-      $('m-viewer-title').textContent = e.name || 'Archivo';
+      $('m-viewer-title').textContent = e.name || uiText('Archivo');
       const mod = window.FiderViewers.findForEntry(e);
       state.viewerActiveEntry = e;
       $('m-format').textContent = [extLabel(e), core.fmtSize(e.size || 0)].join(' · ');
@@ -1658,7 +1659,7 @@
       $('m-viewer-file-counter').classList.remove('m-counter-sr');
       applyViewerTheme(window.FiderViewers.viewerSurfaceTheme ? window.FiderViewers.viewerSurfaceTheme(mod.id) : 'dark');
       syncMobileViewerQueue(e, sourceEntries, queueIndex);
-      $('m-viewer-head').textContent = (isStandalone ? 'Solo lectura · ' : '') +
+      $('m-viewer-head').textContent = (isStandalone ? uiText('Solo lectura · ') : '') +
         (core ? core.fmtSize(e.size || 0) : ((e.size || 0) + ' B')) + ' · ' + mod.nombre;
 
       const rootToUse = e._standaloneRoot || (state.tab === 'recent' && e._root) || state.root;
@@ -1764,48 +1765,50 @@
 
     function openSettingsSheet() {
       const prefs = getLocalPrefs();
-      openSheet('Configuración · Fider',
+      openSheet(uiText('Configuración · Fider'),
         '<div class="m-settings-row">' +
-          '<strong>Al salir de la app</strong>' +
-          '<small>Evitá que se acumulen instancias al cerrar o volver atrás desde la raíz.</small>' +
-          '<select id="m-set-exit" class="m-input" aria-label="Comportamiento al salir">' +
-            '<option value="ask">Preguntar siempre</option>' +
-            '<option value="background">Mantener en segundo plano</option>' +
-            '<option value="close">Cerrar completamente</option>' +
+          ("<strong>" + uiText("Al salir de la app") + "</strong>") +
+          ("<small>" + uiText("Evitá que se acumulen instancias al cerrar o volver atrás desde la raíz.") + "</small>") +
+          ("<select id=\"m-set-exit\" class=\"m-input\" aria-label=\"" + uiText("Comportamiento al salir") + "\">") +
+            ("<option value=\"ask\">" + uiText("Preguntar siempre") + "</option>") +
+            ("<option value=\"background\">" + uiText("Mantener en segundo plano") + "</option>") +
+            ("<option value=\"close\">" + uiText("Cerrar completamente") + "</option>") +
           '</select>' +
         '</div>' +
         '<div class="m-settings-row">' +
-          '<strong>Apariencia, accesibilidad y lista</strong>' +
-          '<small>Tema visual, tamaño de letra e iconos, densidad y visibilidad de archivos.</small>' +
-          '<select id="m-set-theme" class="m-input" aria-label="Tema">' +
-            '<option value="aero">Fider · Marfil</option>' +
-            '<option value="mint">Menta</option>' +
-            '<option value="graphite">Grafito</option>' +
-            '<option value="night">Noche</option>' +
+          ("<strong>" + uiText("Apariencia, accesibilidad y lista") + "</strong>") +
+          ("<small>" + uiText("Tema visual, tamaño de letra e iconos, densidad y visibilidad de archivos.") + "</small>") +
+          '<select data-language aria-label="Idioma / Language" class="m-input"><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select>' +
+          ("<select id=\"m-set-theme\" class=\"m-input\" aria-label=\"" + uiText("Tema") + "\">") +
+            ("<option value=\"aero\">" + uiText("Fider · Marfil") + "</option>") +
+            ("<option value=\"mint\">" + uiText("Menta") + "</option>") +
+            ("<option value=\"graphite\">" + uiText("Grafito") + "</option>") +
+            ("<option value=\"night\">" + uiText("Noche") + "</option>") +
           '</select>' +
-          '<select id="m-set-scale" class="m-input" aria-label="Tamaño de letra e iconos">' +
-            '<option value="100">Letra e iconos: Normal (100%)</option>' +
-            '<option value="115">Letra e iconos: Grande (115%)</option>' +
-            '<option value="130">Letra e iconos: Muy grande (130%)</option>' +
-            '<option value="145">Letra e iconos: Extra (145%)</option>' +
+          ("<select id=\"m-set-scale\" class=\"m-input\" aria-label=\"" + uiText("Tamaño de letra e iconos") + "\">") +
+            ("<option value=\"100\">" + uiText("Letra e iconos: Normal (100%)") + "</option>") +
+            ("<option value=\"115\">" + uiText("Letra e iconos: Grande (115%)") + "</option>") +
+            ("<option value=\"130\">" + uiText("Letra e iconos: Muy grande (130%)") + "</option>") +
+            ("<option value=\"145\">" + uiText("Letra e iconos: Extra (145%)") + "</option>") +
           '</select>' +
-          '<select id="m-set-density" class="m-input" aria-label="Densidad">' +
-            '<option value="normal">Densidad cómoda</option>' +
-            '<option value="compact">Densidad compacta</option>' +
+          ("<select id=\"m-set-density\" class=\"m-input\" aria-label=\"" + uiText("Densidad") + "\">") +
+            ("<option value=\"normal\">" + uiText("Densidad cómoda") + "</option>") +
+            ("<option value=\"compact\">" + uiText("Densidad compacta") + "</option>") +
           '</select>' +
-          '<label class="m-exit-check"><input id="m-set-ext" type="checkbox"><span>Mostrar extensiones (.jpg, .pdf)</span></label>' +
-          '<label class="m-exit-check"><input id="m-set-hidden" type="checkbox"><span>Mostrar todos los archivos (incluidos ocultos y dotfiles)</span></label>' +
+          ("<label class=\"m-exit-check\"><input id=\"m-set-ext\" type=\"checkbox\"><span>" + uiText("Mostrar extensiones (.jpg, .pdf)") + "</span></label>") +
+          ("<label class=\"m-exit-check\"><input id=\"m-set-hidden\" type=\"checkbox\"><span>" + uiText("Mostrar todos los archivos (incluidos ocultos y dotfiles)") + "</span></label>") +
         '</div>' +
-        '<button id="m-set-reset-exit" class="m-btn" type="button" style="width:100%">Restaurar «Preguntar siempre al salir»</button>'
+        ("<button id=\"m-set-reset-exit\" class=\"m-btn\" type=\"button\" style=\"width:100%\">" + uiText("Restaurar «Preguntar siempre al salir»") + "</button>")
       );
+      globalThis.FiderLanguage?.sync();
       const selTheme = $('m-set-theme');
       const selScale = $('m-set-scale');
       const selDens = $('m-set-density');
       const chkExt = $('m-set-ext');
       const chkHidden = $('m-set-hidden');
-      if (selTheme) { selTheme.value = state.appearance.theme; selTheme.onchange = () => { state.appearance.theme = selTheme.value; saveMobileAppearance(); toast('Tema actualizado.'); }; }
-      if (selScale) { selScale.value = state.appearance.uiScale || '100'; selScale.onchange = () => { state.appearance.uiScale = selScale.value; saveMobileAppearance(); toast('Tamaño actualizado.'); }; }
-      if (selDens) { selDens.value = state.appearance.density; selDens.onchange = () => { state.appearance.density = selDens.value; saveMobileAppearance(); toast('Densidad actualizada.'); }; }
+      if (selTheme) { selTheme.value = state.appearance.theme; selTheme.onchange = () => { state.appearance.theme = selTheme.value; saveMobileAppearance(); toast(uiText('Tema actualizado.')); }; }
+      if (selScale) { selScale.value = state.appearance.uiScale || '100'; selScale.onchange = () => { state.appearance.uiScale = selScale.value; saveMobileAppearance(); toast(uiText('Tamaño actualizado.')); }; }
+      if (selDens) { selDens.value = state.appearance.density; selDens.onchange = () => { state.appearance.density = selDens.value; saveMobileAppearance(); toast(uiText('Densidad actualizada.')); }; }
       if (chkExt) { chkExt.checked = !!state.appearance.extensions; chkExt.onchange = () => { state.appearance.extensions = !!chkExt.checked; saveMobileAppearance(); renderVirtualizedRows($('m-list-view'), state.tab === 'recent' ? state.recent : state.entries); }; }
       if (chkHidden) { chkHidden.checked = !!state.appearance.showHidden; chkHidden.onchange = () => { state.appearance.showHidden = !!chkHidden.checked; saveMobileAppearance(); renderList(false); }; }
       const sel = $('m-set-exit');
@@ -1816,7 +1819,7 @@
           const val = sel.value;
           if (nativeBridge && typeof nativeBridge.setExitBehavior === 'function') nativeBridge.setExitBehavior(val);
           else saveLocalPrefsFallback({ exitBehavior: val });
-          toast('Preferencia de salida guardada.');
+          toast(uiText('Preferencia de salida guardada.'));
         };
       }
       if (rst) {
@@ -1824,7 +1827,7 @@
           if (sel) sel.value = 'ask';
           if (nativeBridge && typeof nativeBridge.setExitBehavior === 'function') nativeBridge.setExitBehavior('ask');
           else saveLocalPrefsFallback({ exitBehavior: 'ask' });
-          toast('Volvés a ver la pregunta al salir.');
+          toast(uiText('Volvés a ver la pregunta al salir.'));
         };
       }
     }
@@ -1950,7 +1953,7 @@
         try { localStorage.setItem('fider_viewer_all_types', state.viewerAllTypes ? '1' : '0'); } catch {}
         if (state.viewerActiveEntry) syncMobileViewerQueue(state.viewerActiveEntry, state.viewerSourceEntries);
         updateFilmstrip();
-        toast(state.viewerAllTypes ? 'Ahora las flechas recorren todos los tipos.' : 'Ahora las flechas recorren solo el mismo tipo.');
+        toast(state.viewerAllTypes ? uiText('Ahora las flechas recorren todos los tipos.') : uiText('Ahora las flechas recorren solo el mismo tipo.'));
       };
     }
     if ($('m-viewer-gear-btn')) $('m-viewer-gear-btn').onclick = toggleViewerGearMenu;
@@ -1984,7 +1987,7 @@
         nativeBridge.performExit('background', remember);
       } else {
         if (remember) saveLocalPrefsFallback({ exitBehavior: 'background' });
-        toast('Fider quedará en segundo plano.');
+        toast(uiText('Fider quedará en segundo plano.'));
       }
     };
     if ($('m-exit-no')) $('m-exit-no').onclick = () => {
@@ -1994,7 +1997,7 @@
         nativeBridge.performExit('close', remember);
       } else {
         if (remember) saveLocalPrefsFallback({ exitBehavior: 'close' });
-        toast('Fider se cerrará completamente.');
+        toast(uiText('Fider se cerrará completamente.'));
       }
     };
     $('m-up').onclick = () => {
@@ -2055,7 +2058,7 @@
     $('m-open-file').onclick = pickFile;
     $('m-layout').onclick = toggleLayout;
     $('m-filters').onclick = () => {
-      openSheet('Filtrar archivos', '');
+      openSheet(uiText('Filtrar archivos'), '');
       const chips = $('m-filter-row');
       const scope = $('m-scope-btn');
       $('m-sheet-body').append(scope, chips);
@@ -2072,46 +2075,46 @@
 
     if ($('m-add-btn')) {
       $('m-add-btn').onclick = () => {
-        openSheet('Crear en esta carpeta',
-          '<button class="m-choice" type="button" data-madd="mkdir"><span class="m-choice-ico">📁</span><span><b>Nueva carpeta</b><small>Crear subcarpeta en la ubicación actual.</small></span><span>›</span></button>' +
-          '<button class="m-choice" type="button" data-madd="mkfile"><span class="m-choice-ico">📄</span><span><b>Nuevo archivo</b><small>Crear un archivo de texto vacío.</small></span><span>›</span></button>'
+        openSheet(uiText('Crear en esta carpeta'),
+          ("<button class=\"m-choice\" type=\"button\" data-madd=\"mkdir\"><span class=\"m-choice-ico\">📁</span><span><b>" + uiText("Nueva carpeta") + "</b><small>" + uiText("Crear subcarpeta en la ubicación actual.") + "</small></span><span>›</span></button>") +
+          ("<button class=\"m-choice\" type=\"button\" data-madd=\"mkfile\"><span class=\"m-choice-ico\">📄</span><span><b>" + uiText("Nuevo archivo") + "</b><small>" + uiText("Crear un archivo de texto vacío.") + "</small></span><span>›</span></button>")
         );
         const body = $('m-sheet-body');
         body.querySelector('[data-madd="mkdir"]').onclick = async () => {
           closeSheet();
-          if (!state.root) { toast('Concedé acceso a una carpeta primero.'); return; }
-          const name = await promptSheet('Nueva carpeta', 'Nombre de la nueva carpeta:', 'Nueva carpeta');
+          if (!state.root) { toast(uiText('Concedé acceso a una carpeta primero.')); return; }
+          const name = await promptSheet(uiText('Nueva carpeta'), uiText('Nombre de la nueva carpeta:'), uiText('Nueva carpeta'));
           if (!name || !name.trim()) return;
           const rel = state.dir ? state.dir + '/' + name.trim() : name.trim();
-          try { await ad.mkdir(state.root, rel); toast('Carpeta creada: ' + rel); renderList(false); } catch (err) { toast(err.message); }
+          try { await ad.mkdir(state.root, rel); toast(uiText('Carpeta creada: ') + rel); renderList(false); } catch (err) { toast(err.message); }
         };
         body.querySelector('[data-madd="mkfile"]').onclick = async () => {
           closeSheet();
-          if (!state.root) { toast('Concedé acceso a una carpeta primero.'); return; }
-          const name = await promptSheet('Nuevo archivo', 'Nombre del nuevo archivo (ej. notas.txt):', 'notas.txt');
+          if (!state.root) { toast(uiText('Concedé acceso a una carpeta primero.')); return; }
+          const name = await promptSheet(uiText('Nuevo archivo'), uiText('Nombre del nuevo archivo (ej. notas.txt):'), 'notas.txt');
           if (!name || !name.trim()) return;
           const clean = name.trim();
-          if (!isSafeMobileName(clean)) { toast('Nombre de archivo inválido.'); return; }
-          if (state.entries.some((x) => String(x.name || '').toLowerCase() === clean.toLowerCase())) { toast('Ya existe un elemento con ese nombre.'); return; }
+          if (!isSafeMobileName(clean)) { toast(uiText('Nombre de archivo inválido.')); return; }
+          if (state.entries.some((x) => String(x.name || '').toLowerCase() === clean.toLowerCase())) { toast(uiText('Ya existe un elemento con ese nombre.')); return; }
           const rel = state.dir ? state.dir + '/' + clean : clean;
-          try { await ad.saveText(state.root, rel, '', { note: 'archivo nuevo' }); toast('Archivo creado: ' + clean); renderList(false); } catch (err) { toast(err.message); }
+          try { await ad.saveText(state.root, rel, '', { note: uiText('archivo nuevo') }); toast(uiText('Archivo creado: ') + clean); renderList(false); } catch (err) { toast(err.message); }
         };
       };
     }
 
     if ($('m-more-btn')) {
       $('m-more-btn').onclick = () => {
-        openSheet('Vista y opciones',
-          '<button class="m-choice" type="button" data-mopt="select"><span class="m-choice-ico">☑</span><span><b>Seleccionar varios</b><small>Copiar, mover, comprimir o eliminar en lote.</small></span><span>›</span></button>' +
-          '<button class="m-choice" type="button" data-mopt="view"><span class="m-choice-ico">' + (state.viewMode === 'list' ? '▦' : '☷') + '</span><span><b>' + (state.viewMode === 'list' ? 'Cambiar a Iconos' : 'Cambiar a Lista') + '</b><small>Alternar diseño de la carpeta.</small></span><span>›</span></button>' +
-          '<button class="m-choice" type="button" data-mopt="group"><span class="m-choice-ico">◷</span><span><b>' + (state.groupByDate ? 'Quitar grupos por fecha' : 'Agrupar por fecha') + '</b><small>Separar en Hoy, Ayer, Últimos 7 días y Anteriores.</small></span><span>›</span></button>' +
-          '<button class="m-choice" type="button" data-mopt="hidden"><span class="m-choice-ico">👁</span><span><b>' + (state.appearance.showHidden !== false ? 'Ocultar dotfiles' : 'Mostrar ocultos y dotfiles') + '</b><small>Ahora se muestran ' + (state.appearance.showHidden !== false ? 'todos los archivos.' : 'solo visibles.') + '</small></span><span>›</span></button>' +
-          '<button class="m-choice" type="button" data-mopt="trash"><span class="m-choice-ico">🗑️</span><span><b>Papelera recuperable</b><small>Restaurar o eliminar archivos borrados.</small></span><span>›</span></button>'
+        openSheet(uiText('Vista y opciones'),
+          ("<button class=\"m-choice\" type=\"button\" data-mopt=\"select\"><span class=\"m-choice-ico\">☑</span><span><b>" + uiText("Seleccionar varios") + "</b><small>" + uiText("Copiar, mover, comprimir o eliminar en lote.") + "</small></span><span>›</span></button>") +
+          '<button class="m-choice" type="button" data-mopt="view"><span class="m-choice-ico">' + (state.viewMode === 'list' ? '▦' : '☷') + '</span><span><b>' + (state.viewMode === 'list' ? uiText('Cambiar a Iconos') : uiText('Cambiar a Lista')) + ("</b><small>" + uiText("Alternar diseño de la carpeta.") + "</small></span><span>›</span></button>") +
+          '<button class="m-choice" type="button" data-mopt="group"><span class="m-choice-ico">◷</span><span><b>' + (state.groupByDate ? uiText('Quitar grupos por fecha') : uiText('Agrupar por fecha')) + ("</b><small>" + uiText("Separar en Hoy, Ayer, Últimos 7 días y Anteriores.") + "</small></span><span>›</span></button>") +
+          '<button class="m-choice" type="button" data-mopt="hidden"><span class="m-choice-ico">👁</span><span><b>' + (state.appearance.showHidden !== false ? uiText('Ocultar dotfiles') : uiText('Mostrar ocultos y dotfiles')) + '</b><small>Ahora se muestran ' + (state.appearance.showHidden !== false ? uiText('todos los archivos.') : uiText('solo visibles.')) + '</small></span><span>›</span></button>' +
+          ("<button class=\"m-choice\" type=\"button\" data-mopt=\"trash\"><span class=\"m-choice-ico\">🗑️</span><span><b>" + uiText("Papelera recuperable") + "</b><small>" + uiText("Restaurar o eliminar archivos borrados.") + "</small></span><span>›</span></button>")
         );
         const body = $('m-sheet-body');
         body.querySelector('[data-mopt="select"]').onclick = () => {
           closeSheet();
-          if (!state.root) { toast('Concedé acceso a una carpeta primero.'); return; }
+          if (!state.root) { toast(uiText('Concedé acceso a una carpeta primero.')); return; }
           state.selectMode = true;
           state.selected.clear();
           syncMobileBars();
@@ -2142,24 +2145,24 @@
     syncSearchScopeUI();
     renderFilterChips();
     async function openTrashSheet() {
-      if (!state.root) { toast('Concedé acceso a carpetas primero.'); return; }
-      openSheet('Papelera · Fider', '<p class="m-empty">Cargando papelera…</p>');
+      if (!state.root) { toast(uiText('Concedé acceso a carpetas primero.')); return; }
+      openSheet(uiText('Papelera · Fider'), ("<p class=\"m-empty\">" + uiText("Cargando papelera…") + "</p>"));
       const out = $('m-sheet-body');
       try {
         const res = await ad.listTrash(state.root);
         const items = res.items || [];
         out.textContent = '';
-        if (!items.length) { out.innerHTML = '<p class="m-empty">La papelera está vacía.</p>'; return; }
+        if (!items.length) { out.innerHTML = ("<p class=\"m-empty\">" + uiText("La papelera está vacía.") + "</p>"); return; }
         const head = document.createElement('div');
         head.className = 'm-trash-head';
         const cnt = document.createElement('span');
-        cnt.textContent = items.length + ' elemento(s) en papelera';
+        cnt.textContent = items.length + uiText(' elemento(s) en papelera');
         const bEmpty = document.createElement('button');
-        bEmpty.type = 'button'; bEmpty.className = 'm-btn danger'; bEmpty.textContent = '🗑️ Vaciar papelera';
+        bEmpty.type = 'button'; bEmpty.className = 'm-btn danger'; bEmpty.textContent = uiText('🗑️ Vaciar papelera');
         bEmpty.onclick = async () => {
-          if (!await confirmSheet('Vaciar papelera', `¿Eliminar definitivamente los ${items.length} elemento(s)? Esta acción no se puede deshacer.`, 'Vaciar todo')) return;
+          if (!await confirmSheet(uiText('Vaciar papelera'), `${uiText("¿Eliminar definitivamente los ")}${items.length}${uiText(" elemento(s)? Esta acción no se puede deshacer.")}`, uiText('Vaciar todo'))) return;
           await ad.purgeAllTrash(state.root);
-          toast('Papelera vaciada');
+          toast(uiText('Papelera vaciada'));
           openTrashSheet();
         };
         head.append(cnt, bEmpty);
@@ -2173,23 +2176,23 @@
           const acts = document.createElement('div');
           acts.className = 'm-trash-acts';
           const bRest = document.createElement('button');
-          bRest.type = 'button'; bRest.className = 'm-btn success'; bRest.textContent = '↺ Restaurar';
+          bRest.type = 'button'; bRest.className = 'm-btn success'; bRest.textContent = uiText('↺ Restaurar');
           bRest.onclick = async () => {
             try { await ad.restoreTrash(state.root, it.id, false); } catch (err) {
-              if (err && err.status === 409 && await confirmSheet('Archivo existente', 'Ya existe un elemento en esa ruta. ¿Sobrescribir guardando respaldo?', 'Sobrescribir')) {
+              if (err && err.status === 409 && await confirmSheet(uiText('Archivo existente'), uiText('Ya existe un elemento en esa ruta. ¿Sobrescribir guardando respaldo?'), uiText('Sobrescribir'))) {
                 await ad.restoreTrash(state.root, it.id, true);
               } else { toast(err.message); return; }
             }
-            toast('Restaurado');
+            toast(uiText('Restaurado'));
             renderList(false);
             openTrashSheet();
           };
           const bDel = document.createElement('button');
-          bDel.type = 'button'; bDel.className = 'm-btn danger'; bDel.textContent = '✕ Eliminar';
+          bDel.type = 'button'; bDel.className = 'm-btn danger'; bDel.textContent = uiText('✕ Eliminar');
           bDel.onclick = async () => {
-            if (!await confirmSheet('Eliminar definitivamente', `¿Eliminar definitivamente “${it.name}”?`, 'Eliminar')) return;
+            if (!await confirmSheet(uiText('Eliminar definitivamente'), `${uiText("¿Eliminar definitivamente “")}${it.name}”?`, uiText('Eliminar'))) return;
             await ad.purgeTrash(state.root, it.id);
-            toast('Eliminado definitivamente');
+            toast(uiText('Eliminado definitivamente'));
             openTrashSheet();
           };
           acts.append(bRest, bDel);
@@ -2206,13 +2209,13 @@
         const t = btn.getAttribute('data-mtab');
         if (t === 'pins') { openFavorites(); return; }
         if (t === 'more') {
-          openSheet('Más opciones · Fider',
-            '<button class="m-choice" type="button" data-mm-settings><span class="m-choice-ico">⚙</span><span><b>Configuración y accesibilidad</b><small>Letra e iconos, tema, ocultos y comportamiento al salir.</small></span><span>›</span></button>' +
-            '<button class="m-choice" type="button" data-mm-trash><span class="m-choice-ico">🗑️</span><span><b>Papelera recuperable</b><small>Restaurar o eliminar archivos borrados.</small></span><span>›</span></button>' +
-            '<button class="m-choice" type="button" data-mm-perm><span class="m-choice-ico">🔐</span><span><b>Acceso a archivos</b><small>Consultar el permiso de almacenamiento.</small></span><span>›</span></button>' +
-            '<button class="m-choice" type="button" data-mm-privacy><span class="m-choice-ico">ⓘ</span><span><b>Privacidad</b><small>Cómo se tratan tus archivos y el historial.</small></span><span>›</span></button>'
+          openSheet(uiText('Más opciones · Fider'),
+            ("<button class=\"m-choice\" type=\"button\" data-mm-settings><span class=\"m-choice-ico\">⚙</span><span><b>" + uiText("Configuración y accesibilidad") + "</b><small>" + uiText("Letra e iconos, tema, ocultos y comportamiento al salir.") + "</small></span><span>›</span></button>") +
+            ("<button class=\"m-choice\" type=\"button\" data-mm-trash><span class=\"m-choice-ico\">🗑️</span><span><b>" + uiText("Papelera recuperable") + "</b><small>" + uiText("Restaurar o eliminar archivos borrados.") + "</small></span><span>›</span></button>") +
+            ("<button class=\"m-choice\" type=\"button\" data-mm-perm><span class=\"m-choice-ico\">🔐</span><span><b>" + uiText("Acceso a archivos") + "</b><small>" + uiText("Consultar el permiso de almacenamiento.") + "</small></span><span>›</span></button>") +
+            ("<button class=\"m-choice\" type=\"button\" data-mm-privacy><span class=\"m-choice-ico\">ⓘ</span><span><b>" + uiText("Privacidad") + "</b><small>" + uiText("Cómo se tratan tus archivos y el historial.") + "</small></span><span>›</span></button>")
           );
-          for (const [id, label] of [['m-more-btn', 'Opciones de vista y selección'], ['m-add-btn', 'Crear archivo o carpeta'], ['m-open-picker', 'Abrir archivo con Android']]) {
+          for (const [id, label] of [['m-more-btn', uiText('Opciones de vista y selección')], ['m-add-btn', uiText('Crear archivo o carpeta')], ['m-open-picker', uiText('Abrir archivo con Android')]]) {
             if (id !== 'm-open-picker' && (!state.root || state.tab !== 'files')) continue;
             const action = document.createElement('button');
             action.className = 'm-choice';
@@ -2224,10 +2227,10 @@
           $('m-sheet-body').querySelector('[data-mm-trash]').onclick = () => { closeSheet(); openTrashSheet(); };
           $('m-sheet-body').querySelector('[data-mm-perm]').onclick = openStorageSheet;
           $('m-sheet-body').querySelector('[data-mm-privacy]').onclick = () => {
-            openSheet('Privacidad',
-              '<p>Fider procesa los archivos en tu dispositivo y no envía telemetría. Para abrir archivos individuales usa el selector de Android. El explorador completo requiere un permiso adicional que podés revocar en Ajustes.</p>' +
-              '<p>Los archivos abiertos con el selector pueden dejar una copia temporal para que el visor pueda leerlos. Los favoritos, los archivos recientes del explorador y tus preferencias se guardan en el dispositivo.</p>' +
-              '<p>Para borrar los datos y las copias temporales de Fider, usá Ajustes de Android › Aplicaciones › Fider › Almacenamiento. Las copias que guardes en otras carpetas quedan allí.</p>');
+            openSheet(uiText('Privacidad'),
+              ("<p>" + uiText("Fider procesa los archivos en tu dispositivo y no envía telemetría. Para abrir archivos individuales usa el selector de Android. El explorador completo requiere un permiso adicional que podés revocar en Ajustes.") + "</p>") +
+              ("<p>" + uiText("Los archivos abiertos con el selector pueden dejar una copia temporal para que el visor pueda leerlos. Los favoritos, los archivos recientes del explorador y tus preferencias se guardan en el dispositivo.") + "</p>") +
+              ("<p>" + uiText("Para borrar los datos y las copias temporales de Fider, usá Ajustes de Android › Aplicaciones › Fider › Almacenamiento. Las copias que guardes en otras carpetas quedan allí.") + "</p>"));
           };
           return;
         }
@@ -2268,7 +2271,7 @@
         box.appendChild(b);
       };
       const parts = String(dirPath || '').split('/').filter(Boolean);
-      addChip(parts.length ? 'Inicio' : 'Archivos', '', parts.length === 0);
+      addChip(parts.length ? uiText('Inicio') : uiText('Archivos'), '', parts.length === 0);
       let acc = '';
       parts.forEach((p, idx) => {
         const sep = document.createElement('span');

@@ -10,6 +10,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   const MAX_STATE_ENTRIES = 200;
   const DEFAULT_INDEX_KEY = (global.FiderStorageKeys && global.FiderStorageKeys.readerStateIndex) || 'fider_reader_state_index_v1';
@@ -357,7 +359,7 @@
       const btnClose = createEl(doc, 'button', {
         type: 'button',
         className: 'v-fallback-close',
-        'aria-label': 'Cerrar aviso',
+        'aria-label': uiText('Cerrar aviso'),
         onclick: () => {
           banner.remove();
           if (typeof o.onDismiss === 'function') o.onDismiss();
@@ -374,16 +376,16 @@
   // ---- 5. Confirmación explícita de motores WASM pesados (~384 MiB RAM) ----
   function confirmHeavyWasm(opts) {
     const o = opts || {};
-    const title = o.title || 'Iniciar Office WASM (LibreOffice WebAssembly)';
+    const title = o.title || uiText('Iniciar Office WASM (LibreOffice WebAssembly)');
     const ramMb = o.ramMb || 384;
     const isAndroid = !!(o.isAndroid || (global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android'));
     const message = o.message || (
-      'Este motor opcional carga LibreOffice WebAssembly localmente y consume aproximadamente ' +
-      ramMb + ' MiB de RAM' +
-      (isAndroid ? ' (en Android con poca memoria podría cerrar la pestaña o ralentizar el equipo).' : '.') +
-      ' No usa internet ni sube el archivo. Al terminar, cerrá la ventana para liberar memoria. ¿Continuar?'
+      uiText('Este motor opcional carga LibreOffice WebAssembly localmente y consume aproximadamente ') +
+      ramMb + uiText(' MiB de RAM') +
+      (isAndroid ? uiText(' (en Android con poca memoria podría cerrar la pestaña o ralentizar el equipo).') : '.') +
+      uiText(' No usa internet ni sube el archivo. Al terminar, cerrá la ventana para liberar memoria. ¿Continuar?')
     );
-    const confirmLabel = o.confirmLabel || 'Abrir Office WASM';
+    const confirmLabel = o.confirmLabel || uiText('Abrir Office WASM');
 
     if (global.FiderShell && typeof global.FiderShell.confirmDialog === 'function') {
       return global.FiderShell.confirmDialog(title, message, confirmLabel, false);
@@ -401,7 +403,7 @@
       const head = createEl(doc, 'h3', { className: 'v-wasm-confirm-title' }, title);
       const body = createEl(doc, 'p', { className: 'v-wasm-confirm-msg' }, message);
       const foot = createEl(doc, 'div', { className: 'v-wasm-confirm-actions' });
-      const btnCancel = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm' }, 'Cancelar');
+      const btnCancel = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm' }, uiText('Cancelar'));
       const btnOk = createEl(doc, 'button', { type: 'button', className: 'pill-btn blue sm' }, confirmLabel);
       foot.append(btnCancel, btnOk);
       modal.append(head, body, foot);
@@ -481,10 +483,10 @@
       if (notesDrawer) notesDrawer.classList.toggle('hidden', !notesOpen);
       if (btnNotes) {
         btnNotes.classList.toggle('blue', notesOpen);
-        btnNotes.textContent = curNote ? 'Notas ● (N)' : 'Notas (N)';
+        btnNotes.textContent = curNote ? uiText('Notas ● (N)') : uiText('Notas (N)');
       }
       if (notesBody) {
-        notesBody.textContent = curNote || 'Esta diapositiva no tiene notas del presentador.';
+        notesBody.textContent = curNote || uiText('Esta diapositiva no tiene notas del presentador.');
       }
       if (btnFs) {
         btnFs.textContent = doc && doc.fullscreenElement === overlay ? '⤡' : '⤢';
@@ -565,7 +567,7 @@
         className: 'v-pres-overlay',
         role: 'dialog',
         'aria-modal': 'true',
-        'aria-label': o.title || 'Modo presentación',
+        'aria-label': o.title || uiText('Modo presentación'),
         tabindex: '-1'
       });
 
@@ -573,22 +575,22 @@
       const tapPrev = createEl(doc, 'button', {
         type: 'button',
         className: 'v-pres-tap-zone is-prev',
-        'aria-label': 'Diapositiva anterior',
+        'aria-label': uiText('Diapositiva anterior'),
         onclick: () => navigateTo(curIdx - 1)
       });
       const tapNext = createEl(doc, 'button', {
         type: 'button',
         className: 'v-pres-tap-zone is-next',
-        'aria-label': 'Diapositiva siguiente',
+        'aria-label': uiText('Diapositiva siguiente'),
         onclick: () => navigateTo(curIdx + 1)
       });
 
-      blackout = createEl(doc, 'div', { className: 'v-pres-blackout hidden', title: 'Pantalla negra (pulsá B para volver)' }, 'Pantalla en pausa · Pulsá B o tocá para volver');
+      blackout = createEl(doc, 'div', { className: 'v-pres-blackout hidden', title: uiText('Pantalla negra (pulsá B para volver)') }, uiText('Pantalla en pausa · Pulsá B o tocá para volver'));
       blackout.onclick = () => { isBlackout = false; syncUI(); showHudTemporarily(); };
 
-      notesDrawer = createEl(doc, 'aside', { className: 'v-pres-notes hidden', 'aria-label': 'Notas del presentador' });
+      notesDrawer = createEl(doc, 'aside', { className: 'v-pres-notes hidden', 'aria-label': uiText('Notas del presentador') });
       const notesHead = createEl(doc, 'div', { className: 'v-pres-notes-head' });
-      notesHead.appendChild(createEl(doc, 'strong', {}, 'Notas del presentador'));
+      notesHead.appendChild(createEl(doc, 'strong', {}, uiText('Notas del presentador')));
       const btnCloseNotes = createEl(doc, 'button', {
         type: 'button',
         className: 'pill-btn silver sm',
@@ -599,13 +601,13 @@
       notesDrawer.append(notesHead, notesBody);
 
       hud = createEl(doc, 'div', { className: 'v-pres-hud' });
-      btnPrev = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', 'aria-label': 'Anterior', onclick: () => navigateTo(curIdx - 1) }, '‹');
+      btnPrev = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', 'aria-label': uiText('Anterior'), onclick: () => navigateTo(curIdx - 1) }, '‹');
       lbl = createEl(doc, 'span', { className: 'v-pres-counter' });
-      btnNext = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', 'aria-label': 'Siguiente', onclick: () => navigateTo(curIdx + 1) }, '›');
-      btnBlack = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', title: 'Pantalla negra (B)', onclick: () => { isBlackout = !isBlackout; syncUI(); showHudTemporarily(); } }, 'Negro (B)');
-      btnNotes = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', title: 'Notas del presentador (N)', onclick: () => { notesOpen = !notesOpen; syncUI(); showHudTemporarily(); } }, 'Notas (N)');
-      btnFs = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', title: 'Pantalla completa (F)', 'aria-label': 'Pantalla completa', onclick: () => toggleFullscreen() }, '⤢');
-      const btnExit = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', 'aria-label': 'Salir de presentación (Esc)', onclick: () => close() }, 'Salir (Esc)');
+      btnNext = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', 'aria-label': uiText('Siguiente'), onclick: () => navigateTo(curIdx + 1) }, '›');
+      btnBlack = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', title: uiText('Pantalla negra (B)'), onclick: () => { isBlackout = !isBlackout; syncUI(); showHudTemporarily(); } }, uiText('Negro (B)'));
+      btnNotes = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', title: uiText('Notas del presentador (N)'), onclick: () => { notesOpen = !notesOpen; syncUI(); showHudTemporarily(); } }, uiText('Notas (N)'));
+      btnFs = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', title: uiText('Pantalla completa (F)'), 'aria-label': uiText('Pantalla completa'), onclick: () => toggleFullscreen() }, '⤢');
+      const btnExit = createEl(doc, 'button', { type: 'button', className: 'pill-btn silver sm', 'aria-label': uiText('Salir de presentación (Esc)'), onclick: () => close() }, uiText('Salir (Esc)'));
       hud.append(btnPrev, lbl, btnNext, btnBlack, btnNotes, btnFs, btnExit);
 
       overlay.append(stage, tapPrev, tapNext, blackout, notesDrawer, hud);
@@ -716,15 +718,15 @@
 
   async function openExternalAction(ctx, archivo) {
     if (!canOpenExternal(ctx, archivo)) {
-      if (ctx && ctx.notificar) ctx.notificar('No se puede abrir este tipo de archivo externamente por seguridad.');
+      if (ctx && ctx.notificar) ctx.notificar(uiText('No se puede abrir este tipo de archivo externamente por seguridad.'));
       return false;
     }
     try {
       await ctx.adapter.openExternal(ctx.root, archivo.relPath);
-      if (ctx && ctx.notificar) ctx.notificar('Abriendo en aplicación externa del sistema…');
+      if (ctx && ctx.notificar) ctx.notificar(uiText('Abriendo en aplicación externa del sistema…'));
       return true;
     } catch (err) {
-      if (ctx && ctx.notificar) ctx.notificar('No se pudo abrir externamente: ' + (err && err.message || err));
+      if (ctx && ctx.notificar) ctx.notificar(uiText('No se pudo abrir externamente: ') + (err && err.message || err));
       return false;
     }
   }
@@ -971,7 +973,7 @@
     if (lower === 'dockerfile' || lower === 'containerfile') return 'Dockerfile';
     if (lower === 'makefile') return 'Makefile';
     if (lower.startsWith('.env')) return 'Env';
-    return e ? e.slice(1).toUpperCase() : 'Texto';
+    return e ? e.slice(1).toUpperCase() : uiText('Texto');
   }
 
   const api = {

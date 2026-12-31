@@ -228,7 +228,7 @@ func (s *Server) Handler() http.Handler {
 				http.Error(w, "interfaz no disponible", http.StatusInternalServerError)
 				return
 			}
-			inject := fmt.Sprintf("<script>window.__FIDER_UI_TOKEN__=%q;</script></head>", s.token)
+			inject := fmt.Sprintf("<script>window.__FIDER_UI_TOKEN__=%q;window.__FIDER_LANGUAGE__=%q;</script></head>", s.token, savedLanguage())
 			rendered := bytes.Replace(raw, []byte("</head>"), []byte(inject), 1)
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")
@@ -245,6 +245,7 @@ func (s *Server) Handler() http.Handler {
 	})
 
 	apiMux := http.NewServeMux()
+	apiMux.HandleFunc("/api/language", saveLanguage)
 	apiMux.HandleFunc("/api/bootstrap", s.handleBootstrap)
 	apiMux.HandleFunc("/api/locations", s.handleLocations)
 	apiMux.HandleFunc("/api/daemon/status", s.handleDaemonStatus)

@@ -26,6 +26,8 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function (core) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   function normRel(p) {
     if (core && typeof core.normalizeRelPath === 'function') {
@@ -34,10 +36,10 @@
     const s = String(p || '').trim();
     if (!s || s === '.') return '';
     if (s.includes('\0') || s.startsWith('/') || s.startsWith('\\') || /^[a-zA-Z]:/.test(s)) {
-      throw new Error('ruta fuera de la carpeta abierta');
+      throw new Error(uiText('ruta fuera de la carpeta abierta'));
     }
     const parts = s.replace(/\\/g, '/').split('/').filter((x) => x && x !== '.');
-    if (parts.some((x) => x === '..')) throw new Error('ruta fuera de la carpeta abierta');
+    if (parts.some((x) => x === '..')) throw new Error(uiText('ruta fuera de la carpeta abierta'));
     return parts.join('/');
   }
 
@@ -116,7 +118,7 @@
         const rel = normRel(relPath);
         const rec = files.get(rel);
         if (!rec) {
-          const err = new Error('archivo no encontrado');
+          const err = new Error(uiText('archivo no encontrado'));
           err.status = 404;
           throw err;
         }
@@ -126,7 +128,7 @@
       async write(relPath, content, opts) {
         const o = opts || {};
         const rel = normRel(relPath);
-        if (!rel) throw new Error('ruta vacía');
+        if (!rel) throw new Error(uiText('ruta vacía'));
         const prev = files.get(rel);
         if (prev && o.expectedVersion && String(prev.version) !== String(o.expectedVersion)) {
           if (o.keepConflictCopy) {
@@ -135,7 +137,7 @@
             files.set(copyRel, { content: String(content), version: v });
             return { entry: makeEntry(copyRel, String(content), v), conflict: true, conflictCopyPath: copyRel };
           }
-          const err = new Error('conflicto de versión');
+          const err = new Error(uiText('conflicto de versión'));
           err.status = 409;
           throw err;
         }
@@ -149,18 +151,18 @@
         const src = normRel(srcRel);
         const name = String(newName || '').trim();
         if (!name || name.includes('/') || name.includes('\\') || name === '..') {
-          throw new Error('nombre inválido');
+          throw new Error(uiText('nombre inválido'));
         }
         const rec = files.get(src);
         if (!rec) {
-          const err = new Error('archivo no encontrado');
+          const err = new Error(uiText('archivo no encontrado'));
           err.status = 404;
           throw err;
         }
         const slash = src.lastIndexOf('/');
         const dst = slash >= 0 ? src.slice(0, slash + 1) + name : name;
         if (files.has(dst)) {
-          const err = new Error('conflicto en destino');
+          const err = new Error(uiText('conflicto en destino'));
           err.status = 409;
           throw err;
         }
@@ -173,7 +175,7 @@
         const rel = normRel(relPath);
         const rec = files.get(rel);
         if (!rec) {
-          const err = new Error('archivo no encontrado');
+          const err = new Error(uiText('archivo no encontrado'));
           err.status = 404;
           throw err;
         }
@@ -190,7 +192,7 @@
       async restoreTrash(id) {
         const item = trashBin.get(id);
         if (!item) {
-          const err = new Error('elemento no encontrado en papelera');
+          const err = new Error(uiText('elemento no encontrado en papelera'));
           err.status = 404;
           throw err;
         }
@@ -223,7 +225,7 @@
       // Abrir recurso suelto (Abrir con / content://) en modo solo lectura sin exponer el resto del disco.
       async openStandalone(resourceRef) {
         if (!resourceRef || !resourceRef.name) {
-          throw new Error('recurso suelto inválido');
+          throw new Error(uiText('recurso suelto inválido'));
         }
         const safeName = normRel(resourceRef.name).split('/').pop();
         const content = String(resourceRef.content || '');
@@ -286,7 +288,7 @@
         const entry = await call('/api/explorer/stat?' + qs({ root: rootId, path: rel }));
         const res = await fetchFn(baseURL + '/explorer-file?' + qs({ root: rootId, path: rel, t: token }));
         if (!res.ok) {
-          const err = new Error('error leyendo archivo');
+          const err = new Error(uiText('error leyendo archivo'));
           err.status = res.status;
           throw err;
         }
@@ -305,7 +307,7 @@
             content: String(content),
             expectedVersion: o.expectedVersion || '',
             keepConflictCopy: !!o.keepConflictCopy,
-            note: o.note || 'edición'
+            note: o.note || uiText('edición')
           }
         });
       },
@@ -351,7 +353,7 @@
 
       openStandalone(resourceRef) {
         if (!resourceRef || (!resourceRef.uri && !resourceRef.name)) {
-          return Promise.reject(new Error('recurso suelto inválido'));
+          return Promise.reject(new Error(uiText('recurso suelto inválido')));
         }
         return call('/api/explorer/standalone/open', {
           method: 'POST',

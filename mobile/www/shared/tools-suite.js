@@ -1,4 +1,6 @@
 'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 /* Orquestador de FiderToolsSuite y FiderSendTo.
  * Módulos: tools/tool-common.js, tool-batch-rename.js, tool-duplicates.js,
  * tool-crypto.js, tool-redact.js, tool-subtitles.js, tool-recorder.js,
@@ -51,24 +53,24 @@
     if (renderEncryptorPanel) {
       FiderSendTo.registerTarget({
         id: 'decrypt',
-        label: 'Abrir copia cifrada',
+        label: uiText('Abrir copia cifrada'),
         accepts: (p) => /\.c2renc$/i.test(p.name || p.relPath || ''),
         handler: (payload) => openEncryptor({ payload, root: payload.root })
       });
     }
     FiderSendTo.registerTarget({
       id: 'subtitles',
-      label: 'Editor de subtítulos',
+      label: uiText('Editor de subtítulos'),
       icon: '💬',
-      description: 'Editar bloques y sincronizar tiempos .srt / .vtt',
+      description: uiText('Editar bloques y sincronizar tiempos .srt / .vtt'),
       accepts: (p) => /\.(srt|vtt)$/i.test(String(p.name || p.relPath || '')) || String(p.mime || '').startsWith('text/'),
       handler: (payload) => openSubtitleEditor({ payload, root: payload.root })
     });
     FiderSendTo.registerTarget({
       id: 'save-copy',
-      label: 'Guardar copia en carpeta',
+      label: uiText('Guardar copia en carpeta'),
       icon: '💾',
-      description: 'Guarda una copia nueva en la carpeta activa sin sobrescribir',
+      description: uiText('Guarda una copia nueva en la carpeta activa sin sobrescribir'),
       accepts: () => true,
       handler: async (payload) => {
         const ctx = getActiveExplorerContext();
@@ -83,17 +85,17 @@
           return { downloaded: copyName };
         }
         const rel = joinRelPath(ctx.dir, copyName);
-        const res = await ToolsAPI.saveBinaryCopy(targetRoot, rel, bytes, 'copia desde Enviar a');
-        showToast('Copia guardada: ' + rel);
+        const res = await ToolsAPI.saveBinaryCopy(targetRoot, rel, bytes, uiText('copia desde Enviar a'));
+        showToast(uiText('Copia guardada: ') + rel);
         if (ctx.refresh) ctx.refresh();
         return res;
       }
     });
     FiderSendTo.registerTarget({
       id: 'pdf',
-      label: 'Herramientas PDF',
+      label: uiText('Herramientas PDF'),
       icon: '📕',
-      description: 'Reenviar al flujo PDF local',
+      description: uiText('Reenviar al flujo PDF local'),
       accepts: (p) => String(p.mime || '') === 'application/pdf' || /\.pdf$/i.test(String(p.name || p.relPath || '')) || String(p.mime || '').startsWith('image/'),
       handler: (payload) => {
         FiderSendTo.emit('pdf-requested', payload);
@@ -112,25 +114,25 @@
   // ==========================================================================
 
   function openBatchRename(opts) {
-    return openOverlayModal('Renombrado masivo', (body) => renderBatchRenamePanel(body, opts));
+    return openOverlayModal(uiText('Renombrado masivo'), (body) => renderBatchRenamePanel(body, opts));
   }
   function openDuplicates(opts) {
-    return openOverlayModal('Buscador de duplicados', (body) => renderDuplicatesPanel(body, opts));
+    return openOverlayModal(uiText('Buscador de duplicados'), (body) => renderDuplicatesPanel(body, opts));
   }
   function openEncryptor(opts) {
-    return openOverlayModal('Cifrado AES-256-GCM (.c2renc)', (body) => renderEncryptorPanel(body, opts));
+    return openOverlayModal(uiText('Cifrado AES-256-GCM (.c2renc)'), (body) => renderEncryptorPanel(body, opts));
   }
   function openRedactor(opts) {
-    return openOverlayModal('Tapar datos sensibles (PNG sin EXIF)', (body) => renderRedactorPanel(body, opts));
+    return openOverlayModal(uiText('Tapar datos sensibles (PNG sin EXIF)'), (body) => renderRedactorPanel(body, opts));
   }
   function openSubtitleEditor(opts) {
-    return openOverlayModal('Editor de subtítulos (.srt / .vtt)', (body) => renderSubtitlePanel(body, opts));
+    return openOverlayModal(uiText('Editor de subtítulos (.srt / .vtt)'), (body) => renderSubtitlePanel(body, opts));
   }
   function openRecorder(opts) {
-    return openOverlayModal('Grabador local (.webm)', (body) => renderRecorderPanel(body, opts));
+    return openOverlayModal(uiText('Grabador local (.webm)'), (body) => renderRecorderPanel(body, opts));
   }
   function openTagsManager(opts) {
-    return openOverlayModal('Etiquetas y Favoritos', (body) => { renderTagsBar(body, opts); });
+    return openOverlayModal(uiText('Etiquetas y Favoritos'), (body) => { renderTagsBar(body, opts); });
   }
   function openDevTools(opts) {
     return openOverlayModal('Quick Dev Tools (100% offline)', (body) => renderDevToolsPanel(body, opts));
@@ -139,15 +141,15 @@
   function openHub(opts) {
     const o = opts || {};
     const sections = [
-      ['batch', '✏ Renombrado masivo', renderBatchRenamePanel],
-      ['dups', '🔍 Duplicados', renderDuplicatesPanel],
-      ['subs', '💬 Subtítulos', renderSubtitlePanel],
-      ['tags', '★ Etiquetas', renderTagsBar],
+      ['batch', uiText('✏ Renombrado masivo'), renderBatchRenamePanel],
+      ['dups', uiText('🔍 Duplicados'), renderDuplicatesPanel],
+      ['subs', uiText('💬 Subtítulos'), renderSubtitlePanel],
+      ['tags', uiText('★ Etiquetas'), renderTagsBar],
     ];
     let active = o.section || 'batch';
     let currentCleanup = null;
 
-    return openOverlayModal('Utilidades locales Fider', (body) => {
+    return openOverlayModal(uiText('Utilidades locales Fider'), (body) => {
       const nav = el('div', 'filter-chips');
       const host = el('div');
       body.append(nav, host);

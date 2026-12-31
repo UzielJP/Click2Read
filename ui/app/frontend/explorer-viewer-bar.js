@@ -1,6 +1,8 @@
 /* Barra del visor fullscreen de escritorio (cola prev/next, toggle todos los tipos, menú ☰, engranaje ⚙, modo inmersivo). */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   global.__FiderExplorerBarFactory = function (ctx) {
     const { st, $, clearSearchBox, openFile, openStandaloneSibling, toast, saveLS } = ctx;
@@ -18,8 +20,8 @@
     overlay.setAttribute('data-vtheme', effective);
     const bgBtn = $('ex-gear-bg-toggle');
     if (bgBtn) {
-      const label = st.viewerThemeOverride === 'auto' ? 'Automático' : (st.viewerThemeOverride === 'dark' ? 'Oscuro' : 'Claro');
-      bgBtn.textContent = '◑ Fondo: ' + label;
+      const label = st.viewerThemeOverride === 'auto' ? uiText('Automático') : (st.viewerThemeOverride === 'dark' ? uiText('Oscuro') : uiText('Claro'));
+      bgBtn.textContent = uiText('◑ Fondo: ') + label;
     }
   }
 
@@ -53,7 +55,7 @@
     const btn = $('ex-gear-immersive');
     if (overlay) overlay.classList.toggle('immersive', st.viewerImmersive);
     if (pill) pill.classList.toggle('hidden', !st.viewerImmersive);
-    if (btn) btn.textContent = st.viewerImmersive ? '⤡ Mostrar barra superior' : '⤢ Ocultar barra superior';
+    if (btn) btn.textContent = st.viewerImmersive ? uiText('⤡ Mostrar barra superior') : uiText('⤢ Ocultar barra superior');
   }
 
   function detachViewerToolbarDock() {
@@ -104,8 +106,8 @@
     if ($('ex-viewer-all-types-toggle')) $('ex-viewer-all-types-toggle').checked = allTypes;
     if ($('ex-viewer-nav-mode-hint')) {
       $('ex-viewer-nav-mode-hint').textContent = allTypes
-        ? 'Recorriendo todos los tipos (' + q.total + ')'
-        : 'Solo archivos del mismo tipo (' + q.total + ')';
+        ? uiText('Recorriendo todos los tipos (') + q.total + ')'
+        : uiText('Solo archivos del mismo tipo (') + q.total + ')';
     }
   }
 

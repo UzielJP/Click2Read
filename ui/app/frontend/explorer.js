@@ -4,6 +4,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   const KEYS = (global.Fider && global.Fider.keys) || global.FiderStorageKeys || {};
   const STORAGE_VIEW = KEYS.explorerViewMode || 'fider_explorer_view_mode';
@@ -95,12 +97,12 @@
   }
 
   function fmtDate(iso) {
-    if (!iso) return 'Hoy';
+    if (!iso) return uiText('Hoy');
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return 'Hoy';
+    if (isNaN(d.getTime())) return uiText('Hoy');
     const now = new Date();
-    if (d.toDateString() === now.toDateString()) return 'Hoy';
-    return d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
+    if (d.toDateString() === now.toDateString()) return uiText('Hoy');
+    return d.toLocaleDateString(uiText('es-AR'), { day: '2-digit', month: 'short' });
   }
 
   function displayName(entry) {
@@ -167,8 +169,8 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'folder-launch';
-    btn.setAttribute('aria-label', 'Opciones de la carpeta ' + entry.name);
-    btn.title = 'Abrir opciones de ' + entry.name;
+    btn.setAttribute('aria-label', uiText('Opciones de la carpeta ') + entry.name);
+    btn.title = uiText('Abrir opciones de ') + entry.name;
     const dots = document.createElement('span');
     dots.className = 'folder-menu-dots';
     dots.setAttribute('aria-hidden', 'true');
@@ -343,7 +345,7 @@
       gridBtn.setAttribute('aria-pressed', String(st.viewMode === 'grid'));
     }
     const legacy = $('ex-btn-view-mode');
-    if (legacy) legacy.textContent = st.viewMode === 'grid' ? 'Vista lista' : 'Vista grilla';
+    if (legacy) legacy.textContent = st.viewMode === 'grid' ? uiText('Vista lista') : uiText('Vista grilla');
   }
 
 
@@ -408,18 +410,18 @@
       bar.textContent = '';
       return;
     }
-    const verb = cb.mode === 'cut' ? 'Cortado' : 'Copiado';
-    const label = cb.items.length === 1 ? ('“' + cb.items[0].name + '”') : (cb.items.length + ' elementos');
+    const verb = cb.mode === 'cut' ? uiText('Cortado') : uiText('Copiado');
+    const label = cb.items.length === 1 ? ('“' + cb.items[0].name + '”') : (cb.items.length + uiText(' elementos'));
     bar.classList.remove('hidden');
     bar.textContent = '';
     const msg = document.createElement('span');
     msg.className = 'ex-clip-msg';
     msg.textContent = (cb.mode === 'cut' ? '✂ ' : '📋 ') + verb + ': ' + label;
     const bPaste = document.createElement('button');
-    bPaste.type = 'button'; bPaste.className = 'btn small primary'; bPaste.textContent = 'Pegar aquí';
+    bPaste.type = 'button'; bPaste.className = 'btn small primary'; bPaste.textContent = uiText('Pegar aquí');
     bPaste.onclick = () => actionPaste();
     const bCancel = document.createElement('button');
-    bCancel.type = 'button'; bCancel.className = 'btn small'; bCancel.textContent = 'Cancelar';
+    bCancel.type = 'button'; bCancel.className = 'btn small'; bCancel.textContent = uiText('Cancelar');
     bCancel.onclick = () => { st.clipboard = null; syncClipboardBar(); updateSelectionClasses(); };
     bar.append(msg, bPaste, bCancel);
   }
@@ -436,7 +438,7 @@
     bar.textContent = '';
     const cnt = document.createElement('span');
     cnt.className = 'ex-sel-count';
-    cnt.textContent = st.selected.size + ' seleccionado(s)';
+    cnt.textContent = st.selected.size + uiText(' seleccionado(s)');
     const mk = (txt, cls, fn) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'btn small' + (cls ? ' ' + cls : ''); b.textContent = txt; b.onclick = fn;
@@ -444,13 +446,13 @@
     };
     bar.append(
       cnt,
-      mk('Todo', '', actionSelectAll),
-      mk('Copiar', '', () => setClipboard('copy', getSelectedEntries())),
-      mk('Cortar', '', () => setClipboard('cut', getSelectedEntries())),
-      mk('Mover a…', '', () => actionCopyOrMove(true, getSelectedEntries())),
-      mk('Duplicar', '', () => actionDuplicate(getSelectedEntries())),
+      mk(uiText('Todo'), '', actionSelectAll),
+      mk(uiText('Copiar'), '', () => setClipboard('copy', getSelectedEntries())),
+      mk(uiText('Cortar'), '', () => setClipboard('cut', getSelectedEntries())),
+      mk(uiText('Mover a…'), '', () => actionCopyOrMove(true, getSelectedEntries())),
+      mk(uiText('Duplicar'), '', () => actionDuplicate(getSelectedEntries())),
       mk('ZIP', '', actionCreateZip),
-      mk('Papelera', 'danger', actionTrashSelected),
+      mk(uiText('Papelera'), 'danger', actionTrashSelected),
       mk('✕', '', clearSelection)
     );
   }
@@ -508,7 +510,7 @@
       emoji: l.emoji || '📁',
       entries: l.entries,
       files: l.files,
-      date: 'Hoy',
+      date: uiText('Hoy'),
       kind: l.kind || defaultKind,
       _isLocation: true
     });
@@ -535,19 +537,19 @@
     st.hasMore = false;
 
     const crumbs = $('ex-breadcrumbs');
-    if (crumbs) crumbs.innerHTML = '<span class="crumb current">Esta PC</span>';
-    if ($('ex-search-input')) $('ex-search-input').placeholder = 'Buscar discos o carpetas en Esta PC…';
-    if ($('fider-page-title')) $('fider-page-title').textContent = 'Esta PC';
-    if ($('fider-page-sub')) $('fider-page-sub').textContent = 'Tus unidades de disco y carpetas de usuario, accesibles para moverte libremente.';
-    if ($('fider-page-meta')) $('fider-page-meta').textContent = '🔒 Privado · ' + items.length + (items.length === 1 ? ' ubicación' : ' ubicaciones');
-    if ($('fider-pane-title')) $('fider-pane-title').textContent = 'Discos y carpetas del equipo';
-    if ($('titleCaption')) $('titleCaption').textContent = '— Archivos · Esta PC';
-    if ($('statusLeft')) $('statusLeft').textContent = drives.length + ' disco(s) y ' + locs.length + ' carpetas estándar · privado por defecto';
-    if ($('statusRight')) $('statusRight').textContent = 'Tocá cualquier disco o carpeta para explorar';
+    if (crumbs) crumbs.innerHTML = ("<span class=\"crumb current\">" + uiText("Esta PC") + "</span>");
+    if ($('ex-search-input')) $('ex-search-input').placeholder = uiText('Buscar discos o carpetas en Esta PC…');
+    if ($('fider-page-title')) $('fider-page-title').textContent = uiText('Esta PC');
+    if ($('fider-page-sub')) $('fider-page-sub').textContent = uiText('Tus unidades de disco y carpetas de usuario, accesibles para moverte libremente.');
+    if ($('fider-page-meta')) $('fider-page-meta').textContent = uiText('🔒 Privado · ') + items.length + (items.length === 1 ? uiText(' ubicación') : ' ubicaciones');
+    if ($('fider-pane-title')) $('fider-pane-title').textContent = uiText('Discos y carpetas del equipo');
+    if ($('titleCaption')) $('titleCaption').textContent = uiText('— Archivos · Esta PC');
+    if ($('statusLeft')) $('statusLeft').textContent = drives.length + ' disco(s) y ' + locs.length + uiText(' carpetas estándar · privado por defecto');
+    if ($('statusRight')) $('statusRight').textContent = uiText('Tocá cualquier disco o carpeta para explorar');
 
     const totalFiles = locs.reduce((n, l) => n + (l.files || 0), 0);
     if ($('fider-m-folders')) $('fider-m-folders').textContent = String(items.length);
-    if ($('fider-m-files')) $('fider-m-files').textContent = totalFiles.toLocaleString('es-AR');
+    if ($('fider-m-files')) $('fider-m-files').textContent = totalFiles.toLocaleString(uiText('es-AR'));
     if ($('fider-mobile-space-summary')) {
       $('fider-mobile-space-summary').textContent = drives.length + ' discos · ' + locs.length + ' carpetas · privado';
     }
@@ -569,15 +571,15 @@
     st.hasMore = false;
 
     const crumbs = $('ex-breadcrumbs');
-    if (crumbs) crumbs.innerHTML = '<span class="crumb current">Recientes</span>';
-    if ($('ex-search-input')) $('ex-search-input').placeholder = 'Buscar en Recientes…';
-    if ($('fider-page-title')) $('fider-page-title').textContent = 'Recientes';
-    if ($('fider-page-sub')) $('fider-page-sub').textContent = 'Los archivos que abriste hace poco en esta sesión.';
-    if ($('fider-page-meta')) $('fider-page-meta').textContent = items.length + (items.length === 1 ? ' archivo' : ' archivos');
-    if ($('fider-pane-title')) $('fider-pane-title').textContent = 'Archivos recientes';
-    if ($('titleCaption')) $('titleCaption').textContent = '— Recientes';
-    if ($('statusLeft')) $('statusLeft').textContent = items.length + ' archivo(s) recientes';
-    if ($('statusRight')) $('statusRight').textContent = 'Tus archivos originales no se modifican';
+    if (crumbs) crumbs.innerHTML = ("<span class=\"crumb current\">" + uiText("Recientes") + "</span>");
+    if ($('ex-search-input')) $('ex-search-input').placeholder = uiText('Buscar en Recientes…');
+    if ($('fider-page-title')) $('fider-page-title').textContent = uiText('Recientes');
+    if ($('fider-page-sub')) $('fider-page-sub').textContent = uiText('Los archivos que abriste hace poco en esta sesión.');
+    if ($('fider-page-meta')) $('fider-page-meta').textContent = items.length + (items.length === 1 ? uiText(' archivo') : uiText(' archivos'));
+    if ($('fider-pane-title')) $('fider-pane-title').textContent = uiText('Archivos recientes');
+    if ($('titleCaption')) $('titleCaption').textContent = uiText('— Recientes');
+    if ($('statusLeft')) $('statusLeft').textContent = items.length + uiText(' archivo(s) recientes');
+    if ($('statusRight')) $('statusRight').textContent = uiText('Tus archivos originales no se modifican');
     const mobileInfo = $('fider-mobile-space-info');
     if (mobileInfo) mobileInfo.classList.add('hidden');
 
@@ -624,7 +626,7 @@
     }
     if (st.mode !== 'files') renderCurrentMode();
     if (!(opts && opts.silentActivity)) {
-      logActivity('Abriste la carpeta “' + (cleaned.split(/[\\/]/).filter(Boolean).pop() || cleaned) + '”', 'Archivos');
+      logActivity(uiText('Abriste la carpeta “') + (cleaned.split(/[\\/]/).filter(Boolean).pop() || cleaned) + '”', uiText('Archivos'));
     }
     if (shell() && shell().syncSidebarPath) shell().syncSidebarPath(currentFolderPath());
   }
@@ -713,7 +715,7 @@
     const offset = append ? st.offset : 0;
     setListing(true);
     const prevMeta = $('fider-page-meta') ? $('fider-page-meta').textContent : '';
-    if (!append && $('fider-page-meta')) $('fider-page-meta').textContent = 'Cargando…';
+    if (!append && $('fider-page-meta')) $('fider-page-meta').textContent = uiText('Cargando…');
     try {
       const res = await adapter().list(st.root, {
         dir: st.dir,
@@ -729,16 +731,16 @@
         ? st.dir.split('/').pop()
         : (res.rootName || st.root.split(/[\\/]/).filter(Boolean).pop() || st.root);
       renderBreadcrumbs(res.breadcrumbs || []);
-      if ($('ex-search-input')) $('ex-search-input').placeholder = 'Buscar en ' + folderLabel + '…';
+      if ($('ex-search-input')) $('ex-search-input').placeholder = uiText('Buscar en ') + folderLabel + '…';
       if ($('fider-page-title')) $('fider-page-title').textContent = folderLabel;
       if ($('fider-page-sub')) $('fider-page-sub').textContent = '';
       const metaLabel = (rawTotal > st.total)
-        ? ('🔒 Privado · ' + st.total + ' visibles de ' + rawTotal)
-        : ('🔒 Privado · ' + st.total + (st.total === 1 ? ' elemento' : ' elementos'));
+        ? (uiText('🔒 Privado · ') + st.total + ' visibles de ' + rawTotal)
+        : (uiText('🔒 Privado · ') + st.total + (st.total === 1 ? uiText(' elemento') : uiText(' elementos')));
       if ($('fider-page-meta')) $('fider-page-meta').textContent = metaLabel;
-      if ($('fider-pane-title')) $('fider-pane-title').textContent = 'Elementos';
-      if ($('titleCaption')) $('titleCaption').textContent = '— Archivos · ' + folderLabel;
-      if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos en ' + folderLabel + ' · privado por defecto';
+      if ($('fider-pane-title')) $('fider-pane-title').textContent = uiText('Elementos');
+      if ($('titleCaption')) $('titleCaption').textContent = uiText('— Archivos · ') + folderLabel;
+      if ($('statusLeft')) $('statusLeft').textContent = st.total + uiText(' elementos en ') + folderLabel + uiText(' · privado por defecto');
       if ($('statusRight')) $('statusRight').textContent = '';
 
       renderEntries(undefined, { preserveScroll: !!append });
@@ -752,7 +754,7 @@
     } catch (err) {
       if (seq !== st.listSeq) return true;
       if ($('fider-page-meta') && prevMeta) $('fider-page-meta').textContent = prevMeta;
-      if (!silentOnError) toast('Error abriendo carpeta: ' + err.message);
+      if (!silentOnError) toast(uiText('Error abriendo carpeta: ') + err.message);
       return false;
     } finally {
       if (seq === st.listSeq) setListing(false);
@@ -764,15 +766,15 @@
     if (sc) {
       sc.classList.toggle('active', !!st.scopeAll);
       sc.setAttribute('aria-pressed', String(!!st.scopeAll));
-      sc.textContent = st.scopeAll ? 'Todo el dispositivo' : 'Esta carpeta';
+      sc.textContent = st.scopeAll ? uiText('Todo el dispositivo') : uiText('Esta carpeta');
     }
     const dirBtn = $('ex-sort-dir');
     if (dirBtn) {
       dirBtn.textContent = st.desc ? '↓' : '↑';
-      const lbl = st.sortBy === 'date' ? (st.desc ? 'Más nuevo' : 'Más viejo')
-        : st.sortBy === 'size' ? (st.desc ? 'Más pesado' : 'Más liviano')
+      const lbl = st.sortBy === 'date' ? (st.desc ? uiText('Más nuevo') : uiText('Más viejo'))
+        : st.sortBy === 'size' ? (st.desc ? uiText('Más pesado') : uiText('Más liviano'))
         : (st.desc ? 'Z–A' : 'A–Z');
-      dirBtn.title = lbl + ' (clic para invertir)';
+      dirBtn.title = lbl + uiText(' (clic para invertir)');
     }
   }
 
@@ -783,7 +785,7 @@
     if (panel.matches(':popover-open')) panel.hidePopover();
     trigger.hidden = !choices.length;
     const active = choices.find(x => x.id === st.format);
-    trigger.textContent = active?.label || 'Formato';
+    trigger.textContent = uiText(active?.label) || uiText('Formato');
     $('ex-format-clear').hidden = !active;
     if (!choices.length) return;
     const choose = id => {
@@ -809,7 +811,7 @@
     const row = $('ex-filter-row');
     if (!row) return;
     const core = global.FiderCore;
-    const cats = (core && core.FILTER_CATEGORIES) || [{ id: '', label: 'Todos' }];
+    const cats = (core && core.FILTER_CATEGORIES) || [{ id: '', label: uiText('Todos') }];
     row.textContent = '';
     if (!st.root || st.virtualMode !== 'folder') {
       row.classList.add('hidden');
@@ -868,7 +870,7 @@
   async function runSearch(append, reuse = false) {
     if (st.virtualMode === 'thispc') { renderThisPC(); return; }
     if (st.virtualMode === 'recent') { renderRecent(); return; }
-    if (!st.root) { toast('Elegí una carpeta primero.'); return; }
+    if (!st.root) { toast(uiText('Elegí una carpeta primero.')); return; }
     const query = ($('ex-search-input') && $('ex-search-input').value || '').trim();
     const ext = ($('ex-ext-input') && $('ex-ext-input').value || '').trim();
     const hasTypeOrSize = !!(st.filterCat || st.minSize > 0 || ext);
@@ -890,7 +892,7 @@
         const list = $('ex-file-list');
         if (list) {
           list.onscroll = null;
-          list.textContent = 'Buscando…';
+          list.textContent = uiText('Buscando…');
         }
       }
       renderDesktopFilterChips();
@@ -909,19 +911,19 @@
       });
       if (seq !== st.listSeq) return;
       applyDesktopPage(res, offset, append);
-      const scopeTxt = st.scopeAll ? 'todo el dispositivo' : (st.dir || 'esta carpeta');
+      const scopeTxt = st.scopeAll ? uiText('todo el dispositivo') : (st.dir || uiText('esta carpeta'));
       const partialTxt = res.truncated ? ' (parcial)' : '';
-      const hdr = 'Resultados (' + st.total + ')' + partialTxt + ' en ' + scopeTxt;
+      const hdr = uiText('Resultados (') + st.total + ')' + partialTxt + ' en ' + scopeTxt;
       if (!append) updateDesktopFormats(res.formats);
       const cat = global.FiderCore.FILTER_CATEGORIES.find(x => x.id === st.filterCat);
       if ($('fider-pane-title')) $('fider-pane-title').textContent = res.formats?.length ? cat.label : hdr;
-      if ($('fider-page-meta')) $('fider-page-meta').textContent = '🔒 Privado · ' + st.total + (st.total === 1 ? ' coincidencia' : ' coincidencias') + partialTxt;
+      if ($('fider-page-meta')) $('fider-page-meta').textContent = uiText('🔒 Privado · ') + st.total + (st.total === 1 ? ' coincidencia' : ' coincidencias') + partialTxt;
       renderEntries(hdr, { preserveScroll: !!append });
       renderDetailPane();
     } catch (err) {
       if (seq === st.listSeq) {
-        if (!append && $('ex-file-list')) $('ex-file-list').textContent = 'No se pudo completar la búsqueda.';
-        toast('Error buscando: ' + err.message);
+        if (!append && $('ex-file-list')) $('ex-file-list').textContent = uiText('No se pudo completar la búsqueda.');
+        toast(uiText('Error buscando: ') + err.message);
       }
     } finally {
       if (seq === st.listSeq) setListing(false);
@@ -936,7 +938,7 @@
     const rootBtn = document.createElement('button');
     rootBtn.type = 'button';
     rootBtn.className = 'crumb';
-    rootBtn.textContent = 'Esta PC';
+    rootBtn.textContent = uiText('Esta PC');
     rootBtn.onclick = () => showThisPC(true);
     box.appendChild(rootBtn);
 
@@ -983,7 +985,7 @@
     list.textContent = '';
     list.className = st.viewMode === 'grid' ? 'grid-view' : 'file-list';
     if (meta) {
-      meta.textContent = customHeader || (st.total + ' elemento(s)');
+      meta.textContent = customHeader || (st.total + uiText(' elemento(s)'));
     }
     if (loadWrap) loadWrap.classList.toggle('hidden', !st.hasMore);
     if (loadBtn) loadBtn.classList.toggle('hidden', !st.hasMore);
@@ -996,15 +998,15 @@
       ico.textContent = st.virtualMode === 'recent' ? '◷' : '📂';
       const stg = document.createElement('strong');
       stg.textContent = st.virtualMode === 'recent'
-        ? 'Todavía no abriste archivos'
-        : (hasActiveDesktopFilter() ? 'No encontramos coincidencias'
-          : (st.root ? 'Esta carpeta está vacía' : 'No se encontraron ubicaciones'));
+        ? uiText('Todavía no abriste archivos')
+        : (hasActiveDesktopFilter() ? uiText('No encontramos coincidencias')
+          : (st.root ? uiText('Esta carpeta está vacía') : uiText('No se encontraron ubicaciones')));
       const hint = document.createElement('span');
       hint.textContent = st.virtualMode === 'recent'
-        ? 'Los archivos que abras desde el explorador aparecerán acá.'
-        : (st.hasMore ? 'Podés cargar más archivos.'
-          : (hasActiveDesktopFilter() ? 'Probá otra búsqueda o quitá los filtros.'
-            : (st.root ? 'Podés crear un archivo o carpeta aquí.' : 'Usá «Abrir carpeta» para elegir una ubicación.')));
+        ? uiText('Los archivos que abras desde el explorador aparecerán acá.')
+        : (st.hasMore ? uiText('Podés cargar más archivos.')
+          : (hasActiveDesktopFilter() ? uiText('Probá otra búsqueda o quitá los filtros.')
+            : (st.root ? uiText('Podés crear un archivo o carpeta aquí.') : uiText('Usá «Abrir carpeta» para elegir una ubicación.'))));
       empty.append(ico, stg, hint);
       list.appendChild(empty);
       return;
@@ -1055,13 +1057,13 @@
             if (dstRel === srcRel) return;
             try {
               await adapter().move(st.root, srcRel, dstRel, false);
-              toast('Movido a ' + entry.name);
-              logActivity('Moviste “' + base + '” → ' + entry.name, 'Archivos');
+              toast(uiText('Movido a ') + entry.name);
+              logActivity(uiText('Moviste “') + base + '” → ' + entry.name, uiText('Archivos'));
               await loadCurrentDir(false);
             } catch (err) {
-              if (err.status === 409 && await askConfirm('Destino existente', 'Ya existe “' + dstRel + '”. ¿Sobrescribir guardando respaldo?', 'Sobrescribir', true)) {
+              if (err.status === 409 && await askConfirm(uiText('Destino existente'), uiText('Ya existe “') + dstRel + uiText('”. ¿Sobrescribir guardando respaldo?'), uiText('Sobrescribir'), true)) {
                 await adapter().move(st.root, srcRel, dstRel, true);
-                toast('Movido con respaldo a ' + entry.name);
+                toast(uiText('Movido con respaldo a ') + entry.name);
                 await loadCurrentDir(false);
               } else {
                 toast(err.message);
@@ -1073,23 +1075,23 @@
 
       const core = global.FiderCore;
       const isDot = String(entry.name || '').startsWith('.');
-      const folderMetaTxt = (core && core.formatFolderMeta) ? core.formatFolderMeta(entry) : 'Carpeta';
+      const folderMetaTxt = (core && core.formatFolderMeta) ? core.formatFolderMeta(entry) : uiText('Carpeta');
       const typeTxt = (core && core.friendlyFileTypeLabel) ? core.friendlyFileTypeLabel(entry) : extBadge(entry);
       const sizeTxt = isFolder ? folderMetaTxt : fmtSize(entry.size || 0);
       const iconNode = isFolder ? buildFolderNode(entry, true) : buildFileChip(entry);
       const showSubDir = hasActiveDesktopFilter();
       const subText = isFolder
         ? (entry._isLocation && typeof entry.entries === 'number'
-            ? (entry.kind === 'drive' ? 'Unidad' : entry.kind === 'home' ? 'Carpeta de usuario' : 'Carpeta')
-            : ('Carpeta' + (entry.relPath && showSubDir && entry.relPath.includes('/') ? (' · ' + entry.relPath.split('/').slice(0, -1).join('/')) : '')))
+            ? (entry.kind === 'drive' ? uiText('Unidad') : entry.kind === 'home' ? uiText('Carpeta de usuario') : uiText('Carpeta'))
+            : (uiText('Carpeta') + (entry.relPath && showSubDir && entry.relPath.includes('/') ? (' · ' + entry.relPath.split('/').slice(0, -1).join('/')) : '')))
         : (typeTxt + (entry.relPath && showSubDir && entry.relPath.includes('/') ? (' · ' + entry.relPath.split('/').slice(0, -1).join('/')) : ''));
 
       const makeFileMoreBtn = () => {
         const mb = document.createElement('button');
         mb.type = 'button';
         mb.className = 'row-more-btn';
-        mb.setAttribute('aria-label', 'Más opciones de ' + entry.name);
-        mb.title = 'Opciones de ' + entry.name;
+        mb.setAttribute('aria-label', uiText('Más opciones de ') + entry.name);
+        mb.title = uiText('Opciones de ') + entry.name;
         mb.textContent = '•••';
         mb.onclick = (ev) => {
           ev.preventDefault();
@@ -1114,7 +1116,7 @@
             if (cb.checked) st.selected.add(entry.relPath); else st.selected.delete(entry.relPath);
             st.lastClickedIdx = entryIdx;
             updateSelectionClasses();
-            if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
+            if ($('statusLeft')) $('statusLeft').textContent = st.total + uiText(' elementos · ') + st.selected.size + uiText(' seleccionado(s)');
           };
           el.appendChild(cb);
           if (!isFolder) el.appendChild(makeFileMoreBtn());
@@ -1136,7 +1138,7 @@
             if (cb.checked) st.selected.add(entry.relPath); else st.selected.delete(entry.relPath);
             st.lastClickedIdx = entryIdx;
             updateSelectionClasses();
-            if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
+            if ($('statusLeft')) $('statusLeft').textContent = st.total + uiText(' elementos · ') + st.selected.size + uiText(' seleccionado(s)');
           };
           el.appendChild(cb);
         }
@@ -1201,7 +1203,7 @@
           }
           updateSelectionClasses();
           renderDetailPane();
-          if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
+          if ($('statusLeft')) $('statusLeft').textContent = st.total + uiText(' elementos · ') + st.selected.size + uiText(' seleccionado(s)');
           return;
         }
         if (ev && (ev.ctrlKey || ev.metaKey) && isRealFolder && entry.relPath) {
@@ -1210,7 +1212,7 @@
           st.lastClickedIdx = entryIdx;
           updateSelectionClasses();
           renderDetailPane();
-          if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
+          if ($('statusLeft')) $('statusLeft').textContent = st.total + uiText(' elementos · ') + st.selected.size + uiText(' seleccionado(s)');
           return;
         }
         st.lastClickedIdx = entryIdx;
@@ -1236,7 +1238,7 @@
             else st.selected.add(entry.relPath);
             const cb = el.querySelector('.file-check');
             if (cb) cb.checked = st.selected.has(entry.relPath);
-            if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
+            if ($('statusLeft')) $('statusLeft').textContent = st.total + uiText(' elementos · ') + st.selected.size + uiText(' seleccionado(s)');
           } else {
             openThis();
           }
@@ -1279,15 +1281,15 @@
       pane.innerHTML =
         '<div class="space-overview">' +
           '<img class="space-logo" src="/icon-256.png" width="68" height="68" alt="Fider">' +
-          '<h2>Tu espacio</h2>' +
-          '<div class="detail-subtitle">Todo empieza por tus carpetas.</div>' +
+          ("<h2>" + uiText("Tu espacio") + "</h2>") +
+          ("<div class=\"detail-subtitle\">" + uiText("Todo empieza por tus carpetas.") + "</div>") +
           '<div class="space-metrics">' +
-            '<div><b>' + locs.length + '</b><span>Carpetas principales</span></div>' +
-            '<div><b>' + totalFiles.toLocaleString('es-AR') + '</b><span>Archivos</span></div>' +
+            '<div><b>' + locs.length + ("</b><span>" + uiText("Carpetas principales") + "</span></div>") +
+            '<div><b>' + totalFiles.toLocaleString(uiText('es-AR')) + ("</b><span>" + uiText("Archivos") + "</span></div>") +
           '</div>' +
-          '<div class="space-privacy"><span>🔒</span><div><b>Privado por defecto</b><small>Nada se comparte sin tu confirmación.</small></div></div>' +
-          '<div class="detail-tip">Elegí una carpeta. Su ícono <b>•••</b> abre las opciones; su nombre te lleva adentro.</div>' +
-          '<div class="detail-actions"><button id="fider-detail-import" class="btn primary" type="button">＋ Abrir carpeta</button></div>' +
+          ("<div class=\"space-privacy\"><span>🔒</span><div><b>" + uiText("Privado por defecto") + "</b><small>" + uiText("Nada se comparte sin tu confirmación.") + "</small></div></div>") +
+          ("<div class=\"detail-tip\">" + uiText("Elegí una carpeta. Su ícono") + " <b>•••</b> " + uiText("abre las opciones; su nombre te lleva adentro.") + "</div>") +
+          ("<div class=\"detail-actions\"><button id=\"fider-detail-import\" class=\"btn primary\" type=\"button\">" + uiText("＋ Abrir carpeta") + "</button></div>") +
         '</div>';
       const imp = $('fider-detail-import');
       if (imp) imp.onclick = () => $('ex-btn-pick').click();
@@ -1297,14 +1299,14 @@
     if (!item && st.virtualMode === 'recent') {
       pane.innerHTML =
         '<div class="detail-preview"><span class="folder-icon orange"><span class="emoji">◷</span></span></div>' +
-        '<h2>Recientes</h2>' +
-        '<div class="detail-subtitle">Elegí un archivo para abrirlo en el visor.</div>' +
-        '<div class="detail-tip">Tus archivos permanecen privados mientras no los prepares para compartir.</div>';
+        ("<h2>" + uiText("Recientes") + "</h2>") +
+        ("<div class=\"detail-subtitle\">" + uiText("Elegí un archivo para abrirlo en el visor.") + "</div>") +
+        ("<div class=\"detail-tip\">" + uiText("Tus archivos permanecen privados mientras no los prepares para compartir.") + "</div>");
       return;
     }
 
     const target = item || {
-      name: (st.dir ? st.dir.split('/').pop() : (st.root.split(/[\\/]/).filter(Boolean).pop() || 'Carpeta')),
+      name: (st.dir ? st.dir.split('/').pop() : (st.root.split(/[\\/]/).filter(Boolean).pop() || uiText('Carpeta'))),
       isDir: true,
       absPath: st.dir ? fullPathOf({ relPath: st.dir }) : st.root,
       relPath: st.dir,
@@ -1320,8 +1322,8 @@
     const h2 = document.createElement('h2');
     h2.textContent = target.name;
     const core = global.FiderCore;
-    const typeLbl = (core && core.friendlyFileTypeLabel) ? core.friendlyFileTypeLabel(target) : (target.isDir ? 'Carpeta' : extBadge(target));
-    const folderCountLbl = (core && core.formatFolderMeta) ? core.formatFolderMeta(target) : 'Carpeta local';
+    const typeLbl = (core && core.friendlyFileTypeLabel) ? core.friendlyFileTypeLabel(target) : (target.isDir ? uiText('Carpeta') : extBadge(target));
+    const folderCountLbl = (core && core.formatFolderMeta) ? core.formatFolderMeta(target) : uiText('Carpeta local');
     const sub = document.createElement('div');
     sub.className = 'detail-subtitle';
     sub.textContent = target.isDir ? folderCountLbl : (typeLbl + ' · ' + fmtSize(target.size || 0));
@@ -1337,17 +1339,17 @@
       facts.append(kb, vs);
       return vs;
     };
-    addFact('Tipo', typeLbl);
+    addFact(uiText('Tipo'), typeLbl);
     let folderSizeSpan = null;
     if (target.isDir) {
-      folderSizeSpan = addFact('Peso', folderCountLbl);
-      if (typeof target.itemCount === 'number' && target.itemCount >= 0) addFact('Elementos', folderCountLbl);
+      folderSizeSpan = addFact(uiText('Peso'), folderCountLbl);
+      if (typeof target.itemCount === 'number' && target.itemCount >= 0) addFact(uiText('Elementos'), folderCountLbl);
     } else {
-      addFact('Peso', fmtSize(target.size || 0));
+      addFact(uiText('Peso'), fmtSize(target.size || 0));
       const viewerMod = global.FiderViewers ? global.FiderViewers.findForEntry(target) : null;
-      addFact('Visor', viewerMod ? viewerMod.nombre : (target.category || 'archivo'));
+      addFact(uiText('Visor'), viewerMod ? viewerMod.nombre : (target.category || uiText('archivo')));
     }
-    addFact('Modificado', target.date || fmtDate(target.modTime));
+    addFact(uiText('Modificado'), target.date || fmtDate(target.modTime));
 
     if (folderSizeSpan && target.isDir && st.root && adapter() && typeof adapter().folderSize === 'function' && !target._isLocation) {
       const szKey = st.root + '|' + (target.relPath || '');
@@ -1362,10 +1364,10 @@
         const calculate = document.createElement('button');
         calculate.type = 'button';
         calculate.className = 'pill-btn silver sm';
-        calculate.textContent = 'Calcular tamaño';
+        calculate.textContent = uiText('Calcular tamaño');
         folderSizeSpan.replaceChildren(calculate);
         calculate.onclick = () => {
-          folderSizeSpan.textContent = 'Calculando…';
+          folderSizeSpan.textContent = uiText('Calculando…');
           adapter().folderSize(st.root, target.relPath || '').then((r) => {
             st.folderSizeCache.set(szKey, r);
             showSz(r);
@@ -1382,7 +1384,7 @@
     const btnOpen = document.createElement('button');
     btnOpen.type = 'button';
     btnOpen.className = 'btn primary';
-    btnOpen.textContent = target.isDir ? '◉ Abrir carpeta' : '◉ Abrir en visor';
+    btnOpen.textContent = target.isDir ? uiText('◉ Abrir carpeta') : uiText('◉ Abrir en visor');
     btnOpen.onclick = () => {
       if (target.isDir) {
         if (target._isLocation && target.absPath) openFolder(target.absPath);
@@ -1406,39 +1408,39 @@
     if (target.isDir) {
       if (item && st.virtualMode === 'folder' && target.relPath && !target._isLocation) {
         actions.append(
-          mkDetailBtn('📋 Copiar', '', () => setClipboard('copy', [target])),
-          mkDetailBtn('✂ Cortar', '', () => setClipboard('cut', [target])),
-          mkDetailBtn('↪ Mover a…', '', () => actionCopyOrMove(true, [target])),
-          mkDetailBtn('⧉ Duplicar', '', () => actionDuplicate([target])),
-          mkDetailBtn('✎ Renombrar', '', () => { st.selected.clear(); st.selected.add(target.relPath); actionRename(); }),
+          mkDetailBtn(uiText('📋 Copiar'), '', () => setClipboard('copy', [target])),
+          mkDetailBtn(uiText('✂ Cortar'), '', () => setClipboard('cut', [target])),
+          mkDetailBtn(uiText('↪ Mover a…'), '', () => actionCopyOrMove(true, [target])),
+          mkDetailBtn(uiText('⧉ Duplicar'), '', () => actionDuplicate([target])),
+          mkDetailBtn(uiText('✎ Renombrar'), '', () => { st.selected.clear(); st.selected.add(target.relPath); actionRename(); }),
           mkDetailBtn('🗜 ZIP', '', () => { st.selected.clear(); st.selected.add(target.relPath); actionCreateZip(); }),
-          mkDetailBtn('🗑 Papelera', 'danger', () => { st.selected.clear(); st.selected.add(target.relPath); actionTrashSelected(); })
+          mkDetailBtn(uiText('🗑 Papelera'), 'danger', () => { st.selected.clear(); st.selected.add(target.relPath); actionTrashSelected(); })
         );
       }
     } else {
       const targetRoot = target._root || st.root;
       if (st.virtualMode === 'folder' && target.relPath && !target._isLocation) {
         actions.append(
-          mkDetailBtn('📋 Copiar', '', () => setClipboard('copy', [target])),
-          mkDetailBtn('✂ Cortar', '', () => setClipboard('cut', [target])),
-          mkDetailBtn('↪ Mover a…', '', () => actionCopyOrMove(true, [target])),
-          mkDetailBtn('⧉ Duplicar', '', () => actionDuplicate([target])),
-          mkDetailBtn('✎ Renombrar', '', () => { st.selected.clear(); st.selected.add(target.relPath); actionRename(); }),
-          mkDetailBtn('🗜 Comprimir ZIP', '', () => { st.selected.clear(); st.selected.add(target.relPath); actionCreateZip(); })
+          mkDetailBtn(uiText('📋 Copiar'), '', () => setClipboard('copy', [target])),
+          mkDetailBtn(uiText('✂ Cortar'), '', () => setClipboard('cut', [target])),
+          mkDetailBtn(uiText('↪ Mover a…'), '', () => actionCopyOrMove(true, [target])),
+          mkDetailBtn(uiText('⧉ Duplicar'), '', () => actionDuplicate([target])),
+          mkDetailBtn(uiText('✎ Renombrar'), '', () => { st.selected.clear(); st.selected.add(target.relPath); actionRename(); }),
+          mkDetailBtn(uiText('🗜 Comprimir ZIP'), '', () => { st.selected.clear(); st.selected.add(target.relPath); actionCreateZip(); })
         );
         if (isZipEntry(target)) {
-          actions.appendChild(mkDetailBtn('📤 Extraer ZIP', '', () => actionExtractZip(target)));
+          actions.appendChild(mkDetailBtn(uiText('📤 Extraer ZIP'), '', () => actionExtractZip(target)));
         }
         actions.append(
-          mkDetailBtn('↗ Abrir externamente', '', () => actionOpenExternal(target)),
-          mkDetailBtn('🗑 Papelera', 'danger', () => { st.selected.clear(); st.selected.add(target.relPath); actionTrashSelected(); })
+          mkDetailBtn(uiText('↗ Abrir externamente'), '', () => actionOpenExternal(target)),
+          mkDetailBtn(uiText('🗑 Papelera'), 'danger', () => { st.selected.clear(); st.selected.add(target.relPath); actionTrashSelected(); })
         );
       }
       if (global.FiderSendTo && typeof global.FiderSendTo.openMenu === 'function' && targetRoot) {
         const btnSendTo = document.createElement('button');
         btnSendTo.type = 'button';
         btnSendTo.className = 'btn';
-        btnSendTo.textContent = '↗ Enviar a…';
+        btnSendTo.textContent = uiText('↗ Enviar a…');
         btnSendTo.onclick = () => {
           global.FiderSendTo.openMenu({
             root: targetRoot,
@@ -1455,8 +1457,8 @@
     const tip = document.createElement('div');
     tip.className = 'detail-tip';
     tip.textContent = target.isDir
-      ? 'Nada se comparte ni modifica hasta que vos lo confirmes explícitamente.'
-      : 'Tus archivos originales no se mueven ni alteran al abrir el visor.';
+      ? uiText('Nada se comparte ni modifica hasta que vos lo confirmes explícitamente.')
+      : uiText('Tus archivos originales no se mueven ni alteran al abrir el visor.');
 
     pane.append(preview, h2, sub, div, facts, actions, tip);
   }
@@ -1495,7 +1497,7 @@
 
   async function openFile(entry) {
     if (!uiSettings().autoPreview) {
-      toast('La vista previa al abrir archivos está desactivada en Ajustes.');
+      toast(uiText('La vista previa al abrir archivos está desactivada en Ajustes.'));
       return;
     }
     if (st.activeViewerHandle && typeof st.activeViewerHandle.cerrar === 'function') {
@@ -1525,7 +1527,7 @@
     syncViewerQueue(entry, st.virtualMode === 'recent' ? st.recentFiles : st.entries);
 
     if (title) title.textContent = entry.name;
-    if (sub) sub.textContent = entry.relPath + ' · ' + fmtSize(entry.size) + ' · Visor: ' + mod.nombre;
+    if (sub) sub.textContent = entry.relPath + ' · ' + fmtSize(entry.size) + uiText(' · Visor: ') + mod.nombre;
     if (!body) return;
     body.textContent = '';
     attachViewerToolbarDock(body);
@@ -1568,7 +1570,7 @@
     try {
       if (!await mountViewer(mod, body, archivo, contexto)) return;
       if (st.activeToolbarDock) st.activeToolbarDock.sync();
-      logActivity('Abriste “' + entry.name + '” (' + mod.nombre + ')', 'Archivos');
+      logActivity(uiText('Abriste “') + entry.name + '” (' + mod.nombre + ')', uiText('Archivos'));
     } catch (err) {
       if (!body.isConnected || err.name === 'AbortError') return;
       global.FiderViewers.showOpenError(body, err, () => openFile(entry));
@@ -1604,7 +1606,7 @@
 
   function uniqueCopyRel(srcRel, existingSet) {
     const parts = String(srcRel || '').split('/');
-    const baseName = parts.pop() || 'archivo';
+    const baseName = parts.pop() || uiText('archivo');
     const parent = parts.join('/');
     const dot = baseName.lastIndexOf('.');
     const hasExt = dot > 0;
@@ -1637,9 +1639,9 @@
   }
 
   function setClipboard(mode, entries) {
-    if (!st.root || st.virtualMode !== 'folder') { toast('Abrí una carpeta primero.'); return; }
+    if (!st.root || st.virtualMode !== 'folder') { toast(uiText('Abrí una carpeta primero.')); return; }
     const list = (entries && entries.length ? entries : getSelectedEntries()).filter((e) => e && e.relPath && !e._isLocation);
-    if (!list.length) { toast('Seleccioná al menos un archivo o carpeta.'); return; }
+    if (!list.length) { toast(uiText('Seleccioná al menos un archivo o carpeta.')); return; }
     st.clipboard = {
       mode: mode === 'cut' ? 'cut' : 'copy',
       root: st.root,
@@ -1647,14 +1649,14 @@
     };
     syncClipboardBar();
     updateSelectionClasses();
-    const verb = st.clipboard.mode === 'cut' ? 'Cortado(s)' : 'Copiado(s)';
-    toast(`${verb}: ${list.length === 1 ? '“' + list[0].name + '”' : list.length + ' elementos'}. Navegá y pegá con Ctrl+V o «Pegar aquí».`);
+    const verb = st.clipboard.mode === 'cut' ? uiText('Cortado(s)') : uiText('Copiado(s)');
+    toast(`${verb}: ${list.length === 1 ? '“' + list[0].name + '”' : list.length + uiText(' elementos')}${uiText(". Navegá y pegá con Ctrl+V o «Pegar aquí».")}`);
   }
 
   function clearSelection() {
     st.selected.clear();
     updateSelectionClasses();
-    if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · 0 seleccionado(s)';
+    if ($('statusLeft')) $('statusLeft').textContent = st.total + uiText(' elementos · 0 seleccionado(s)');
   }
 
   function actionSelectAll() {
@@ -1662,36 +1664,36 @@
     st.selected.clear();
     st.entries.forEach((e) => { if (e && e.relPath && !e._isLocation) st.selected.add(e.relPath); });
     updateSelectionClasses();
-    if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos · ' + st.selected.size + ' seleccionado(s)';
+    if ($('statusLeft')) $('statusLeft').textContent = st.total + uiText(' elementos · ') + st.selected.size + uiText(' seleccionado(s)');
   }
 
   async function actionNewFile() {
     if (!st.root || st.virtualMode !== 'folder') {
-      toast('Primero entrá a una carpeta para crear un archivo nuevo.');
+      toast(uiText('Primero entrá a una carpeta para crear un archivo nuevo.'));
       return;
     }
-    const name = await askPrompt('Nuevo archivo', 'Escribí el nombre del nuevo archivo (ej. notas.txt):', 'notas.txt', 'nombre.txt');
+    const name = await askPrompt(uiText('Nuevo archivo'), uiText('Escribí el nombre del nuevo archivo (ej. notas.txt):'), 'notas.txt', 'nombre.txt');
     if (!name || !name.trim()) return;
     const clean = name.trim();
-    if (!isSafeItemName(clean)) { toast('Nombre de archivo inválido.'); return; }
+    if (!isSafeItemName(clean)) { toast(uiText('Nombre de archivo inválido.')); return; }
     const rel = st.dir ? st.dir + '/' + clean : clean;
     if (st.entries.some((e) => String(e.name || '').toLowerCase() === clean.toLowerCase())) {
-      toast('Ya existe un elemento con ese nombre.');
+      toast(uiText('Ya existe un elemento con ese nombre.'));
       return;
     }
     try {
-      await adapter().saveText(st.root, rel, '', { note: 'archivo nuevo' });
-      toast('Archivo creado: ' + clean);
-      logActivity('Creaste el archivo “' + clean + '”', 'Archivos');
+      await adapter().saveText(st.root, rel, '', { note: uiText('archivo nuevo') });
+      toast(uiText('Archivo creado: ') + clean);
+      logActivity(uiText('Creaste el archivo “') + clean + '”', uiText('Archivos'));
       await loadCurrentDir(false);
     } catch (err) { toast(err.message); }
   }
 
   async function actionDuplicate(explicitEntries) {
-    if (!st.root || st.virtualMode !== 'folder') { toast('Abrí una carpeta primero.'); return; }
+    if (!st.root || st.virtualMode !== 'folder') { toast(uiText('Abrí una carpeta primero.')); return; }
     const targets = getSelectedEntries(explicitEntries && explicitEntries.length === 1 ? explicitEntries[0] : null);
     const list = (explicitEntries && explicitEntries.length) ? explicitEntries : targets;
-    if (!list.length) { toast('Seleccioná al menos un elemento para duplicar.'); return; }
+    if (!list.length) { toast(uiText('Seleccioná al menos un elemento para duplicar.')); return; }
     const existingSet = new Set(st.entries.map((e) => String(e.name || '').toLowerCase()));
     st.entries.forEach((e) => { if (e.relPath) existingSet.add(e.relPath.toLowerCase()); });
     let okCount = 0;
@@ -1709,22 +1711,22 @@
             existingSet.add(dstRel.toLowerCase());
             dstRel = uniqueCopyRel(item.relPath, existingSet);
           } else {
-            toast('Error duplicando “' + item.name + '”: ' + err.message);
+            toast(uiText('Error duplicando “') + item.name + '”: ' + err.message);
             break;
           }
         }
       }
     }
     if (okCount > 0) {
-      toast(okCount === 1 ? 'Elemento duplicado.' : `${okCount} elementos duplicados.`);
-      logActivity(`Duplicaste ${okCount} elemento(s)`, 'Archivos');
+      toast(okCount === 1 ? uiText('Elemento duplicado.') : `${okCount}${uiText(" elementos duplicados.")}`);
+      logActivity(`${uiText("Duplicaste ")}${okCount}${uiText(" elemento(s)")}`, uiText('Archivos'));
       await loadCurrentDir(false);
     }
   }
 
   async function actionPaste() {
-    if (!st.clipboard || !st.clipboard.items.length) { toast('El portapapeles está vacío.'); return; }
-    if (!st.root || st.virtualMode !== 'folder') { toast('Entrá a una carpeta destino antes de pegar.'); return; }
+    if (!st.clipboard || !st.clipboard.items.length) { toast(uiText('El portapapeles está vacío.')); return; }
+    if (!st.root || st.virtualMode !== 'folder') { toast(uiText('Entrá a una carpeta destino antes de pegar.')); return; }
     const cb = st.clipboard;
     const isCut = cb.mode === 'cut';
     const sameRoot = String(cb.root || '').toLowerCase() === String(st.root || '').toLowerCase();
@@ -1762,7 +1764,7 @@
               continue;
             } catch (e2) { hadErr = true; toast(e2.message); continue; }
           }
-          if (await askConfirm('Destino existente', `Ya existe “${dstRel}”. ¿Sobrescribir guardando respaldo?`, 'Sobrescribir', true)) {
+          if (await askConfirm(uiText('Destino existente'), `Ya existe “${dstRel}${uiText("”. ¿Sobrescribir guardando respaldo?")}`, uiText('Sobrescribir'), true)) {
             try {
               await fn(cb.root, item.relPath, dstRel, true, st.root);
               okCount++;
@@ -1779,8 +1781,8 @@
     }
     syncClipboardBar();
     if (okCount > 0) {
-      toast(`${isCut ? 'Movido(s)' : 'Copiado(s)'} ${okCount} elemento(s) aquí.`);
-      logActivity(`${isCut ? 'Moviste' : 'Pegaste'} ${okCount} elemento(s)`, 'Archivos');
+      toast(`${isCut ? uiText('Movido(s)') : uiText('Copiado(s)')} ${okCount}${uiText(" elemento(s) aquí.")}`);
+      logActivity(`${isCut ? uiText('Moviste') : uiText('Pegaste')} ${okCount}${uiText(" elemento(s)")}`, uiText('Archivos'));
       await loadCurrentDir(false);
     }
   }
@@ -1789,17 +1791,17 @@
     if (!st.root || !entry || !entry.relPath) return;
     const stem = (entry.name || 'archivo.zip').replace(/\.zip$/i, '') || 'extraido';
     const defDir = st.dir ? `${st.dir}/${stem}` : stem;
-    const destDir = await askPrompt('Extraer ZIP', 'Carpeta destino (relativa a la raíz):', defDir);
+    const destDir = await askPrompt(uiText('Extraer ZIP'), uiText('Carpeta destino (relativa a la raíz):'), defDir);
     if (!destDir || !destDir.trim()) return;
     try {
       await adapter().archiveExtract(st.root, entry.relPath, destDir.trim(), false);
-      toast('ZIP extraído en: ' + destDir.trim());
-      logActivity(`Extrajiste “${entry.name}” → ${destDir.trim()}`, 'Archivos');
+      toast(uiText('ZIP extraído en: ') + destDir.trim());
+      logActivity(`Extrajiste “${entry.name}” → ${destDir.trim()}`, uiText('Archivos'));
       await loadCurrentDir(false);
     } catch (err) {
-      if (err && err.status === 409 && await askConfirm('Destino existente', 'Algunos archivos ya existen en ese destino. ¿Sobrescribir?', 'Sobrescribir', true)) {
+      if (err && err.status === 409 && await askConfirm(uiText('Destino existente'), uiText('Algunos archivos ya existen en ese destino. ¿Sobrescribir?'), uiText('Sobrescribir'), true)) {
         await adapter().archiveExtract(st.root, entry.relPath, destDir.trim(), true);
-        toast('ZIP extraído (con sobrescritura).');
+        toast(uiText('ZIP extraído (con sobrescritura).'));
         await loadCurrentDir(false);
       } else {
         toast(err.message);
@@ -1817,18 +1819,18 @@
   function actionShowProperties(entry) {
     if (!entry) return;
     const abs = fullPathOf(entry);
-    const kind = entry.isDir ? 'Carpeta' : (extBadge(entry) + ' (' + (entry.category || 'archivo') + ')');
+    const kind = entry.isDir ? uiText('Carpeta') : (extBadge(entry) + ' (' + (entry.category || uiText('archivo')) + ')');
     const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const body =
       '<div class="ex-props-grid">' +
-        '<b>Nombre</b><span>' + esc(entry.name) + '</span>' +
-        '<b>Tipo</b><span>' + esc(kind) + '</span>' +
-        '<b>Tamaño</b><span>' + esc(entry.isDir ? (typeof entry.entries === 'number' ? entry.entries + ' elementos' : 'Carpeta') : fmtSize(entry.size || 0)) + '</span>' +
-        '<b>Modificado</b><span>' + esc(entry.modTime || entry.date || '—') + '</span>' +
-        '<b>Ruta</b><span style="word-break:break-all">' + esc(abs || entry.relPath || '—') + '</span>' +
+        ("<b>" + uiText("Nombre") + "</b><span>") + esc(entry.name) + '</span>' +
+        ("<b>" + uiText("Tipo") + "</b><span>") + esc(kind) + '</span>' +
+        ("<b>" + uiText("Tamaño") + "</b><span>") + esc(entry.isDir ? (typeof entry.entries === 'number' ? entry.entries + uiText(' elementos') : uiText('Carpeta')) : fmtSize(entry.size || 0)) + '</span>' +
+        ("<b>" + uiText("Modificado") + "</b><span>") + esc(entry.modTime || entry.date || '—') + '</span>' +
+        ("<b>" + uiText("Ruta") + "</b><span style=\"word-break:break-all\">") + esc(abs || entry.relPath || '—') + '</span>' +
       '</div>';
     if (shell() && typeof shell().openDialog === 'function') {
-      shell().openDialog('Propiedades · ' + entry.name, body, '<button class="btn primary" type="button" data-fider-close>Cerrar</button>', false);
+      shell().openDialog(uiText('Propiedades · ') + entry.name, body, ("<button class=\"btn primary\" type=\"button\" data-fider-close>" + uiText("Cerrar") + "</button>"), false);
     } else {
       toast(`${entry.name} · ${kind} · ${abs}`);
     }
@@ -1857,49 +1859,49 @@
     const addSep = () => m.appendChild(document.createElement('hr'));
 
     if (!targetEntry) {
-      addItem('📋 Pegar aquí', actionPaste, { disabled: !isRealFolder || !st.clipboard });
+      addItem(uiText('📋 Pegar aquí'), actionPaste, { disabled: !isRealFolder || !st.clipboard });
       addSep();
-      addItem('＋ Nueva carpeta', actionNewFolder, { disabled: !isRealFolder });
-      addItem('＋ Nuevo archivo', actionNewFile, { disabled: !isRealFolder });
-      addItem('☑ Seleccionar todo', actionSelectAll, { disabled: !isRealFolder || !st.entries.length });
+      addItem(uiText('＋ Nueva carpeta'), actionNewFolder, { disabled: !isRealFolder });
+      addItem(uiText('＋ Nuevo archivo'), actionNewFile, { disabled: !isRealFolder });
+      addItem(uiText('☑ Seleccionar todo'), actionSelectAll, { disabled: !isRealFolder || !st.entries.length });
       addSep();
-      addItem('↻ Actualizar', () => loadCurrentDir(false));
+      addItem(uiText('↻ Actualizar'), () => loadCurrentDir(false));
     } else if (targetEntry.isDir) {
-      addItem('◉ Abrir carpeta', () => {
+      addItem(uiText('◉ Abrir carpeta'), () => {
         if (targetEntry._isLocation && targetEntry.absPath) openFolder(targetEntry.absPath);
         else navigateToDir(targetEntry.relPath);
       });
       if (isRealFolder && !targetEntry._isLocation) {
         addSep();
-        addItem('📋 Copiar', () => setClipboard('copy', getSelectedEntries(targetEntry)));
-        addItem('✂ Cortar', () => setClipboard('cut', getSelectedEntries(targetEntry)));
-        addItem('↪ Mover a…', () => actionCopyOrMove(true, getSelectedEntries(targetEntry)));
-        addItem('⧉ Duplicar', () => actionDuplicate(getSelectedEntries(targetEntry)));
-        addItem('✎ Renombrar', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionRename(); });
-        addItem('🗜 Comprimir ZIP', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionCreateZip(); });
+        addItem(uiText('📋 Copiar'), () => setClipboard('copy', getSelectedEntries(targetEntry)));
+        addItem(uiText('✂ Cortar'), () => setClipboard('cut', getSelectedEntries(targetEntry)));
+        addItem(uiText('↪ Mover a…'), () => actionCopyOrMove(true, getSelectedEntries(targetEntry)));
+        addItem(uiText('⧉ Duplicar'), () => actionDuplicate(getSelectedEntries(targetEntry)));
+        addItem(uiText('✎ Renombrar'), () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionRename(); });
+        addItem(uiText('🗜 Comprimir ZIP'), () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionCreateZip(); });
       }
       addSep();
-      addItem('ⓘ Propiedades', () => actionShowProperties(targetEntry));
+      addItem(uiText('ⓘ Propiedades'), () => actionShowProperties(targetEntry));
       if (isRealFolder && !targetEntry._isLocation) {
-        addItem('🗑 Enviar a papelera', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionTrashSelected(); }, { danger: true });
+        addItem(uiText('🗑 Enviar a papelera'), () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionTrashSelected(); }, { danger: true });
       }
     } else {
-      addItem('◉ Abrir en visor', () => openFile(targetEntry));
-      addItem('↗ Abrir externamente', () => actionOpenExternal(targetEntry));
+      addItem(uiText('◉ Abrir en visor'), () => openFile(targetEntry));
+      addItem(uiText('↗ Abrir externamente'), () => actionOpenExternal(targetEntry));
       if (isRealFolder && !targetEntry._isLocation) {
         addSep();
-        addItem('📋 Copiar', () => setClipboard('copy', getSelectedEntries(targetEntry)));
-        addItem('✂ Cortar', () => setClipboard('cut', getSelectedEntries(targetEntry)));
-        addItem('↪ Mover a…', () => actionCopyOrMove(true, getSelectedEntries(targetEntry)));
-        addItem('⧉ Duplicar', () => actionDuplicate(getSelectedEntries(targetEntry)));
-        addItem('✎ Renombrar', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionRename(); });
-        addItem('🗜 Comprimir ZIP', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionCreateZip(); });
-        if (isZipEntry(targetEntry)) addItem('📤 Extraer ZIP', () => actionExtractZip(targetEntry));
+        addItem(uiText('📋 Copiar'), () => setClipboard('copy', getSelectedEntries(targetEntry)));
+        addItem(uiText('✂ Cortar'), () => setClipboard('cut', getSelectedEntries(targetEntry)));
+        addItem(uiText('↪ Mover a…'), () => actionCopyOrMove(true, getSelectedEntries(targetEntry)));
+        addItem(uiText('⧉ Duplicar'), () => actionDuplicate(getSelectedEntries(targetEntry)));
+        addItem(uiText('✎ Renombrar'), () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionRename(); });
+        addItem(uiText('🗜 Comprimir ZIP'), () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionCreateZip(); });
+        if (isZipEntry(targetEntry)) addItem(uiText('📤 Extraer ZIP'), () => actionExtractZip(targetEntry));
       }
       addSep();
-      addItem('ⓘ Propiedades', () => actionShowProperties(targetEntry));
+      addItem(uiText('ⓘ Propiedades'), () => actionShowProperties(targetEntry));
       if (isRealFolder && !targetEntry._isLocation) {
-        addItem('🗑 Enviar a papelera', () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionTrashSelected(); }, { danger: true });
+        addItem(uiText('🗑 Enviar a papelera'), () => { st.selected.clear(); st.selected.add(targetEntry.relPath); actionTrashSelected(); }, { danger: true });
       }
     }
 
@@ -1919,16 +1921,16 @@
 
   async function actionNewFolder() {
     if (!st.root) {
-      toast('Primero entrá a una carpeta (o importá una) para crear subcarpetas reales.');
+      toast(uiText('Primero entrá a una carpeta (o importá una) para crear subcarpetas reales.'));
       return;
     }
-    const name = await askPrompt('Nueva carpeta', 'Escribí el nombre de la nueva subcarpeta:', 'Nueva carpeta', 'Nombre de carpeta');
+    const name = await askPrompt(uiText('Nueva carpeta'), uiText('Escribí el nombre de la nueva subcarpeta:'), uiText('Nueva carpeta'), uiText('Nombre de carpeta'));
     if (!name || !name.trim()) return;
     const rel = st.dir ? st.dir + '/' + name.trim() : name.trim();
     try {
       await adapter().mkdir(st.root, rel);
-      toast('Carpeta creada: ' + rel);
-      logActivity('Creaste la carpeta “' + name.trim() + '”', 'Archivos');
+      toast(uiText('Carpeta creada: ') + rel);
+      logActivity(uiText('Creaste la carpeta “') + name.trim() + '”', uiText('Archivos'));
       await loadCurrentDir(false);
     } catch (err) { toast(err.message); }
   }
@@ -1937,16 +1939,16 @@
     if (st.selected.size === 1) return Array.from(st.selected)[0];
     if (st.focusedEntry && !st.focusedEntry._isLocation) return st.focusedEntry.relPath;
     if (st.activeFile) return st.activeFile.relPath;
-    toast('Seleccioná un archivo o carpeta primero.');
+    toast(uiText('Seleccioná un archivo o carpeta primero.'));
     return '';
   }
 
   async function actionRename() {
-    if (!st.root) { toast('Abrí una carpeta primero.'); return; }
+    if (!st.root) { toast(uiText('Abrí una carpeta primero.')); return; }
     const src = singleTarget();
     if (!src) return;
     const curName = src.split('/').pop();
-    const next = await askPrompt('Renombrar', 'Nuevo nombre para “' + curName + '”:', curName);
+    const next = await askPrompt(uiText('Renombrar'), uiText('Nuevo nombre para “') + curName + '”:', curName);
     if (!next || !next.trim() || next.trim() === curName) return;
     const root = st.root;
     const name = next.trim();
@@ -1955,15 +1957,15 @@
         await adapter().rename(root, src, name, false);
       } catch (err) {
         if (err.status !== 409) throw err;
-        if (!await askConfirm('Destino existente', '¿Querés reemplazar “' + name + '”?', 'Reemplazar', true)) return;
+        if (!await askConfirm(uiText('Destino existente'), uiText('¿Querés reemplazar “') + name + '”?', uiText('Reemplazar'), true)) return;
         await adapter().rename(root, src, name, true);
       }
       const parent = src.slice(0, src.lastIndexOf('/') + 1);
       updateRecentPaths(root, src, parent + name);
       st.selected.clear();
       st.focusedEntry = null;
-      toast('Renombrado a ' + name);
-      logActivity('Renombraste “' + curName + '” → “' + name + '”', 'Archivos');
+      toast(uiText('Renombrado a ') + name);
+      logActivity(uiText('Renombraste “') + curName + '” → “' + name + '”', uiText('Archivos'));
       await loadCurrentDir(false);
     } catch (err) {
       toast(err.message);
@@ -1971,12 +1973,12 @@
   }
 
   async function actionCopyOrMove(isMove, explicitEntries) {
-    if (!st.root) { toast('Abrí una carpeta primero.'); return; }
+    if (!st.root) { toast(uiText('Abrí una carpeta primero.')); return; }
     const targets = (explicitEntries && explicitEntries.length)
       ? explicitEntries.map((e) => e.relPath).filter(Boolean)
       : (st.selected.size ? Array.from(st.selected) : (() => { const s = singleTarget(); return s ? [s] : []; })());
     if (!targets.length) return;
-    const label = isMove ? 'Mover' : 'Copiar';
+    const label = isMove ? uiText('Mover') : uiText('Copiar');
     const fn = isMove ? moveTrackedFile : adapter().copy.bind(adapter());
 
     if (targets.length === 1) {
@@ -1991,17 +1993,17 @@
             defaultFileName: defName,
             confirmLabel: label
           })
-        : await askPrompt(label + ' archivo', label + ' “' + src + '” hacia la ruta relativa:', isMove ? src : src.replace(/(\.[^/.]+)?$/, '-copia$1'));
+        : await askPrompt(label + uiText(' archivo'), label + ' “' + src + '” hacia la ruta relativa:', isMove ? src : src.replace(/(\.[^/.]+)?$/, '-copia$1'));
       if (!dst || !dst.trim() || dst.trim() === src) return;
       try {
         await fn(st.root, src, dst.trim(), false, st.root);
         toast(label + ' completado: ' + dst.trim());
-        logActivity(label + ': ' + dst.trim(), 'Archivos');
+        logActivity(label + ': ' + dst.trim(), uiText('Archivos'));
         await loadCurrentDir(false);
       } catch (err) {
-        if (err.status === 409 && await askConfirm('Destino existente', 'Ya existe “' + dst.trim() + '”. ¿Sobrescribir guardando respaldo en historial?', 'Sobrescribir', true)) {
+        if (err.status === 409 && await askConfirm(uiText('Destino existente'), uiText('Ya existe “') + dst.trim() + uiText('”. ¿Sobrescribir guardando respaldo en historial?'), uiText('Sobrescribir'), true)) {
           await fn(st.root, src, dst.trim(), true, st.root);
-          toast(label + ' completado con respaldo.');
+          toast(label + uiText(' completado con respaldo.'));
           await loadCurrentDir(false);
         } else {
           toast(err.message);
@@ -2014,11 +2016,11 @@
     const destFolder = (global.FiderViewers && typeof global.FiderViewers.pickFolderInRoot === 'function')
       ? await global.FiderViewers.pickFolderInRoot(adapter(), st.root, {
           startDir: st.dir,
-          title: `${label} ${targets.length} elementos a carpeta`,
+          title: `${label} ${targets.length}${uiText(" elementos a carpeta")}`,
           defaultFileName: '',
-          confirmLabel: label + ' aquí'
+          confirmLabel: label + uiText(' aquí')
         })
-      : await askPrompt(`${label} ${targets.length} elementos`, 'Carpeta destino (ruta relativa):', st.dir);
+      : await askPrompt(`${label} ${targets.length}${uiText(" elementos")}`, uiText('Carpeta destino (ruta relativa):'), st.dir);
     if (destFolder === null || destFolder === undefined) return;
     const cleanFolder = String(destFolder).trim().replace(/^\/+|\/+$/g, '');
     let okCount = 0;
@@ -2030,30 +2032,30 @@
         await fn(st.root, src, dstRel, false, st.root);
         okCount++;
       } catch (err) {
-        if (err.status === 409 && await askConfirm('Destino existente', `Ya existe “${dstRel}”. ¿Sobrescribir guardando respaldo?`, 'Sobrescribir', true)) {
+        if (err.status === 409 && await askConfirm(uiText('Destino existente'), `Ya existe “${dstRel}${uiText("”. ¿Sobrescribir guardando respaldo?")}`, uiText('Sobrescribir'), true)) {
           try { await fn(st.root, src, dstRel, true, st.root); okCount++; } catch (e2) { toast(e2.message); }
         } else {
-          toast(`Error con “${baseName}”: ${err.message}`);
+          toast(`${uiText("Error con “")}${baseName}”: ${err.message}`);
         }
       }
     }
     if (okCount > 0) {
       if (isMove) st.selected.clear();
-      toast(`${label} completado (${okCount} elemento(s)).`);
-      logActivity(`${label} ${okCount} elemento(s) → ${cleanFolder || '/'}`, 'Archivos');
+      toast(`${label} completado (${okCount}${uiText(" elemento(s)).")}`);
+      logActivity(`${label} ${okCount}${uiText(" elemento(s) → ")}${cleanFolder || '/'}`, uiText('Archivos'));
       await loadCurrentDir(false);
     }
   }
 
   async function actionTrashSelected() {
-    if (!st.root) { toast('Abrí una carpeta primero.'); return; }
+    if (!st.root) { toast(uiText('Abrí una carpeta primero.')); return; }
     const targets = st.selected.size
       ? Array.from(st.selected)
       : (st.focusedEntry && !st.focusedEntry._isLocation ? [st.focusedEntry.relPath] : (st.activeFile ? [st.activeFile.relPath] : []));
-    if (!targets.length || targets.some((rel) => !rel)) { toast('Seleccioná al menos un elemento.'); return; }
+    if (!targets.length || targets.some((rel) => !rel)) { toast(uiText('Seleccioná al menos un elemento.')); return; }
     const root = st.root;
-    const label = targets.length === 1 ? '“' + targets[0] + '”' : targets.length + ' elementos seleccionados';
-    if (!await askConfirm('Enviar a la papelera', '¿Enviar ' + label + ' a la papelera recuperable?', 'Enviar a papelera', true)) return;
+    const label = targets.length === 1 ? '“' + targets[0] + '”' : targets.length + uiText(' elementos seleccionados');
+    if (!await askConfirm(uiText('Enviar a la papelera'), uiText('¿Enviar ') + label + uiText(' a la papelera recuperable?'), uiText('Enviar a papelera'), true)) return;
     const failed = [];
     for (const rel of targets) {
       try {
@@ -2067,37 +2069,37 @@
     st.selected = new Set(failed);
     st.focusedEntry = null;
     st.activeFile = null;
-    toast(moved + ' a la papelera.' + (failed.length ? ' No se movieron: ' + failed.join(', ') + '.' : ''));
-    if (moved) logActivity('Enviaste ' + moved + ' elemento(s) a la papelera', 'Archivos');
+    toast(moved + ' a la papelera.' + (failed.length ? uiText(' No se movieron: ') + failed.join(', ') + '.' : ''));
+    if (moved) logActivity(uiText('Enviaste ') + moved + uiText(' elemento(s) a la papelera'), uiText('Archivos'));
     await loadCurrentDir(false);
   }
 
   async function actionShowTrash() {
-    if (!st.root) { toast('Abrí una carpeta primero.'); return; }
+    if (!st.root) { toast(uiText('Abrí una carpeta primero.')); return; }
     showViewerDrawer();
     const body = replaceViewerBody();
     const title = $('ex-viewer-title');
     const sub = $('ex-viewer-sub');
-    if (title) title.textContent = 'Papelera recuperable';
-    if (sub) sub.textContent = 'Elementos borrados externamente sin crear archivos ocultos en tu carpeta.';
-    body.textContent = 'Cargando papelera...';
+    if (title) title.textContent = uiText('Papelera recuperable');
+    if (sub) sub.textContent = uiText('Elementos borrados externamente sin crear archivos ocultos en tu carpeta.');
+    body.textContent = uiText('Cargando papelera...');
     const out = await adapter().listTrash(st.root);
     const items = out.items || [];
     body.textContent = '';
     if (!items.length) {
-      body.textContent = 'La papelera está vacía.';
+      body.textContent = uiText('La papelera está vacía.');
       return;
     }
     const head = document.createElement('div');
     head.className = 'ex-trash-head';
     const cnt = document.createElement('span');
-    cnt.textContent = items.length + ' elemento(s) en papelera';
+    cnt.textContent = items.length + uiText(' elemento(s) en papelera');
     const bEmpty = document.createElement('button');
-    bEmpty.type = 'button'; bEmpty.className = 'btn small danger'; bEmpty.textContent = '🗑 Vaciar papelera';
+    bEmpty.type = 'button'; bEmpty.className = 'btn small danger'; bEmpty.textContent = uiText('🗑 Vaciar papelera');
     bEmpty.onclick = async () => {
-      if (!await askConfirm('Vaciar papelera', `¿Eliminar definitivamente los ${items.length} elemento(s) de la papelera? Esta acción no se puede deshacer.`, 'Vaciar todo', true)) return;
+      if (!await askConfirm(uiText('Vaciar papelera'), `${uiText("¿Eliminar definitivamente los ")}${items.length}${uiText(" elemento(s) de la papelera? Esta acción no se puede deshacer.")}`, uiText('Vaciar todo'), true)) return;
       await adapter().purgeAllTrash(st.root);
-      toast('Papelera vaciada.');
+      toast(uiText('Papelera vaciada.'));
       await actionShowTrash();
     };
     head.append(cnt, bEmpty);
@@ -2108,23 +2110,23 @@
       const lbl = document.createElement('span');
       lbl.textContent = (it.isDir ? '📁 ' : '📄 ') + it.originalRelPath + ' · ' + it.deletedAt;
       const bRest = document.createElement('button');
-      bRest.type = 'button'; bRest.className = 'btn success small'; bRest.textContent = 'Restaurar';
+      bRest.type = 'button'; bRest.className = 'btn success small'; bRest.textContent = uiText('Restaurar');
       bRest.onclick = async () => {
         try {
           await adapter().restoreTrash(st.root, it.id, false);
         } catch (e) {
-          if (e.status === 409 && await askConfirm('Archivo existente', 'Ya existe un archivo en esa ruta. ¿Sobrescribir guardando respaldo?', 'Restaurar y reemplazar', true)) {
+          if (e.status === 409 && await askConfirm(uiText('Archivo existente'), uiText('Ya existe un archivo en esa ruta. ¿Sobrescribir guardando respaldo?'), uiText('Restaurar y reemplazar'), true)) {
             await adapter().restoreTrash(st.root, it.id, true);
           } else { toast(e.message); return; }
         }
-        toast('Restaurado: ' + it.originalRelPath);
+        toast(uiText('Restaurado: ') + it.originalRelPath);
         await loadCurrentDir(false);
         await actionShowTrash();
       };
       const bDel = document.createElement('button');
-      bDel.type = 'button'; bDel.className = 'btn small danger'; bDel.textContent = 'Eliminar';
+      bDel.type = 'button'; bDel.className = 'btn small danger'; bDel.textContent = uiText('Eliminar');
       bDel.onclick = async () => {
-        if (!await askConfirm('Eliminar definitivamente', '¿Eliminar definitivamente “' + it.name + '” de la papelera?', 'Eliminar', true)) return;
+        if (!await askConfirm(uiText('Eliminar definitivamente'), uiText('¿Eliminar definitivamente “') + it.name + '” de la papelera?', uiText('Eliminar'), true)) return;
         await adapter().purgeTrash(st.root, it.id);
         await actionShowTrash();
       };
@@ -2134,33 +2136,33 @@
   }
 
   async function actionCreateZip() {
-    if (!st.root) { toast('Abrí una carpeta primero.'); return; }
+    if (!st.root) { toast(uiText('Abrí una carpeta primero.')); return; }
     const targets = st.selected.size
       ? Array.from(st.selected)
       : (st.focusedEntry && !st.focusedEntry._isLocation ? [st.focusedEntry.relPath] : (st.activeFile ? [st.activeFile.relPath] : []));
-    if (!targets.length) { toast('Seleccioná archivos o carpetas para comprimir.'); return; }
-    const dest = await askPrompt('Crear archivo ZIP', 'Nombre del archivo ZIP a crear (ruta relativa):', (st.dir ? st.dir + '/' : '') + 'archivos.zip');
+    if (!targets.length) { toast(uiText('Seleccioná archivos o carpetas para comprimir.')); return; }
+    const dest = await askPrompt(uiText('Crear archivo ZIP'), uiText('Nombre del archivo ZIP a crear (ruta relativa):'), (st.dir ? st.dir + '/' : '') + 'archivos.zip');
     if (!dest || !dest.trim()) return;
     try {
       const e = await adapter().archiveCreate(st.root, targets, dest.trim(), false);
       toast('ZIP creado: ' + e.relPath + ' (' + fmtSize(e.size) + ')');
-      logActivity('Creaste el comprimido “' + e.relPath + '”', 'Archivos');
+      logActivity(uiText('Creaste el comprimido “') + e.relPath + '”', uiText('Archivos'));
       await loadCurrentDir(false);
     } catch (err) { toast(err.message); }
   }
 
   async function actionCompareTwoFiles() {
-    if (!st.root) { toast('Abrí una carpeta primero.'); return; }
+    if (!st.root) { toast(uiText('Abrí una carpeta primero.')); return; }
     const targets = Array.from(st.selected);
     if (targets.length !== 2) {
-      toast('Marcá la casilla de exactamente 2 archivos de texto para compararlos.');
+      toast(uiText('Marcá la casilla de exactamente 2 archivos de texto para compararlos.'));
       return;
     }
     showViewerDrawer();
     const body = replaceViewerBody();
-    $('ex-viewer-title').textContent = 'Comparación: ' + targets[0] + ' ↔ ' + targets[1];
-    $('ex-viewer-sub').textContent = 'Diferencias línea por línea';
-    body.textContent = 'Calculando diferencias...';
+    $('ex-viewer-title').textContent = uiText('Comparación: ') + targets[0] + ' ↔ ' + targets[1];
+    $('ex-viewer-sub').textContent = uiText('Diferencias línea por línea');
+    body.textContent = uiText('Calculando diferencias...');
     try {
       const res = await adapter().diffTexts({ root: st.root, pathA: targets[0], pathB: targets[1] });
       body.textContent = '';
@@ -2211,13 +2213,13 @@
       return;
     }
     if (!st.root) {
-      panel.innerHTML = '<div class="info-note"><span>ℹ️</span><span>Abrí una carpeta de tu computadora para usar este modo.</span></div>';
+      panel.innerHTML = ("<div class=\"info-note\"><span>ℹ️</span><span>" + uiText("Abrí una carpeta de tu computadora para usar este modo.") + "</span></div>");
       return;
     }
     if (st.mode === 'music') renderMusicMode();
     else if (st.mode === 'photos') renderPhotosMode();
-    else if (st.mode === 'reader') renderCategoryShelf(['ebook', 'pdf', 'markdown', 'text'], 'Modo Lectura (EPUB, CBZ, PDF, Markdown)');
-    else if (st.mode === 'video') renderCategoryShelf(['video'], 'Modo Video');
+    else if (st.mode === 'reader') renderCategoryShelf(['ebook', 'pdf', 'markdown', 'text'], uiText('Modo Lectura (EPUB, CBZ, PDF, Markdown)'));
+    else if (st.mode === 'video') renderCategoryShelf(['video'], uiText('Modo Video'));
   }
 
   function setViewMode(mode) {
@@ -2273,7 +2275,7 @@
         saveLS('fider_viewer_all_types', st.viewerAllTypes ? '1' : '0');
         const cur = st.viewerQueue[st.viewerQueueIdx] || st.activeFile;
         if (cur) syncViewerQueue(cur, st.viewerSourceEntries);
-        toast(st.viewerAllTypes ? 'Ahora las flechas recorren todos los tipos de archivo.' : 'Ahora las flechas recorren solo el mismo tipo de archivo.');
+        toast(st.viewerAllTypes ? uiText('Ahora las flechas recorren todos los tipos de archivo.') : uiText('Ahora las flechas recorren solo el mismo tipo de archivo.'));
       };
     }
     if ($('ex-viewer-gear-btn')) $('ex-viewer-gear-btn').onclick = toggleViewerGearMenu;
@@ -2428,21 +2430,21 @@
         let savedCount = 0;
         for (const f of dropped) {
           if (f.size > 32 * 1024 * 1024) {
-            toast('“' + f.name + '” supera 32 MB para soltar directo en la ventana.');
+            toast('“' + f.name + uiText('” supera 32 MB para soltar directo en la ventana.'));
             continue;
           }
           try {
             const buf = new Uint8Array(await f.arrayBuffer());
             const b64 = global.FiderViewers.bytesToBase64(buf);
             const rel = st.dir ? (st.dir + '/' + f.name) : f.name;
-            await adapter().saveBinary(st.root, rel, b64, { note: 'arrastrado al explorador' });
+            await adapter().saveBinary(st.root, rel, b64, { note: uiText('arrastrado al explorador') });
             savedCount++;
           } catch (err) {
-            toast('Error guardando ' + f.name + ': ' + err.message);
+            toast(uiText('Error guardando ') + f.name + ': ' + err.message);
           }
         }
         if (savedCount > 0) {
-          toast('Se guardaron ' + savedCount + ' archivo(s) en la carpeta.');
+          toast(uiText('Se guardaron ') + savedCount + uiText(' archivo(s) en la carpeta.'));
           await loadCurrentDir(false);
         }
       });
@@ -2610,8 +2612,8 @@
 
       if (title) title.textContent = sess.fileName;
       if (sub) {
-        sub.textContent = (sess.readOnly ? 'Solo lectura (Abrir con Fider) · ' : 'Edición confirmada · ') +
-          fmtSize(sess.size || 0) + ' · Visor: ' + mod.nombre;
+        sub.textContent = (sess.readOnly ? uiText('Solo lectura (Abrir con Fider) · ') : uiText('Edición confirmada · ')) +
+          fmtSize(sess.size || 0) + uiText(' · Visor: ') + mod.nombre;
       }
       if (!body) return;
       body.textContent = '';
@@ -2620,10 +2622,10 @@
       if (noteBox) {
         noteBox.textContent = '';
         if (sess.executable) {
-          noteBox.textContent = 'FG-104 · Archivo ejecutable (' + (sess.ext || 'bin') + '): solo se muestran metadatos. Fider nunca ejecuta programas externos.';
+          noteBox.textContent = uiText('FG-104 · Archivo ejecutable (') + (sess.ext || 'bin') + uiText('): solo se muestran metadatos. Fider nunca ejecuta programas externos.');
           noteBox.classList.remove('hidden');
         } else {
-          noteBox.textContent = 'Solo lectura. Para editar código, abrí el archivo desde su carpeta en Fider.';
+          noteBox.textContent = uiText('Solo lectura. Para editar código, abrí el archivo desde su carpeta en Fider.');
           noteBox.classList.remove('hidden');
         }
       }
@@ -2631,7 +2633,7 @@
       if (sess.executable) {
         const execBanner = document.createElement('div');
         execBanner.className = 'v-subpanel';
-        execBanner.textContent = 'FG-104 · Archivo ejecutable (' + (sess.ext || 'bin') + '): solo se muestran metadatos. Fider nunca ejecuta programas externos.';
+        execBanner.textContent = uiText('FG-104 · Archivo ejecutable (') + (sess.ext || 'bin') + uiText('): solo se muestran metadatos. Fider nunca ejecuta programas externos.');
         body.appendChild(execBanner);
       }
 
@@ -2663,7 +2665,7 @@
       if (!await mountViewer(mod, body, archivo, contexto)) return;
       if (st.activeToolbarDock) st.activeToolbarDock.sync();
     } catch (err) {
-      toast('Error abriendo archivo suelto: ' + err.message);
+      toast(uiText('Error abriendo archivo suelto: ') + err.message);
     }
   }
 
@@ -2683,7 +2685,7 @@
     applyViewerSurfaceTheme(autoTheme);
     syncViewerQueue(targetEntry, st.viewerSourceEntries);
     if (title) title.textContent = targetEntry.name;
-    if (sub) sub.textContent = 'Solo lectura (Abrir con Fider) · ' + fmtSize(targetEntry.size || 0) + ' · Visor: ' + mod.nombre;
+    if (sub) sub.textContent = uiText('Solo lectura (Abrir con Fider) · ') + fmtSize(targetEntry.size || 0) + uiText(' · Visor: ') + mod.nombre;
     if (!body) return;
     body.textContent = '';
     attachViewerToolbarDock(body);

@@ -1,5 +1,7 @@
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
   function C() { return (global.FiderExplorer && global.FiderExplorer._ctx) || {}; }
   function $(id) { return C().$(id); }
   function adapter() { return C().adapter(); }
@@ -17,7 +19,7 @@
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'btn small';
-    back.textContent = '✕ Cerrar modo';
+    back.textContent = uiText('✕ Cerrar modo');
     back.onclick = () => {
       if (global.FiderExplorer && global.FiderExplorer.setMode) global.FiderExplorer.setMode('files');
     };
@@ -68,26 +70,26 @@
 
   async function renderMusicMode() {
     const host = $('ex-mode-panel');
-    host.textContent = 'Buscando pistas de audio...';
+    host.textContent = uiText('Buscando pistas de audio...');
     const res = await adapter().search(getSt().root, { dir: getSt().dir, category: 'audio', limit: 500 });
     getSt().musicQueue = res.entries || [];
     host.textContent = '';
     const card = document.createElement('div');
     card.className = 'ex-mode-card';
-    const head = modeHeader('Modo Música (' + getSt().musicQueue.length + ' pistas)');
+    const head = modeHeader(uiText('Modo Música (') + getSt().musicQueue.length + ' pistas)');
     const bar = document.createElement('div');
     bar.className = 'v-toolbar';
     const bPlayAll = document.createElement('button');
-    bPlayAll.type = 'button'; bPlayAll.className = 'pill-btn green sm'; bPlayAll.textContent = 'Reproducir todo (' + getSt().musicQueue.length + ')';
+    bPlayAll.type = 'button'; bPlayAll.className = 'pill-btn green sm'; bPlayAll.textContent = uiText('Reproducir todo (') + getSt().musicQueue.length + ')';
     bPlayAll.onclick = () => playMusicAt(0);
     const bM3U = document.createElement('button');
-    bM3U.type = 'button'; bM3U.className = 'pill-btn silver sm'; bM3U.textContent = 'Guardar lista .m3u';
+    bM3U.type = 'button'; bM3U.className = 'pill-btn silver sm'; bM3U.textContent = uiText('Guardar lista .m3u');
     bM3U.onclick = async () => {
       if (!getSt().musicQueue.length) return;
       const m3u = '#EXTM3U\n' + getSt().musicQueue.map((e) => e.relPath).join('\n') + '\n';
       const rel = getSt().dir ? getSt().dir + '/lista-musica.m3u' : 'lista-musica.m3u';
-      await adapter().saveText(getSt().root, rel, m3u, { note: 'lista M3U generada en Modo Música' });
-      toast('Lista guardada en ' + rel);
+      await adapter().saveText(getSt().root, rel, m3u, { note: uiText('lista M3U generada en Modo Música') });
+      toast(uiText('Lista guardada en ') + rel);
       await loadCurrentDir(false);
     };
     bar.append(bPlayAll, bM3U);
@@ -97,7 +99,7 @@
       row.className = 'v-hist-row';
       row.appendChild(document.createTextNode('🎵 ' + tr.relPath + ' (' + fmtSize(tr.size) + ')'));
       const bp = document.createElement('button');
-      bp.type = 'button'; bp.className = 'pill-btn blue sm'; bp.textContent = 'Reproducir';
+      bp.type = 'button'; bp.className = 'pill-btn blue sm'; bp.textContent = uiText('Reproducir');
       bp.onclick = () => playMusicAt(i);
       row.appendChild(bp);
       card.appendChild(row);
@@ -107,26 +109,26 @@
 
   async function renderPhotosMode() {
     const host = $('ex-mode-panel');
-    host.textContent = 'Cargando galería de fotos...';
+    host.textContent = uiText('Cargando galería de fotos...');
     const res = await adapter().search(getSt().root, { dir: getSt().dir, category: 'image', limit: 400 });
     const photos = res.entries || [];
     host.textContent = '';
     const card = document.createElement('div');
     card.className = 'ex-mode-card';
-    const head = modeHeader('Modo Fotos (' + photos.length + ')');
+    const head = modeHeader(uiText('Modo Fotos (') + photos.length + ')');
     let sIdx = 0;
     const bar = document.createElement('div');
     bar.className = 'v-toolbar';
     const bSlide = document.createElement('button');
-    bSlide.type = 'button'; bSlide.className = 'pill-btn blue sm'; bSlide.textContent = 'Pase de diapositivas';
+    bSlide.type = 'button'; bSlide.className = 'pill-btn blue sm'; bSlide.textContent = uiText('Pase de diapositivas');
     bSlide.onclick = () => {
       if (getSt().slideTimer) {
         clearInterval(getSt().slideTimer); getSt().slideTimer = null;
-        bSlide.textContent = 'Pase de diapositivas';
+        bSlide.textContent = uiText('Pase de diapositivas');
         return;
       }
       if (!photos.length) return;
-      bSlide.textContent = 'Detener diapositivas';
+      bSlide.textContent = uiText('Detener diapositivas');
       openFile(photos[sIdx]);
       getSt().slideTimer = setInterval(() => {
         sIdx = (sIdx + 1) % photos.length;
@@ -152,7 +154,7 @@
 
   async function renderCategoryShelf(cat, titleText) {
     const host = $('ex-mode-panel');
-    host.textContent = 'Buscando...';
+    host.textContent = uiText('Buscando...');
     const list = [];
     for (const c of cat) {
       const res = await adapter().search(getSt().root, { dir: getSt().dir, category: c, limit: 300 });
@@ -167,7 +169,7 @@
       row.className = 'v-hist-row';
       row.appendChild(document.createTextNode(iconFor(e) + ' ' + e.relPath + ' · ' + fmtSize(e.size)));
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'pill-btn blue sm'; b.textContent = 'Abrir';
+      b.type = 'button'; b.className = 'pill-btn blue sm'; b.textContent = uiText('Abrir');
       b.onclick = () => openFile(e);
       row.appendChild(b);
       card.appendChild(row);

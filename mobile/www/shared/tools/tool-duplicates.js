@@ -1,4 +1,6 @@
 'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 /* Módulo de herramienta local Fider: duplicates */
 (function (global) {
   'use strict';
@@ -22,14 +24,14 @@
 
     host.textContent = '';
     host.appendChild(makeInfoNote(
-      'Buscador de duplicados (solo lectura):',
-      'Agrupa primero por tamaño exacto y luego por SHA-256 en streaming. Jamás borra nada automáticamente: podés enviar las copias elegidas a la Papelera recuperable de Fider.'
+      uiText('Buscador de duplicados (solo lectura):'),
+      uiText('Agrupa primero por tamaño exacto y luego por SHA-256 en streaming. Jamás borra nada automáticamente: podés enviar las copias elegidas a la Papelera recuperable de Fider.')
     ));
 
     const bar = el('div', 'v-toolbar');
-    const btnScan = el('button', 'pill-btn blue sm', '🔍 Escanear carpeta');
+    const btnScan = el('button', 'pill-btn blue sm', uiText('🔍 Escanear carpeta'));
     btnScan.type = 'button';
-    const btnTrashSel = el('button', 'pill-btn red sm', '🗑 Mover seleccionados a Papelera Fider');
+    const btnTrashSel = el('button', 'pill-btn red sm', uiText('🗑 Mover seleccionados a Papelera Fider'));
     btnTrashSel.type = 'button';
     btnTrashSel.disabled = true;
     bar.append(btnScan, btnTrashSel);
@@ -47,38 +49,38 @@
     function syncTrashBtn() {
       const removeEntireGroup = groupWouldBeRemoved();
       btnTrashSel.disabled = checkedPaths.size === 0 || !root || transferring || removeEntireGroup;
-      btnTrashSel.title = removeEntireGroup ? 'Dejá al menos un archivo sin marcar en cada grupo.' : '';
+      btnTrashSel.title = removeEntireGroup ? uiText('Dejá al menos un archivo sin marcar en cada grupo.') : '';
       if (removeEntireGroup) {
-        btnTrashSel.textContent = 'Dejá un archivo de cada grupo';
+        btnTrashSel.textContent = uiText('Dejá un archivo de cada grupo');
         return;
       }
       btnTrashSel.textContent = checkedPaths.size > 0
-        ? '🗑 Mover ' + checkedPaths.size + ' copia(s) a Papelera Fider'
-        : '🗑 Mover seleccionados a Papelera Fider';
+        ? uiText('🗑 Mover ') + checkedPaths.size + uiText(' copia(s) a Papelera Fider')
+        : uiText('🗑 Mover seleccionados a Papelera Fider');
     }
 
     async function runScan() {
       if (!root) {
-        summary.textContent = 'Abrí una carpeta primero para buscar duplicados.';
+        summary.textContent = uiText('Abrí una carpeta primero para buscar duplicados.');
         return;
       }
       checkedPaths.clear();
       groups = [];
       syncTrashBtn();
       btnScan.disabled = true;
-      summary.textContent = 'Escaneando archivos (tamaño exacto + SHA-256 en streaming)…';
+      summary.textContent = uiText('Escaneando archivos (tamaño exacto + SHA-256 en streaming)…');
       resultsBox.textContent = '';
       try {
         const rep = await ToolsAPI.findDuplicates(root, { dir: relDir });
         summary.textContent =
-          'Escaneados: ' + rep.scannedFiles + ' · Hasheados: ' + rep.hashedFiles +
-          ' · Grupos duplicados: ' + rep.totalGroups +
-          ' · Espacio recuperable: ' + fmtSize(rep.reclaimableBytes) +
-          (rep.truncated ? ' (escaneo acotado por límite máximo de archivos)' : '') +
+          uiText('Escaneados: ') + rep.scannedFiles + uiText(' · Hasheados: ') + rep.hashedFiles +
+          uiText(' · Grupos duplicados: ') + rep.totalGroups +
+          uiText(' · Espacio recuperable: ') + fmtSize(rep.reclaimableBytes) +
+          (rep.truncated ? uiText(' (escaneo acotado por límite máximo de archivos)') : '') +
           ' · ' + rep.elapsedMs + ' ms.';
 
         if (!rep.groups || rep.groups.length === 0) {
-          resultsBox.appendChild(makeInfoNote('¡Todo limpio!', 'No se encontraron archivos duplicados en esta carpeta.'));
+          resultsBox.appendChild(makeInfoNote(uiText('¡Todo limpio!'), uiText('No se encontraron archivos duplicados en esta carpeta.')));
           return;
         }
 
@@ -87,8 +89,8 @@
           const card = el('div', 'v-subpanel');
           const head = el('div', 'v-toolbar');
           head.append(
-            el('strong', '', grp.count + ' copias idénticas · ' + fmtSize(grp.size) + ' c/u'),
-            el('span', 'muted-note', 'Ahorro potencial: ' + fmtSize(grp.wastedBytes) + ' · SHA-256: ' + grp.sha256.slice(0, 12) + '…')
+            el('strong', '', grp.count + uiText(' copias idénticas · ') + fmtSize(grp.size) + ' c/u'),
+            el('span', 'muted-note', uiText('Ahorro potencial: ') + fmtSize(grp.wastedBytes) + ' · SHA-256: ' + grp.sha256.slice(0, 12) + '…')
           );
           card.appendChild(head);
 
@@ -116,7 +118,7 @@
           resultsBox.appendChild(card);
         });
       } catch (err) {
-        summary.textContent = 'Error en escaneo: ' + err.message;
+        summary.textContent = uiText('Error en escaneo: ') + err.message;
       } finally {
         btnScan.disabled = false;
       }
@@ -126,7 +128,7 @@
     btnTrashSel.onclick = async () => {
       const targets = Array.from(checkedPaths);
       if (targets.length === 0 || !root || transferring || groupWouldBeRemoved()) return;
-      if (!global.confirm('¿Mover ' + targets.length + ' archivo(s) seleccionados a la papelera?')) return;
+      if (!global.confirm(uiText('¿Mover ') + targets.length + uiText(' archivo(s) seleccionados a la papelera?'))) return;
       transferring = true;
       syncTrashBtn();
       btnScan.disabled = true;
@@ -151,11 +153,11 @@
             failed.push(rel);
           }
         }
-        showToast(moved + ' a la papelera.' + (failed.length ? ' No se movieron: ' + failed.join(', ') + '.' : ''));
+        showToast(moved + ' a la papelera.' + (failed.length ? uiText(' No se movieron: ') + failed.join(', ') + '.' : ''));
         if (moved && ctx.refresh) ctx.refresh();
         await runScan();
       } catch (err) {
-        showToast('No se pudieron verificar los duplicados: ' + err.message);
+        showToast(uiText('No se pudieron verificar los duplicados: ') + err.message);
       } finally {
         transferring = false;
         btnScan.disabled = false;

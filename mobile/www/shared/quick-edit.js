@@ -1,21 +1,23 @@
 /* Loaded only from the local file tools menu. No HTML evaluation or execution. */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
   const limit = 1024 * 1024;
   let active = null;
 
   function decode(bytes) {
-    if (bytes.byteLength > limit) throw Error('Edición rápida admite hasta 1 MiB.');
+    if (bytes.byteLength > limit) throw Error(uiText('Edición rápida admite hasta 1 MiB.'));
     let raw;
     try { raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
-    catch { throw Error('Para conservar la codificación, solo se edita texto UTF-8.'); }
-    if (raw.includes('\0')) throw Error('El archivo contiene datos binarios.');
+    catch { throw Error(uiText('Para conservar la codificación, solo se edita texto UTF-8.')); }
+    if (raw.includes('\0')) throw Error(uiText('El archivo contiene datos binarios.'));
     const bom = raw.startsWith('\uFEFF') ? '\uFEFF' : '';
     const text = raw.slice(bom.length);
     const eol = text.match(/\r\n?|\n/)?.[0] || '\n';
     const normalized = text.replace(/\r\n?/g, '\n');
     if (normalized.replace(/\n/g, eol) !== text) {
-      throw Error('Hay saltos de línea mezclados. Conservamos el original en modo lectura.');
+      throw Error(uiText('Hay saltos de línea mezclados. Conservamos el original en modo lectura.'));
     }
     return { raw, normalized, encode: value => bom + value.replace(/\n/g, eol) };
   }
@@ -27,7 +29,7 @@
 
   function profile(name) {
     const ext = name.split('.').pop().toLowerCase();
-    if (ext === 'txt') return { kind: 'prose', label: 'Texto', keys: [] };
+    if (ext === 'txt') return { kind: 'prose', label: uiText('Texto'), keys: [] };
     if (ext === 'md' || ext === 'markdown') return { kind: 'prose', label: 'Markdown', keys: ['# ', '**', '- ', '> ', '[]', '()'] };
     const config = ['json', 'yaml', 'yml', 'toml', 'ini', 'conf', 'cfg'].includes(ext);
     const markup = ['html', 'htm', 'xml'].includes(ext);
@@ -48,7 +50,7 @@
     const path = file.relPath;
     const version = file.version;
     const read = async () => decode(await V.fetchFileBuffer({ relPath: path }, { ...ctx, maxBytes: limit }));
-    const box = el('dialog', { className: 'qe', 'aria-label': 'Edición rápida de ' + file.name });
+    const box = el('dialog', { className: 'qe', 'aria-label': uiText('Edición rápida de ') + file.name });
     box.dataset.kind = format.kind;
     const button = (label, title, click) => {
       const b = el('button', { type: 'button', title, 'aria-label': title }, label);
@@ -57,7 +59,7 @@
     };
     let source, busy = false, timer, composing = false;
     const head = el('div', { className: 'qe-head' });
-    const status = el('div', { className: 'qe-status', role: 'status' }, 'Abriendo…');
+    const status = el('div', { className: 'qe-status', role: 'status' }, uiText('Abriendo…'));
     const field = el('textarea', {
       'aria-label': format.label + ' · ' + file.name, wrap: prose ? 'soft' : 'off', spellcheck: 'false',
       autocorrect: 'off', autocapitalize: 'off', autocomplete: 'off', dir: 'ltr'
@@ -67,35 +69,35 @@
     const mirror = el('div', { className: 'qe-mirror', 'aria-hidden': 'true' });
     const sheet = el('div', { className: 'qe-sheet' });
     sheet.append(gutter, mirror, field);
-    const tools = el('div', { className: 'qe-tools', role: 'group', 'aria-label': 'Atajos de edición' });
+    const tools = el('div', { className: 'qe-tools', role: 'group', 'aria-label': uiText('Atajos de edición') });
     const find = el('div', { className: 'qe-find' });
     const input = (type, label) => el('input', { type, placeholder: label, 'aria-label': label, autocapitalize: 'off', spellcheck: 'false' });
-    const query = input('search', 'Buscar');
-    const replacement = input('text', 'Reemplazo');
-    const line = input('number', 'Línea');
+    const query = input('search', uiText('Buscar'));
+    const replacement = input('text', uiText('Reemplazo'));
+    const line = input('number', uiText('Línea'));
     line.min = 1;
     const dirty = () => source && field.value !== source.normalized;
     const warning = el('div', { className: 'qe-warn', role: 'alert' });
-    const cancel = button('Cancelar', 'Cancelar edición', back);
-    const save = button('Guardar', 'Guardar con respaldo', commit);
+    const cancel = button(uiText('Cancelar'), uiText('Cancelar edición'), back);
+    const save = button(uiText('Guardar'), uiText('Guardar con respaldo'), commit);
     save.disabled = true;
     const title = el('div', { className: 'qe-title' });
     title.append(el('strong', { title: file.name }, file.name), el('small', {}, format.label));
     head.append(cancel, title, save);
-    warning.append(el('span', {}, '¿Descartar los cambios?'),
-      button('Seguir', 'Seguir editando', () => { warning.hidden = true; field.focus(); }),
-      button('Descartar', 'Descartar cambios', close));
+    warning.append(el('span', {}, uiText('¿Descartar los cambios?')),
+      button(uiText('Seguir'), uiText('Seguir editando'), () => { warning.hidden = true; field.focus(); }),
+      button(uiText('Descartar'), uiText('Descartar cambios'), close));
     warning.hidden = find.hidden = true;
-    const preview = el('div', { className: 'qe-preview', tabindex: '0', 'aria-label': 'Vista previa de Markdown' });
+    const preview = el('div', { className: 'qe-preview', tabindex: '0', 'aria-label': uiText('Vista previa de Markdown') });
     preview.hidden = true;
-    const togglePreview = button('Vista previa', 'Vista previa de Markdown', () => {
+    const togglePreview = button(uiText('Vista previa'), uiText('Vista previa de Markdown'), () => {
       if (!preview.hidden) return editSource();
       find.hidden = true;
       preview.replaceChildren();
       V.renderSafeMarkdown(preview, field.value);
       preview.hidden = false;
       sheet.hidden = true;
-      togglePreview.textContent = 'Editar';
+      togglePreview.textContent = uiText('Editar');
       togglePreview.setAttribute('aria-pressed', 'true');
       preview.focus();
     });
@@ -104,7 +106,7 @@
       preview.hidden = true;
       preview.replaceChildren();
       sheet.hidden = false;
-      togglePreview.textContent = 'Vista previa';
+      togglePreview.textContent = uiText('Vista previa');
       togglePreview.setAttribute('aria-pressed', 'false');
       field.focus();
     }
@@ -122,7 +124,7 @@
         if (starts[mid] <= index) low = mid;
         else high = mid;
       }
-      const location = 'Línea ' + (low + 1) + ' · Col. ' + (index - starts[low] + 1);
+      const location = uiText('Línea ') + (low + 1) + uiText(' · Col. ') + (index - starts[low] + 1);
       if (location !== position.textContent) position.textContent = location;
       sheet.style.setProperty('--active-y', (parseFloat(getComputedStyle(field).paddingTop) + low * parseFloat(getComputedStyle(field).lineHeight) - field.scrollTop) + 'px');
     }
@@ -163,28 +165,28 @@
       if (!dirty() || busy || field.disabled) return;
       const text = source.encode(field.value);
       if (new TextEncoder().encode(text).length > limit) {
-        status.textContent = 'Superaste 1 MiB. Reducí el contenido para guardar.';
+        status.textContent = uiText('Superaste 1 MiB. Reducí el contenido para guardar.');
         return;
       }
       busy = field.readOnly = save.disabled = true;
-      status.textContent = 'Guardando con respaldo…';
+      status.textContent = uiText('Guardando con respaldo…');
       let result;
       try {
-        if ((await read()).raw !== source.raw) throw Error('El original cambió. Copiá tus cambios y volvé a abrirlo.');
+        if ((await read()).raw !== source.raw) throw Error(uiText('El original cambió. Copiá tus cambios y volvé a abrirlo.'));
         result = await ctx.adapter.saveText(root, path, text, {
-          expectedVersion: version, keepConflictCopy: false, note: 'Edición rápida'
+          expectedVersion: version, keepConflictCopy: false, note: uiText('Edición rápida')
         });
-        if (!result?.entry || result.conflict) throw Error('El archivo cambió. Conservamos tu edición abierta.');
+        if (!result?.entry || result.conflict) throw Error(uiText('El archivo cambió. Conservamos tu edición abierta.'));
       } catch (err) {
         busy = field.readOnly = save.disabled = false;
-        status.textContent = err.message || 'No se pudo guardar.';
+        status.textContent = err.message || uiText('No se pudo guardar.');
         return;
       }
       busy = false;
       close();
-      ctx.notificar('Guardado con respaldo.');
+      ctx.notificar(uiText('Guardado con respaldo.'));
       try { await ctx.onQuickSave(result.entry); }
-      catch { ctx.notificar('Guardado. Volvé a abrir el archivo para actualizar la vista.'); }
+      catch { ctx.notificar(uiText('Guardado. Volvé a abrir el archivo para actualizar la vista.')); }
     }
     function syncScroll() {
       mirror.style.width = field.clientWidth + 'px';
@@ -214,8 +216,8 @@
     function changed() {
       warning.hidden = true;
       save.disabled = !dirty();
-      title.querySelector('small').textContent = dirty() ? format.label + ' · Sin guardar' : format.label;
-      status.textContent = dirty() ? 'UTF-8' : 'Respaldo al guardar';
+      title.querySelector('small').textContent = dirty() ? format.label + uiText(' · Sin guardar') : format.label;
+      status.textContent = dirty() ? 'UTF-8' : uiText('Respaldo al guardar');
       sheet.classList.remove('qe-rich');
       clearTimeout(timer);
       timer = setTimeout(paint, 100);
@@ -245,7 +247,7 @@
         field.scrollLeft = probe.scrollWidth > field.clientWidth ? probe.scrollWidth - field.clientWidth * .7 : 0;
       }
       probe.remove();
-      status.textContent = 'Línea ' + (row + 1);
+      status.textContent = uiText('Línea ') + (row + 1);
     }
     function search() {
       const q = query.value;
@@ -253,14 +255,14 @@
       const text = field.value;
       let pos = text.indexOf(q, field.selectionEnd);
       if (pos < 0) pos = text.indexOf(q);
-      if (pos < 0) { status.textContent = 'Sin coincidencias'; return; }
+      if (pos < 0) { status.textContent = uiText('Sin coincidencias'); return; }
       select(pos, pos + q.length);
     }
     function goto() {
       const n = Number(line.value);
       const rows = field.value.split('\n');
       if (!Number.isInteger(n) || n < 1 || n > rows.length) {
-        status.textContent = 'Elegí una línea entre 1 y ' + rows.length;
+        status.textContent = uiText('Elegí una línea entre 1 y ') + rows.length;
         return;
       }
       const pos = rows.slice(0, n - 1).join('\n').length + (n > 1 ? 1 : 0);
@@ -272,19 +274,19 @@
       target.focus();
       target.select();
     }
-    find.append(query, button('↓', 'Buscar siguiente', search), line, button('Ir', 'Ir a línea', goto),
-      replacement, button('Reemplazar', 'Reemplazar selección', () => {
+    find.append(query, button('↓', uiText('Buscar siguiente'), search), line, button('Ir', uiText('Ir a línea'), goto),
+      replacement, button(uiText('Reemplazar'), uiText('Reemplazar selección'), () => {
         if (query.value && field.value.slice(field.selectionStart, field.selectionEnd) === query.value) insert(replacement.value);
         else search();
-      }), button('×', 'Cerrar búsqueda', () => { find.hidden = true; field.focus(); }));
-    tools.append(button('Buscar', 'Buscar y reemplazar', () => showFind(query)),
+      }), button('×', uiText('Cerrar búsqueda'), () => { find.hidden = true; field.focus(); }));
+    tools.append(button(uiText('Buscar'), uiText('Buscar y reemplazar'), () => showFind(query)),
       button('↶', 'Deshacer', () => { field.focus(); document.execCommand('undo'); }),
       button('↷', 'Rehacer', () => { field.focus(); document.execCommand('redo'); }));
     if (format.label === 'Markdown') {
       togglePreview.setAttribute('aria-pressed', 'false');
       tools.insertBefore(togglePreview, tools.children[1]);
     }
-    if (!prose) tools.appendChild(button('Tab', 'Insertar tabulación', () => insert('\t')));
+    if (!prose) tools.appendChild(button('Tab', uiText('Insertar tabulación'), () => insert('\t')));
     for (const symbol of format.keys) {
       tools.appendChild(button(symbol, symbol, () => {
         const wrap = ['**', '[]', '()'].includes(symbol);

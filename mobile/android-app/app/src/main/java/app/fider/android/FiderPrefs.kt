@@ -19,6 +19,16 @@ object FiderPrefs {
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    fun getLanguage(context: Context): String =
+        prefs(context).getString("language", null)
+            ?: if (java.util.Locale.getDefault().language == "en") "en" else "es"
+
+    fun setLanguage(context: Context, language: String) {
+        if (language == "en" || language == "es") {
+            prefs(context).edit().putString("language", language).apply()
+        }
+    }
+
     fun getExitBehavior(context: Context): String {
         val raw = prefs(context).getString(KEY_EXIT_BEHAVIOR, EXIT_ASK) ?: EXIT_ASK
         return when (raw) {

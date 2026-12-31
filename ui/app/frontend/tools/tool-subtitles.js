@@ -1,4 +1,6 @@
 'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 /* Módulo de herramienta local Fider: subtitles */
 (function (global) {
   'use strict';
@@ -135,20 +137,20 @@
       const c = list[i];
       const num = i + 1;
       if (!Number.isFinite(c.startMs) || !Number.isFinite(c.endMs)) {
-        errors.push({ cueIndex: num, message: 'Marca de tiempo inválida en el bloque #' + num });
+        errors.push({ cueIndex: num, message: uiText('Marca de tiempo inválida en el bloque #') + num });
         continue;
       }
       if (c.startMs < 0) {
-        errors.push({ cueIndex: num, message: 'Inicio negativo en el bloque #' + num });
+        errors.push({ cueIndex: num, message: uiText('Inicio negativo en el bloque #') + num });
       }
       if (c.endMs <= c.startMs) {
-        errors.push({ cueIndex: num, message: 'El tiempo de fin debe ser mayor al inicio en el bloque #' + num });
+        errors.push({ cueIndex: num, message: uiText('El tiempo de fin debe ser mayor al inicio en el bloque #') + num });
       }
       if (i > 0 && Number.isFinite(list[i - 1].endMs) && c.startMs < list[i - 1].endMs) {
-        warnings.push({ cueIndex: num, message: 'El bloque #' + num + ' se solapa con el bloque #' + (num - 1) });
+        warnings.push({ cueIndex: num, message: uiText('El bloque #') + num + uiText(' se solapa con el bloque #') + (num - 1) });
       }
       if (!String(c.text || '').trim()) {
-        warnings.push({ cueIndex: num, message: 'Texto vacío en el bloque #' + num });
+        warnings.push({ cueIndex: num, message: uiText('Texto vacío en el bloque #') + num });
       }
     }
     return { valid: errors.length === 0, errors, warnings };
@@ -189,8 +191,8 @@
 
     host.textContent = '';
     host.appendChild(makeInfoNote(
-      'Editor de subtítulos (.srt / .vtt):',
-      'Editá cada bloque inline, desplazá todos los tiempos en milisegundos, validá solapamientos y guardá con respaldo automático en el historial de Fider.'
+      uiText('Editor de subtítulos (.srt / .vtt):'),
+      uiText('Editá cada bloque inline, desplazá todos los tiempos en milisegundos, validá solapamientos y guardá con respaldo automático en el historial de Fider.')
     ));
 
     const bar = el('div', 'v-toolbar');
@@ -198,7 +200,7 @@
     filePicker.type = 'file';
     filePicker.accept = '.srt,.vtt,text/plain';
     const fmtSel = el('select', 'aero-select sm');
-    [['srt', 'Formato SRT'], ['vtt', 'Formato WebVTT']].forEach(([v, l]) => {
+    [['srt', uiText('Formato SRT')], ['vtt', uiText('Formato WebVTT')]].forEach(([v, l]) => {
       const opt = el('option', '', l);
       opt.value = v;
       fmtSel.appendChild(opt);
@@ -207,14 +209,14 @@
     shiftIn.type = 'number';
     shiftIn.value = '500';
     shiftIn.style.width = '96px';
-    shiftIn.title = 'Desplazamiento en milisegundos (+ o -)';
-    const btnShift = el('button', 'btn small', '⏱ Desplazar ms');
+    shiftIn.title = uiText('Desplazamiento en milisegundos (+ o -)');
+    const btnShift = el('button', 'btn small', uiText('⏱ Desplazar ms'));
     btnShift.type = 'button';
-    const btnAddCue = el('button', 'btn small', '＋ Bloque');
+    const btnAddCue = el('button', 'btn small', uiText('＋ Bloque'));
     btnAddCue.type = 'button';
-    const btnSave = el('button', 'pill-btn green sm', '💾 Guardar con respaldo');
+    const btnSave = el('button', 'pill-btn green sm', uiText('💾 Guardar con respaldo'));
     btnSave.type = 'button';
-    const btnSend = el('button', 'btn small', '➜ Enviar a…');
+    const btnSend = el('button', 'btn small', uiText('➜ Enviar a…'));
     btnSend.type = 'button';
     bar.append(filePicker, fmtSel, shiftIn, btnShift, btnAddCue, btnSave, btnSend);
 
@@ -241,7 +243,7 @@
     function updateValidation() {
       const v = validateSubtitles(state.cues);
       if (v.valid && v.warnings.length === 0) {
-        valBanner.textContent = '✓ ' + state.cues.length + ' bloque(s) válidos (' + state.format.toUpperCase() + ').';
+        valBanner.textContent = '✓ ' + state.cues.length + uiText(' bloque(s) válidos (') + state.format.toUpperCase() + ').';
         valBanner.style.color = '#166534';
       } else if (!v.valid) {
         valBanner.textContent = '⚠ ' + v.errors.length + ' error(es): ' + v.errors[0].message;
@@ -258,7 +260,7 @@
       fmtSel.value = state.format;
       updateValidation();
       if (state.cues.length === 0) {
-        cuesHost.appendChild(el('div', 'muted-note', 'Cargá un archivo .srt/.vtt o agregá un bloque nuevo.'));
+        cuesHost.appendChild(el('div', 'muted-note', uiText('Cargá un archivo .srt/.vtt o agregá un bloque nuevo.')));
         return;
       }
       state.cues.forEach((cue, idx) => {
@@ -284,7 +286,7 @@
         };
         const btnDel = el('button', 'btn small', '✕');
         btnDel.type = 'button';
-        btnDel.title = 'Eliminar bloque';
+        btnDel.title = uiText('Eliminar bloque');
         btnDel.onclick = () => {
           state.cues.splice(idx, 1);
           renderCues();
@@ -328,7 +330,7 @@
 
     btnSave.onclick = async () => {
       const v = updateValidation();
-      if (!v.valid) { showToast('Corregí los errores de tiempo antes de guardar.'); return; }
+      if (!v.valid) { showToast(uiText('Corregí los errores de tiempo antes de guardar.')); return; }
       const output = serializeSubtitles(state.cues, state.format);
       const targetRel = relPath || joinRelPath(ctx.dir, 'subtitulos.' + state.format);
       if (root) {
@@ -336,10 +338,10 @@
           const res = await ToolsAPI.saveTextWithBackup(root, targetRel, output, {
             expectedVersion,
             keepConflictCopy: true,
-            note: 'edición de subtítulos (' + state.format + ')'
+            note: uiText('edición de subtítulos (') + state.format + ')'
           });
           if (res && res.entry && res.entry.version) expectedVersion = res.entry.version;
-          showToast('Subtítulos guardados con respaldo en historial: ' + targetRel);
+          showToast(uiText('Subtítulos guardados con respaldo en historial: ') + targetRel);
           if (ctx.refresh) ctx.refresh();
         } catch (err) {
           showToast(err.message);

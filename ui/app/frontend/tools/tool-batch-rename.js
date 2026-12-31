@@ -1,4 +1,6 @@
 'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 /* Módulo de herramienta local Fider: batchRename */
 (function (global) {
   'use strict';
@@ -93,12 +95,12 @@
 
   function validateBatchFileName(name) {
     const n = String(name || '');
-    if (!n || n === '.' || n === '..') return 'nombre de archivo inválido';
-    if (n.length > 255) return 'nombre de archivo demasiado largo';
-    if (/[\\/:*?"<>|\x00-\x1f]/.test(n)) return 'el nombre contiene caracteres prohibidos';
-    if (n.endsWith(' ') || n.endsWith('.')) return 'el nombre no puede terminar en espacio ni punto';
+    if (!n || n === '.' || n === '..') return uiText('nombre de archivo inválido');
+    if (n.length > 255) return uiText('nombre de archivo demasiado largo');
+    if (/[\\/:*?"<>|\x00-\x1f]/.test(n)) return uiText('el nombre contiene caracteres prohibidos');
+    if (n.endsWith(' ') || n.endsWith('.')) return uiText('el nombre no puede terminar en espacio ni punto');
     const base = n.split('.')[0].toUpperCase();
-    if (WIN_RESERVED.has(base)) return 'nombre reservado del sistema';
+    if (WIN_RESERVED.has(base)) return uiText('nombre reservado del sistema');
     return '';
   }
 
@@ -186,7 +188,7 @@
     targetOwners.forEach((owners) => {
       if (owners.length > 1) {
         owners.forEach((idx) => {
-          const reason = 'destino duplicado dentro del mismo lote';
+          const reason = uiText('destino duplicado dentro del mismo lote');
           if (!items[idx].conflict) items[idx].conflict = reason;
           conflicts.push({ oldRelPath: items[idx].oldRelPath, newRelPath: items[idx].newRelPath, reason });
         });
@@ -202,7 +204,7 @@
         if (String(ex).toLowerCase() === dstLow) existsOnDisk = true;
       });
       if (existsOnDisk && dstLow !== srcLow && !vacated.has(dstLow)) {
-        const reason = 'ya existe un archivo o carpeta en el destino';
+        const reason = uiText('ya existe un archivo o carpeta en el destino');
         it.conflict = reason;
         conflicts.push({ oldRelPath: it.oldRelPath, newRelPath: it.newRelPath, reason });
       }
@@ -232,8 +234,8 @@
 
     host.textContent = '';
     host.appendChild(makeInfoNote(
-      'Renombrado masivo seguro:',
-      'Revisá la vista previa y conflictos antes de tocar el disco. Cada lote guarda un punto para deshacer en un clic.'
+      uiText('Renombrado masivo seguro:'),
+      uiText('Revisá la vista previa y conflictos antes de tocar el disco. Cada lote guarda un punto para deshacer en un clic.')
     ));
 
     let lastBatchId = '';
@@ -248,13 +250,13 @@
     grid.style.gap = '10px';
 
     const prefixIn = el('input', 'aero-input sm');
-    prefixIn.placeholder = 'Ej. 2026_';
+    prefixIn.placeholder = uiText('Ej. 2026_');
     const suffixIn = el('input', 'aero-input sm');
-    suffixIn.placeholder = 'Ej. _final';
+    suffixIn.placeholder = uiText('Ej. _final');
     const findIn = el('input', 'aero-input sm');
-    findIn.placeholder = 'Texto a buscar';
+    findIn.placeholder = uiText('Texto a buscar');
     const replaceIn = el('input', 'aero-input sm');
-    replaceIn.placeholder = 'Reemplazar por';
+    replaceIn.placeholder = uiText('Reemplazar por');
 
     const ciCheck = el('input');
     ciCheck.type = 'checkbox';
@@ -263,14 +265,14 @@
     ciLabel.style.display = 'flex';
     ciLabel.style.alignItems = 'center';
     ciLabel.style.gap = '6px';
-    ciLabel.append(ciCheck, el('span', '', 'Ignorar mayúsculas al buscar'));
+    ciLabel.append(ciCheck, el('span', '', uiText('Ignorar mayúsculas al buscar')));
 
     const caseSel = el('select', 'aero-select sm');
     [
-      ['', 'Sin cambiar mayúsculas'],
-      ['lower', 'minúsculas'],
-      ['upper', 'MAYÚSCULAS'],
-      ['title', 'Tipo Título'],
+      ['', uiText('Sin cambiar mayúsculas')],
+      ['lower', uiText('minúsculas')],
+      ['upper', uiText('MAYÚSCULAS')],
+      ['title', uiText('Tipo Título')],
       ['kebab', 'kebab-case'],
       ['snake', 'snake_case']
     ].forEach(([val, lbl]) => {
@@ -285,7 +287,7 @@
     lowerExtLabel.style.display = 'flex';
     lowerExtLabel.style.alignItems = 'center';
     lowerExtLabel.style.gap = '6px';
-    lowerExtLabel.append(lowerExtCheck, el('span', '', 'Extensión en minúsculas'));
+    lowerExtLabel.append(lowerExtCheck, el('span', '', uiText('Extensión en minúsculas')));
 
     const numEnable = el('input');
     numEnable.type = 'checkbox';
@@ -293,7 +295,7 @@
     numEnableLabel.style.display = 'flex';
     numEnableLabel.style.alignItems = 'center';
     numEnableLabel.style.gap = '6px';
-    numEnableLabel.append(numEnable, el('span', '', 'Numeración secuencial'));
+    numEnableLabel.append(numEnable, el('span', '', uiText('Numeración secuencial')));
 
     const numStart = el('input', 'aero-input sm');
     numStart.type = 'number'; numStart.value = '1'; numStart.min = '0';
@@ -302,22 +304,22 @@
     const numSep = el('input', 'aero-input sm');
     numSep.value = '-';
     const numPos = el('select', 'aero-select sm');
-    [['suffix', 'Al final (sufijo)'], ['prefix', 'Al inicio (prefijo)']].forEach(([v, l]) => {
+    [['suffix', uiText('Al final (sufijo)')], ['prefix', uiText('Al inicio (prefijo)')]].forEach(([v, l]) => {
       const opt = el('option', '', l);
       opt.value = v;
       numPos.appendChild(opt);
     });
 
     grid.append(
-      makeLabeledInput('Prefijo', prefixIn),
-      makeLabeledInput('Sufijo (antes de extensión)', suffixIn),
-      makeLabeledInput('Buscar', findIn),
-      makeLabeledInput('Reemplazar', replaceIn),
-      makeLabeledInput('Transformar texto', caseSel),
-      makeLabeledInput('Inicio secuencia', numStart),
-      makeLabeledInput('Ceros (padding)', numPad),
-      makeLabeledInput('Separador número', numSep),
-      makeLabeledInput('Posición número', numPos)
+      makeLabeledInput(uiText('Prefijo'), prefixIn),
+      makeLabeledInput(uiText('Sufijo (antes de extensión)'), suffixIn),
+      makeLabeledInput(uiText('Buscar'), findIn),
+      makeLabeledInput(uiText('Reemplazar'), replaceIn),
+      makeLabeledInput(uiText('Transformar texto'), caseSel),
+      makeLabeledInput(uiText('Inicio secuencia'), numStart),
+      makeLabeledInput(uiText('Ceros (padding)'), numPad),
+      makeLabeledInput(uiText('Separador número'), numSep),
+      makeLabeledInput(uiText('Posición número'), numPos)
     );
 
     const flagsRow = el('div', 'v-toolbar');
@@ -326,12 +328,12 @@
 
     const actions = el('div', 'v-toolbar');
     actions.style.marginTop = '10px';
-    const btnPreview = el('button', 'btn small', '↻ Verificar con disco');
+    const btnPreview = el('button', 'btn small', uiText('↻ Verificar con disco'));
     btnPreview.type = 'button';
-    const btnApply = el('button', 'pill-btn green sm', 'Aplicar renombrado');
+    const btnApply = el('button', 'pill-btn green sm', uiText('Aplicar renombrado'));
     btnApply.type = 'button';
     btnApply.disabled = true;
-    const btnUndo = el('button', 'pill-btn silver sm', '↶ Deshacer último lote');
+    const btnUndo = el('button', 'pill-btn silver sm', uiText('↶ Deshacer último lote'));
     btnUndo.type = 'button';
     btnUndo.disabled = true;
     actions.append(btnPreview, btnApply, btnUndo);
@@ -369,12 +371,12 @@
       const items = (res && res.items) || [];
       const conflicts = (res && res.conflicts) || [];
       statusLine.textContent =
-        items.length + ' elemento(s) · ' + (res.changeCount || 0) + ' con cambios · ' +
+        items.length + uiText(' elemento(s) · ') + (res.changeCount || 0) + uiText(' con cambios · ') +
         conflicts.length + ' conflicto(s).';
       btnApply.disabled = applying || !approvedPreview || !res.canApply || !root;
 
       if (items.length === 0) {
-        tableWrap.appendChild(el('div', 'muted-note', 'Marcá explícitamente los archivos en el explorador y volvé a abrir esta herramienta.'));
+        tableWrap.appendChild(el('div', 'muted-note', uiText('Marcá explícitamente los archivos en el explorador y volvé a abrir esta herramienta.')));
         return;
       }
 
@@ -385,7 +387,7 @@
 
       const thead = el('thead');
       const hrow = el('tr');
-      ['Original', 'Nuevo nombre', 'Estado'].forEach((h) => {
+      ['Original', uiText('Nuevo nombre'), uiText('Estado')].forEach((h) => {
         const th = el('th', '', h);
         th.style.textAlign = 'left';
         th.style.padding = '6px 8px';
@@ -410,10 +412,10 @@
           tdSt.textContent = '⚠ ' + it.conflict;
           tdSt.style.color = '#b91c1c';
         } else if (it.changed) {
-          tdSt.textContent = '✓ Cambiará';
+          tdSt.textContent = uiText('✓ Cambiará');
           tdSt.style.color = '#166534';
         } else {
-          tdSt.textContent = '— Sin cambios';
+          tdSt.textContent = uiText('— Sin cambios');
           tdSt.style.color = '#638097';
         }
         tr.append(tdOld, tdNew, tdSt);
@@ -443,7 +445,7 @@
           renderPreviewResult(srvPrev);
         } catch (err) {
           if (seq !== previewSeq) return;
-          statusLine.textContent = 'Error verificando en disco: ' + err.message;
+          statusLine.textContent = uiText('Error verificando en disco: ') + err.message;
           btnApply.disabled = true;
         }
       }
@@ -474,7 +476,7 @@
         lastBatchId = res.batchId || '';
         btnUndo.disabled = !lastBatchId;
         selectedPaths = (res.items || []).map((it) => it.newRelPath);
-        showToast('Renombrados ' + res.renamedCount + ' elemento(s).');
+        showToast(uiText('Renombrados ') + res.renamedCount + uiText(' elemento(s).'));
         if (ctx.refresh) ctx.refresh();
         if (typeof o.onDone === 'function') o.onDone(res);
       } catch (err) {
@@ -500,7 +502,7 @@
         const res = await ToolsAPI.batchRenameUndo(root, lastBatchId);
         selectedPaths = (res.items || []).map((it) => it.newRelPath);
         lastBatchId = '';
-        showToast('Deshecho: ' + res.revertedCount + ' elemento(s) restaurados.');
+        showToast(uiText('Deshecho: ') + res.revertedCount + uiText(' elemento(s) restaurados.'));
         if (ctx.refresh) ctx.refresh();
         await refreshPreview(true);
       } catch (err) {

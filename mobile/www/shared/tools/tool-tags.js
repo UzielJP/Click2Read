@@ -1,4 +1,6 @@
 'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 /* Módulo de herramienta local Fider: tags */
 (function (global) {
   'use strict';
@@ -31,14 +33,14 @@
     async function load() {
       if (!root) {
         chipsRow.textContent = '';
-        chipsRow.appendChild(el('span', 'muted-note', 'Abrí una carpeta para gestionar etiquetas y favoritos (se guardan solo en explorer-meta/tags.json).'));
+        chipsRow.appendChild(el('span', 'muted-note', uiText('Abrí una carpeta para gestionar etiquetas y favoritos (se guardan solo en explorer-meta/tags.json).')));
         return;
       }
       try {
         const data = await ToolsAPI.getTags(root, { relPath });
         chipsRow.textContent = '';
 
-        const allChip = el('button', 'filter-chip' + (!activeFilter.favoritesOnly && !activeFilter.tag ? ' active' : ''), 'Todos');
+        const allChip = el('button', 'filter-chip' + (!activeFilter.favoritesOnly && !activeFilter.tag ? ' active' : ''), uiText('Todos'));
         allChip.type = 'button';
         allChip.onclick = () => {
           activeFilter = { favoritesOnly: false, tag: '' };
@@ -47,7 +49,7 @@
         };
         chipsRow.appendChild(allChip);
 
-        const favChip = el('button', 'filter-chip' + (activeFilter.favoritesOnly ? ' active' : ''), '★ Favoritos (' + (data.favoritesCount || 0) + ')');
+        const favChip = el('button', 'filter-chip' + (activeFilter.favoritesOnly ? ' active' : ''), uiText('★ Favoritos (') + (data.favoritesCount || 0) + ')');
         favChip.type = 'button';
         favChip.onclick = async () => {
           activeFilter = { favoritesOnly: !activeFilter.favoritesOnly, tag: '' };
@@ -73,7 +75,7 @@
         itemRow.textContent = '';
         if (relPath) {
           const curItem = data.item || { tags: [], favorite: false };
-          const btnStar = el('button', 'btn small', curItem.favorite ? '★ Quitar favorito' : '☆ Marcar favorito');
+          const btnStar = el('button', 'btn small', curItem.favorite ? uiText('★ Quitar favorito') : uiText('☆ Marcar favorito'));
           btnStar.type = 'button';
           btnStar.onclick = async () => {
             await ToolsAPI.mutateTags({ root, relPath, action: 'toggle_favorite' });
@@ -84,7 +86,7 @@
           (curItem.tags || []).forEach((tg) => {
             const chip = el('button', 'filter-chip', '#' + tg + ' ×');
             chip.type = 'button';
-            chip.title = 'Quitar etiqueta ' + tg;
+            chip.title = uiText('Quitar etiqueta ') + tg;
             chip.onclick = async () => {
               await ToolsAPI.mutateTags({ root, relPath, action: 'remove_tag', tag: tg });
               await load();
@@ -93,9 +95,9 @@
           });
 
           const addIn = el('input', 'aero-input sm');
-          addIn.placeholder = 'Nueva etiqueta…';
+          addIn.placeholder = uiText('Nueva etiqueta…');
           addIn.style.width = '140px';
-          const btnAdd = el('button', 'btn small', '＋ Etiqueta');
+          const btnAdd = el('button', 'btn small', uiText('＋ Etiqueta'));
           btnAdd.type = 'button';
           const doAdd = async () => {
             const val = addIn.value.trim();
@@ -113,7 +115,7 @@
           itemRow.append(addIn, btnAdd);
         }
       } catch (err) {
-        chipsRow.textContent = 'Error cargando etiquetas: ' + err.message;
+        chipsRow.textContent = uiText('Error cargando etiquetas: ') + err.message;
       }
     }
 

@@ -55,6 +55,8 @@
 
   <div id="v-toast" class="m-toast" role="status" hidden></div>
 
+  <script src="./shared/language-en.js"></script>
+  <script src="./shared/language.js"></script>
   <script src="./shared/storage-keys.js"></script>
   <script src="./shared/ui-kit.js"></script>
   <script src="./shared/formats-generated.js"></script>
@@ -71,7 +73,8 @@
   <script src="./shared/viewers-media.js"></script>
   <script src="./shared/viewers-docs.js"></script>
   <script src="./shared/viewers-extra.js"></script>
-  <script>
+  <script>  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
   (function () {
     const $ = (id) => document.getElementById(id);
     const core = window.FiderCore;
@@ -116,8 +119,8 @@
       if (nextAuto) autoTheme = nextAuto;
       const eff = themeOverride === 'auto' ? autoTheme : themeOverride;
       $('v-standalone-shell').setAttribute('data-vtheme', eff);
-      const lbl = themeOverride === 'auto' ? 'Automático' : (themeOverride === 'dark' ? 'Oscuro' : 'Claro');
-      if ($('v-gear-bg')) $('v-gear-bg').textContent = '◑ Fondo: ' + lbl;
+      const lbl = themeOverride === 'auto' ? uiText('Automático') : (themeOverride === 'dark' ? uiText('Oscuro') : uiText('Claro'));
+      if ($('v-gear-bg')) $('v-gear-bg').textContent = uiText('◑ Fondo: ') + lbl;
     }
 
     function closeToolsDrawer() {
@@ -152,7 +155,7 @@
       $('v-standalone-shell').classList.toggle('immersive', immersive);
       $('v-reveal-bar').classList.toggle('hidden', !immersive);
       if ($('v-gear-immersive')) {
-        $('v-gear-immersive').textContent = immersive ? '⤡ Mostrar barra superior' : '⤢ Ocultar barra superior';
+        $('v-gear-immersive').textContent = immersive ? uiText('⤡ Mostrar barra superior') : uiText('⤢ Ocultar barra superior');
       }
     }
 
@@ -179,12 +182,12 @@
       const multi = $('v-multi-nav');
       multi.hidden = files.length <= 1;
       if (!files.length) {
-        $('v-title').textContent = 'Sin archivo';
-        $('v-sub').textContent = 'No se recibió ningún archivo legible.';
+        $('v-title').textContent = uiText('Sin archivo');
+        $('v-sub').textContent = uiText('No se recibió ningún archivo legible.');
         $('v-save-btn').hidden = true;
         const empty = document.createElement('p');
         empty.className = 'm-empty';
-        empty.textContent = 'No pudimos leer el archivo. Volvé al selector de Android e intentá abrirlo de nuevo.';
+        empty.textContent = uiText('No pudimos leer el archivo. Volvé al selector de Android e intentá abrirlo de nuevo.');
         body.appendChild(empty);
         return;
       }
@@ -233,7 +236,7 @@
       }
 
       $('v-title').textContent = fileName;
-      $('v-sub').textContent = (core ? core.fmtSize(entry.size) : (entry.size + ' B')) + ' · ' + mod.nombre + ' · Solo lectura';
+      $('v-sub').textContent = (core ? core.fmtSize(entry.size) : (entry.size + ' B')) + ' · ' + mod.nombre + uiText(' · Solo lectura');
 
       if (!window.__FIDER_ENGINE__ || !window.__FIDER_ENGINE__.baseURL) {
         if (bridge && typeof bridge.getEngineConfig === 'function') {
@@ -252,18 +255,18 @@
         card.className = 'm-card';
         card.style.margin = '18px';
         const h3 = document.createElement('h3');
-        h3.textContent = 'Preparando el visor…';
+        h3.textContent = uiText('Preparando el visor…');
         const p = document.createElement('p');
-        p.textContent = 'El archivo se abrirá en cuanto esté listo.';
+        p.textContent = uiText('El archivo se abrirá en cuanto esté listo.');
         const acts = document.createElement('div');
         acts.className = 'm-card-actions';
         const retryBtn = document.createElement('button');
         retryBtn.type = 'button';
         retryBtn.className = 'm-btn primary';
-        retryBtn.textContent = 'Reintentar conexión';
+        retryBtn.textContent = uiText('Reintentar conexión');
         retryBtn.onclick = () => {
           retryBtn.disabled = true;
-          retryBtn.textContent = 'Reconectando…';
+          retryBtn.textContent = uiText('Reconectando…');
           setTimeout(() => {
             if (bridge && typeof bridge.ensureEngine === 'function') {
               try {
@@ -276,8 +279,8 @@
               } catch {}
             }
             retryBtn.disabled = false;
-            retryBtn.textContent = 'Reintentar conexión';
-            toast('El motor local sigue iniciando, reintentá en un segundo.');
+            retryBtn.textContent = uiText('Reintentar conexión');
+            toast(uiText('El motor local sigue iniciando, reintentá en un segundo.'));
           }, 20);
         };
         acts.appendChild(retryBtn);
@@ -318,7 +321,7 @@
         if (toolbarDock) toolbarDock.sync();
       } catch (err) {
         if (!body.isConnected) return;
-        body.textContent = 'No se pudo abrir el archivo: ' + (err && err.message ? err.message : String(err));
+        body.textContent = uiText('No se pudo abrir el archivo: ') + (err && err.message ? err.message : String(err));
       }
     }
 
@@ -338,7 +341,7 @@
       isSendIntent = !!payload.isSend;
       renderFile(0);
       if (payload.skipped > 0) {
-        toast('No se pudieron preparar ' + payload.skipped + ' de los archivos recibidos. El límite es 20 archivos y 512 MiB por apertura.');
+        toast(uiText('No se pudieron preparar ') + payload.skipped + uiText(' de los archivos recibidos. El límite es 20 archivos y 512 MiB por apertura.'));
       }
     };
 
@@ -386,7 +389,7 @@
         const item = files[currentIdx];
         if (!item || !ad || typeof ad.openExternal !== 'function') return;
         ad.openExternal(item.cacheDir || '', item.fileName || '')
-          .catch((e) => toast(e && e.message ? e.message : 'No se pudo abrir externamente.'));
+          .catch((e) => toast(e && e.message ? e.message : uiText('No se pudo abrir externamente.')));
       };
     }
 
@@ -395,10 +398,10 @@
       if (!item || !bridge || typeof bridge.saveCurrentToDownloads !== 'function') return;
       try {
         const saved = bridge.saveCurrentToDownloads(item.cacheDir, item.fileName);
-        if (saved) toast('Guardado en: ' + saved);
-        else toast('No se pudo guardar en Descargas (revisá permisos de almacenamiento).');
+        if (saved) toast(uiText('Guardado en: ') + saved);
+        else toast(uiText('No se pudo guardar en Descargas (revisá permisos de almacenamiento).'));
       } catch (e) {
-        toast('Error al guardar: ' + e.message);
+        toast(uiText('Error al guardar: ') + e.message);
       }
     };
 

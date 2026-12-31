@@ -4,6 +4,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
   const V = global.FiderViewers;
   if (!V) return;
   const { register, el, fmtSize } = V;
@@ -38,7 +40,7 @@
   }
 
   async function openArchiveWithWasm(contenedor, archivo, ctx) {
-    contenedor.textContent = 'Cargando motor libarchive.js (WASM offline)…';
+    contenedor.textContent = uiText('Cargando motor libarchive.js (WASM offline)…');
     const [{ Archive }, buf] = await Promise.all([
       global.FiderVendor.loadLibArchive(),
       V.fetchFileBuffer(archivo, ctx)
@@ -50,8 +52,8 @@
       const encrypted = await archive.hasEncryptedData().catch(() => false);
       if (encrypted) {
         const pw = (global.FiderShell && typeof global.FiderShell.promptDialog === 'function')
-          ? await global.FiderShell.promptDialog('Archivo protegido', 'Este archivo comprimido pide contraseña:', '')
-          : global.prompt('Este archivo comprimido pide contraseña:', '');
+          ? await global.FiderShell.promptDialog(uiText('Archivo protegido'), uiText('Este archivo comprimido pide contraseña:'), '')
+          : global.prompt(uiText('Este archivo comprimido pide contraseña:'), '');
         if (pw) await archive.usePassword(pw);
       }
     } catch {}
@@ -73,19 +75,19 @@
         name: en.file.name || rawName,
         size,
         safe: !!cleanRel,
-        warning: cleanRel ? '' : 'ruta peligrosa o fuera de carpeta',
+        warning: cleanRel ? '' : uiText('ruta peligrosa o fuera de carpeta'),
         compressedFile: en.file
       });
     });
 
     contenedor.textContent = '';
-    const ext = String(archivo.ext || '').toLowerCase().replace(/^\./, '') || 'archivo';
+    const ext = String(archivo.ext || '').toLowerCase().replace(/^\./, '') || uiText('archivo');
     const head = el('div', { className: 'v-toolbar' });
-    head.appendChild(el('strong', {}, ext.toUpperCase() + ' (libarchive WASM) · ' + items.length + ' archivo(s) · ' + fmtSize(totalBytes)));
+    head.appendChild(el('strong', {}, ext.toUpperCase() + ' (libarchive WASM) · ' + items.length + uiText(' archivo(s) · ') + fmtSize(totalBytes)));
 
     const canExtractToFolder = !ctx.standalone && ctx.puedeGuardar !== false && ctx.adapter && typeof ctx.adapter.saveBinary === 'function' && typeof ctx.adapter.mkdir === 'function';
     if (canExtractToFolder && items.some((it) => it.safe)) {
-      const btnExt = el('button', { className: 'pill-btn green sm', type: 'button' }, 'Extraer en carpeta nueva');
+      const btnExt = el('button', { className: 'pill-btn green sm', type: 'button' }, uiText('Extraer en carpeta nueva'));
       const progLbl = el('span', { className: 'muted-note' });
       btnExt.onclick = async () => {
         const MAX_FILES = 500;
@@ -103,7 +105,7 @@
           for (let i = 0; i < safeItems.length; i++) {
             const it = safeItems[i];
             if (it.size > MAX_FILE_BYTES || extractedBytes + it.size > MAX_TOTAL_BYTES) continue;
-            progLbl.textContent = 'Extrayendo ' + (i + 1) + ' / ' + safeItems.length + '…';
+            progLbl.textContent = uiText('Extrayendo ') + (i + 1) + ' / ' + safeItems.length + '…';
             const extractedFile = await it.compressedFile.extract();
             const ab = await extractedFile.arrayBuffer();
             if (ab.byteLength > MAX_FILE_BYTES || extractedBytes + ab.byteLength > MAX_TOTAL_BYTES) continue;
@@ -117,16 +119,16 @@
               }
             }
             const dataUrl = V.bytesToBase64(new Uint8Array(ab), 'application/octet-stream');
-            await ctx.adapter.saveBinary(ctx.root, targetRel, dataUrl, { note: 'extraído con libarchive.js WASM' });
+            await ctx.adapter.saveBinary(ctx.root, targetRel, dataUrl, { note: uiText('extraído con libarchive.js WASM') });
             extractedBytes += ab.byteLength;
             extractedCount++;
           }
-          progLbl.textContent = 'Listo (' + extractedCount + ' archivos).';
-          ctx.notificar('Extraídos ' + extractedCount + ' archivos en ' + destBase + ' (original intacto).');
+          progLbl.textContent = uiText('Listo (') + extractedCount + ' archivos).';
+          ctx.notificar(uiText('Extraídos ') + extractedCount + uiText(' archivos en ') + destBase + ' (original intacto).');
           if (ctx.onRefresh) ctx.onRefresh();
         } catch (err) {
           progLbl.textContent = 'Error: ' + (err && err.message || err);
-          ctx.notificar('Error al extraer: ' + (err && err.message || err));
+          ctx.notificar(uiText('Error al extraer: ') + (err && err.message || err));
         } finally {
           btnExt.disabled = false;
         }
@@ -136,26 +138,26 @@
     contenedor.appendChild(head);
 
     if (unsafeCount > 0) {
-      contenedor.appendChild(el('div', { className: 'aero-callout-red' }, 'Aviso: se bloquearon ' + unsafeCount + ' entrada(s) con rutas peligrosas (anti Zip-Slip).'));
+      contenedor.appendChild(el('div', { className: 'aero-callout-red' }, uiText('Aviso: se bloquearon ') + unsafeCount + uiText(' entrada(s) con rutas peligrosas (anti Zip-Slip).')));
     }
 
     const tbl = el('table', { className: 'v-table' });
     const th = el('tr');
-    ['Entrada', 'Tamaño', 'Estado', 'Acción'].forEach((t) => th.appendChild(el('th', {}, t)));
+    [uiText('Entrada'), uiText('Tamaño'), uiText('Estado'), uiText('Acción')].forEach((t) => th.appendChild(el('th', {}, t)));
     tbl.appendChild(th);
 
     items.slice(0, 500).forEach((it) => {
       const tr = el('tr');
       const tdAct = el('td');
       if (it.safe && typeof it.compressedFile.extract === 'function') {
-        const bDl = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Extraer');
+        const bDl = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Extraer'));
         bDl.onclick = async () => {
           bDl.disabled = true;
           try {
             const f = await it.compressedFile.extract();
             V.downloadBlob(f, it.name || 'entrada');
           } catch (e) {
-            ctx.notificar('No se pudo extraer: ' + (e && e.message || e));
+            ctx.notificar(uiText('No se pudo extraer: ') + (e && e.message || e));
           } finally {
             bDl.disabled = false;
           }
@@ -167,7 +169,7 @@
       tr.append(
         el('td', {}, it.cleanRel || it.rawName),
         el('td', {}, fmtSize(it.size)),
-        el('td', {}, it.safe ? 'OK' : ('Bloqueado: ' + it.warning)),
+        el('td', {}, it.safe ? 'OK' : (uiText('Bloqueado: ') + it.warning)),
         tdAct
       );
       tbl.appendChild(tr);
@@ -197,7 +199,7 @@
     if (WASM_ARCHIVE_EXTS.has(ext) && global.FiderVendor && typeof global.FiderVendor.loadLibArchive === 'function') {
       return openArchiveWithWasm(contenedor, archivo, ctx);
     }
-    contenedor.textContent = 'Leyendo contenido comprimido...';
+    contenedor.textContent = uiText('Leyendo contenido comprimido...');
     let data;
     try {
       data = await ctx.adapter.archiveList(ctx.root, archivo.relPath);
@@ -209,17 +211,17 @@
     }
     contenedor.textContent = '';
     const head = el('div', { className: 'v-toolbar' });
-    contenedor.appendChild(el('div', {className:'v-archive-summary'}, data.format.toUpperCase() + ' · ' + data.totalFiles + (data.totalFiles === 1 ? ' archivo' : ' archivos') + ' · ' + fmtSize(data.totalBytes)));
+    contenedor.appendChild(el('div', {className:'v-archive-summary'}, data.format.toUpperCase() + ' · ' + data.totalFiles + (data.totalFiles === 1 ? uiText(' archivo') : uiText(' archivos')) + ' · ' + fmtSize(data.totalBytes)));
     if (data.format === 'zip') {
-      const btnExt = el('button', { className: 'pill-btn green sm', type: 'button' }, 'Extraer en carpeta nueva');
+      const btnExt = el('button', { className: 'pill-btn green sm', type: 'button' }, uiText('Extraer en carpeta nueva'));
       btnExt.onclick = async () => {
         const dest = archivo.relPath.replace(/\.zip$/i, '') + '-extraido';
         try {
           const out = await ctx.adapter.archiveExtract(ctx.root, archivo.relPath, dest, false);
-          ctx.notificar('Extraídos ' + (out.extracted || []).length + ' archivos en ' + out.destRelDir);
+          ctx.notificar(uiText('Extraídos ') + (out.extracted || []).length + uiText(' archivos en ') + out.destRelDir);
           if (ctx.onRefresh) ctx.onRefresh();
         } catch (e) {
-          ctx.notificar('Extracción bloqueada: ' + e.message);
+          ctx.notificar(uiText('Extracción bloqueada: ') + e.message);
         }
       };
       head.appendChild(btnExt);
@@ -229,31 +231,31 @@
       const a = data.apkSummary;
       const card = el('div', { className: 'v-subpanel', style: { overflowWrap: 'anywhere', maxWidth: '100%' } });
       if (a.packageName) {
-        card.appendChild(el('strong', {}, 'Paquete: ' + a.packageName + (a.versionName ? ' (v' + a.versionName + ')' : '')));
+        card.appendChild(el('strong', {}, uiText('Paquete: ') + a.packageName + (a.versionName ? ' (v' + a.versionName + ')' : '')));
       }
       card.append(
         el('p', {}, 'AndroidManifest.xml: ' + (a.hasManifest ? 'Presente' : 'Ausente') + ' · DEX: ' + a.dexCount + ' · ABIs nativas: ' + ((a.nativeAbis || []).join(', ') || 'ninguna')),
         el('p', { className: 'muted-note' }, a.note)
       );
       if ((a.permissions || []).length) {
-        card.appendChild(el('strong', {}, 'Permisos declarados (' + a.permissions.length + '):'));
+        card.appendChild(el('strong', {}, uiText('Permisos declarados (') + a.permissions.length + '):'));
         const ul = el('ul', { style: { margin: '6px 0 0 18px', fontSize: '12.5px' } });
         a.permissions.forEach((p) => ul.appendChild(el('li', {}, p)));
         card.appendChild(ul);
       }
       contenedor.appendChild(card);
     }
-    (data.warnings || []).forEach((w) => contenedor.appendChild(el('div', { className: 'aero-callout-red' }, 'Aviso: ' + w)));
+    (data.warnings || []).forEach((w) => contenedor.appendChild(el('div', { className: 'aero-callout-red' }, uiText('Aviso: ') + w)));
     const tbl = el('table', { className: 'v-table' });
     const th = el('tr');
-    ['Entrada', 'Tamaño', 'Estado'].forEach((t) => th.appendChild(el('th', {}, t)));
+    [uiText('Entrada'), uiText('Tamaño'), uiText('Estado')].forEach((t) => th.appendChild(el('th', {}, t)));
     tbl.appendChild(th);
     (data.entries || []).slice(0, 500).forEach((it) => {
       const tr = el('tr');
       tr.append(
         el('td', {}, it.name),
         el('td', {}, it.isDir ? 'carpeta' : fmtSize(it.size)),
-        el('td', {}, it.safe ? 'OK' : ('Bloqueado: ' + it.warning))
+        el('td', {}, it.safe ? 'OK' : (uiText('Bloqueado: ') + it.warning))
       );
       tbl.appendChild(tr);
     });
@@ -274,13 +276,13 @@
       }
     };
   }
-  register({ id: 'archive', nombre: 'Comprimidos (ZIP / RAR / 7Z / TAR / XZ)', extensiones: ['.zip', '.tar', '.gz', '.tgz', '.rar', '.7z', '.xz'], puedeEditar: false, abrir: openArchiveOrAPK });
-  register({ id: 'apk', nombre: 'Inspector APK', extensiones: ['.apk'], puedeEditar: false, abrir: openArchiveOrAPK });
+  register({ id: 'archive', nombre: uiText('Comprimidos (ZIP / RAR / 7Z / TAR / XZ)'), extensiones: ['.zip', '.tar', '.gz', '.tgz', '.rar', '.7z', '.xz'], puedeEditar: false, abrir: openArchiveOrAPK });
+  register({ id: 'apk', nombre: uiText('Inspector APK'), extensiones: ['.apk'], puedeEditar: false, abrir: openArchiveOrAPK });
 
   // 6b. LECTOR EPUB REAL (epub.js BSD-2-Clause con CSS/tipografía/TOC/temas + respaldo Go readEPUB)
   register({
     id: 'epub',
-    nombre: 'Libro EPUB',
+    nombre: uiText('Libro EPUB'),
     extensiones: ['.epub'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
@@ -291,7 +293,7 @@
       async function openFallbackGoReader(allowBackToRich, fallbackReason) {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Abriendo libro EPUB (modo lectura simple)…';
+        contenedor.textContent = uiText('Abriendo libro EPUB (modo lectura simple)…');
         const book = await ctx.adapter.readEPUB(ctx.root, archivo.relPath);
         if (closed) return;
         contenedor.textContent = '';
@@ -303,18 +305,18 @@
         try { theme = localStorage.getItem('fider_epub_theme') || 'light'; } catch {}
 
         const bar = el('div', { className: 'v-toolbar' });
-        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
+        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Anterior'));
         const sel = el('select', { className: 'aero-select sm', style: { maxWidth: '240px' } });
         (book.chapters || []).forEach((ch, i) => sel.appendChild(el('option', { value: String(i) }, (i + 1) + '. ' + ch.title)));
-        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
-        const bDec = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Reducir letra' }, 'A−');
-        const bInc = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Agrandar letra' }, 'A+');
-        const bLight = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-epub-theme': 'light' }, '☀ Claro');
+        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Siguiente ›'));
+        const bDec = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Reducir letra') }, 'A−');
+        const bInc = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Agrandar letra') }, 'A+');
+        const bLight = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-epub-theme': 'light' }, uiText('☀ Claro'));
         const bSepia = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-epub-theme': 'sepia' }, '📜 Sepia');
-        const bDark = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-epub-theme': 'dark' }, '🌙 Oscuro');
+        const bDark = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-epub-theme': 'dark' }, uiText('🌙 Oscuro'));
         bar.append(el('strong', {}, book.title + (book.author ? ' — ' + book.author : '')), bPrev, sel, bNext, bDec, bInc, bLight, bSepia, bDark);
         if (allowBackToRich) {
-          const bRich = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Vista editorial (EPUB.js)');
+          const bRich = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Vista editorial (EPUB.js)'));
           bRich.onclick = () => { openEpubJSReader().catch((err) => ctx.notificar && ctx.notificar('EPUB.js no disponible: ' + (err && err.message || err))); };
           bar.appendChild(bRich);
         }
@@ -331,7 +333,7 @@
         bSepia.onclick = () => { theme = 'sepia'; applyTheme(); };
         bDark.onclick = () => { theme = 'dark'; applyTheme(); };
         function showChapter(i) {
-          if (!book.chapters || !book.chapters.length) { reader.textContent = 'Libro sin capítulos legibles.'; return; }
+          if (!book.chapters || !book.chapters.length) { reader.textContent = uiText('Libro sin capítulos legibles.'); return; }
           chIdx = Math.max(0, Math.min(book.chapters.length - 1, i));
           sel.value = String(chIdx);
           bPrev.disabled = chIdx <= 0;
@@ -340,7 +342,7 @@
           reader.textContent = '';
 
           if (chIdx === 0 && book.coverDataUri) {
-            reader.appendChild(el('img', { src: book.coverDataUri, alt: 'Portada de ' + book.title, style: { maxHeight: '340px', marginBottom: '18px' } }));
+            reader.appendChild(el('img', { src: book.coverDataUri, alt: uiText('Portada de ') + book.title, style: { maxHeight: '340px', marginBottom: '18px' } }));
           }
           const ch = book.chapters[chIdx];
           const firstHeading = Array.isArray(ch.blocks) && ch.blocks.length && (ch.blocks[0].kind === 'h1' || ch.blocks[0].kind === 'h2' || ch.blocks[0].kind === 'h3')
@@ -423,9 +425,9 @@
         contenedor.append(bar, V.readerControls(bPrev, bNext, bDec, bInc), reader);
         if (fallbackReason && VC && typeof VC.showFallbackNotice === 'function') {
           const acts = [];
-          if (allowBackToRich) acts.push({ label: 'Reintentar EPUB.js', primary: true, onClick: () => openEpubJSReader().catch(() => {}) });
-          if (VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)) acts.push({ label: 'Abrir externamente', onClick: () => VC.openExternalAction(ctx, archivo) });
-          VC.showFallbackNotice(contenedor, { title: 'Se abrió en modo de lectura simple (Go)', detail: fallbackReason, actions: acts });
+          if (allowBackToRich) acts.push({ label: uiText('Reintentar EPUB.js'), primary: true, onClick: () => openEpubJSReader().catch(() => {}) });
+          if (VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)) acts.push({ label: uiText('Abrir externamente'), onClick: () => VC.openExternalAction(ctx, archivo) });
+          VC.showFallbackNotice(contenedor, { title: uiText('Se abrió en modo de lectura simple (Go)'), detail: fallbackReason, actions: acts });
         }
         applyTheme();
         showChapter(chIdx);
@@ -442,7 +444,7 @@
       async function openEpubJSReader() {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Renderizando libro EPUB (epub.js offline)…';
+        contenedor.textContent = uiText('Renderizando libro EPUB (epub.js offline)…');
         const [ePub, buf] = await Promise.all([
           global.FiderVendor.loadEpubJS(),
           V.fetchFileBuffer(archivo, ctx)
@@ -504,16 +506,16 @@
         contenedor.textContent = '';
         const bar = el('div', { className: 'v-toolbar' });
         const titleTxt = (meta && meta.title) ? (meta.title + (meta.creator ? ' — ' + meta.creator : '')) : archivo.name;
-        const bDrawer = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Índice y marcadores' }, '☰ Índice / Marcadores');
-        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
-        const tocSel = el('select', { className: 'aero-select sm', style: { maxWidth: '210px' }, 'aria-label': 'Índice de capítulos' });
-        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
-        const progBadge = el('span', { className: 'muted-note v-epub-progress', title: 'Progreso de lectura' }, '—');
-        const bBookmark = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Guardar marcador en la posición actual' }, '☆ Marcar');
-        const bSearchToggle = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Buscar');
-        const bTypo = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Aa Lectura');
-        const bFlow = el('button', { className: 'pill-btn silver sm', type: 'button' }, flowMode === 'scrolled-doc' ? 'Continuo' : 'Paginado');
-        const bSimple = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Cambiar al lector de texto Go' }, 'Modo simple');
+        const bDrawer = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Índice y marcadores') }, uiText('☰ Índice / Marcadores'));
+        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Anterior'));
+        const tocSel = el('select', { className: 'aero-select sm', style: { maxWidth: '210px' }, 'aria-label': uiText('Índice de capítulos') });
+        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Siguiente ›'));
+        const progBadge = el('span', { className: 'muted-note v-epub-progress', title: uiText('Progreso de lectura') }, '—');
+        const bBookmark = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Guardar marcador en la posición actual') }, uiText('☆ Marcar'));
+        const bSearchToggle = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Buscar'));
+        const bTypo = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Aa Lectura'));
+        const bFlow = el('button', { className: 'pill-btn silver sm', type: 'button' }, flowMode === 'scrolled-doc' ? uiText('Continuo') : uiText('Paginado'));
+        const bSimple = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Cambiar al lector de texto Go') }, uiText('Modo simple'));
         bar.append(el('strong', { style: { maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, titleTxt), bDrawer, bPrev, tocSel, bNext, progBadge, bBookmark, bSearchToggle, bTypo, bFlow, bSimple);
 
         // Panel Aa Lectura (temas, tamaño, tipografía, interlineado, márgenes)
@@ -521,23 +523,23 @@
         const bDec = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'A−');
         const fontLbl = el('span', { className: 'muted-note' }, fontPx + ' %');
         const bInc = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'A+');
-        const bLight = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-epub-theme': 'light' }, '☀ Claro');
+        const bLight = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-epub-theme': 'light' }, uiText('☀ Claro'));
         const bSepia = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-epub-theme': 'sepia' }, '📜 Sepia');
-        const bDark = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-epub-theme': 'dark' }, '🌙 Oscuro');
-        const selFont = el('select', { className: 'aero-select sm', 'aria-label': 'Tipografía' });
-        [['serif', 'Editorial (Serif)'], ['sans', 'Limpia (Sans)'], ['legible', 'Alta legibilidad'], ['mono', 'Monoespaciada']].forEach(([v, l]) => {
+        const bDark = el('button', { className: 'pill-btn silver sm', type: 'button', 'data-epub-theme': 'dark' }, uiText('🌙 Oscuro'));
+        const selFont = el('select', { className: 'aero-select sm', 'aria-label': uiText('Tipografía') });
+        [['serif', uiText('Editorial (Serif)')], ['sans', uiText('Limpia (Sans)')], ['legible', uiText('Alta legibilidad')], ['mono', uiText('Monoespaciada')]].forEach(([v, l]) => {
           const o = el('option', { value: v }, l);
           if (v === fontFamily) o.selected = true;
           selFont.appendChild(o);
         });
-        const selLH = el('select', { className: 'aero-select sm', 'aria-label': 'Interlineado' });
-        [['1.4', 'Interlineado compacto'], ['1.65', 'Interlineado medio'], ['1.95', 'Interlineado amplio']].forEach(([v, l]) => {
+        const selLH = el('select', { className: 'aero-select sm', 'aria-label': uiText('Interlineado') });
+        [['1.4', uiText('Interlineado compacto')], ['1.65', uiText('Interlineado medio')], ['1.95', uiText('Interlineado amplio')]].forEach(([v, l]) => {
           const o = el('option', { value: v }, l);
           if (v === lineHeight) o.selected = true;
           selLH.appendChild(o);
         });
-        const selMargin = el('select', { className: 'aero-select sm', 'aria-label': 'Márgenes' });
-        [['12', 'Márgenes compactos'], ['24', 'Márgenes medios'], ['42', 'Márgenes amplios']].forEach(([v, l]) => {
+        const selMargin = el('select', { className: 'aero-select sm', 'aria-label': uiText('Márgenes') });
+        [['12', uiText('Márgenes compactos')], ['24', uiText('Márgenes medios')], ['42', uiText('Márgenes amplios')]].forEach(([v, l]) => {
           const o = el('option', { value: v }, l);
           if (Number(v) === marginPx) o.selected = true;
           selMargin.appendChild(o);
@@ -546,8 +548,8 @@
 
         // Barra de búsqueda interna en capítulos
         const searchBar = el('div', { className: 'v-subpanel v-epub-search hidden' });
-        const searchInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Buscar en el libro…', style: { flex: '1', minWidth: '160px' } });
-        const btnRunSearch = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Buscar');
+        const searchInp = el('input', { type: 'search', className: 'aero-input sm', placeholder: uiText('Buscar en el libro…'), style: { flex: '1', minWidth: '160px' } });
+        const btnRunSearch = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Buscar'));
         const searchStatus = el('span', { className: 'muted-note' });
         const searchResults = el('div', { className: 'v-epub-search-results' });
         searchBar.append(el('div', { className: 'v-toolbar', style: { border: '0', padding: '0', background: 'transparent' } }), searchResults);
@@ -567,16 +569,16 @@
         }
         walkToc(nav && nav.toc, 0);
         if (!flatToc.length && book.spine && Array.isArray(book.spine.spineItems)) {
-          book.spine.spineItems.forEach((sp, i) => flatToc.push({ href: sp.href, depth: 0, label: 'Sección ' + (i + 1) }));
+          book.spine.spineItems.forEach((sp, i) => flatToc.push({ href: sp.href, depth: 0, label: uiText('Sección ') + (i + 1) }));
         }
         flatToc.forEach((it) => tocSel.appendChild(el('option', { value: it.href }, it.label)));
 
         // Drawer lateral Índice / Marcadores
         const mainRow = el('div', { className: 'v-epub-layout' });
-        const drawer = el('aside', { className: 'v-epub-drawer hidden', 'aria-label': 'Índice y marcadores' });
+        const drawer = el('aside', { className: 'v-epub-drawer hidden', 'aria-label': uiText('Índice y marcadores') });
         const dTabs = el('div', { className: 'v-epub-drawer-tabs' });
-        const dTabToc = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Índice');
-        const dTabBm = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Marcadores (' + bookmarks.length + ')');
+        const dTabToc = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Índice'));
+        const dTabBm = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Marcadores (') + bookmarks.length + ')');
         dTabs.append(dTabToc, dTabBm);
         const dBody = el('div', { className: 'v-epub-drawer-body' });
         drawer.append(dTabs, dBody);
@@ -585,11 +587,11 @@
         function renderDrawer() {
           dTabToc.className = 'pill-btn sm ' + (drawerTab === 'toc' ? 'blue' : 'silver');
           dTabBm.className = 'pill-btn sm ' + (drawerTab === 'bm' ? 'blue' : 'silver');
-          dTabBm.textContent = 'Marcadores (' + bookmarks.length + ')';
+          dTabBm.textContent = uiText('Marcadores (') + bookmarks.length + ')';
           dBody.textContent = '';
           if (drawerTab === 'toc') {
             if (!flatToc.length) {
-              dBody.appendChild(el('p', { className: 'muted-note' }, 'Este libro no incluye índice.'));
+              dBody.appendChild(el('p', { className: 'muted-note' }, uiText('Este libro no incluye índice.')));
               return;
             }
             flatToc.forEach((it) => {
@@ -599,14 +601,14 @@
             });
           } else {
             if (!bookmarks.length) {
-              dBody.appendChild(el('p', { className: 'muted-note' }, 'Todavía no guardaste marcadores. Usá «☆ Marcar» mientras leés.'));
+              dBody.appendChild(el('p', { className: 'muted-note' }, uiText('Todavía no guardaste marcadores. Usá «☆ Marcar» mientras leés.')));
               return;
             }
             bookmarks.forEach((bm, idx) => {
               const row = el('div', { className: 'v-epub-bm-row' });
               const jump = el('button', { className: 'v-side-item', type: 'button', style: { flex: '1' } }, bm.label || ('Marcador ' + (idx + 1)));
               jump.onclick = () => { if (rendition && bm.cfi) rendition.display(bm.cfi); };
-              const del = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Eliminar marcador', style: { minHeight: '28px', padding: '2px 7px' } }, '×');
+              const del = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Eliminar marcador'), style: { minHeight: '28px', padding: '2px 7px' } }, '×');
               del.onclick = () => {
                 bookmarks.splice(idx, 1);
                 persistBookState();
@@ -630,7 +632,7 @@
 
         function syncBookmarkButton() {
           const exists = !!savedCfi && bookmarks.some((b) => b.cfi === savedCfi);
-          bBookmark.textContent = exists ? '★ Marcado' : '☆ Marcar';
+          bBookmark.textContent = exists ? uiText('★ Marcado') : uiText('☆ Marcar');
           bBookmark.classList.toggle('blue', exists);
           bBookmark.classList.toggle('silver', !exists);
         }
@@ -785,10 +787,10 @@
           const q = searchInp.value.trim();
           searchResults.textContent = '';
           if (!q || q.length < 2) {
-            searchStatus.textContent = 'Ingresá al menos 2 caracteres.';
+            searchStatus.textContent = uiText('Ingresá al menos 2 caracteres.');
             return;
           }
-          searchStatus.textContent = 'Buscando en capítulos…';
+          searchStatus.textContent = uiText('Buscando en capítulos…');
           const hits = [];
           const items = (book.spine && book.spine.spineItems) || [];
           for (let i = 0; i < items.length && hits.length < 40 && !closed; i++) {
@@ -808,11 +810,11 @@
           if (closed) return;
           searchStatus.textContent = hits.length + ' coincidencia(s)' + (hits.length >= 40 ? ' (primeras 40)' : '');
           if (!hits.length) {
-            searchResults.appendChild(el('p', { className: 'muted-note' }, 'Sin resultados para «' + q + '».'));
+            searchResults.appendChild(el('p', { className: 'muted-note' }, uiText('Sin resultados para «') + q + '».'));
             return;
           }
           hits.forEach((h) => {
-            const b = el('button', { className: 'v-side-item', type: 'button' }, 'Sección ' + h.section + ': ' + h.excerpt);
+            const b = el('button', { className: 'v-side-item', type: 'button' }, uiText('Sección ') + h.section + ': ' + h.excerpt);
             b.onclick = () => { if (rendition && h.cfi) rendition.display(h.cfi); };
             searchResults.appendChild(b);
           });
@@ -838,14 +840,14 @@
           const idx = bookmarks.findIndex((b) => b.cfi === savedCfi);
           if (idx >= 0) {
             bookmarks.splice(idx, 1);
-            if (ctx.notificar) ctx.notificar('Marcador eliminado.');
+            if (ctx.notificar) ctx.notificar(uiText('Marcador eliminado.'));
           } else {
             bookmarks.push({
               cfi: savedCfi,
-              label: (curChapterLabel || ('Posición ' + (progressText || ''))) + (progressText ? (' (' + progressText + ')') : ''),
+              label: (curChapterLabel || (uiText('Posición ') + (progressText || ''))) + (progressText ? (' (' + progressText + ')') : ''),
               createdAt: new Date().toISOString()
             });
-            if (ctx.notificar) ctx.notificar('Marcador guardado.');
+            if (ctx.notificar) ctx.notificar(uiText('Marcador guardado.'));
           }
           persistBookState();
           syncBookmarkButton();
@@ -861,8 +863,8 @@
         selMargin.onchange = () => { marginPx = Number(selMargin.value) || 24; applyThemeAndFont(); };
         bFlow.onclick = () => {
           flowMode = flowMode === 'scrolled-doc' ? 'paginated' : 'scrolled-doc';
-          bFlow.textContent = flowMode === 'scrolled-doc' ? 'Continuo' : 'Paginado';
-          mountRendition(savedCfi).catch((err) => openFallbackGoReader(true, err && err.message || 'Error al cambiar modo de flujo EPUB.'));
+          bFlow.textContent = flowMode === 'scrolled-doc' ? uiText('Continuo') : uiText('Paginado');
+          mountRendition(savedCfi).catch((err) => openFallbackGoReader(true, err && err.message || uiText('Error al cambiar modo de flujo EPUB.')));
         };
         bSimple.onclick = () => { openFallbackGoReader(true); };
 
@@ -915,11 +917,11 @@
 
       try {
         if (!global.FiderVendor || typeof global.FiderVendor.loadEpubJS !== 'function') {
-          throw new Error('epub.js no está disponible en este entorno.');
+          throw new Error(uiText('epub.js no está disponible en este entorno.'));
         }
         await openEpubJSReader();
       } catch (err) {
-        if (!closed) await openFallbackGoReader(true, err && err.message ? err.message : 'Error iniciando epub.js.');
+        if (!closed) await openFallbackGoReader(true, err && err.message ? err.message : uiText('Error iniciando epub.js.'));
       }
 
       return {
@@ -935,11 +937,11 @@
   // 6c. CÓMICS CBZ / CBR / CB7 (Go streaming rápido para CBZ + libarchive.js WASM offline para CBR RAR4/RAR5 y CB7 7z)
   register({
     id: 'cbz',
-    nombre: 'Cómic CBZ / CBR / CB7',
+    nombre: uiText('Cómic CBZ / CBR / CB7'),
     extensiones: ['.cbz', '.cbr', '.cb7'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      contenedor.textContent = 'Abriendo cómic…';
+      contenedor.textContent = uiText('Abriendo cómic…');
       const ext = String(archivo.ext || '').toLowerCase() || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0].toLowerCase();
       let mode = 'go';
       let pageCount = 0;
@@ -964,7 +966,7 @@
       let destroyed = false;
 
       async function openComicWithWasm() {
-        contenedor.textContent = 'Extrayendo índice de cómic (libarchive WASM offline)…';
+        contenedor.textContent = uiText('Extrayendo índice de cómic (libarchive WASM offline)…');
         const [{ Archive }, buf] = await Promise.all([
           global.FiderVendor.loadLibArchive(),
           V.fetchFileBuffer(archivo, ctx)
@@ -1037,14 +1039,14 @@
       let zoomPct = 0; // 0 = ajustar
 
       const bar = el('div', { className: 'v-toolbar' });
-      const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
+      const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Anterior'));
       const lbl = el('strong');
-      const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
-      const slider = el('input', { type: 'range', min: '1', max: String(Math.max(1, pageCount)), value: String(page + 1), style: { width: '110px' }, 'aria-label': 'Ir a página' });
-      const bZoomOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alejar' }, '−');
-      const zoomLbl = el('span', { className: 'muted-note' }, 'Ajustar');
-      const bZoomIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Acercar' }, '+');
-      const bMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Modo cascada');
+      const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Siguiente ›'));
+      const slider = el('input', { type: 'range', min: '1', max: String(Math.max(1, pageCount)), value: String(page + 1), style: { width: '110px' }, 'aria-label': uiText('Ir a página') });
+      const bZoomOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Alejar') }, '−');
+      const zoomLbl = el('span', { className: 'muted-note' }, uiText('Ajustar'));
+      const bZoomIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Acercar') }, '+');
+      const bMode = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Modo cascada'));
       bar.append(bPrev, lbl, bNext, slider, bZoomOut, zoomLbl, bZoomIn, bMode);
       if (mode === 'wasm') {
         bar.appendChild(el('span', { className: 'muted-note' }, 'WASM offline'));
@@ -1107,9 +1109,9 @@
         if (observer) { observer.disconnect(); observer = null; }
         stage.onscroll = null;
         stage.textContent = '';
-        zoomLbl.textContent = zoomPct <= 0 ? 'Ajustar' : (zoomPct + ' %');
-        if (!pageCount) { stage.textContent = 'No se encontraron páginas de imagen en el cómic.'; return; }
-        lbl.textContent = 'Pág. ' + (page + 1) + ' / ' + pageCount;
+        zoomLbl.textContent = zoomPct <= 0 ? uiText('Ajustar') : (zoomPct + ' %');
+        if (!pageCount) { stage.textContent = uiText('No se encontraron páginas de imagen en el cómic.'); return; }
+        lbl.textContent = uiText('Pág. ') + (page + 1) + ' / ' + pageCount;
         floatPill.show((page + 1) + ' / ' + pageCount);
         slider.value = String(page + 1);
         bPrev.disabled = !cascade && page <= 0;
@@ -1122,7 +1124,7 @@
           const estH = Math.round(estW * (loadImgElement._aspect || 1.414));
           for (let i = 0; i < pageCount; i++) {
             const img = el('img', {
-              alt: 'Página ' + (i + 1),
+              alt: uiText('Página ') + (i + 1),
               className: 'v-comic-img',
               loading: 'lazy',
               'data-pg': String(i),
@@ -1158,7 +1160,7 @@
             const bestPg = V.pageAtOffset(imgs, refY);
             if (bestPg !== page) {
               page = bestPg;
-              lbl.textContent = 'Pág. ' + (bestPg + 1) + ' / ' + pageCount;
+              lbl.textContent = uiText('Pág. ') + (bestPg + 1) + ' / ' + pageCount;
               slider.value = String(bestPg + 1);
               floatPill.show((bestPg + 1) + ' / ' + pageCount);
               try { localStorage.setItem(memKey, String(bestPg)); } catch {}
@@ -1170,7 +1172,7 @@
           }
         } else {
           const img = el('img', {
-            alt: 'Página ' + (page + 1),
+            alt: uiText('Página ') + (page + 1),
             className: 'v-comic-img',
             style: { cursor: 'pointer' }
           });
@@ -1202,7 +1204,7 @@
       slider.onchange = () => { page = Math.max(0, Math.min(pageCount - 1, Number(slider.value) - 1)); draw(); };
       bZoomIn.onclick = () => { zoomPct = zoomPct <= 0 ? 120 : Math.min(240, zoomPct + 20); draw(); };
       bZoomOut.onclick = () => { zoomPct = zoomPct <= 60 ? 0 : Math.max(0, zoomPct - 20); draw(); };
-      bMode.onclick = () => { cascade = !cascade; bMode.textContent = cascade ? 'Modo página' : 'Modo cascada'; draw(); };
+      bMode.onclick = () => { cascade = !cascade; bMode.textContent = cascade ? uiText('Modo página') : uiText('Modo cascada'); draw(); };
 
       const cbzPinch = V.attachPinchZoom ? V.attachPinchZoom(stage, stage, {
         mode: 'callback',
@@ -1220,7 +1222,7 @@
         },
         onCommit: (s) => {
           zoomPct = s <= 1.03 ? 0 : Math.min(350, Math.round(s * 100));
-          zoomLbl.textContent = zoomPct <= 0 ? 'Ajustar' : (zoomPct + ' %');
+          zoomLbl.textContent = zoomPct <= 0 ? uiText('Ajustar') : (zoomPct + ' %');
           stage.querySelectorAll('img.v-comic-img').forEach((im) => applyImgSize(im));
         }
       }) : { destroy() {} };
@@ -1268,12 +1270,12 @@
   //    WORD .docx con docx-preview + edición quirúrgica Go, POWERPOINT .pptx pantalla completa)
   register({
     id: 'xlsx',
-    nombre: 'Hoja de cálculo (.xlsx/.xls/.ods)',
+    nombre: uiText('Hoja de cálculo (.xlsx/.xls/.ods)'),
     extensiones: ['.xlsx', '.xls', '.ods', '.xlsm', '.xlsb', '.fods'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       if (!ctx.legacyEngine && global.FiderUnifiedViewer && global.FiderOfficeReaders) {
-        contenedor.textContent = 'Leyendo hoja de cálculo…';
+        contenedor.textContent = uiText('Leyendo hoja de cálculo…');
         const buf = await V.fetchFileBuffer(archivo, ctx);
         return global.FiderUnifiedViewer.openUnifiedOffice(contenedor, {
           buffer: buf,
@@ -1283,7 +1285,7 @@
           relPath: archivo.relPath,
         }, ctx);
       }
-      contenedor.textContent = 'Leyendo hoja de cálculo…';
+      contenedor.textContent = uiText('Leyendo hoja de cálculo…');
       const VC = global.FiderViewerCommon || null;
       const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
       const isXlsx = String(archivo.ext || archivo.name || '').toLowerCase().endsWith('.xlsx');
@@ -1301,17 +1303,17 @@
       async function openLibreOfficeMode() {
         activeCleanup();
         activeCleanup = () => {};
-        const bBack = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Vista SheetJS');
+        const bBack = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Vista SheetJS'));
         bBack.onclick = () => { openMain(); };
         const handle = await V.renderPDFViewer(contenedor, archivo, ctx, {
-          loadingText: 'Convirtiendo planilla con LibreOffice local…',
-          badgeText: 'Fidelidad LibreOffice local',
+          loadingText: uiText('Convirtiendo planilla con LibreOffice local…'),
+          badgeText: uiText('Fidelidad LibreOffice local'),
           memKey: 'fider_office_pdf_' + archivo.relPath,
           extraButtons: [bBack],
           loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
           fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
           onError: async (err) => {
-            if (!closed) await renderSheetJSView(err && err.message || 'LibreOffice no pudo convertir la planilla.');
+            if (!closed) await renderSheetJSView(err && err.message || uiText('LibreOffice no pudo convertir la planilla.'));
             return { irA() {}, cerrar() {} };
           }
         });
@@ -1321,7 +1323,7 @@
       async function renderSheetJSView(noticeDetail) {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Cargando planilla con SheetJS offline…';
+        contenedor.textContent = uiText('Cargando planilla con SheetJS offline…');
         const [XLSX, buf] = await Promise.all([
           global.FiderVendor.loadSheetJS(),
           V.fetchFileBuffer(archivo, ctx)
@@ -1332,15 +1334,15 @@
 
         const bar = el('div', { className: 'v-toolbar' });
         const sheetTabs = el('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '5px', alignItems: 'center' } });
-        const colFilterSel = el('select', { className: 'aero-select sm', 'aria-label': 'Filtrar por columna', style: { maxWidth: '140px' } });
-        colFilterSel.appendChild(el('option', { value: '-1' }, 'Todas las col.'));
-        const searchInp = el('input', { type: 'search', className: 'aero-input', placeholder: 'Filtrar filas…', style: { maxWidth: '170px', minHeight: '34px', padding: '4px 8px' } });
-        const bFreeze = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Inmovilizar la primera fila' }, 'Inmovilizar fila 1');
-        const bFitSheet = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Ajustar tabla');
+        const colFilterSel = el('select', { className: 'aero-select sm', 'aria-label': uiText('Filtrar por columna'), style: { maxWidth: '140px' } });
+        colFilterSel.appendChild(el('option', { value: '-1' }, uiText('Todas las col.')));
+        const searchInp = el('input', { type: 'search', className: 'aero-input', placeholder: uiText('Filtrar filas…'), style: { maxWidth: '170px', minHeight: '34px', padding: '4px 8px' } });
+        const bFreeze = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Inmovilizar la primera fila') }, uiText('Inmovilizar fila 1'));
+        const bFitSheet = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Ajustar tabla'));
         const metaLbl = el('span', { className: 'muted-note' });
         bar.append(sheetTabs, colFilterSel, searchInp, bFreeze, bFitSheet, metaLbl);
         if (loAvailable) {
-          const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Fidelidad LibreOffice');
+          const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Fidelidad LibreOffice'));
           bLO.onclick = () => { openLibreOfficeMode(); };
           bar.appendChild(bLO);
         }
@@ -1353,21 +1355,21 @@
         });
 
         const formulaBar = el('div', { className: 'v-xlsx-fxbar', 'aria-live': 'polite' });
-        const fxRef = el('strong', { className: 'v-xlsx-fxref' }, 'Celda');
-        const fxVal = el('span', { className: 'v-xlsx-fxval muted-note' }, hasFormulas ? 'Planilla con fórmulas (valores cacheados protegidos). Tocá una celda para inspeccionarla.' : 'Tocá cualquier celda para ver su referencia y valor completo.');
+        const fxRef = el('strong', { className: 'v-xlsx-fxref' }, uiText('Celda'));
+        const fxVal = el('span', { className: 'v-xlsx-fxval muted-note' }, hasFormulas ? uiText('Planilla con fórmulas (valores cacheados protegidos). Tocá una celda para inspeccionarla.') : uiText('Tocá cualquier celda para ver su referencia y valor completo.'));
         formulaBar.append(fxRef, fxVal);
 
         const pagerBar = el('div', { className: 'v-toolbar hidden' });
         const host = el('div', { className: 'v-table-wrap v-xlsx-wrap' });
         contenedor.append(bar, formulaBar, host, pagerBar);
         if (noticeDetail && VC && typeof VC.showFallbackNotice === 'function') {
-          VC.showFallbackNotice(contenedor, { title: 'LibreOffice no pudo convertir la planilla', detail: noticeDetail });
+          VC.showFallbackNotice(contenedor, { title: uiText('LibreOffice no pudo convertir la planilla'), detail: noticeDetail });
         }
 
         const sheetFit = V.attachTableAutoFit ? V.attachTableAutoFit(host, {
           minScale: 0.56,
           onChange: (on) => {
-            bFitSheet.textContent = on ? 'Ajustar tabla' : 'Tabla 100 %';
+            bFitSheet.textContent = on ? uiText('Ajustar tabla') : uiText('Tabla 100 %');
             bFitSheet.className = 'pill-btn ' + (on ? 'blue' : 'silver') + ' sm';
           }
         }) : { refit() {}, setAutoFit() {}, setUserScale() {}, isAutoFit: () => false, destroy() {} };
@@ -1398,7 +1400,7 @@
         function getCellDisplay(cell) {
           if (!cell) return '';
           if (cell.w != null) return String(cell.w);
-          if (cell.v instanceof Date) return cell.v.toLocaleDateString('es-AR');
+          if (cell.v instanceof Date) return cell.v.toLocaleDateString(uiText('es-AR'));
           return cell.v != null ? String(cell.v) : '';
         }
 
@@ -1415,7 +1417,7 @@
 
           const ws = wb.Sheets[name];
           if (!ws || !ws['!ref']) {
-            host.appendChild(el('p', { className: 'muted-note', style: { padding: '14px' } }, 'Esta hoja está vacía.'));
+            host.appendChild(el('p', { className: 'muted-note', style: { padding: '14px' } }, uiText('Esta hoja está vacía.')));
             metaLbl.textContent = '0 filas';
             return;
           }
@@ -1434,7 +1436,7 @@
           // Actualizar selector de filtro por columna sin perder selección actual
           const prevFilterCol = colFilterSel.value;
           colFilterSel.textContent = '';
-          colFilterSel.appendChild(el('option', { value: '-1' }, 'Todas las col.'));
+          colFilterSel.appendChild(el('option', { value: '-1' }, uiText('Todas las col.')));
           for (let c = range.s.c; c <= range.e.c; c++) {
             const label = XLSX.utils.encode_col(c);
             colFilterSel.appendChild(el('option', { value: String(c) }, 'Col. ' + label));
@@ -1512,7 +1514,7 @@
             const arrow = sortCol === c ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
             const th = el('th', {
               className: 'v-xlsx-colhdr',
-              title: 'Clic para ordenar por columna ' + colLabel,
+              title: uiText('Clic para ordenar por columna ') + colLabel,
               style: colWidths[c - range.s.c] ? { minWidth: colWidths[c - range.s.c] + 'px' } : undefined
             }, colLabel + arrow);
             th.onclick = () => {
@@ -1552,8 +1554,8 @@
                 activeCellTd = td;
                 fxRef.textContent = ref;
                 fxVal.textContent = cell && cell.f
-                  ? ('=' + cell.f + '   →   ' + (txt || '(vacío)'))
-                  : (txt || '(vacío)');
+                  ? ('=' + cell.f + '   →   ' + (txt || uiText('(vacío)')))
+                  : (txt || uiText('(vacío)'));
               };
               tr.appendChild(td);
             }
@@ -1570,13 +1572,13 @@
           tbl.appendChild(tbody);
           host.appendChild(tbl);
           sheetFit.refit();
-          metaLbl.textContent = 'Filas: ' + rowIndices.length + ' / ' + totalRows + ' · Col.: ' + totalCols;
+          metaLbl.textContent = uiText('Filas: ') + rowIndices.length + ' / ' + totalRows + ' · Col.: ' + totalCols;
 
           if (totalPages > 1) {
             pagerBar.classList.remove('hidden');
-            const bPrevP = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
-            const pLbl = el('span', { className: 'muted-note' }, 'Página ' + (pageIdx + 1) + ' / ' + totalPages + ' (filas ' + (start + 1) + '–' + Math.min(rowIndices.length, start + PAGE_ROWS) + ')');
-            const bNextP = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
+            const bPrevP = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Anterior'));
+            const pLbl = el('span', { className: 'muted-note' }, uiText('Página ') + (pageIdx + 1) + ' / ' + totalPages + ' (filas ' + (start + 1) + '–' + Math.min(rowIndices.length, start + PAGE_ROWS) + ')');
+            const bNextP = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Siguiente ›'));
             bPrevP.disabled = pageIdx <= 0;
             bNextP.disabled = pageIdx >= totalPages - 1;
             bPrevP.onclick = () => { pageIdx--; host.scrollTop = 0; drawSheet(activeName, searchInp.value, true); };
@@ -1599,22 +1601,22 @@
       async function renderSheetFallback(fallbackReason) {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Cargando vista simplificada (.xlsx)…';
+        contenedor.textContent = uiText('Cargando vista simplificada (.xlsx)…');
         const wb = await ctx.adapter.readXLSX(ctx.root, archivo.relPath);
         if (closed) return;
         contenedor.textContent = '';
         if (fallbackReason && VC && typeof VC.showFallbackNotice === 'function') {
           VC.showFallbackNotice(contenedor, {
-            title: 'Se abrió en vista simplificada',
-            detail: 'SheetJS no pudo renderizar esta planilla: ' + fallbackReason,
-            actions: [{ label: 'Reintentar SheetJS', primary: true, onClick: () => { openMain(); } }]
+            title: uiText('Se abrió en vista simplificada'),
+            detail: uiText('SheetJS no pudo renderizar esta planilla: ') + fallbackReason,
+            actions: [{ label: uiText('Reintentar SheetJS'), primary: true, onClick: () => { openMain(); } }]
           });
         }
         if (wb.hasFormulas || wb.formulaNote) {
-          contenedor.appendChild(el('div', { className: 'aero-callout-blue' }, wb.formulaNote || 'Excel no recalcula fórmulas: se muestran los valores cacheados y las fórmulas se conservan intactas.'));
+          contenedor.appendChild(el('div', { className: 'aero-callout-blue' }, wb.formulaNote || uiText('Excel no recalcula fórmulas: se muestran los valores cacheados y las fórmulas se conservan intactas.')));
         }
         const tabs = el('div', { className: 'v-toolbar' });
-        const btnView = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Volver a vista');
+        const btnView = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Volver a vista'));
         btnView.onclick = () => { openMain(); };
         tabs.appendChild(btnView);
         const sheetHost = el('div', { className: 'v-table-wrap' });
@@ -1642,7 +1644,7 @@
         }
 
         (wb.sheets || []).forEach((sh, i) => {
-          const b = el('button', { className: 'pill-btn silver sm', type: 'button' }, sh.name || ('Hoja ' + (i + 1)));
+          const b = el('button', { className: 'pill-btn silver sm', type: 'button' }, sh.name || (uiText('Hoja ') + (i + 1)));
           b.onclick = () => renderSheet(i);
           tabs.appendChild(b);
         });
@@ -1652,7 +1654,7 @@
 
       async function openMain() {
         try {
-          if (!global.FiderVendor || !global.FiderVendor.loadSheetJS) throw new Error('SheetJS no disponible');
+          if (!global.FiderVendor || !global.FiderVendor.loadSheetJS) throw new Error(uiText('SheetJS no disponible'));
           await renderSheetJSView();
         } catch (err) {
           const reason = err && err.message ? err.message : String(err);
@@ -1661,16 +1663,16 @@
           } else if (VC && typeof VC.showFallbackNotice === 'function') {
             contenedor.textContent = '';
             VC.showFallbackNotice(contenedor, {
-              title: 'No se pudo abrir esta planilla',
+              title: uiText('No se pudo abrir esta planilla'),
               detail: reason,
               variant: 'error',
               actions: [
-                loAvailable ? { label: 'Fidelidad LibreOffice', primary: true, onClick: () => openLibreOfficeMode() } : null,
-                VC.canOpenExternal && VC.canOpenExternal(ctx, archivo) ? { label: 'Abrir externamente', onClick: () => VC.openExternalAction(ctx, archivo) } : null
+                loAvailable ? { label: uiText('Fidelidad LibreOffice'), primary: true, onClick: () => openLibreOfficeMode() } : null,
+                VC.canOpenExternal && VC.canOpenExternal(ctx, archivo) ? { label: uiText('Abrir externamente'), onClick: () => VC.openExternalAction(ctx, archivo) } : null
               ].filter(Boolean)
             });
           } else {
-            contenedor.textContent = 'No se pudo abrir la planilla: ' + reason;
+            contenedor.textContent = uiText('No se pudo abrir la planilla: ') + reason;
           }
         }
       }
@@ -1687,7 +1689,7 @@
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       if (!ctx.legacyEngine && global.FiderUnifiedViewer && global.FiderOfficeReaders) {
-        contenedor.textContent = 'Abriendo documento Word…';
+        contenedor.textContent = uiText('Abriendo documento Word…');
         const buf = await V.fetchFileBuffer(archivo, ctx);
         return global.FiderUnifiedViewer.openUnifiedOffice(contenedor, {
           buffer: buf,
@@ -1697,7 +1699,7 @@
           relPath: archivo.relPath,
         }, ctx);
       }
-      contenedor.textContent = 'Abriendo documento Word…';
+      contenedor.textContent = uiText('Abriendo documento Word…');
       const VC = global.FiderViewerCommon || null;
       const keys = global.FiderStorageKeys || {};
       const stateKey = (keys.docxStatePrefix || 'fider_docx_state_') + (archivo.relPath || archivo.name || '');
@@ -1726,17 +1728,17 @@
       async function openLibreOfficeMode() {
         activeCleanup();
         activeCleanup = () => {};
-        const bBack = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Vista docx-preview');
+        const bBack = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Vista docx-preview'));
         bBack.onclick = () => { openMain(); };
         const handle = await V.renderPDFViewer(contenedor, archivo, ctx, {
-          loadingText: 'Convirtiendo documento Word con LibreOffice local…',
-          badgeText: 'Fidelidad LibreOffice local',
+          loadingText: uiText('Convirtiendo documento Word con LibreOffice local…'),
+          badgeText: uiText('Fidelidad LibreOffice local'),
           memKey: 'fider_office_pdf_' + archivo.relPath,
           extraButtons: [bBack],
           loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
           fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
           onError: async (err) => {
-            if (!closed) await renderFaithfulDocx(err && err.message || 'LibreOffice no pudo convertir el archivo Word.');
+            if (!closed) await renderFaithfulDocx(err && err.message || uiText('LibreOffice no pudo convertir el archivo Word.'));
             return { irA() {}, cerrar() {} };
           }
         });
@@ -1746,7 +1748,7 @@
       async function renderFaithfulDocx(noticeDetail) {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Renderizando documento Word (docx-preview offline)…';
+        contenedor.textContent = uiText('Renderizando documento Word (docx-preview offline)…');
         const [docxLib, buf] = await Promise.all([
           global.FiderVendor.loadDocxPreview(),
           V.fetchFileBuffer(archivo, ctx)
@@ -1755,13 +1757,13 @@
         contenedor.textContent = '';
 
         const bar = el('div', { className: 'v-toolbar' });
-        const bLayout = el('button', { className: 'pill-btn blue sm', type: 'button' }, layoutMode === 'page' ? 'Vista: Página real' : 'Vista: Ajuste móvil');
-        const bOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alejar' }, '−');
+        const bLayout = el('button', { className: 'pill-btn blue sm', type: 'button' }, layoutMode === 'page' ? uiText('Vista: Página real') : uiText('Vista: Ajuste móvil'));
+        const bOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Alejar') }, '−');
         const lblZ = el('span', { className: 'muted-note' }, zoomPct + ' %');
-        const bIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Acercar' }, '+');
+        const bIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Acercar') }, '+');
         bar.append(bLayout, bOut, lblZ, bIn);
         if (loAvailable) {
-          const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Fidelidad LibreOffice');
+          const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Fidelidad LibreOffice'));
           bLO.onclick = () => openLibreOfficeMode();
           bar.appendChild(bLO);
         }
@@ -1771,13 +1773,13 @@
         const frame = el('iframe', {
           className: 'v-docx-frame',
           sandbox: '',
-          title: 'Vista previa de Word (aislada)',
+          title: uiText('Vista previa de Word (aislada)'),
           style: { width: '100%', flex: '1 1 auto', minHeight: '78dvh', height: '100%', border: '0', background: '#ffffff', borderRadius: '0' }
         });
         stage.append(frame);
         contenedor.append(bar, stage);
         if (noticeDetail && VC && typeof VC.showFallbackNotice === 'function') {
-          VC.showFallbackNotice(contenedor, { title: 'LibreOffice local no pudo convertir el archivo', detail: noticeDetail });
+          VC.showFallbackNotice(contenedor, { title: uiText('LibreOffice local no pudo convertir el archivo'), detail: noticeDetail });
         }
 
         async function renderDocxIntoIframe() {
@@ -1872,9 +1874,9 @@
         };
         bLayout.onclick = () => {
           layoutMode = layoutMode === 'page' ? 'mobile' : 'page';
-          bLayout.textContent = layoutMode === 'page' ? 'Vista: Página real' : 'Vista: Ajuste móvil';
+          bLayout.textContent = layoutMode === 'page' ? uiText('Vista: Página real') : uiText('Vista: Ajuste móvil');
           persistDocxState();
-          renderDocxIntoIframe().catch((e) => { if (ctx.notificar) ctx.notificar('Error cambiando vista: ' + (e && e.message || e)); });
+          renderDocxIntoIframe().catch((e) => { if (ctx.notificar) ctx.notificar(uiText('Error cambiando vista: ') + (e && e.message || e)); });
         };
         bIn.onclick = () => { zoomPct = Math.min(300, zoomPct + 20); applyZoom(); persistDocxState(); };
         bOut.onclick = () => { zoomPct = Math.max(80, zoomPct - 20); applyZoom(); persistDocxState(); };
@@ -1883,19 +1885,19 @@
       async function renderParagraphFallback(fallbackReason) {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Cargando vista simplificada…';
+        contenedor.textContent = uiText('Cargando vista simplificada…');
         const doc = await ctx.adapter.readDOCX(ctx.root, archivo.relPath);
         if (closed) return;
         contenedor.textContent = '';
         const bar = el('div', { className: 'v-toolbar' });
-        const btnBack = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Volver a vista Word');
+        const btnBack = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Volver a vista Word'));
         btnBack.onclick = () => openMain();
-        bar.append(btnBack, el('span', { className: 'muted-note' }, (doc.paragraphs || []).length + ' párrafo(s) · ' + (doc.tables || []).length + ' tabla(s)'));
+        bar.append(btnBack, el('span', { className: 'muted-note' }, (doc.paragraphs || []).length + uiText(' párrafo(s) · ') + (doc.tables || []).length + ' tabla(s)'));
         contenedor.appendChild(bar);
         if (fallbackReason && VC && typeof VC.showFallbackNotice === 'function') {
-          const acts = [{ label: 'Reintentar docx-preview', primary: true, onClick: () => openMain() }];
-          if (loAvailable) acts.push({ label: 'Fidelidad LibreOffice', onClick: () => openLibreOfficeMode() });
-          VC.showFallbackNotice(contenedor, { title: 'Se abrió en vista simplificada (Go)', detail: fallbackReason, actions: acts });
+          const acts = [{ label: uiText('Reintentar docx-preview'), primary: true, onClick: () => openMain() }];
+          if (loAvailable) acts.push({ label: uiText('Fidelidad LibreOffice'), onClick: () => openLibreOfficeMode() });
+          VC.showFallbackNotice(contenedor, { title: uiText('Se abrió en vista simplificada (Go)'), detail: fallbackReason, actions: acts });
         }
 
         const bodyWrap = el('div', { className: 'v-text-pane v-wrap-on' });
@@ -1928,7 +1930,7 @@
           if (!global.FiderVendor || !global.FiderVendor.loadDocxPreview) throw new Error('docx-preview no disponible');
           await renderFaithfulDocx();
         } catch (err) {
-          await renderParagraphFallback(err && err.message ? err.message : 'Error en docx-preview.');
+          await renderParagraphFallback(err && err.message ? err.message : uiText('Error en docx-preview.'));
         }
       }
 
@@ -1939,7 +1941,7 @@
 
   async function abrirPptx(contenedor, archivo, ctx) {
       if (!ctx.legacyEngine && global.FiderUnifiedViewer && global.FiderOfficeReaders) {
-        contenedor.textContent = 'Abriendo presentación…';
+        contenedor.textContent = uiText('Abriendo presentación…');
         const buf = await V.fetchFileBuffer(archivo, ctx);
         const magic = typeof global.FiderOfficeReaders.detectPresentationMagic === 'function'
           ? global.FiderOfficeReaders.detectPresentationMagic(buf)
@@ -1951,11 +1953,11 @@
           onCompatibilityFallback: effectiveExt === '.ppt'
             ? async () => {
                 if (!ctx.adapter || typeof ctx.adapter.readLegacyDoc !== 'function') {
-                  throw new Error('Extractor de respaldo no disponible.');
+                  throw new Error(uiText('Extractor de respaldo no disponible.'));
                 }
-                contenedor.textContent = 'Extrayendo vista previa de texto e imágenes…';
+                contenedor.textContent = uiText('Extrayendo vista previa de texto e imágenes…');
                 const doc = await ctx.adapter.readLegacyDoc(ctx.root, archivo.relPath);
-                const backBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Volver a presentación');
+                const backBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Volver a presentación'));
                 backBtn.onclick = () => { abrirPptx(contenedor, archivo, ctx); };
                 if (typeof V.renderRichDocument === 'function') {
                   return V.renderRichDocument(contenedor, doc, backBtn);
@@ -2022,10 +2024,10 @@
         if (!VC || typeof VC.showFallbackNotice !== 'function') return;
         const actions = [];
         if (typeof retryCanvasFn === 'function') {
-          actions.push({ label: 'Reintentar Canvas', primary: true, onClick: retryCanvasFn });
+          actions.push({ label: uiText('Reintentar Canvas'), primary: true, onClick: retryCanvasFn });
         }
         if (loAvailable) {
-          actions.push({ label: 'Fidelidad LibreOffice', onClick: () => { openLibreOfficeMode(); } });
+          actions.push({ label: uiText('Fidelidad LibreOffice'), onClick: () => { openLibreOfficeMode(); } });
         }
         VC.showFallbackNotice(targetEl, { title, detail, actions });
       }
@@ -2038,21 +2040,21 @@
       async function openLibreOfficeMode() {
         activeCleanup();
         activeCleanup = () => {};
-        const btnCanvas = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Vista Canvas (PptxViewJS)');
+        const btnCanvas = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Vista Canvas (PptxViewJS)'));
         btnCanvas.onclick = () => {
-          openCanvasMode().catch((err) => openSlideFallback(err && err.message ? err.message : 'No se pudo iniciar PptxViewJS.'));
+          openCanvasMode().catch((err) => openSlideFallback(err && err.message ? err.message : uiText('No se pudo iniciar PptxViewJS.')));
         };
         const extraBtns = [btnCanvas];
         const handle = await V.renderPDFViewer(contenedor, archivo, ctx, {
-          loadingText: 'Convirtiendo presentación con LibreOffice local…',
-          badgeText: 'Fidelidad LibreOffice local',
+          loadingText: uiText('Convirtiendo presentación con LibreOffice local…'),
+          badgeText: uiText('Fidelidad LibreOffice local'),
           memKey: 'fider_pptx_lo_' + archivo.relPath,
           extraButtons: extraBtns,
           loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
           fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
           onError: async (err) => {
             if (!closed) {
-              const reason = err && err.message ? err.message : 'LibreOffice local no pudo convertir esta presentación.';
+              const reason = err && err.message ? err.message : uiText('LibreOffice local no pudo convertir esta presentación.');
               await openCanvasMode(reason).catch((cErr) => {
                 openSlideFallback(reason + ' / Canvas: ' + (cErr && cErr.message ? cErr.message : 'error'));
               });
@@ -2068,7 +2070,7 @@
       async function openSlideFallback(fallbackReason) {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Leyendo presentación PowerPoint (vista simplificada)…';
+        contenedor.textContent = uiText('Leyendo presentación PowerPoint (vista simplificada)…');
         const pres = await ctx.adapter.readPPTX(ctx.root, archivo.relPath);
         if (closed) return;
         contenedor.textContent = '';
@@ -2079,29 +2081,29 @@
         let showThumbs = !!prefs.showThumbs;
 
         const bar = el('div', { className: 'v-toolbar' });
-        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
+        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Anterior'));
         const jumpInp = el('input', {
           className: 'aero-input v-pptx-slide-input',
           type: 'number',
           min: '1',
           max: String(Math.max(1, slideCount)),
           value: String(idx + 1),
-          'aria-label': 'Ir a diapositiva'
+          'aria-label': uiText('Ir a diapositiva')
         });
         const totalLbl = el('span', { className: 'muted-note' }, '/ ' + slideCount);
-        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Siguiente ›');
-        const bThumbs = el('button', { className: 'pill-btn sm ' + (showThumbs ? 'blue' : 'silver'), type: 'button' }, 'Miniaturas');
-        const bNotes = el('button', { className: 'pill-btn sm ' + (showNotes ? 'blue' : 'silver'), type: 'button' }, 'Notas');
-        const bBackCanvas = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Vista Canvas');
+        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Siguiente ›'));
+        const bThumbs = el('button', { className: 'pill-btn sm ' + (showThumbs ? 'blue' : 'silver'), type: 'button' }, uiText('Miniaturas'));
+        const bNotes = el('button', { className: 'pill-btn sm ' + (showNotes ? 'blue' : 'silver'), type: 'button' }, uiText('Notas'));
+        const bBackCanvas = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('‹ Vista Canvas'));
         bBackCanvas.onclick = () => {
           openCanvasMode().catch((err) => {
-            if (ctx.notificar) ctx.notificar('Canvas no disponible: ' + (err && err.message ? err.message : err));
+            if (ctx.notificar) ctx.notificar(uiText('Canvas no disponible: ') + (err && err.message ? err.message : err));
           });
         };
         bar.append(bPrev, jumpInp, totalLbl, bNext, bThumbs, bNotes, bBackCanvas);
 
         if (loAvailable) {
-          const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, 'Fidelidad LibreOffice');
+          const bLO = el('button', { className: 'pill-btn silver sm', type: 'button' }, uiText('Fidelidad LibreOffice'));
           bLO.onclick = () => { openLibreOfficeMode(); };
           bar.appendChild(bLO);
         }
@@ -2124,8 +2126,8 @@
         }
 
         const floatPill = V.createFloatingIndicator ? V.createFloatingIndicator(contenedor) : { show() {}, destroy() {} };
-        const notesPanel = el('div', { className: 'v-pptx-notes' + (showNotes ? '' : ' hidden'), role: 'region', 'aria-label': 'Notas del presentador' });
-        const notesHead = el('strong', {}, 'Notas del presentador');
+        const notesPanel = el('div', { className: 'v-pptx-notes' + (showNotes ? '' : ' hidden'), role: 'region', 'aria-label': uiText('Notas del presentador') });
+        const notesHead = el('strong', {}, uiText('Notas del presentador'));
         const notesText = el('div', { className: 'v-pptx-notes-body' });
         notesPanel.append(notesHead, notesText);
         const thumbs = el('div', { className: 'v-pptx-thumbs' + (showThumbs ? '' : ' hidden') });
@@ -2134,8 +2136,8 @@
         if (fallbackReason) {
           attachFallbackBanner(
             contenedor,
-            'Se abrió en modo de edición/respaldo Go',
-            'El renderizado Canvas (PptxViewJS) no pudo mostrarse: ' + fallbackReason,
+            uiText('Se abrió en modo de edición/respaldo Go'),
+            uiText('El renderizado Canvas (PptxViewJS) no pudo mostrarse: ') + fallbackReason,
             () => { openCanvasMode().catch(() => {}); }
           );
         }
@@ -2143,7 +2145,7 @@
         function renderThumbs() {
           thumbs.textContent = '';
           (pres.slides || []).forEach((_, i) => {
-            const b = el('button', { className: 'v-pptx-thumb' + (i === idx ? ' active' : ''), type: 'button', 'aria-label': 'Diapositiva ' + (i + 1) }, String(i + 1));
+            const b = el('button', { className: 'v-pptx-thumb' + (i === idx ? ' active' : ''), type: 'button', 'aria-label': uiText('Diapositiva ') + (i + 1) }, String(i + 1));
             b.onclick = () => { idx = i; currentSlideIdx = i; persistState(); renderSlide(); };
             thumbs.appendChild(b);
           });
@@ -2158,8 +2160,8 @@
           stage.textContent = '';
           stage.style.background = (s && s.bgColorHex) ? s.bgColorHex : '#ffffff';
           const noteVal = s && s.notes ? s.notes : '';
-          bNotes.textContent = noteVal ? 'Notas ●' : 'Notas';
-          notesText.textContent = noteVal || 'Esta diapositiva no tiene notas del presentador.';
+          bNotes.textContent = noteVal ? uiText('Notas ●') : uiText('Notas');
+          notesText.textContent = noteVal || uiText('Esta diapositiva no tiene notas del presentador.');
           renderThumbs();
           if (!s) return;
 
@@ -2290,7 +2292,7 @@
       async function openCanvasMode(noticeDetail) {
         activeCleanup();
         activeCleanup = () => {};
-        contenedor.textContent = 'Renderizando presentación PowerPoint (PptxViewJS + Chart.js offline)…';
+        contenedor.textContent = uiText('Renderizando presentación PowerPoint (PptxViewJS + Chart.js offline)…');
         const [PptxLib, buf] = await Promise.all([
           global.FiderVendor.loadPptxViewJS(),
           ctx.presentationBuffer || V.fetchFileBuffer(archivo, ctx)
@@ -2307,28 +2309,28 @@
 
         contenedor.textContent = '';
         const bar = el('div', { className: 'v-toolbar' });
-        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Diapositiva anterior' }, '‹ Anterior');
+        const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': uiText('Diapositiva anterior') }, uiText('‹ Anterior'));
         const jumpInp = el('input', {
           className: 'aero-input v-pptx-slide-input',
           type: 'number',
           min: '1',
           max: '1',
           value: '1',
-          'aria-label': 'Ir a diapositiva'
+          'aria-label': uiText('Ir a diapositiva')
         });
         const totalLbl = el('span', { className: 'muted-note' }, '/ 1');
-        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Diapositiva siguiente' }, 'Siguiente ›');
-        const bFit = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alternar ajustar a pantalla o al ancho' }, prefs.fitMode === 'fit-width' ? 'Ajustar: Ancho' : 'Ajustar: Pantalla');
-        const bOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Alejar', 'aria-label': 'Alejar' }, '−');
+        const bNext = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': uiText('Diapositiva siguiente') }, uiText('Siguiente ›'));
+        const bFit = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Alternar ajustar a pantalla o al ancho') }, prefs.fitMode === 'fit-width' ? uiText('Ajustar: Ancho') : uiText('Ajustar: Pantalla'));
+        const bOut = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Alejar'), 'aria-label': uiText('Alejar') }, '−');
         const zLbl = el('span', { className: 'muted-note v-pptx-zoom-lbl' }, prefs.zoomPct > 0 ? (prefs.zoomPct + ' %') : '100 %');
-        const bIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Acercar', 'aria-label': 'Acercar' }, '+');
-        const bThumbs = el('button', { className: 'pill-btn sm ' + (prefs.showThumbs ? 'blue' : 'silver'), type: 'button' }, 'Miniaturas');
-        const bNotes = el('button', { className: 'pill-btn sm ' + (prefs.showNotes ? 'blue' : 'silver'), type: 'button' }, 'Notas');
-        const bPresent = el('button', { className: 'pill-btn blue sm', type: 'button', title: 'Modo presentación pantalla completa (F)' }, '▶ Presentar');
+        const bIn = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Acercar'), 'aria-label': uiText('Acercar') }, '+');
+        const bThumbs = el('button', { className: 'pill-btn sm ' + (prefs.showThumbs ? 'blue' : 'silver'), type: 'button' }, uiText('Miniaturas'));
+        const bNotes = el('button', { className: 'pill-btn sm ' + (prefs.showNotes ? 'blue' : 'silver'), type: 'button' }, uiText('Notas'));
+        const bPresent = el('button', { className: 'pill-btn blue sm', type: 'button', title: uiText('Modo presentación pantalla completa (F)') }, uiText('▶ Presentar'));
         bar.append(bPrev, jumpInp, totalLbl, bNext, bFit, bOut, zLbl, bIn, bThumbs, bNotes, bPresent);
 
         if (loAvailable) {
-          const bLO = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Renderizar con LibreOffice local en PC' }, 'Fidelidad LibreOffice');
+          const bLO = el('button', { className: 'pill-btn silver sm', type: 'button', title: uiText('Renderizar con LibreOffice local en PC') }, uiText('Fidelidad LibreOffice'));
           bLO.onclick = () => { openLibreOfficeMode(); };
           bar.appendChild(bLO);
         }
@@ -2338,15 +2340,15 @@
         stageWrap.appendChild(canvas);
         if (V.attachSlidePan) V.attachSlidePan(stageWrap);
         const floatPill = V.createFloatingIndicator ? V.createFloatingIndicator(contenedor) : { show() {}, destroy() {} };
-        const notesPanel = el('div', { className: 'v-pptx-notes' + (prefs.showNotes ? '' : ' hidden'), role: 'region', 'aria-label': 'Notas del presentador' });
-        const notesHead = el('strong', {}, 'Notas del presentador');
-        const notesText = el('div', { className: 'v-pptx-notes-body' }, 'Cargando notas…');
+        const notesPanel = el('div', { className: 'v-pptx-notes' + (prefs.showNotes ? '' : ' hidden'), role: 'region', 'aria-label': uiText('Notas del presentador') });
+        const notesHead = el('strong', {}, uiText('Notas del presentador'));
+        const notesText = el('div', { className: 'v-pptx-notes-body' }, uiText('Cargando notas…'));
         notesPanel.append(notesHead, notesText);
-        const thumbs = el('div', { className: 'v-pptx-thumbs' + (prefs.showThumbs ? '' : ' hidden'), role: 'tablist', 'aria-label': 'Miniaturas de diapositivas' });
+        const thumbs = el('div', { className: 'v-pptx-thumbs' + (prefs.showThumbs ? '' : ' hidden'), role: 'tablist', 'aria-label': uiText('Miniaturas de diapositivas') });
         contenedor.append(bar, stageWrap, notesPanel, thumbs);
 
         if (noticeDetail) {
-          attachFallbackBanner(contenedor, 'LibreOffice local no pudo convertir el archivo', noticeDetail, null);
+          attachFallbackBanner(contenedor, uiText('LibreOffice local no pudo convertir el archivo'), noticeDetail, null);
         }
 
         const viewer = new PptxLib.PPTXViewer({
@@ -2412,8 +2414,8 @@
 
         function updateNotesUI() {
           const noteVal = slideNotes[idx] || '';
-          bNotes.textContent = noteVal ? 'Notas ●' : 'Notas';
-          notesText.textContent = noteVal || 'Esta diapositiva no tiene notas del presentador.';
+          bNotes.textContent = noteVal ? uiText('Notas ●') : uiText('Notas');
+          notesText.textContent = noteVal || uiText('Esta diapositiva no tiene notas del presentador.');
           if (presCtrl && presCtrl.isOpen()) {
             presCtrl.update(idx, total, noteVal);
           }
@@ -2437,7 +2439,7 @@
           applyCanvasCSS(canvas, plan);
           syncStageAlign(plan);
           zLbl.textContent = plan.effectiveZoomPct + ' %';
-          bFit.textContent = fitMode === 'fit-width' ? 'Ajustar: Ancho' : 'Ajustar: Pantalla';
+          bFit.textContent = fitMode === 'fit-width' ? uiText('Ajustar: Ancho') : uiText('Ajustar: Pantalla');
           await enqueueRender(async () => {
             if (closed || seq !== renderSeq) return;
             if (typeof viewer.setCanvas === 'function') viewer.setCanvas(canvas);
@@ -2514,7 +2516,7 @@
                   const dataUrl = typeof tCanvas.toDataURL === 'function' ? tCanvas.toDataURL('image/png') : '';
                   if (dataUrl && slot) {
                     slot.textContent = '';
-                    slot.appendChild(el('img', { src: dataUrl, alt: 'Miniatura ' + (i + 1), className: 'v-pptx-thumb-img', loading: 'lazy', decoding: 'async' }));
+                    slot.appendChild(el('img', { src: dataUrl, alt: uiText('Miniatura ') + (i + 1), className: 'v-pptx-thumb-img', loading: 'lazy', decoding: 'async' }));
                   }
                 } catch (_) {
                   // Conservar badge numérico si una diapositiva puntual falla al generar miniatura.
@@ -2551,7 +2553,7 @@
               type: 'button',
               role: 'tab',
               'aria-selected': String(i === idx),
-              'aria-label': 'Diapositiva ' + (i + 1),
+              'aria-label': uiText('Diapositiva ') + (i + 1),
               style: { width: cardW + 'px' }
             });
             const slot = el('div', { className: 'v-pptx-thumb-preview', style: { width: cardW + 'px', height: cardH + 'px' } }, String(i + 1));
@@ -2601,7 +2603,7 @@
           if (!VC || typeof VC.createPresentationController !== 'function') return;
           if (!presCtrl) {
             presCtrl = VC.createPresentationController({
-              title: archivo.name || 'Presentación',
+              title: archivo.name || uiText('Presentación'),
               onNavigate: (nextIdx) => { goToSlide(nextIdx); },
               onResize: () => { scheduleRender(90); },
               onClose: () => {
@@ -2734,11 +2736,11 @@
 
       try {
         if (!global.FiderVendor || typeof global.FiderVendor.loadPptxViewJS !== 'function') {
-          throw new Error('PptxViewJS no está disponible en este entorno.');
+          throw new Error(uiText('PptxViewJS no está disponible en este entorno.'));
         }
         await openCanvasMode();
       } catch (err) {
-        const reason = err && err.message ? err.message : 'Error desconocido al cargar PptxViewJS.';
+        const reason = err && err.message ? err.message : uiText('Error desconocido al cargar PptxViewJS.');
         if (!closed) await openSlideFallback(reason);
       }
 
@@ -2761,7 +2763,7 @@
   // 8. MÓDULOS EXTRA PROPIOS (H7-01..H7-04)
   register({
     id: 'contact-cal',
-    nombre: 'Contactos y calendario (.vcf/.ics)',
+    nombre: uiText('Contactos y calendario (.vcf/.ics)'),
     extensiones: ['.vcf', '.ics'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
@@ -2781,17 +2783,17 @@
       cards.forEach((c) => {
         const card = el('div', { className: 'v-subpanel' });
         if (c.fn) card.append(el('span', {className:'v-initials','aria-hidden':'true'}, c.fn.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()), el('h2', {}, c.fn));
-        if (c.org) card.appendChild(el('div', {}, 'Organización: ' + c.org));
+        if (c.org) card.appendChild(el('div', {}, uiText('Organización: ') + c.org));
         c.tel.forEach((t) => card.appendChild(el('div', {}, 'Tel: ' + t)));
-        c.email.forEach((e) => card.appendChild(el('div', {}, 'Correo: ' + e)));
+        c.email.forEach((e) => card.appendChild(el('div', {}, uiText('Correo: ') + e)));
         inner.appendChild(card);
       });
       events.forEach((ev) => {
         const card = el('div', { className: 'v-subpanel' });
-        if (ev.summary) card.appendChild(el('div', {}, 'Evento: ' + ev.summary));
-        if (ev.dtstart) card.appendChild(el('div', {}, 'Inicio: ' + ev.dtstart));
-        if (ev.dtend) card.appendChild(el('div', {}, 'Fin: ' + ev.dtend));
-        if (ev.location) card.appendChild(el('div', {}, 'Lugar: ' + ev.location));
+        if (ev.summary) card.appendChild(el('div', {}, uiText('Evento: ') + ev.summary));
+        if (ev.dtstart) card.appendChild(el('div', {}, uiText('Inicio: ') + ev.dtstart));
+        if (ev.dtend) card.appendChild(el('div', {}, uiText('Fin: ') + ev.dtend));
+        if (ev.location) card.appendChild(el('div', {}, uiText('Lugar: ') + ev.location));
         inner.appendChild(card);
       });
       pane.appendChild(inner);
@@ -2810,20 +2812,20 @@
 
   register({
     id: 'eml',
-    nombre: 'Correo (.eml)',
+    nombre: uiText('Correo (.eml)'),
     extensiones: ['.eml'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      contenedor.textContent = 'Analizando correo...';
+      contenedor.textContent = uiText('Analizando correo...');
       const msg = await ctx.adapter.parseEML(ctx.root, archivo.relPath);
       contenedor.textContent = '';
       const wrap = el('div', { className: 'v-text-pane v-wrap-on', style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px 12px' } });
       const hdr = el('div', { className: 'v-subpanel', style: { overflowWrap: 'anywhere', marginTop: '0' } });
       hdr.append(
-        el('h2', {}, (msg.subject || '(sin asunto)')),
-        el('div', {}, 'De: ' + (msg.from || '—')),
-        el('div', {}, 'Para: ' + (msg.to || '—')),
-        el('div', { className: 'muted-note' }, 'Fecha: ' + (msg.date || '—'))
+        el('h2', {}, (msg.subject || uiText('(sin asunto)'))),
+        el('div', {}, uiText('De: ') + (msg.from || '—')),
+        el('div', {}, uiText('Para: ') + (msg.to || '—')),
+        el('div', { className: 'muted-note' }, uiText('Fecha: ') + (msg.date || '—'))
       );
       wrap.appendChild(hdr);
       let unbindFit = () => {};
@@ -2854,7 +2856,7 @@
         }) : { destroy() {} };
       } else if (msg.htmlBody) {
         const safeSrc = V.buildResponsiveIframeSrcdoc ? V.buildResponsiveIframeSrcdoc(msg.htmlBody) : msg.htmlBody;
-        const ifr = el('iframe', { sandbox: '', credentialless: '', srcdoc: safeSrc, className: 'v-pdf-frame', title: 'Contenido HTML aislado', style: { width: '100%', flex: '1 1 320px', minHeight: '320px', border: '0' } });
+        const ifr = el('iframe', { sandbox: '', credentialless: '', srcdoc: safeSrc, className: 'v-pdf-frame', title: uiText('Contenido HTML aislado'), style: { width: '100%', flex: '1 1 320px', minHeight: '320px', border: '0' } });
         wrap.appendChild(ifr);
         unbindFit = V.observeAutoFit ? V.observeAutoFit(wrap, ({ height }) => {
           const h = Math.max(240, Math.floor((height || 520) - (hdr.offsetHeight || 100) - 36));
@@ -2863,14 +2865,14 @@
       }
       if ((msg.attachments || []).length) {
         const box = el('div', { className: 'v-subpanel' });
-        box.appendChild(el('strong', {}, 'Adjuntos (' + msg.attachments.length + ')'));
+        box.appendChild(el('strong', {}, uiText('Adjuntos (') + msg.attachments.length + ')'));
         msg.attachments.forEach((att) => {
           const row = el('div', { className: 'v-hist-row' });
           row.appendChild(el('span', {}, att.filename + ' (' + fmtSize(att.size) + ')'));
-          const b = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Guardar en carpeta');
+          const b = el('button', { className: 'pill-btn blue sm', type: 'button' }, uiText('Guardar en carpeta'));
           b.onclick = async () => {
             const out = await ctx.adapter.saveEMLAttachment(ctx.root, archivo.relPath, att.index, '');
-            ctx.notificar('Adjunto guardado en ' + out.entry.relPath);
+            ctx.notificar(uiText('Adjunto guardado en ') + out.entry.relPath);
             if (ctx.onRefresh) ctx.onRefresh();
           };
           row.appendChild(b);
@@ -2885,14 +2887,14 @@
 
   register({
     id: 'font',
-    nombre: 'Fuentes',
+    nombre: uiText('Fuentes'),
     extensiones: ['.ttf', '.otf', '.woff', '.woff2'],
     puedeEditar: false,
     async abrir(contenedor, archivo) {
       contenedor.textContent = '';
       const pane = el('div', { className: 'v-text-pane v-wrap-on' });
       const fam = 'FGFont_' + Date.now();
-      const inp = el('input', { className: 'aero-input', style: { width: '100%' }, value: 'El veloz murciélago hindú comía feliz cardillo y kiwi. 0123456789' });
+      const inp = el('input', { className: 'aero-input', style: { width: '100%' }, value: uiText('El veloz murciélago hindú comía feliz cardillo y kiwi. 0123456789') });
       const sample = el('div', { className: 'v-font-sample', style: { fontSize: 'clamp(18px, 6vw, 32px)', overflowWrap: 'anywhere' } }, inp.value);
       inp.oninput = () => { sample.textContent = inp.value; };
       pane.append(inp, sample);
@@ -2910,7 +2912,7 @@
         loadedFace = face;
         sample.style.fontFamily = '"' + fam + '", sans-serif';
       } catch (e) {
-        sample.textContent = 'No se pudo cargar la fuente: ' + e.message;
+        sample.textContent = uiText('No se pudo cargar la fuente: ') + e.message;
       }
       return {
         irA() {},
@@ -2927,7 +2929,7 @@
 
   register({
     id: 'gpx',
-    nombre: 'Recorrido GPX',
+    nombre: uiText('Recorrido GPX'),
     extensiones: ['.gpx'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
@@ -2942,7 +2944,7 @@
       const stats = core.computeGPXStats(pts);
       const bar = el('div', { className: 'v-toolbar' });
       bar.className = 'v-route-summary';
-      for (const [title, value] of [['Distancia', stats.distKm.toFixed(2) + ' km'], ['Altura', Math.round(stats.minEle) + '–' + Math.round(stats.maxEle) + ' m'], ['Puntos', String(stats.count)]]) {
+      for (const [title, value] of [[uiText('Distancia'), stats.distKm.toFixed(2) + ' km'], [uiText('Altura'), Math.round(stats.minEle) + '–' + Math.round(stats.maxEle) + ' m'], ['Puntos', String(stats.count)]]) {
         const item = el('div', {});
         item.append(el('small', {}, title), el('strong', {}, value));
         bar.append(item);

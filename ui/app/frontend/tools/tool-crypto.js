@@ -1,4 +1,6 @@
 'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 /* Módulo de herramienta local Fider: crypto */
 (function (global) {
   'use strict';
@@ -55,11 +57,11 @@
   function parseFiderEncHeader(data) {
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data || 0);
     if (bytes.byteLength < FIDERENC_HEADER_LEN + 16) {
-      throw new Error('Archivo .c2renc demasiado corto o inválido.');
+      throw new Error(uiText('Archivo .c2renc demasiado corto o inválido.'));
     }
     for (let i = 0; i < FIDERENC_MAGIC.length; i++) {
       if (bytes[i] !== FIDERENC_MAGIC[i]) {
-        throw new Error('Cabecera inválida: no es un archivo C2RENC01 v1.');
+        throw new Error(uiText('Cabecera inválida: no es un archivo C2RENC01 v1.'));
       }
     }
     const salt = bytes.slice(FIDERENC_MAGIC.length, FIDERENC_MAGIC.length + FIDERENC_SALT_LEN);
@@ -71,7 +73,7 @@
 
   async function encryptBytes(plainInput, password, meta) {
     if (typeof password !== 'string' || password.length === 0) {
-      throw new Error('La contraseña no puede estar vacía.');
+      throw new Error(uiText('La contraseña no puede estar vacía.'));
     }
     const wc = getWebCrypto();
     const plain = plainInput instanceof Uint8Array ? plainInput : new Uint8Array(plainInput || 0);
@@ -111,7 +113,7 @@
 
   async function decryptBytes(encInput, password) {
     if (typeof password !== 'string' || password.length === 0) {
-      throw new Error('Ingresá la contraseña para descifrar.');
+      throw new Error(uiText('Ingresá la contraseña para descifrar.'));
     }
     const wc = getWebCrypto();
     const parsed = parseFiderEncHeader(encInput);
@@ -125,23 +127,23 @@
         parsed.ciphertext
       );
     } catch (_err) {
-      throw new Error('Contraseña incorrecta o archivo .c2renc alterado.');
+      throw new Error(uiText('Contraseña incorrecta o archivo .c2renc alterado.'));
     }
 
     const envelope = new Uint8Array(plainBuf);
     if (envelope.byteLength < 4) {
-      throw new Error('Contenido descifrado corrupto.');
+      throw new Error(uiText('Contenido descifrado corrupto.'));
     }
     const dv = new DataView(envelope.buffer, envelope.byteOffset, envelope.byteLength);
     const metaLen = dv.getUint32(0, false);
     if (metaLen > envelope.byteLength - 4 || metaLen > 65536) {
-      throw new Error('Metadatos de archivo .c2renc corruptos.');
+      throw new Error(uiText('Metadatos de archivo .c2renc corruptos.'));
     }
     let meta = {};
     try {
       meta = JSON.parse(new TextDecoder('utf-8').decode(envelope.slice(4, 4 + metaLen)));
     } catch (_err) {
-      throw new Error('Metadatos JSON de .c2renc inválidos.');
+      throw new Error(uiText('Metadatos JSON de .c2renc inválidos.'));
     }
     const fileBytes = envelope.slice(4 + metaLen);
     return {
@@ -156,7 +158,7 @@
   function buildEncryptedCopyName(relPath, existingNames) {
     const existing = new Set(Array.from(existingNames || []).map((x) => String(x).toLowerCase()));
     const dir = dirOfRel(relPath);
-    const base = sanitizeFilename(baseOfRel(relPath), 'archivo');
+    const base = sanitizeFilename(baseOfRel(relPath), uiText('archivo'));
     let candidate = base + '.c2renc';
     let n = 1;
     while (existing.has(joinRelPath(dir, candidate).toLowerCase()) || existing.has(candidate.toLowerCase())) {
@@ -205,8 +207,8 @@
 
     host.textContent = '';
     host.appendChild(makeInfoNote(
-      'Cifrado local AES-256-GCM (C2RENC01 v1):',
-      'Deriva la clave con PBKDF2-SHA256 (600.000 iteraciones), salt de 16 bytes e IV de 12 bytes aleatorios. Guarda siempre una copia nueva (.c2renc o descifrada) y jamás sobrescribe el archivo original.'
+      uiText('Cifrado local AES-256-GCM (C2RENC01 v1):'),
+      uiText('Deriva la clave con PBKDF2-SHA256 (600.000 iteraciones), salt de 16 bytes e IV de 12 bytes aleatorios. Guarda siempre una copia nueva (.c2renc o descifrada) y jamás sobrescribe el archivo original.')
     ));
 
     const panel = el('div', 'v-subpanel');
@@ -216,8 +218,8 @@
     fileLabel.style.margin = '6px 0';
     const syncFileLabel = () => {
       fileLabel.textContent = currentPayload
-        ? 'Archivo activo: ' + sanitizeFilename(currentPayload.name || baseOfRel(currentPayload.relPath || ''), 'archivo')
-        : 'Elegí un archivo local o envialo desde cualquier visor con "Enviar a…".';
+        ? uiText('Archivo activo: ') + sanitizeFilename(currentPayload.name || baseOfRel(currentPayload.relPath || ''), uiText('archivo'))
+        : uiText('Elegí un archivo local o envialo desde cualquier visor con "Enviar a…".');
     };
     syncFileLabel();
 
@@ -231,12 +233,12 @@
     const pwIn = el('input', 'aero-input sm');
     pwIn.type = 'password';
     pwIn.autocomplete = 'new-password';
-    pwIn.placeholder = 'Contraseña fuerte';
+    pwIn.placeholder = uiText('Contraseña fuerte');
 
     const pwConfirmIn = el('input', 'aero-input sm');
     pwConfirmIn.type = 'password';
     pwConfirmIn.autocomplete = 'new-password';
-    pwConfirmIn.placeholder = 'Repetir contraseña (solo al cifrar)';
+    pwConfirmIn.placeholder = uiText('Repetir contraseña (solo al cifrar)');
 
     const formGrid = el('div');
     formGrid.style.display = 'grid';
@@ -244,16 +246,16 @@
     formGrid.style.gap = '10px';
     formGrid.style.margin = '10px 0';
     formGrid.append(
-      makeLabeledInput('Contraseña', pwIn),
-      makeLabeledInput('Confirmar contraseña (al cifrar)', pwConfirmIn)
+      makeLabeledInput(uiText('Contraseña'), pwIn),
+      makeLabeledInput(uiText('Confirmar contraseña (al cifrar)'), pwConfirmIn)
     );
 
     const bar = el('div', 'v-toolbar');
-    const btnEnc = el('button', 'pill-btn blue sm', '🔒 Cifrar copia (.c2renc)');
+    const btnEnc = el('button', 'pill-btn blue sm', uiText('🔒 Cifrar copia (.c2renc)'));
     btnEnc.type = 'button';
-    const btnDec = el('button', 'pill-btn green sm', '🔓 Descifrar .c2renc');
+    const btnDec = el('button', 'pill-btn green sm', uiText('🔓 Descifrar .c2renc'));
     btnDec.type = 'button';
-    const btnSendOut = el('button', 'btn small', '➜ Enviar resultado a…');
+    const btnSendOut = el('button', 'btn small', uiText('➜ Enviar resultado a…'));
     btnSendOut.type = 'button';
     btnSendOut.disabled = true;
     bar.append(btnEnc, btnDec, btnSendOut);
@@ -266,12 +268,12 @@
     let lastOutputPayload = null;
 
     btnEnc.onclick = async () => {
-      if (!currentPayload) { showToast('Elegí un archivo primero.'); return; }
+      if (!currentPayload) { showToast(uiText('Elegí un archivo primero.')); return; }
       const pw = pwIn.value;
-      if (pw.length < 6) { outMsg.textContent = 'Usá una contraseña de al menos 6 caracteres.'; return; }
-      if (pw !== pwConfirmIn.value) { outMsg.textContent = 'Confirmá la contraseña en ambos campos antes de cifrar.'; return; }
+      if (pw.length < 6) { outMsg.textContent = uiText('Usá una contraseña de al menos 6 caracteres.'); return; }
+      if (pw !== pwConfirmIn.value) { outMsg.textContent = uiText('Confirmá la contraseña en ambos campos antes de cifrar.'); return; }
       btnEnc.disabled = true;
-      outMsg.textContent = 'Derivando clave PBKDF2-SHA256 (600.000 iteraciones) y cifrando…';
+      outMsg.textContent = uiText('Derivando clave PBKDF2-SHA256 (600.000 iteraciones) y cifrando…');
       try {
         const plainBytes = await FiderSendTo.ensureBytes(currentPayload);
         const origName = sanitizeFilename(currentPayload.name || baseOfRel(currentPayload.relPath || ''), 'archivo.bin');
@@ -290,27 +292,27 @@
         btnSendOut.disabled = false;
 
         if (root) {
-          await ToolsAPI.saveBinaryCopy(root, targetRel, encrypted, 'archivo cifrado AES-256-GCM');
-          outMsg.textContent = '✓ Copia cifrada guardada en: ' + targetRel + ' (' + fmtSize(encrypted.byteLength) + '). Original intacto.';
-          showToast('Cifrado guardado: ' + baseOfRel(targetRel));
+          await ToolsAPI.saveBinaryCopy(root, targetRel, encrypted, uiText('archivo cifrado AES-256-GCM'));
+          outMsg.textContent = uiText('✓ Copia cifrada guardada en: ') + targetRel + ' (' + fmtSize(encrypted.byteLength) + uiText('). Original intacto.');
+          showToast(uiText('Cifrado guardado: ') + baseOfRel(targetRel));
           if (ctx.refresh) ctx.refresh();
         } else {
           triggerDownloadBlob(lastOutputPayload.blob, lastOutputPayload.name);
-          outMsg.textContent = '✓ Archivo cifrado descargado: ' + lastOutputPayload.name;
+          outMsg.textContent = uiText('✓ Archivo cifrado descargado: ') + lastOutputPayload.name;
         }
       } catch (err) {
-        outMsg.textContent = 'Error al cifrar: ' + err.message;
+        outMsg.textContent = uiText('Error al cifrar: ') + err.message;
       } finally {
         btnEnc.disabled = false;
       }
     };
 
     btnDec.onclick = async () => {
-      if (!currentPayload) { showToast('Elegí un archivo .c2renc primero.'); return; }
+      if (!currentPayload) { showToast(uiText('Elegí un archivo .c2renc primero.')); return; }
       const pw = pwIn.value;
-      if (!pw) { outMsg.textContent = 'Ingresá la contraseña para descifrar.'; return; }
+      if (!pw) { outMsg.textContent = uiText('Ingresá la contraseña para descifrar.'); return; }
       btnDec.disabled = true;
-      outMsg.textContent = 'Verificando cabecera C2RENC01 v1 y descifrando…';
+      outMsg.textContent = uiText('Verificando cabecera C2RENC01 v1 y descifrando…');
       try {
         const encBytes = await FiderSendTo.ensureBytes(currentPayload);
         const dec = await decryptBytes(encBytes, pw);
@@ -328,13 +330,13 @@
         btnSendOut.disabled = false;
 
         if (root) {
-          await ToolsAPI.saveBinaryCopy(root, targetRel, dec.bytes, 'archivo descifrado desde .c2renc');
-          outMsg.textContent = '✓ Copia descifrada guardada en: ' + targetRel + ' (original ' + dec.filename + ' restaurado sin pisar nada).';
-          showToast('Descifrado guardado: ' + baseOfRel(targetRel));
+          await ToolsAPI.saveBinaryCopy(root, targetRel, dec.bytes, uiText('archivo descifrado desde .c2renc'));
+          outMsg.textContent = uiText('✓ Copia descifrada guardada en: ') + targetRel + ' (original ' + dec.filename + uiText(' restaurado sin pisar nada).');
+          showToast(uiText('Descifrado guardado: ') + baseOfRel(targetRel));
           if (ctx.refresh) ctx.refresh();
         } else {
           triggerDownloadBlob(lastOutputPayload.blob, lastOutputPayload.name);
-          outMsg.textContent = '✓ Archivo descifrado descargado: ' + lastOutputPayload.name;
+          outMsg.textContent = uiText('✓ Archivo descifrado descargado: ') + lastOutputPayload.name;
         }
       } catch (err) {
         outMsg.textContent = '⚠ ' + err.message;

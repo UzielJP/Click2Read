@@ -12,6 +12,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   const ZG = (global.FiderZipGuard) || (typeof require === 'function' ? (() => { try { return require('./zip-guard.js'); } catch (_) { return null; } })() : null);
   const VC = global.FiderViewerCommon || null;
@@ -118,14 +120,14 @@
       const curMatch = firstSec.match(/([$€£¥])/);
       if (curMatch) {
         const dec = (stripped.match(/0\.(0+)/) || [])[1];
-        return curMatch[1] + val.toLocaleString('es-AR', {
+        return curMatch[1] + val.toLocaleString(uiText('es-AR'), {
           minimumFractionDigits: dec ? dec.length : 2,
           maximumFractionDigits: dec ? dec.length : 2,
         });
       }
       if (stripped.includes('#,##0')) {
         const dec = (stripped.match(/0\.(0+)/) || [])[1];
-        return val.toLocaleString('es-AR', {
+        return val.toLocaleString(uiText('es-AR'), {
           minimumFractionDigits: dec ? dec.length : 0,
           maximumFractionDigits: dec ? dec.length : 0,
         });
@@ -395,7 +397,7 @@
         }
 
         if (!global.FiderVendor || typeof global.FiderVendor.loadDocxPreview !== 'function') {
-          throw new Error('Cargador docx-preview no disponible.');
+          throw new Error(uiText('Cargador docx-preview no disponible.'));
         }
         if (typeof global.FiderVendor.ensureOfficeMetricFonts === 'function') {
           global.FiderVendor.ensureOfficeMetricFonts();
@@ -407,7 +409,7 @@
         frame = el('iframe', {
           className: 'v-docx-frame',
           sandbox: '',
-          title: 'Documento Word (solo lectura, aislado)',
+          title: uiText('Documento Word (solo lectura, aislado)'),
           style: { width: '100%', flex: '1 1 auto', minHeight: '72dvh', height: '100%', border: '0', background: '#fff' },
         });
         stage.appendChild(frame);
@@ -586,7 +588,7 @@
       if (!notesPromise && notesBuffer) {
         notesPromise = extractNotesSafe(notesBuffer).then(() => {
           if (!closed && notesPanel && showNotes) {
-            notesPanel.textContent = notesMap.get(curIdx + 1) || 'Esta diapositiva no tiene notas del presentador.';
+            notesPanel.textContent = notesMap.get(curIdx + 1) || uiText('Esta diapositiva no tiene notas del presentador.');
           }
         });
         notesBuffer = null;
@@ -692,7 +694,7 @@
 
       if (notesPanel) {
         const noteText = notesMap.get(curIdx + 1) || '';
-        notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
+        notesPanel.textContent = noteText || uiText('Esta diapositiva no tiene notas del presentador.');
         notesPanel.classList.toggle('hidden', !showNotes);
       }
       if (thumbStrip) {
@@ -833,7 +835,7 @@
         const limits = ZG ? ZG.defaultLimits(platform) : { maxTotalUncompressedBytes: 256 * 1024 * 1024, maxEntries: 5000 };
 
         if (!global.FiderVendor || typeof global.FiderVendor.loadPptxRenderer !== 'function') {
-          throw new Error('Cargador @aiden0z/pptx-renderer no disponible.');
+          throw new Error(uiText('Cargador @aiden0z/pptx-renderer no disponible.'));
         }
         const lib = await global.FiderVendor.loadPptxRenderer();
         if (closed) return;
@@ -854,7 +856,7 @@
             if (meta.warnings.length < 20 && !meta.warnings.includes(msg)) meta.warnings.push(msg);
           },
           onNodeError: (nodeId, err) => {
-            const msg = `Elemento ${nodeId}: ${err && err.message ? err.message : String(err)}`;
+            const msg = `${uiText("Elemento ")}${nodeId}: ${err && err.message ? err.message : String(err)}`;
             if (meta.warnings.length < 20 && !meta.warnings.includes(msg)) meta.warnings.push(msg);
           },
         });
@@ -867,7 +869,7 @@
         }
         slideCount = Number(viewer.slideCount) || 0;
         if (slideCount <= 0) {
-          throw new Error('La presentación PPTX no contiene diapositivas.');
+          throw new Error(uiText('La presentación PPTX no contiene diapositivas.'));
         }
         slideWidth = Math.max(100, Number(viewer.slideWidth) || 1280);
         slideHeight = Math.max(100, Number(viewer.slideHeight) || 720);
@@ -881,7 +883,7 @@
         slideSurface = el('div', {
           className: 'c2r-pptx-slide-surface',
           role: 'region',
-          'aria-label': 'Diapositiva PowerPoint (solo lectura)',
+          'aria-label': uiText('Diapositiva PowerPoint (solo lectura)'),
         });
         frameWrap.appendChild(slideSurface);
         stage.appendChild(frameWrap);
@@ -955,7 +957,7 @@
         if (showNotes) ensureNotes();
         if (notesPanel) {
           const noteText = notesMap.get(curIdx + 1) || '';
-          notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
+          notesPanel.textContent = noteText || uiText('Esta diapositiva no tiene notas del presentador.');
           notesPanel.classList.toggle('hidden', !showNotes);
         }
         return showNotes;
@@ -1172,11 +1174,11 @@
     const parser = new DOMParser();
     const parsed = parser.parseFromString(String(svgMarkup), 'image/svg+xml');
     if (!parsed || parsed.querySelector('parsererror')) {
-      throw new Error('La diapositiva SVG generada no es válida.');
+      throw new Error(uiText('La diapositiva SVG generada no es válida.'));
     }
     const root = parsed.documentElement;
     if (!root || String(root.localName || root.tagName || '').toLowerCase() !== 'svg') {
-      throw new Error('El contenido renderizado no es un SVG válido.');
+      throw new Error(uiText('El contenido renderizado no es un SVG válido.'));
     }
     sanitizeSvgElementTree(root);
     const adopted = typeof document.importNode === 'function' ? document.importNode(root, true) : root;
@@ -1344,7 +1346,7 @@
 
       if (notesPanel) {
         const noteText = notesMap.get(curIdx + 1) || '';
-        notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
+        notesPanel.textContent = noteText || uiText('Esta diapositiva no tiene notas del presentador.');
         notesPanel.classList.toggle('hidden', !showNotes);
       }
       if (thumbStrip) {
@@ -1449,7 +1451,7 @@
       if (closed || !host || !doc) return;
       slideCount = Array.isArray(doc.slides) ? doc.slides.length : 0;
       if (slideCount <= 0) {
-        throw new Error('La presentación .ppt no contiene diapositivas.');
+        throw new Error(uiText('La presentación .ppt no contiene diapositivas.'));
       }
       slideWidth = Math.max(100, Number(doc.size && doc.size.width) || 960);
       slideHeight = Math.max(100, Number(doc.size && doc.size.height) || 540);
@@ -1484,7 +1486,7 @@
       slideSurface = el('div', {
         className: 'c2r-pptx-slide-surface',
         role: 'region',
-        'aria-label': 'Diapositiva PowerPoint 97–2003 (solo lectura)',
+        'aria-label': uiText('Diapositiva PowerPoint 97–2003 (solo lectura)'),
       });
       frameWrap.appendChild(slideSurface);
       stage.appendChild(frameWrap);
@@ -1533,15 +1535,15 @@
 
     function showPasswordPrompt(initialErrMsg) {
       return new Promise((resolve, reject) => {
-        if (!host) { reject(new Error(initialErrMsg || 'Presentación protegida con contraseña.')); return; }
+        if (!host) { reject(new Error(initialErrMsg || uiText('Presentación protegida con contraseña.'))); return; }
         host.textContent = '';
         const box = el('div', { className: 'c2r-ppt-pw-box' });
-        const title = el('strong', {}, 'Esta presentación .ppt está protegida con contraseña');
-        const msg = el('p', { className: 'muted-note' }, initialErrMsg || 'Ingresá la contraseña para abrirla en memoria (nunca se guarda ni se envía).');
-        const inp = el('input', { type: 'password', className: 'aero-input sm', placeholder: 'Contraseña del documento', 'aria-label': 'Contraseña del documento' });
+        const title = el('strong', {}, uiText('Esta presentación .ppt está protegida con contraseña'));
+        const msg = el('p', { className: 'muted-note' }, initialErrMsg || uiText('Ingresá la contraseña para abrirla en memoria (nunca se guarda ni se envía).'));
+        const inp = el('input', { type: 'password', className: 'aero-input sm', placeholder: uiText('Contraseña del documento'), 'aria-label': uiText('Contraseña del documento') });
         const row = el('div', { className: 'c2r-ppt-pw-actions' });
-        const btnOpen = el('button', { type: 'button', className: 'pill-btn blue sm' }, 'Desbloquear y ver');
-        const btnCancel = el('button', { type: 'button', className: 'pill-btn silver sm' }, 'Cancelar');
+        const btnOpen = el('button', { type: 'button', className: 'pill-btn blue sm' }, uiText('Desbloquear y ver'));
+        const btnCancel = el('button', { type: 'button', className: 'pill-btn silver sm' }, uiText('Cancelar'));
         const errEl = el('p', { className: 'c2r-ppt-pw-err', role: 'alert' });
         row.append(btnOpen, btnCancel);
         box.append(title, msg, inp, row, errEl);
@@ -1551,13 +1553,13 @@
         const tryUnlock = () => {
           if (closed) return;
           const pw = inp.value;
-          if (!pw) { errEl.textContent = 'Ingresá la contraseña.'; return; }
+          if (!pw) { errEl.textContent = uiText('Ingresá la contraseña.'); return; }
           try {
             doc = lib.parsePpt(rawBytes, { limits, password: pw });
             mountParsedDocument();
             resolve();
           } catch (err2) {
-            errEl.textContent = err2 && err2.message ? String(err2.message) : 'Contraseña incorrecta.';
+            errEl.textContent = err2 && err2.message ? String(err2.message) : uiText('Contraseña incorrecta.');
           }
         };
         btnOpen.onclick = tryUnlock;
@@ -1565,7 +1567,7 @@
           if (ev.key === 'Enter') { ev.preventDefault(); tryUnlock(); }
         };
         btnCancel.onclick = () => {
-          reject(new Error('Presentación protegida con contraseña cancelada por el usuario.'));
+          reject(new Error(uiText('Presentación protegida con contraseña cancelada por el usuario.')));
         };
       });
     }
@@ -1584,7 +1586,7 @@
         meta.warnings = [];
 
         if (!global.FiderVendor || typeof global.FiderVendor.loadPptLegacy !== 'function') {
-          throw new Error('Cargador @file-viewer/ppt no disponible.');
+          throw new Error(uiText('Cargador @file-viewer/ppt no disponible.'));
         }
         lib = await global.FiderVendor.loadPptLegacy();
         if (closed) return;
@@ -1619,7 +1621,7 @@
           doc = lib.parsePpt(rawBytes, { limits });
         } catch (err) {
           if (isEncryptedPptError(err)) {
-            await showPasswordPrompt('Ingresá la contraseña para abrir esta presentación .ppt en memoria (nunca se guarda ni se envía).');
+            await showPasswordPrompt(uiText('Ingresá la contraseña para abrir esta presentación .ppt en memoria (nunca se guarda ni se envía).'));
             return;
           }
           throw err;
@@ -1650,7 +1652,7 @@
         showNotes = !showNotes;
         if (notesPanel) {
           const noteText = notesMap.get(curIdx + 1) || '';
-          notesPanel.textContent = noteText || 'Esta diapositiva no tiene notas del presentador.';
+          notesPanel.textContent = noteText || uiText('Esta diapositiva no tiene notas del presentador.');
           notesPanel.classList.toggle('hidden', !showNotes);
         }
         return showNotes;
@@ -1854,7 +1856,7 @@
       });
     }
     if ((truncatedRows || truncatedCols) && Array.isArray(warnings)) {
-      warnings.push(`La hoja «${ws.title || 'Hoja'}» excede los límites seguros de vista previa y se truncó a ${maxAllowedRows} filas × ${maxAllowedCols} columnas.`);
+      warnings.push(`La hoja «${ws.title || uiText('Hoja')}${uiText("» excede los límites seguros de vista previa y se truncó a ")}${maxAllowedRows} filas × ${maxAllowedCols} columnas.`);
     }
 
     const colWidths = new Array(maxCol).fill(108);
@@ -1903,7 +1905,7 @@
     }
 
     return {
-      title: ws.title || 'Hoja',
+      title: ws.title || uiText('Hoja'),
       totalRows: maxRow,
       totalCols: maxCol,
       rowsMap,
@@ -1931,7 +1933,7 @@
     const endR = Math.min(range.e.r, range.s.r + maxAllowedRows - 1);
     const endC = Math.min(range.e.c, range.s.c + maxAllowedCols - 1);
     if ((rawRows > maxAllowedRows || rawCols > maxAllowedCols) && Array.isArray(warnings)) {
-      warnings.push(`La hoja «${title}» (${rawRows}×${rawCols}) se truncó a ${maxAllowedRows} filas × ${maxAllowedCols} columnas por límite de memoria.`);
+      warnings.push(`La hoja «${title}» (${rawRows}×${rawCols}${uiText(") se truncó a ")}${maxAllowedRows} filas × ${maxAllowedCols}${uiText(" columnas por límite de memoria.")}`);
     }
     let maxRow = 0;
     let maxCol = 0;
@@ -2148,7 +2150,7 @@
         if (formulaBar) {
           formulaBar.textContent = cell && cell.formula
             ? `${ref}  |  fx =${cell.formula}  →  ${val}`
-            : `${ref}  |  ${val || '(vacía)'}`;
+            : `${ref}  |  ${val || uiText('(vacía)')}`;
         }
         paintViewport();
       };
@@ -2172,8 +2174,8 @@
         canvasEl.setAttribute('data-total-rows', String(visRows));
         canvasEl.setAttribute('data-total-cols', String(sh ? sh.totalCols : 0));
         const emptyMsg = (!sh || sh.totalRows === 0 || sh.totalCols === 0)
-          ? 'Hoja vacía.'
-          : 'Ninguna fila coincide con el filtro.';
+          ? uiText('Hoja vacía.')
+          : uiText('Ninguna fila coincide con el filtro.');
         canvasEl.appendChild(el('div', { className: 'muted-note', style: { padding: '40px 16px 16px 60px' } }, emptyMsg));
         lastRenderedCount = 0;
         return;
@@ -2235,7 +2237,7 @@
             height: COL_HDR_H + 'px',
             zIndex: isFrozenCol ? '8' : '1',
           },
-          title: `Ordenar visualmente por columna ${colIndexToLetter(c)}`,
+          title: `${uiText("Ordenar visualmente por columna ")}${colIndexToLetter(c)}`,
         }, lbl);
         ch.onclick = () => {
           if (sortCol === c) {
@@ -2390,7 +2392,7 @@
               .map((sr) => buildSheetModelFromOfficeKit(sr, wb.styles, !!wb.date1904, kit, platform, meta.warnings));
           } catch (err) {
             usedFallback = true;
-            meta.warnings.push(`@office-kit/xlsx no pudo abrir este archivo (${err && err.message || err}); se abrió con SheetJS CE (Apache-2.0) sin estilos avanzados.`);
+            meta.warnings.push(`${uiText("@office-kit/xlsx no pudo abrir este archivo (")}${err && err.message || err}${uiText("); se abrió con SheetJS CE (Apache-2.0) sin estilos avanzados.")}`);
           }
         } else {
           usedFallback = true;
@@ -2398,7 +2400,7 @@
 
         if (usedFallback) {
           if (!global.FiderVendor || typeof global.FiderVendor.loadSheetJS !== 'function') {
-            throw new Error('SheetJS CE no disponible para este formato.');
+            throw new Error(uiText('SheetJS CE no disponible para este formato.'));
           }
           const XLSX = await global.FiderVendor.loadSheetJS();
           if (closed) return;
@@ -2409,14 +2411,14 @@
           sheets = (wb.SheetNames || []).map((name) => buildSheetModelFromSheetJS(name, wb.Sheets[name] || {}, XLSX, platform, meta.warnings));
         }
 
-        if (!sheets.length) throw new Error('El libro no contiene hojas legibles.');
+        if (!sheets.length) throw new Error(uiText('El libro no contiene hojas legibles.'));
         meta.count = sheets.length;
         const first = sheets[0];
-        meta.details = `${sheets.length} hoja${sheets.length === 1 ? '' : 's'} · ${first.totalRows}×${first.totalCols} en «${first.title}»` +
+        meta.details = `${sheets.length} hoja${sheets.length === 1 ? '' : 's'} · ${first.totalRows}×${first.totalCols}${uiText(" en «")}${first.title}»` +
           (zipInfo ? ` · grilla virtualizada 2D` : ' · grilla virtualizada 2D');
 
         wrap = el('div', { className: 'c2r-xlsx-shell' });
-        formulaBar = el('div', { className: 'c2r-xformula-bar' }, 'Elegí una celda para ver su valor o fórmula.');
+        formulaBar = el('div', { className: 'c2r-xformula-bar' }, uiText('Elegí una celda para ver su valor o fórmula.'));
         sheetBar = el('div', { className: 'c2r-xsheet-bar', role: 'tablist' });
         sheets.forEach((sh, i) => {
           const tab = el('button', {

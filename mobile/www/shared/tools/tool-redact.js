@@ -1,4 +1,6 @@
 'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 /* Módulo de herramienta local Fider: redact */
 (function (global) {
   'use strict';
@@ -26,8 +28,8 @@
 
     host.textContent = '';
     host.appendChild(makeInfoNote(
-      'Tapar datos sensibles (PNG plano sin EXIF):',
-      'Arrastrá rectángulos sobre patentes, documentos, rostros o teléfonos. Al exportar se aplana a un PNG nuevo con cero metadatos EXIF/GPS y tu foto original queda intacta.'
+      uiText('Tapar datos sensibles (PNG plano sin EXIF):'),
+      uiText('Arrastrá rectángulos sobre patentes, documentos, rostros o teléfonos. Al exportar se aplana a un PNG nuevo con cero metadatos EXIF/GPS y tu foto original queda intacta.')
     ));
 
     const bar = el('div', 'v-toolbar');
@@ -35,19 +37,19 @@
     filePicker.type = 'file';
     filePicker.accept = 'image/*';
     const modeSel = el('select', 'aero-select sm');
-    [['solid', 'Rectángulo negro sólido'], ['blur', 'Desenfoque mosaico irreversible']].forEach(([v, l]) => {
+    [['solid', uiText('Rectángulo negro sólido')], ['blur', uiText('Desenfoque mosaico irreversible')]].forEach(([v, l]) => {
       const opt = el('option', '', l);
       opt.value = v;
       modeSel.appendChild(opt);
     });
-    const btnUndoRect = el('button', 'btn small', '↶ Deshacer rectángulo');
+    const btnUndoRect = el('button', 'btn small', uiText('↶ Deshacer rectángulo'));
     btnUndoRect.type = 'button';
-    const btnClear = el('button', 'btn small', 'Limpiar');
+    const btnClear = el('button', 'btn small', uiText('Limpiar'));
     btnClear.type = 'button';
-    const btnSave = el('button', 'pill-btn green sm', '💾 Guardar copia PNG sin EXIF');
+    const btnSave = el('button', 'pill-btn green sm', uiText('💾 Guardar copia PNG sin EXIF'));
     btnSave.type = 'button';
     btnSave.disabled = true;
-    const btnSend = el('button', 'pill-btn blue sm', '➜ Enviar a…');
+    const btnSend = el('button', 'pill-btn blue sm', uiText('➜ Enviar a…'));
     btnSend.type = 'button';
     btnSend.disabled = true;
     bar.append(filePicker, modeSel, btnUndoRect, btnClear, btnSave, btnSend);
@@ -176,7 +178,7 @@
         const img = await new Promise((resolve, reject) => {
           const im = new Image();
           im.onload = () => resolve(im);
-          im.onerror = () => reject(new Error('No se pudo decodificar la imagen.'));
+          im.onerror = () => reject(new Error(uiText('No se pudo decodificar la imagen.')));
           im.src = url;
         });
         loadedImg = img;
@@ -200,10 +202,10 @@
     btnClear.onclick = () => { rects.length = 0; redraw(); };
 
     async function exportFlatPNG() {
-      if (!loadedImg) throw new Error('Cargá una imagen primero.');
+      if (!loadedImg) throw new Error(uiText('Cargá una imagen primero.'));
       redraw();
       const blob = await new Promise((resolve, reject) => {
-        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Error exportando PNG.'))), 'image/png');
+        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(uiText('Error exportando PNG.')))), 'image/png');
       });
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const parts = splitStemExt(sourceName, false, false);
@@ -218,12 +220,12 @@
         const dir = sourceRelPath ? dirOfRel(sourceRelPath) : ctx.dir;
         const targetRel = joinRelPath(dir, exp.name);
         if (root) {
-          await ToolsAPI.saveBinaryCopy(root, targetRel, exp.bytes, 'imagen redactada sin EXIF');
-          showToast('Guardada copia limpia sin EXIF: ' + targetRel);
+          await ToolsAPI.saveBinaryCopy(root, targetRel, exp.bytes, uiText('imagen redactada sin EXIF'));
+          showToast(uiText('Guardada copia limpia sin EXIF: ') + targetRel);
           if (ctx.refresh) ctx.refresh();
         } else {
           triggerDownloadBlob(exp.blob, exp.name);
-          showToast('Descargada copia PNG sin EXIF.');
+          showToast(uiText('Descargada copia PNG sin EXIF.'));
         }
       } catch (err) {
         showToast(err.message);
@@ -246,7 +248,7 @@
         .then((blob) => loadImageFromBlob(blob, o.payload.name || 'imagen.png', o.payload.relPath || ''))
         .catch((err) => { status.textContent = err.message; });
     } else {
-      status.textContent = 'Elegí una foto o enviala desde el visor de imágenes para tapar datos sensibles.';
+      status.textContent = uiText('Elegí una foto o enviala desde el visor de imágenes para tapar datos sensibles.');
     }
   }
 

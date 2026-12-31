@@ -4,6 +4,8 @@
  */
 (function (global) {
   'use strict';
+  function uiText(value) { return globalThis.FiderLanguage?.text(value) ?? value; }
+
 
   const kit = global.FiderKit || (global.Fider && global.Fider.kit);
   const $ = kit ? kit.$ : (id) => document.getElementById(id);
@@ -60,13 +62,13 @@
     const badge = $('home-engine-badge');
     try {
       const st = await apiJSON('/api/daemon/status');
-      if (h) h.textContent = st.running ? 'Motor local: activo' : 'Motor local: apagado';
-      if (d) d.textContent = st.running ? 'Escuchando solo en 127.0.0.1 (cero telemetría).' : 'Pulsá Encender para iniciar el motor local.';
-      if (btn) btn.textContent = st.running ? 'Detener' : 'Encender';
-      if (badge) badge.textContent = st.running ? '● Tus archivos siguen privados' : '○ Motor local apagado';
+      if (h) h.textContent = st.running ? uiText('Motor local: activo') : uiText('Motor local: apagado');
+      if (d) d.textContent = st.running ? uiText('Escuchando solo en 127.0.0.1 (cero telemetría).') : uiText('Pulsá Encender para iniciar el motor local.');
+      if (btn) btn.textContent = st.running ? uiText('Detener') : uiText('Encender');
+      if (badge) badge.textContent = st.running ? uiText('● Tus archivos siguen privados') : uiText('○ Motor local apagado');
     } catch (_) {
-      if (h) h.textContent = 'Motor local: sin respuesta';
-      if (btn) btn.textContent = 'Encender';
+      if (h) h.textContent = uiText('Motor local: sin respuesta');
+      if (btn) btn.textContent = uiText('Encender');
     }
   }
 
@@ -91,7 +93,7 @@
         const isStop = toggleBtn.textContent.trim().toLowerCase() === 'detener';
         try {
           await apiJSON(isStop ? '/api/daemon/stop' : '/api/daemon/start', { method: 'POST' });
-          showToast(isStop ? 'Motor local detenido.' : 'Motor local iniciado.');
+          showToast(isStop ? uiText('Motor local detenido.') : uiText('Motor local iniciado.'));
         } catch (err) {
           showToast(err.message);
         }
@@ -104,7 +106,7 @@
       updBtn.addEventListener('click', async () => {
         try {
           const data = await apiJSON('/api/updates/check', { method: 'POST', body: { confirmExternal: true } });
-          showToast(data.message || 'Versión verificada.');
+          showToast(data.message || uiText('Versión verificada.'));
         } catch (err) {
           showToast(err.message);
         }
@@ -139,7 +141,7 @@
     try {
       await apiJSON('/api/bootstrap');
     } catch (err) {
-      showToast('Iniciando motor Fider: ' + err.message);
+      showToast(uiText('Iniciando motor Fider: ') + err.message);
     }
     refreshDaemonStatus();
     if (global.FiderExplorer && typeof global.FiderExplorer.init === 'function') {
