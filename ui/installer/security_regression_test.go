@@ -10,7 +10,7 @@ func TestValidateInstallDirRejectsShellMeta(t *testing.T) {
 			t.Errorf("validateInstallDir(%q) debió devolver error", bad)
 		}
 	}
-	if err := validateInstallDir(`C:\Users\Usuario\AppData\Local\Click2Read`); err != nil {
+	if err := validateInstallDir(`C:\Users\Usuario\AppData\Local\Fider`); err != nil {
 		t.Errorf("validateInstallDir válido rechazado: %v", err)
 	}
 }

@@ -68,7 +68,7 @@ func TestDaemonExplorerAndShareFullEndpointsCoverage(t *testing.T) {
 		t.Fatalf("/explorer/stat status=%d", st)
 	}
 	reqHTML, _ := http.NewRequest(http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/explorer/file?root=%s&path=page.html", d.Port(), qRoot), nil)
-	reqHTML.Header.Set("X-Click2Read-Token", d.token)
+	reqHTML.Header.Set("X-Fider-Token", d.token)
 	respHTML, err := http.DefaultClient.Do(reqHTML)
 	if err != nil {
 		t.Fatal(err)

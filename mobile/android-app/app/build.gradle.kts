@@ -5,17 +5,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val releaseVersionName = providers.gradleProperty("click2readVersionName").orElse("1.0.0").get()
-val releaseVersionCode = providers.gradleProperty("click2readVersionCode").orElse("1").get().toInt()
-val signRelease = providers.gradleProperty("click2readSignRelease").orElse("false").get().toBooleanStrict()
-val engineFile = layout.projectDirectory.file("src/main/jniLibs/arm64-v8a/libclick2read.so")
+val releaseVersionName = providers.gradleProperty("fiderVersionName").orElse("1.0.0").get()
+val releaseVersionCode = providers.gradleProperty("fiderVersionCode").orElse("1").get().toInt()
+val signRelease = providers.gradleProperty("fiderSignRelease").orElse("false").get().toBooleanStrict()
+val engineFile = layout.projectDirectory.file("src/main/jniLibs/arm64-v8a/libfider.so")
 
 fun requiredSigningValue(name: String): String =
     providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
         ?: error("Falta la variable de firma $name")
 
 android {
-    namespace = "app.click2read.android"
+    namespace = "app.fider.android"
     compileSdk = 36
     ndkVersion = "28.2.13676358"
 
@@ -30,10 +30,10 @@ android {
 
     if (signRelease) {
         signingConfigs.create("playUpload") {
-            storeFile = rootProject.file(requiredSigningValue("CLICK2READ_KEYSTORE"))
-            storePassword = requiredSigningValue("CLICK2READ_STORE_PASSWORD")
-            keyAlias = requiredSigningValue("CLICK2READ_KEY_ALIAS")
-            keyPassword = requiredSigningValue("CLICK2READ_KEY_PASSWORD")
+            storeFile = rootProject.file(requiredSigningValue("FIDER_KEYSTORE"))
+            storePassword = requiredSigningValue("FIDER_STORE_PASSWORD")
+            keyAlias = requiredSigningValue("FIDER_KEY_ALIAS")
+            keyPassword = requiredSigningValue("FIDER_KEY_PASSWORD")
         }
     }
 
@@ -55,17 +55,17 @@ android {
     sourceSets {
         getByName("main") {
             // Reutiliza mobile/www (assets web offline) + packs/ sincronizados en build/ (una única fuente en repo).
-            assets.srcDirs("../../www", layout.buildDirectory.dir("generated/click2readPacksAssets"))
+            assets.srcDirs("../../www", layout.buildDirectory.dir("generated/fiderPacksAssets"))
         }
     }
 
     packaging {
         jniLibs {
-            // Necesario en Android 10+ para ejecutar libclick2read.so directamente desde nativeLibraryDir
+            // Necesario en Android 10+ para ejecutar libfider.so directamente desde nativeLibraryDir
             // (AGP inyecta automáticamente android:extractNativeLibs="true" en el manifest final).
             useLegacyPackaging = true
-            // libclick2read.so ya llega sin símbolos desde Go (-ldflags="-s -w").
-            keepDebugSymbols += "**/libclick2read.so"
+            // libfider.so ya llega sin símbolos desde Go (-ldflags="-s -w").
+            keepDebugSymbols += "**/libfider.so"
         }
     }
 }
@@ -79,7 +79,7 @@ androidComponents {
 
 val syncBundledPacksAssets by tasks.registering(Sync::class) {
     val repoPacksDir = rootProject.file("../../packs")
-    into(layout.buildDirectory.dir("generated/click2readPacksAssets/packs"))
+    into(layout.buildDirectory.dir("generated/fiderPacksAssets/packs"))
     if (repoPacksDir.isDirectory) {
         from(repoPacksDir) {
             exclude("**/node_modules/**", "**/.git/**", "**/.*", "**/*.key")
@@ -96,7 +96,7 @@ tasks.named("preBuild") {
     dependsOn(syncBundledPacksAssets)
     doFirst {
         check(engineFile.asFile.isFile && engineFile.asFile.length() > 0) {
-            "Falta libclick2read.so para arm64-v8a. Compilá el motor con scripts/build-android-apk.sh."
+            "Falta libfider.so para arm64-v8a. Compilá el motor con scripts/build-android-apk.sh."
         }
     }
 }

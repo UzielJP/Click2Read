@@ -1,5 +1,5 @@
 'use strict';
-/* Módulo de herramienta local Click2Read: devtools */
+/* Módulo de herramienta local Fider: devtools */
 (function (global) {
   'use strict';
 
@@ -10,7 +10,7 @@
     const encodeBase64UTF8 = C.encodeBase64UTF8;
     const decodeBase64UTF8 = C.decodeBase64UTF8;
     const decodeBase64URLToString = C.decodeBase64URLToString;
-    const Click2ReadSendTo = C.Click2ReadSendTo;
+    const FiderSendTo = C.FiderSendTo;
     const ToolsAPI = C.ToolsAPI;
     const showToast = C.showToast;
     const triggerDownloadBlob = C.triggerDownloadBlob;
@@ -741,7 +741,7 @@
     };
 
     if (initialPayload) {
-      Click2ReadSendTo.ensureBytes(initialPayload)
+      FiderSendTo.ensureBytes(initialPayload)
         .then((bytes) => {
           b64In.value = bytesToBase64(bytes);
         })
@@ -911,7 +911,7 @@
     };
   }
 
-  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
-  global.__Click2ReadToolFactories['devtools'] = init;
+  global.__FiderToolFactories = global.__FiderToolFactories || {};
+  global.__FiderToolFactories['devtools'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

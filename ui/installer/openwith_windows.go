@@ -47,14 +47,14 @@ func RegisterOpenWith(targetDir string, selectedGroupIDs []string) error {
 	if len(selectedGroupIDs) == 0 {
 		return nil
 	}
-	exe := filepath.Join(targetDir, "click2read-ui.exe")
+	exe := filepath.Join(targetDir, "fider-ui.exe")
 	plan := BuildWindowsOpenWithPlan(exe, selectedGroupIDs)
 	return ApplyWindowsOpenWith(WindowsRegStore{}, plan)
 }
 
 // UnregisterOpenWith revierte por completo cualquier asociación HKCU de "Abrir con" registrada.
 func UnregisterOpenWith(targetDir string) error {
-	exe := filepath.Join(targetDir, "click2read-ui.exe")
+	exe := filepath.Join(targetDir, "fider-ui.exe")
 	plan := BuildWindowsOpenWithPlan(exe, AllOpenWithGroupIDs())
 	return RevertWindowsOpenWith(WindowsRegStore{}, plan)
 }

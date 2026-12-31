@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"click2read/internal/explorer"
+	"fider/internal/explorer"
 )
 
 func TestDaemonLibreOfficeEndpointsRequireAuthAndLoopback(t *testing.T) {
@@ -29,7 +29,7 @@ func TestDaemonLibreOfficeEndpointsRequireAuthAndLoopback(t *testing.T) {
 		// Token erróneo -> 401
 		recBad := httptest.NewRecorder()
 		reqBad := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210"+ep, nil)
-		reqBad.Header.Set("X-Click2Read-Token", "invalido")
+		reqBad.Header.Set("X-Fider-Token", "invalido")
 		h.ServeHTTP(recBad, reqBad)
 		if recBad.Code != http.StatusUnauthorized {
 			t.Fatalf("GET %s token inválido dio %d, esperaba 401", ep, recBad.Code)
@@ -38,7 +38,7 @@ func TestDaemonLibreOfficeEndpointsRequireAuthAndLoopback(t *testing.T) {
 		// Origin ajeno -> 403
 		recOrig := httptest.NewRecorder()
 		reqOrig := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210"+ep, nil)
-		reqOrig.Header.Set("X-Click2Read-Token", d.token)
+		reqOrig.Header.Set("X-Fider-Token", d.token)
 		reqOrig.Header.Set("Origin", "https://evil.example")
 		h.ServeHTTP(recOrig, reqOrig)
 		if recOrig.Code != http.StatusForbidden {
@@ -49,7 +49,7 @@ func TestDaemonLibreOfficeEndpointsRequireAuthAndLoopback(t *testing.T) {
 		recHost := httptest.NewRecorder()
 		reqHost := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210"+ep, nil)
 		reqHost.Host = "evil.example:43210"
-		reqHost.Header.Set("X-Click2Read-Token", d.token)
+		reqHost.Header.Set("X-Fider-Token", d.token)
 		h.ServeHTTP(recHost, reqHost)
 		if recHost.Code != http.StatusForbidden {
 			t.Fatalf("GET %s Host ajeno dio %d, esperaba 403", ep, recHost.Code)
@@ -69,7 +69,7 @@ func TestDaemonLibreOfficeUnavailableAndConversionFlow(t *testing.T) {
 	// 1. Cuando LibreOffice no está instalado -> capabilities available=false y office-pdf devuelve 503 JSON.
 	restoreOff := explorer.SetLibreOfficeHooksForTest(func() string { return "" }, nil)
 	reqCap := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210/explorer/docs/office-capabilities", nil)
-	reqCap.Header.Set("X-Click2Read-Token", d.token)
+	reqCap.Header.Set("X-Fider-Token", d.token)
 	recCap := httptest.NewRecorder()
 	h.ServeHTTP(recCap, reqCap)
 	if recCap.Code != http.StatusOK {
@@ -84,7 +84,7 @@ func TestDaemonLibreOfficeUnavailableAndConversionFlow(t *testing.T) {
 
 	pdfURL := "http://127.0.0.1:43210/explorer/docs/office-pdf?root=" + url.QueryEscape(root) + "&path=folleto.pub"
 	reqUnavail := httptest.NewRequest(http.MethodGet, pdfURL, nil)
-	reqUnavail.Header.Set("X-Click2Read-Token", d.token)
+	reqUnavail.Header.Set("X-Fider-Token", d.token)
 	recUnavail := httptest.NewRecorder()
 	h.ServeHTTP(recUnavail, reqUnavail)
 	restoreOff()
@@ -104,33 +104,33 @@ func TestDaemonLibreOfficeUnavailableAndConversionFlow(t *testing.T) {
 
 	// Traversal -> 403
 	reqTrav := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210/explorer/docs/office-pdf?root="+url.QueryEscape(root)+"&path=../escape.pub", nil)
-	reqTrav.Header.Set("X-Click2Read-Token", d.token)
+	reqTrav.Header.Set("X-Fider-Token", d.token)
 	recTrav := httptest.NewRecorder()
 	h.ServeHTTP(recTrav, reqTrav)
 	if recTrav.Code != http.StatusForbidden {
 		t.Fatalf("traversal debía dar 403, obtuve %d", recTrav.Code)
 	}
 
-	// Miss -> 200 application/pdf + nosniff + X-Click2Read-Office-Cache: miss
+	// Miss -> 200 application/pdf + nosniff + X-Fider-Office-Cache: miss
 	req1 := httptest.NewRequest(http.MethodGet, pdfURL, nil)
-	req1.Header.Set("X-Click2Read-Token", d.token)
+	req1.Header.Set("X-Fider-Token", d.token)
 	rec1 := httptest.NewRecorder()
 	h.ServeHTTP(rec1, req1)
 	if rec1.Code != http.StatusOK ||
 		rec1.Header().Get("Content-Type") != "application/pdf" ||
 		rec1.Header().Get("X-Content-Type-Options") != "nosniff" ||
-		rec1.Header().Get("X-Click2Read-Office-Cache") != "miss" ||
+		rec1.Header().Get("X-Fider-Office-Cache") != "miss" ||
 		!strings.HasPrefix(rec1.Body.String(), "%PDF-") {
-		t.Fatalf("conversión miss inesperada: code=%d ct=%q cache=%q body=%q", rec1.Code, rec1.Header().Get("Content-Type"), rec1.Header().Get("X-Click2Read-Office-Cache"), rec1.Body.String())
+		t.Fatalf("conversión miss inesperada: code=%d ct=%q cache=%q body=%q", rec1.Code, rec1.Header().Get("Content-Type"), rec1.Header().Get("X-Fider-Office-Cache"), rec1.Body.String())
 	}
 
-	// Hit -> 200 + X-Click2Read-Office-Cache: hit
+	// Hit -> 200 + X-Fider-Office-Cache: hit
 	req2 := httptest.NewRequest(http.MethodGet, pdfURL, nil)
-	req2.Header.Set("X-Click2Read-Token", d.token)
+	req2.Header.Set("X-Fider-Token", d.token)
 	rec2 := httptest.NewRecorder()
 	h.ServeHTTP(rec2, req2)
-	if rec2.Code != http.StatusOK || rec2.Header().Get("X-Click2Read-Office-Cache") != "hit" {
-		t.Fatalf("conversión hit inesperada: code=%d cache=%q", rec2.Code, rec2.Header().Get("X-Click2Read-Office-Cache"))
+	if rec2.Code != http.StatusOK || rec2.Header().Get("X-Fider-Office-Cache") != "hit" {
+		t.Fatalf("conversión hit inesperada: code=%d cache=%q", rec2.Code, rec2.Header().Get("X-Fider-Office-Cache"))
 	}
 
 	// Confirmar que la caché vive bajo <stateDir>/explorer-meta/office-cache/

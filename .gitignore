@@ -1,6 +1,6 @@
 # Binarios
-/click2read
-/click2read.exe
+/fider
+/fider.exe
 /selfhost
 /selfhost.exe
 /dist/
@@ -15,6 +15,7 @@
 
 # Compilación Android local (los APK finales se copian a /dist/)
 /mobile/android-app/.gradle/
+/mobile/android-app/.kotlin/
 /mobile/android-app/build/
 /mobile/android-app/app/build/
 /mobile/android-app/app/src/main/jniLibs/

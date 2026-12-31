@@ -1,3 +1,3 @@
-module click2read-ui
+module fider-ui
 
 go 1.27

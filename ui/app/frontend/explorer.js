@@ -1,16 +1,16 @@
 /* Explorador Universal Fider 2007 + Compartir + Modos (Música/Fotos/Lectura/Video)
  * + Pizarra propia en Canvas + Apariencia (H1, H2, H3, H4, H5, H7, H8, H9, H10).
- * Usa exclusivamente window.Click2ReadAdapter y window.Click2ReadViewers.
+ * Usa exclusivamente window.FiderAdapter y window.FiderViewers.
  */
 (function (global) {
   'use strict';
 
-  const KEYS = (global.Click2Read && global.Click2Read.keys) || global.Click2ReadStorageKeys || {};
-  const STORAGE_VIEW = KEYS.explorerViewMode || 'click2read_explorer_view_mode';
-  const STORAGE_THEME = KEYS.uiTheme || 'click2read_ui_theme';
-  const STORAGE_DENSITY = KEYS.uiDensity || 'click2read_ui_density';
-  const STORAGE_UI_SCALE = KEYS.uiScale || 'click2read_ui_scale';
-  const STORAGE_LAST_ROOT = KEYS.explorerLastRoot || 'click2read_explorer_last_root';
+  const KEYS = (global.Fider && global.Fider.keys) || global.FiderStorageKeys || {};
+  const STORAGE_VIEW = KEYS.explorerViewMode || 'fider_explorer_view_mode';
+  const STORAGE_THEME = KEYS.uiTheme || 'fider_ui_theme';
+  const STORAGE_DENSITY = KEYS.uiDensity || 'fider_ui_density';
+  const STORAGE_UI_SCALE = KEYS.uiScale || 'fider_ui_scale';
+  const STORAGE_LAST_ROOT = KEYS.explorerLastRoot || 'fider_explorer_last_root';
 
   const st = {
     root: '',       // '' = vista raíz "Esta PC" (ubicaciones del dispositivo)
@@ -41,7 +41,7 @@
     viewerThemeOverride: 'auto', // 'auto' | 'dark' | 'light'
     viewerAutoTheme: 'dark',
     viewerImmersive: false,
-    viewerAllTypes: loadLS('click2read_viewer_all_types', '0') === '1',
+    viewerAllTypes: loadLS('fider_viewer_all_types', '0') === '1',
     viewerQueue: [],
     viewerQueueIdx: -1,
     viewerSourceEntries: [],
@@ -68,8 +68,8 @@
   }
 
   function $(id) { return document.getElementById(id); }
-  function adapter() { return global.Click2ReadAdapter; }
-  function shell() { return global.Click2ReadShell || null; }
+  function adapter() { return global.FiderAdapter; }
+  function shell() { return global.FiderShell || null; }
   function uiSettings() { return (shell() && shell().settings) || { extensions: true, showHidden: false, autoPreview: true }; }
 
   function toast(msg) {
@@ -183,7 +183,7 @@
   }
 
   function buildFileChip(entry) {
-    const core = global.Click2ReadCore;
+    const core = global.FiderCore;
     const badge = (core && core.friendlyFileBadge) ? core.friendlyFileBadge(entry) : { label: extBadge(entry), tone: chipTone(entry), icon: '📄' };
     const chip = document.createElement('span');
     chip.className = 'file-chip ' + badge.tone;
@@ -257,7 +257,7 @@
   }
 
   function updateRecentPaths(root, source, destination, destinationRoot) {
-    st.recentFiles = global.Click2ReadCore.remapRecentPaths(st.recentFiles, root, source, destination, destinationRoot);
+    st.recentFiles = global.FiderCore.remapRecentPaths(st.recentFiles, root, source, destination, destinationRoot);
   }
 
   async function moveTrackedFile(root, source, destination, overwrite, destinationRoot) {
@@ -302,8 +302,8 @@
     const density = loadLS(STORAGE_DENSITY, 'normal');
     const rawScale = String(loadLS(STORAGE_UI_SCALE, '100'));
     const uiScale = ['100', '115', '130', '145'].includes(rawScale) ? rawScale : '100';
-    document.documentElement.setAttribute('data-click2read-theme', theme);
-    document.documentElement.setAttribute('data-click2read-density', density);
+    document.documentElement.setAttribute('data-fider-theme', theme);
+    document.documentElement.setAttribute('data-fider-density', density);
     document.documentElement.setAttribute('data-ui-scale', uiScale);
     const tSel = $('ex-theme-select');
     if (tSel) tSel.value = theme;
@@ -323,17 +323,17 @@
   }
 
   function syncNavButtons() {
-    const back = $('click2read-back-btn');
-    const fwd = $('click2read-forward-btn');
-    const up = $('click2read-up-btn');
+    const back = $('fider-back-btn');
+    const fwd = $('fider-forward-btn');
+    const up = $('fider-up-btn');
     if (back) back.disabled = st.historyIdx <= 0;
     if (fwd) fwd.disabled = st.historyIdx >= st.history.length - 1;
     if (up) up.disabled = st.virtualMode === 'thispc' || st.virtualMode === 'recent';
   }
 
   function syncViewSwitch() {
-    const listBtn = $('click2read-view-list');
-    const gridBtn = $('click2read-view-grid');
+    const listBtn = $('fider-view-list');
+    const gridBtn = $('fider-view-grid');
     if (listBtn) {
       listBtn.classList.toggle('active', st.viewMode === 'list');
       listBtn.setAttribute('aria-pressed', String(st.viewMode === 'list'));
@@ -347,8 +347,8 @@
   }
 
 
-  const __bar = (typeof global.__Click2ReadExplorerBarFactory === 'function')
-    ? global.__Click2ReadExplorerBarFactory({
+  const __bar = (typeof global.__FiderExplorerBarFactory === 'function')
+    ? global.__FiderExplorerBarFactory({
         st, $,
         clearSearchBox: () => clearSearchBox(),
         openFile: (e) => openFile(e),
@@ -367,7 +367,7 @@
   function clearSearchBox() {
     const inp = $('ex-search-input');
     const ext = $('ex-ext-input');
-    const box = $('click2read-searchbox');
+    const box = $('fider-searchbox');
     if (inp) inp.value = '';
     if (ext) ext.value = '';
     if (box) box.classList.remove('has');
@@ -537,21 +537,21 @@
     const crumbs = $('ex-breadcrumbs');
     if (crumbs) crumbs.innerHTML = '<span class="crumb current">Esta PC</span>';
     if ($('ex-search-input')) $('ex-search-input').placeholder = 'Buscar discos o carpetas en Esta PC…';
-    if ($('click2read-page-title')) $('click2read-page-title').textContent = 'Esta PC';
-    if ($('click2read-page-sub')) $('click2read-page-sub').textContent = 'Tus unidades de disco y carpetas de usuario, accesibles para moverte libremente.';
-    if ($('click2read-page-meta')) $('click2read-page-meta').textContent = '🔒 Privado · ' + items.length + (items.length === 1 ? ' ubicación' : ' ubicaciones');
-    if ($('click2read-pane-title')) $('click2read-pane-title').textContent = 'Discos y carpetas del equipo';
+    if ($('fider-page-title')) $('fider-page-title').textContent = 'Esta PC';
+    if ($('fider-page-sub')) $('fider-page-sub').textContent = 'Tus unidades de disco y carpetas de usuario, accesibles para moverte libremente.';
+    if ($('fider-page-meta')) $('fider-page-meta').textContent = '🔒 Privado · ' + items.length + (items.length === 1 ? ' ubicación' : ' ubicaciones');
+    if ($('fider-pane-title')) $('fider-pane-title').textContent = 'Discos y carpetas del equipo';
     if ($('titleCaption')) $('titleCaption').textContent = '— Archivos · Esta PC';
     if ($('statusLeft')) $('statusLeft').textContent = drives.length + ' disco(s) y ' + locs.length + ' carpetas estándar · privado por defecto';
     if ($('statusRight')) $('statusRight').textContent = 'Tocá cualquier disco o carpeta para explorar';
 
     const totalFiles = locs.reduce((n, l) => n + (l.files || 0), 0);
-    if ($('click2read-m-folders')) $('click2read-m-folders').textContent = String(items.length);
-    if ($('click2read-m-files')) $('click2read-m-files').textContent = totalFiles.toLocaleString('es-AR');
-    if ($('click2read-mobile-space-summary')) {
-      $('click2read-mobile-space-summary').textContent = drives.length + ' discos · ' + locs.length + ' carpetas · privado';
+    if ($('fider-m-folders')) $('fider-m-folders').textContent = String(items.length);
+    if ($('fider-m-files')) $('fider-m-files').textContent = totalFiles.toLocaleString('es-AR');
+    if ($('fider-mobile-space-summary')) {
+      $('fider-mobile-space-summary').textContent = drives.length + ' discos · ' + locs.length + ' carpetas · privado';
     }
-    const mobileInfo = $('click2read-mobile-space-info');
+    const mobileInfo = $('fider-mobile-space-info');
     if (mobileInfo) mobileInfo.classList.remove('hidden');
 
     renderEntries();
@@ -571,14 +571,14 @@
     const crumbs = $('ex-breadcrumbs');
     if (crumbs) crumbs.innerHTML = '<span class="crumb current">Recientes</span>';
     if ($('ex-search-input')) $('ex-search-input').placeholder = 'Buscar en Recientes…';
-    if ($('click2read-page-title')) $('click2read-page-title').textContent = 'Recientes';
-    if ($('click2read-page-sub')) $('click2read-page-sub').textContent = 'Los archivos que abriste hace poco en esta sesión.';
-    if ($('click2read-page-meta')) $('click2read-page-meta').textContent = items.length + (items.length === 1 ? ' archivo' : ' archivos');
-    if ($('click2read-pane-title')) $('click2read-pane-title').textContent = 'Archivos recientes';
+    if ($('fider-page-title')) $('fider-page-title').textContent = 'Recientes';
+    if ($('fider-page-sub')) $('fider-page-sub').textContent = 'Los archivos que abriste hace poco en esta sesión.';
+    if ($('fider-page-meta')) $('fider-page-meta').textContent = items.length + (items.length === 1 ? ' archivo' : ' archivos');
+    if ($('fider-pane-title')) $('fider-pane-title').textContent = 'Archivos recientes';
     if ($('titleCaption')) $('titleCaption').textContent = '— Recientes';
     if ($('statusLeft')) $('statusLeft').textContent = items.length + ' archivo(s) recientes';
     if ($('statusRight')) $('statusRight').textContent = 'Tus archivos originales no se modifican';
-    const mobileInfo = $('click2read-mobile-space-info');
+    const mobileInfo = $('fider-mobile-space-info');
     if (mobileInfo) mobileInfo.classList.add('hidden');
 
     renderEntries();
@@ -605,7 +605,7 @@
     const inp = $('ex-root-input');
     if (inp) inp.value = cleaned;
 
-    const mobileInfo = $('click2read-mobile-space-info');
+    const mobileInfo = $('fider-mobile-space-info');
     if (mobileInfo) mobileInfo.classList.add('hidden');
 
     const ok = await loadCurrentDir(false, true);
@@ -712,8 +712,8 @@
     const seq = ++st.listSeq;
     const offset = append ? st.offset : 0;
     setListing(true);
-    const prevMeta = $('click2read-page-meta') ? $('click2read-page-meta').textContent : '';
-    if (!append && $('click2read-page-meta')) $('click2read-page-meta').textContent = 'Cargando…';
+    const prevMeta = $('fider-page-meta') ? $('fider-page-meta').textContent : '';
+    if (!append && $('fider-page-meta')) $('fider-page-meta').textContent = 'Cargando…';
     try {
       const res = await adapter().list(st.root, {
         dir: st.dir,
@@ -730,13 +730,13 @@
         : (res.rootName || st.root.split(/[\\/]/).filter(Boolean).pop() || st.root);
       renderBreadcrumbs(res.breadcrumbs || []);
       if ($('ex-search-input')) $('ex-search-input').placeholder = 'Buscar en ' + folderLabel + '…';
-      if ($('click2read-page-title')) $('click2read-page-title').textContent = folderLabel;
-      if ($('click2read-page-sub')) $('click2read-page-sub').textContent = '';
+      if ($('fider-page-title')) $('fider-page-title').textContent = folderLabel;
+      if ($('fider-page-sub')) $('fider-page-sub').textContent = '';
       const metaLabel = (rawTotal > st.total)
         ? ('🔒 Privado · ' + st.total + ' visibles de ' + rawTotal)
         : ('🔒 Privado · ' + st.total + (st.total === 1 ? ' elemento' : ' elementos'));
-      if ($('click2read-page-meta')) $('click2read-page-meta').textContent = metaLabel;
-      if ($('click2read-pane-title')) $('click2read-pane-title').textContent = 'Elementos';
+      if ($('fider-page-meta')) $('fider-page-meta').textContent = metaLabel;
+      if ($('fider-pane-title')) $('fider-pane-title').textContent = 'Elementos';
       if ($('titleCaption')) $('titleCaption').textContent = '— Archivos · ' + folderLabel;
       if ($('statusLeft')) $('statusLeft').textContent = st.total + ' elementos en ' + folderLabel + ' · privado por defecto';
       if ($('statusRight')) $('statusRight').textContent = '';
@@ -751,7 +751,7 @@
       return true;
     } catch (err) {
       if (seq !== st.listSeq) return true;
-      if ($('click2read-page-meta') && prevMeta) $('click2read-page-meta').textContent = prevMeta;
+      if ($('fider-page-meta') && prevMeta) $('fider-page-meta').textContent = prevMeta;
       if (!silentOnError) toast('Error abriendo carpeta: ' + err.message);
       return false;
     } finally {
@@ -794,7 +794,7 @@
       runSearch(false, true);
     };
     $('ex-format-clear').onclick = () => choose('');
-    global.Click2ReadCore.renderFormatChoices(panel, choices, st.format, choose);
+    global.FiderCore.renderFormatChoices(panel, choices, st.format, choose);
     panel.onbeforetoggle = event => {
       if (event.newState !== 'open') return;
       const r = trigger.getBoundingClientRect();
@@ -808,7 +808,7 @@
     if (st.virtualMode !== 'folder' || !st.filterCat) updateDesktopFormats();
     const row = $('ex-filter-row');
     if (!row) return;
-    const core = global.Click2ReadCore;
+    const core = global.FiderCore;
     const cats = (core && core.FILTER_CATEGORIES) || [{ id: '', label: 'Todos' }];
     row.textContent = '';
     if (!st.root || st.virtualMode !== 'folder') {
@@ -913,9 +913,9 @@
       const partialTxt = res.truncated ? ' (parcial)' : '';
       const hdr = 'Resultados (' + st.total + ')' + partialTxt + ' en ' + scopeTxt;
       if (!append) updateDesktopFormats(res.formats);
-      const cat = global.Click2ReadCore.FILTER_CATEGORIES.find(x => x.id === st.filterCat);
-      if ($('click2read-pane-title')) $('click2read-pane-title').textContent = res.formats?.length ? cat.label : hdr;
-      if ($('click2read-page-meta')) $('click2read-page-meta').textContent = '🔒 Privado · ' + st.total + (st.total === 1 ? ' coincidencia' : ' coincidencias') + partialTxt;
+      const cat = global.FiderCore.FILTER_CATEGORIES.find(x => x.id === st.filterCat);
+      if ($('fider-pane-title')) $('fider-pane-title').textContent = res.formats?.length ? cat.label : hdr;
+      if ($('fider-page-meta')) $('fider-page-meta').textContent = '🔒 Privado · ' + st.total + (st.total === 1 ? ' coincidencia' : ' coincidencias') + partialTxt;
       renderEntries(hdr, { preserveScroll: !!append });
       renderDetailPane();
     } catch (err) {
@@ -1032,13 +1032,13 @@
         el.draggable = true;
         el.ondragstart = (ev) => {
           try {
-            ev.dataTransfer.setData('text/x-click2read-relpath', entry.relPath);
+            ev.dataTransfer.setData('text/x-fider-relpath', entry.relPath);
             ev.dataTransfer.effectAllowed = 'move';
           } catch {}
         };
         if (isFolder) {
           el.ondragover = (ev) => {
-            if (ev.dataTransfer && ev.dataTransfer.types && Array.from(ev.dataTransfer.types).includes('text/x-click2read-relpath')) {
+            if (ev.dataTransfer && ev.dataTransfer.types && Array.from(ev.dataTransfer.types).includes('text/x-fider-relpath')) {
               ev.preventDefault();
               el.classList.add('drop-target');
             }
@@ -1046,7 +1046,7 @@
           el.ondragleave = () => el.classList.remove('drop-target');
           el.ondrop = async (ev) => {
             el.classList.remove('drop-target');
-            const srcRel = ev.dataTransfer ? ev.dataTransfer.getData('text/x-click2read-relpath') : '';
+            const srcRel = ev.dataTransfer ? ev.dataTransfer.getData('text/x-fider-relpath') : '';
             if (!srcRel || srcRel === entry.relPath || srcRel.startsWith(entry.relPath + '/')) return;
             ev.preventDefault();
             ev.stopPropagation();
@@ -1071,7 +1071,7 @@
         }
       }
 
-      const core = global.Click2ReadCore;
+      const core = global.FiderCore;
       const isDot = String(entry.name || '').startsWith('.');
       const folderMetaTxt = (core && core.formatFolderMeta) ? core.formatFolderMeta(entry) : 'Carpeta';
       const typeTxt = (core && core.friendlyFileTypeLabel) ? core.friendlyFileTypeLabel(entry) : extBadge(entry);
@@ -1246,15 +1246,15 @@
     }
 
     // Virtualización DOM para carpetas con 150..10.000+ elementos
-    if (st.viewMode === 'list' && st.entries.length > 150 && global.Click2ReadCore && global.Click2ReadCore.computeVisibleWindow) {
+    if (st.viewMode === 'list' && st.entries.length > 150 && global.FiderCore && global.FiderCore.computeVisibleWindow) {
       const sample = buildItem(st.entries[0], 0);
       list.appendChild(sample);
       const rowHeight = sample.offsetHeight || 72;
       sample.remove();
-      const paint = global.Click2ReadCore.createRowWindow(list, i => buildItem(st.entries[i], i));
+      const paint = global.FiderCore.createRowWindow(list, i => buildItem(st.entries[i], i));
       const renderSlice = (overrideTop) => {
         const curTop = typeof overrideTop === 'number' ? overrideTop : list.scrollTop;
-        const win = global.Click2ReadCore.computeVisibleWindow(st.entries.length, curTop, rowHeight, list.clientHeight || 520, 8);
+        const win = global.FiderCore.computeVisibleWindow(st.entries.length, curTop, rowHeight, list.clientHeight || 520, 8);
         paint(win);
       };
       list.onscroll = () => renderSlice();
@@ -1268,7 +1268,7 @@
   }
 
   function renderDetailPane() {
-    const pane = $('click2read-detail-pane');
+    const pane = $('fider-detail-pane');
     if (!pane) return;
     pane.textContent = '';
 
@@ -1287,9 +1287,9 @@
           '</div>' +
           '<div class="space-privacy"><span>🔒</span><div><b>Privado por defecto</b><small>Nada se comparte sin tu confirmación.</small></div></div>' +
           '<div class="detail-tip">Elegí una carpeta. Su ícono <b>•••</b> abre las opciones; su nombre te lleva adentro.</div>' +
-          '<div class="detail-actions"><button id="click2read-detail-import" class="btn primary" type="button">＋ Abrir carpeta</button></div>' +
+          '<div class="detail-actions"><button id="fider-detail-import" class="btn primary" type="button">＋ Abrir carpeta</button></div>' +
         '</div>';
-      const imp = $('click2read-detail-import');
+      const imp = $('fider-detail-import');
       if (imp) imp.onclick = () => $('ex-btn-pick').click();
       return;
     }
@@ -1319,7 +1319,7 @@
 
     const h2 = document.createElement('h2');
     h2.textContent = target.name;
-    const core = global.Click2ReadCore;
+    const core = global.FiderCore;
     const typeLbl = (core && core.friendlyFileTypeLabel) ? core.friendlyFileTypeLabel(target) : (target.isDir ? 'Carpeta' : extBadge(target));
     const folderCountLbl = (core && core.formatFolderMeta) ? core.formatFolderMeta(target) : 'Carpeta local';
     const sub = document.createElement('div');
@@ -1344,7 +1344,7 @@
       if (typeof target.itemCount === 'number' && target.itemCount >= 0) addFact('Elementos', folderCountLbl);
     } else {
       addFact('Peso', fmtSize(target.size || 0));
-      const viewerMod = global.Click2ReadViewers ? global.Click2ReadViewers.findForEntry(target) : null;
+      const viewerMod = global.FiderViewers ? global.FiderViewers.findForEntry(target) : null;
       addFact('Visor', viewerMod ? viewerMod.nombre : (target.category || 'archivo'));
     }
     addFact('Modificado', target.date || fmtDate(target.modTime));
@@ -1434,13 +1434,13 @@
           mkDetailBtn('🗑 Papelera', 'danger', () => { st.selected.clear(); st.selected.add(target.relPath); actionTrashSelected(); })
         );
       }
-      if (global.Click2ReadSendTo && typeof global.Click2ReadSendTo.openMenu === 'function' && targetRoot) {
+      if (global.FiderSendTo && typeof global.FiderSendTo.openMenu === 'function' && targetRoot) {
         const btnSendTo = document.createElement('button');
         btnSendTo.type = 'button';
         btnSendTo.className = 'btn';
         btnSendTo.textContent = '↗ Enviar a…';
         btnSendTo.onclick = () => {
-          global.Click2ReadSendTo.openMenu({
+          global.FiderSendTo.openMenu({
             root: targetRoot,
             relPath: target.relPath,
             name: target.name,
@@ -1466,13 +1466,13 @@
     if (!old) return null;
     const exViewerBody = old.cloneNode(false);
     old.replaceWith(exViewerBody);
-    if (exViewerBody && global.Click2ReadViewers && typeof global.Click2ReadViewers.attachSwipe === 'function') {
+    if (exViewerBody && global.FiderViewers && typeof global.FiderViewers.attachSwipe === 'function') {
       const pagedIds = new Set(['pdf', 'pptx', 'odp', 'cbz', 'epub', 'model3d']);
-      exViewerBody.addEventListener('click2read-viewer-swipe', (ev) => {
+      exViewerBody.addEventListener('fider-viewer-swipe', (ev) => {
         const dir = ev && ev.detail && Number(ev.detail.dir);
         if (dir === 1 || dir === -1) stepViewerFile(dir);
       });
-      global.Click2ReadViewers.attachSwipe(
+      global.FiderViewers.attachSwipe(
         exViewerBody,
         () => { if (!pagedIds.has(st.viewerCurrentId)) stepViewerFile(1); },
         () => { if (!pagedIds.has(st.viewerCurrentId)) stepViewerFile(-1); },
@@ -1484,7 +1484,7 @@
 
   async function mountViewer(mod, body, archivo, context) {
     const signal = st.activeToolbarDock?.signal;
-    const handle = await global.Click2ReadViewers.openWithFeedback(mod, body, archivo, { ...context, signal });
+    const handle = await global.FiderViewers.openWithFeedback(mod, body, archivo, { ...context, signal });
     if (!body.isConnected || signal?.aborted) {
       handle?.cerrar?.();
       return false;
@@ -1518,9 +1518,9 @@
     const title = $('ex-viewer-title');
     const sub = $('ex-viewer-sub');
     const body = replaceViewerBody();
-    const mod = global.Click2ReadViewers.findForEntry(entry);
+    const mod = global.FiderViewers.findForEntry(entry);
     st.viewerCurrentId = mod.id;
-    const autoTheme = global.Click2ReadViewers.viewerSurfaceTheme ? global.Click2ReadViewers.viewerSurfaceTheme(mod.id) : 'dark';
+    const autoTheme = global.FiderViewers.viewerSurfaceTheme ? global.FiderViewers.viewerSurfaceTheme(mod.id) : 'dark';
     applyViewerSurfaceTheme(autoTheme);
     syncViewerQueue(entry, st.virtualMode === 'recent' ? st.recentFiles : st.entries);
 
@@ -1552,8 +1552,8 @@
       onRefresh: () => loadCurrentDir(false),
       onPlayAudio: (a) => startMusicFromEntry(a)
     };
-    if (global.Click2ReadViewers && typeof global.Click2ReadViewers.populateViewerGearTools === 'function') {
-      global.Click2ReadViewers.populateViewerGearTools(
+    if (global.FiderViewers && typeof global.FiderViewers.populateViewerGearTools === 'function') {
+      global.FiderViewers.populateViewerGearTools(
         $('ex-viewer-gear-menu'),
         entry,
         contexto,
@@ -1571,7 +1571,7 @@
       logActivity('Abriste “' + entry.name + '” (' + mod.nombre + ')', 'Archivos');
     } catch (err) {
       if (!body.isConnected || err.name === 'AbortError') return;
-      global.Click2ReadViewers.showOpenError(body, err, () => openFile(entry));
+      global.FiderViewers.showOpenError(body, err, () => openFile(entry));
     }
   }
 
@@ -1828,7 +1828,7 @@
         '<b>Ruta</b><span style="word-break:break-all">' + esc(abs || entry.relPath || '—') + '</span>' +
       '</div>';
     if (shell() && typeof shell().openDialog === 'function') {
-      shell().openDialog('Propiedades · ' + entry.name, body, '<button class="btn primary" type="button" data-click2read-close>Cerrar</button>', false);
+      shell().openDialog('Propiedades · ' + entry.name, body, '<button class="btn primary" type="button" data-fider-close>Cerrar</button>', false);
     } else {
       toast(`${entry.name} · ${kind} · ${abs}`);
     }
@@ -1984,8 +1984,8 @@
       const srcName = src.split('/').pop();
       const defName = isMove ? srcName : srcName.replace(/(\.[^/.]+)?$/, '-copia$1');
       const srcDir = src.includes('/') ? src.slice(0, src.lastIndexOf('/')) : st.dir;
-      const dst = (global.Click2ReadViewers && typeof global.Click2ReadViewers.pickFolderInRoot === 'function')
-        ? await global.Click2ReadViewers.pickFolderInRoot(adapter(), st.root, {
+      const dst = (global.FiderViewers && typeof global.FiderViewers.pickFolderInRoot === 'function')
+        ? await global.FiderViewers.pickFolderInRoot(adapter(), st.root, {
             startDir: srcDir,
             title: label + ' “' + srcName + '”',
             defaultFileName: defName,
@@ -2011,8 +2011,8 @@
     }
 
     // Selección múltiple (2+ archivos o carpetas)
-    const destFolder = (global.Click2ReadViewers && typeof global.Click2ReadViewers.pickFolderInRoot === 'function')
-      ? await global.Click2ReadViewers.pickFolderInRoot(adapter(), st.root, {
+    const destFolder = (global.FiderViewers && typeof global.FiderViewers.pickFolderInRoot === 'function')
+      ? await global.FiderViewers.pickFolderInRoot(adapter(), st.root, {
           startDir: st.dir,
           title: `${label} ${targets.length} elementos a carpeta`,
           defaultFileName: '',
@@ -2178,7 +2178,7 @@
     }
   }
 
-  function modes() { return global.Click2ReadExplorerModes || {}; }
+  function modes() { return global.FiderExplorerModes || {}; }
   function startMusicFromEntry(e) { if (modes().startMusicFromEntry) modes().startMusicFromEntry(e); }
   function playMusicAt(i) { if (modes().playMusicAt) modes().playMusicAt(i); }
   function renderMusicMode() { if (modes().renderMusicMode) modes().renderMusicMode(); }
@@ -2198,16 +2198,16 @@
       return;
     }
     panel.classList.remove('hidden');
-    if (st.mode === 'tools' && global.__CLICK2READ_APP__) {
+    if (st.mode === 'tools' && global.__FIDER_APP__) {
       st.mode = 'files';
       panel.classList.add('hidden');
-      global.__CLICK2READ_APP__.showScreen('tools');
+      global.__FIDER_APP__.showScreen('tools');
       return;
     }
-    if (st.mode === 'packs' && global.__CLICK2READ_APP__) {
+    if (st.mode === 'packs' && global.__FIDER_APP__) {
       st.mode = 'files';
       panel.classList.add('hidden');
-      global.__CLICK2READ_APP__.showScreen('packs');
+      global.__FIDER_APP__.showScreen('packs');
       return;
     }
     if (!st.root) {
@@ -2246,9 +2246,9 @@
     if ($('ex-btn-open')) $('ex-btn-open').onclick = () => openFolder($('ex-root-input').value);
     if ($('ex-root-input')) $('ex-root-input').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openFolder(ev.target.value); });
 
-    if ($('click2read-back-btn')) $('click2read-back-btn').onclick = () => goHistory(-1);
-    if ($('click2read-forward-btn')) $('click2read-forward-btn').onclick = () => goHistory(1);
-    if ($('click2read-up-btn')) $('click2read-up-btn').onclick = () => goUp();
+    if ($('fider-back-btn')) $('fider-back-btn').onclick = () => goHistory(-1);
+    if ($('fider-forward-btn')) $('fider-forward-btn').onclick = () => goHistory(1);
+    if ($('fider-up-btn')) $('fider-up-btn').onclick = () => goUp();
     const toggleViewerFullscreen = () => {
       const overlay = $('ex-viewer-drawer');
       if (!overlay) return;
@@ -2270,7 +2270,7 @@
       $('ex-viewer-all-types-toggle').checked = !!st.viewerAllTypes;
       $('ex-viewer-all-types-toggle').onchange = (ev) => {
         st.viewerAllTypes = !!ev.target.checked;
-        saveLS('click2read_viewer_all_types', st.viewerAllTypes ? '1' : '0');
+        saveLS('fider_viewer_all_types', st.viewerAllTypes ? '1' : '0');
         const cur = st.viewerQueue[st.viewerQueueIdx] || st.activeFile;
         if (cur) syncViewerQueue(cur, st.viewerSourceEntries);
         toast(st.viewerAllTypes ? 'Ahora las flechas recorren todos los tipos de archivo.' : 'Ahora las flechas recorren solo el mismo tipo de archivo.');
@@ -2300,7 +2300,7 @@
     if ($('ex-viewer-fullscreen')) $('ex-viewer-fullscreen').onclick = toggleViewerFullscreen;
     const pagedViewers = new Set(['pdf', 'epub', 'cbz', 'pptx', 'odp']);
     document.addEventListener('keydown', (ev) => {
-      if (document.querySelector('.click2read-picker-bd, .qe[open]')) return;
+      if (document.querySelector('.fider-picker-bd, .qe[open]')) return;
       const overlay = $('ex-viewer-drawer');
       const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
       const inEditable = tag === 'input' || tag === 'textarea' || tag === 'select' || (ev.target && ev.target.isContentEditable);
@@ -2309,16 +2309,16 @@
         if (ev.key === 'Escape') {
           if (inEditable) return;
           // Si hay un diálogo, popover o modal por encima del visor, dejar que Esc cierre solo la capa superior.
-          const topDlg = $('click2read-dialog-backdrop');
-          const topPop = $('click2read-pop');
-          const topModal = document.querySelector('.modal-backdrop.show, .click2read-picker-bd, #modal-backdrop:not(.hidden)');
+          const topDlg = $('fider-dialog-backdrop');
+          const topPop = $('fider-pop');
+          const topModal = document.querySelector('.modal-backdrop.show, .fider-picker-bd, #modal-backdrop:not(.hidden)');
           if ((topDlg && topDlg.classList.contains('show')) || (topPop && !topPop.classList.contains('hidden')) || topModal) {
             return;
           }
           ev.preventDefault();
           const gm = $('ex-viewer-gear-menu');
           if (gm && !gm.classList.contains('hidden')) { closeViewerGearMenu(); return; }
-          if (global.Click2ReadViewers.closeReaderSearch($('ex-viewer-body'))) return;
+          if (global.FiderViewers.closeReaderSearch($('ex-viewer-body'))) return;
           if (st.viewerImmersive) { setViewerImmersive(false); return; }
           hideViewerDrawer();
           return;
@@ -2337,7 +2337,7 @@
       // Navegación por teclado en el explorador (flechas ↑/↓, Enter, Backspace)
       const viewEx = $('view-explorer');
       if (!viewEx || viewEx.classList.contains('hidden') || inEditable) return;
-      if ($('click2read-dialog-backdrop') && $('click2read-dialog-backdrop').classList.contains('show')) return;
+      if ($('fider-dialog-backdrop') && $('fider-dialog-backdrop').classList.contains('show')) return;
       if (ev.key === 'Escape') {
         const cm = $('ex-context-menu');
         if (cm && !cm.classList.contains('hidden')) { ev.preventDefault(); closeContextMenu(); return; }
@@ -2433,7 +2433,7 @@
           }
           try {
             const buf = new Uint8Array(await f.arrayBuffer());
-            const b64 = global.Click2ReadViewers.bytesToBase64(buf);
+            const b64 = global.FiderViewers.bytesToBase64(buf);
             const rel = st.dir ? (st.dir + '/' + f.name) : f.name;
             await adapter().saveBinary(st.root, rel, b64, { note: 'arrastrado al explorador' });
             savedCount++;
@@ -2451,7 +2451,7 @@
     let searchDebounce = null;
     if ($('ex-btn-search')) $('ex-btn-search').onclick = () => { clearTimeout(searchDebounce); runSearch(false); };
     const syncSearchClear = () => {
-      const box = $('click2read-searchbox');
+      const box = $('fider-searchbox');
       const inp = $('ex-search-input');
       if (box && inp) box.classList.toggle('has', !!inp.value);
     };
@@ -2482,8 +2482,8 @@
     if ($('ex-search-clear')) $('ex-search-clear').onclick = clearSearchAction;
     if ($('ex-btn-clear-search')) $('ex-btn-clear-search').onclick = clearSearchAction;
 
-    if ($('click2read-view-list')) $('click2read-view-list').onclick = () => setViewMode('list');
-    if ($('click2read-view-grid')) $('click2read-view-grid').onclick = () => setViewMode('grid');
+    if ($('fider-view-list')) $('fider-view-list').onclick = () => setViewMode('list');
+    if ($('fider-view-grid')) $('fider-view-grid').onclick = () => setViewMode('grid');
     if ($('ex-btn-view-mode')) $('ex-btn-view-mode').onclick = () => setViewMode(st.viewMode === 'grid' ? 'list' : 'grid');
     syncViewSwitch();
 
@@ -2533,7 +2533,7 @@
     if ($('ex-ui-scale-select')) $('ex-ui-scale-select').onchange = (ev) => { saveLS(STORAGE_UI_SCALE, ev.target.value); applyAppearance(); };
 
     // Barra persistente de Modo Música (H9-01)
-    const audio = $('click2read-music-audio');
+    const audio = $('fider-music-audio');
     if (audio) {
       audio.onended = () => {
         if (st.musicRepeat) { audio.currentTime = 0; audio.play().catch(() => {}); return; }
@@ -2544,11 +2544,11 @@
         }
       };
     }
-    if ($('click2read-music-prev')) $('click2read-music-prev').onclick = () => playMusicAt(st.musicIdx - 1);
-    if ($('click2read-music-next')) $('click2read-music-next').onclick = () => playMusicAt(st.musicIdx + 1);
-    if ($('click2read-music-shuffle')) $('click2read-music-shuffle').onclick = (ev) => { st.musicShuffle = !st.musicShuffle; ev.target.classList.toggle('active', st.musicShuffle); };
-    if ($('click2read-music-repeat')) $('click2read-music-repeat').onclick = (ev) => { st.musicRepeat = !st.musicRepeat; ev.target.classList.toggle('active', st.musicRepeat); };
-    if ($('click2read-music-close')) $('click2read-music-close').onclick = () => { if (audio) audio.pause(); $('click2read-music-bar').classList.add('hidden'); };
+    if ($('fider-music-prev')) $('fider-music-prev').onclick = () => playMusicAt(st.musicIdx - 1);
+    if ($('fider-music-next')) $('fider-music-next').onclick = () => playMusicAt(st.musicIdx + 1);
+    if ($('fider-music-shuffle')) $('fider-music-shuffle').onclick = (ev) => { st.musicShuffle = !st.musicShuffle; ev.target.classList.toggle('active', st.musicShuffle); };
+    if ($('fider-music-repeat')) $('fider-music-repeat').onclick = (ev) => { st.musicRepeat = !st.musicRepeat; ev.target.classList.toggle('active', st.musicRepeat); };
+    if ($('fider-music-close')) $('fider-music-close').onclick = () => { if (audio) audio.pause(); $('fider-music-bar').classList.add('hidden'); };
 
     const last = loadLS(STORAGE_LAST_ROOT, '');
     if (last && $('ex-root-input')) $('ex-root-input').value = last;
@@ -2556,7 +2556,7 @@
 
   async function openStandaloneSession(sessionId) {
     init();
-    const token = global.__CLICK2READ_UI_TOKEN__ || '';
+    const token = global.__FIDER_UI_TOKEN__ || '';
     try {
       const res = await fetch('/api/standalone/list', {
         headers: { 'X-UI-Token': token },
@@ -2591,9 +2591,9 @@
       const sub = $('ex-viewer-sub');
       const body = replaceViewerBody();
       st.viewerStandaloneSession = sess;
-      const mod = sess.executable ? global.Click2ReadViewers.findForEntry({ ext: '.exe', category: 'unsupported' }) : global.Click2ReadViewers.findForEntry(entry);
+      const mod = sess.executable ? global.FiderViewers.findForEntry({ ext: '.exe', category: 'unsupported' }) : global.FiderViewers.findForEntry(entry);
       st.viewerCurrentId = mod.id;
-      const autoTheme = global.Click2ReadViewers.viewerSurfaceTheme ? global.Click2ReadViewers.viewerSurfaceTheme(mod.id) : 'dark';
+      const autoTheme = global.FiderViewers.viewerSurfaceTheme ? global.FiderViewers.viewerSurfaceTheme(mod.id) : 'dark';
       applyViewerSurfaceTheme(autoTheme);
 
       // Cargar archivos hermanos para habilitar Anterior/Siguiente y "Visualizar todos los tipos" en Abrir con Fider
@@ -2673,13 +2673,13 @@
       try { st.activeViewerHandle.cerrar(); } catch {}
       st.activeViewerHandle = null;
     }
-    const token = global.__CLICK2READ_UI_TOKEN__ || '';
+    const token = global.__FIDER_UI_TOKEN__ || '';
     const title = $('ex-viewer-title');
     const sub = $('ex-viewer-sub');
     const body = replaceViewerBody();
-    const mod = global.Click2ReadViewers.findForEntry(targetEntry);
+    const mod = global.FiderViewers.findForEntry(targetEntry);
     st.viewerCurrentId = mod.id;
-    const autoTheme = global.Click2ReadViewers.viewerSurfaceTheme ? global.Click2ReadViewers.viewerSurfaceTheme(mod.id) : 'dark';
+    const autoTheme = global.FiderViewers.viewerSurfaceTheme ? global.FiderViewers.viewerSurfaceTheme(mod.id) : 'dark';
     applyViewerSurfaceTheme(autoTheme);
     syncViewerQueue(targetEntry, st.viewerSourceEntries);
     if (title) title.textContent = targetEntry.name;
@@ -2703,7 +2703,7 @@
     if (st.activeToolbarDock) st.activeToolbarDock.sync();
   }
 
-  global.Click2ReadExplorer = {
+  global.FiderExplorer = {
     init,
     openFolder,
     openStandaloneSession,

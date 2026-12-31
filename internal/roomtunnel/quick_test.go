@@ -24,11 +24,11 @@ func TestQuickURLRegex(t *testing.T) {
 // TestFakeCloudflared es el cloudflared/ssh simulado: imprime una URL y
 // queda vivo hasta que lo maten. Se ejecuta como proceso hijo de los tests.
 func TestFakeCloudflared(t *testing.T) {
-	if os.Getenv("CLICK2READ_FAKE_CLOUDFLARED") != "1" {
+	if os.Getenv("FIDER_FAKE_CLOUDFLARED") != "1" {
 		t.Skip("helper de tests")
 	}
 	// Canal lateral para que los tests inspeccionen los argumentos del hijo.
-	if f := os.Getenv("CLICK2READ_FAKE_ARGS_FILE"); f != "" {
+	if f := os.Getenv("FIDER_FAKE_ARGS_FILE"); f != "" {
 		os.WriteFile(f, []byte(strings.Join(os.Args, "\n")), 0o644)
 	}
 	protocol := ""
@@ -37,7 +37,7 @@ func TestFakeCloudflared(t *testing.T) {
 			protocol = os.Args[i+1]
 		}
 	}
-	switch os.Getenv("CLICK2READ_FAKE_MODE") {
+	switch os.Getenv("FIDER_FAKE_MODE") {
 	case "exit-on-quic":
 		if protocol == "quic" {
 			os.Exit(1)
@@ -46,23 +46,23 @@ func TestFakeCloudflared(t *testing.T) {
 		os.Exit(1)
 	case "stuck-on-quic":
 		if protocol == "quic" {
-			fmt.Printf("Your quick Tunnel has been created! Visit it at: %s\n", os.Getenv("CLICK2READ_FAKE_BAD_URL"))
+			fmt.Printf("Your quick Tunnel has been created! Visit it at: %s\n", os.Getenv("FIDER_FAKE_BAD_URL"))
 			time.Sleep(time.Hour)
 		}
 	case "stuck-always":
-		fmt.Printf("Your quick Tunnel has been created! Visit it at: %s\n", os.Getenv("CLICK2READ_FAKE_BAD_URL"))
+		fmt.Printf("Your quick Tunnel has been created! Visit it at: %s\n", os.Getenv("FIDER_FAKE_BAD_URL"))
 		time.Sleep(time.Hour)
 	case "named":
 		time.Sleep(time.Hour) // el named no imprime URL (es fija)
 	case "ssh":
-		fmt.Println(os.Getenv("CLICK2READ_FAKE_URL"))
-		if u2 := os.Getenv("CLICK2READ_FAKE_URL2"); u2 != "" {
+		fmt.Println(os.Getenv("FIDER_FAKE_URL"))
+		if u2 := os.Getenv("FIDER_FAKE_URL2"); u2 != "" {
 			time.Sleep(300 * time.Millisecond)
 			fmt.Println(u2)
 		}
 		time.Sleep(time.Hour)
 	}
-	fmt.Printf("Your quick Tunnel has been created! Visit it at: %s\n", os.Getenv("CLICK2READ_FAKE_URL"))
+	fmt.Printf("Your quick Tunnel has been created! Visit it at: %s\n", os.Getenv("FIDER_FAKE_URL"))
 	time.Sleep(time.Hour)
 }
 
@@ -74,9 +74,9 @@ func newFakeQuick(t *testing.T, mode string) (*Quick, *httptest.Server, chan Eve
 		w.Write([]byte("ok"))
 	}))
 	t.Cleanup(srv.Close)
-	t.Setenv("CLICK2READ_FAKE_CLOUDFLARED", "1")
-	t.Setenv("CLICK2READ_FAKE_MODE", mode)
-	t.Setenv("CLICK2READ_FAKE_URL", srv.URL)
+	t.Setenv("FIDER_FAKE_CLOUDFLARED", "1")
+	t.Setenv("FIDER_FAKE_MODE", mode)
+	t.Setenv("FIDER_FAKE_URL", srv.URL)
 	return &Quick{
 		Binary:     os.Args[0],
 		PrefixArgs: []string{"-test.run=TestFakeCloudflared"},
@@ -193,7 +193,7 @@ func TestQuickStuckUnreachableAbortsAndRetriesHTTP2(t *testing.T) {
 		w.WriteHeader(530)
 	}))
 	t.Cleanup(badSrv.Close)
-	t.Setenv("CLICK2READ_FAKE_BAD_URL", badSrv.URL)
+	t.Setenv("FIDER_FAKE_BAD_URL", badSrv.URL)
 
 	q, goodSrv, events := newFakeQuick(t, "stuck-on-quic")
 	q.ReadyTimeout = 350 * time.Millisecond
@@ -219,7 +219,7 @@ func TestQuickBothStuckEmitsEventExit(t *testing.T) {
 		w.WriteHeader(530)
 	}))
 	t.Cleanup(badSrv.Close)
-	t.Setenv("CLICK2READ_FAKE_BAD_URL", badSrv.URL)
+	t.Setenv("FIDER_FAKE_BAD_URL", badSrv.URL)
 
 	q, _, events := newFakeQuick(t, "stuck-always")
 	q.ReadyTimeout = 350 * time.Millisecond

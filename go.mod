@@ -1,3 +1,3 @@
-module click2read
+module fider
 
 go 1.27

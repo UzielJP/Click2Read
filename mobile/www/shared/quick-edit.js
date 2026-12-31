@@ -40,7 +40,7 @@
 
   async function open(file, ctx) {
     if (active || ctx.standalone || !file.editable || !file.version) return;
-    const V = global.Click2ReadViewers;
+    const V = global.FiderViewers;
     const el = V.el;
     const format = profile(file.name);
     const prose = format.kind === 'prose';
@@ -356,6 +356,6 @@
 
   const api = { open, back() { if (!active) return false; active(); return true; } };
   if (typeof module === 'object' && module.exports) module.exports = { decode, indent, profile };
-  else global.Click2ReadQuickEdit = api;
+  else global.FiderQuickEdit = api;
 })(globalThis);
 

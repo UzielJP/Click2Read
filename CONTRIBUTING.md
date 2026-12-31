@@ -1,6 +1,6 @@
-# Contribuir a click2read
+# Contribuir a fider
 
-¡Gracias por tu interés en mejorar `click2read`!
+¡Gracias por tu interés en mejorar `fider`!
 
 ## Reglas del proyecto
 

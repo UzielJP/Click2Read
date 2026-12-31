@@ -14,8 +14,8 @@ import (
 const migrationMarker = ".migrated-legacy-read-state"
 
 // MigrateLegacyReadDir copia de forma selectiva, atómica e idempotente únicamente
-// los datos pertenecientes a Click2Read (explorer-meta/ y packs de lectura distintos
-// de web-studio*) desde un directorio heredado (click2read, click2read o click2read).
+// los datos pertenecientes a Fider (explorer-meta/ y packs de lectura distintos
+// de web-studio*) desde un directorio heredado.
 // Nunca modifica ni borra el directorio origen y jamás copia sitios, releases,
 // perfiles VPS ni credenciales de publicación cloud.
 func MigrateLegacyReadDir(legacyDir, targetDir string) (bool, error) {
@@ -105,7 +105,7 @@ func MigrateLegacyReadDir(legacyDir, targetDir string) (bool, error) {
 		}
 	}
 
-	markerBody := fmt.Sprintf("migratedAt=%s\nsource=%s\nscope=click2read\n", time.Now().UTC().Format(time.RFC3339), absLegacy)
+	markerBody := fmt.Sprintf("migratedAt=%s\nsource=%s\nscope=fider\n", time.Now().UTC().Format(time.RFC3339), absLegacy)
 	_ = os.WriteFile(filepath.Join(absTarget, migrationMarker), []byte(markerBody), 0o600)
 	return true, nil
 }

@@ -1,7 +1,7 @@
 //go:build ignore
 
 // build-packages.go compila y empaqueta los ejecutables de escritorio + instaladores
-// visuales sin CMD de Click2Read (Windows, Linux y macOS) en dist/, preservando
+// visuales sin CMD de Fider (Windows, Linux y macOS) en dist/, preservando
 // permisos POSIX en .tar.gz y generando dist/checksums.txt (SHA-256).
 //
 // Uso: go run scripts/build-packages.go [-version 1.0.0]
@@ -35,15 +35,15 @@ func main() {
 	must(err)
 
 	// 1. Generar íconos Frutiger Aero + recursos Win32 (.syso).
-	fmt.Println("==> Generando íconos y recursos Win32 (.syso) para Click2Read...")
+	fmt.Println("==> Generando íconos y recursos Win32 (.syso) para Fider...")
 	runGoRun(rootDir, "scripts/gen-win-resources.go",
 		"-app-assets", "ui/app/frontend",
-		"-setup-dir", "ui/cmd/click2read-setup",
-		"-uninstall-dir", "ui/cmd/click2read-uninstall",
-		"-ui-dir", "ui/cmd/click2read-ui",
+		"-setup-dir", "ui/cmd/fider-setup",
+		"-uninstall-dir", "ui/cmd/fider-uninstall",
+		"-ui-dir", "ui/cmd/fider-ui",
 	)
 
-	setupPayloadPath := filepath.Join(rootDir, "ui", "cmd", "click2read-setup", "payload.tar.gz")
+	setupPayloadPath := filepath.Join(rootDir, "ui", "cmd", "fider-setup", "payload.tar.gz")
 	emptyPlaceholder := makeEmptyTarGz()
 	defer func() {
 		_ = writeFileRetry(setupPayloadPath, emptyPlaceholder, 0o644)
@@ -64,34 +64,34 @@ func main() {
 	// 2. Windows (amd64): instalador visual en 1 archivo .exe + carpeta portable + .zip
 	fmt.Println("==> Construyendo instalador visual y paquete Windows (amd64)...")
 	winDir := filepath.Join(distDir, "windows-amd64")
-	winSetupStandalone := filepath.Join(distDir, "Click2Read-setup-windows-amd64.exe")
+	winSetupStandalone := filepath.Join(distDir, "Fider-setup-windows-amd64.exe")
 	buildWindows(rootDir, winDir, winSetupStandalone, setupPayloadPath, version)
-	winZip := filepath.Join(distDir, "Click2Read-app_windows_amd64.zip")
+	winZip := filepath.Join(distDir, "Fider-app_windows_amd64.zip")
 	must(createZip(winDir, winZip))
 
 	// 3. Linux (amd64): instalador visual en 1 archivo + paquete .tar.gz
 	fmt.Println("==> Construyendo instalador visual y paquete Linux (amd64)...")
 	linuxDir := filepath.Join(distDir, "linux-amd64")
-	linuxSetupStandalone := filepath.Join(distDir, "Click2Read-setup-linux-amd64")
+	linuxSetupStandalone := filepath.Join(distDir, "Fider-setup-linux-amd64")
 	buildLinux(rootDir, linuxDir, linuxSetupStandalone, setupPayloadPath, version)
-	linuxTar := filepath.Join(distDir, "Click2Read-app_linux_amd64.tar.gz")
+	linuxTar := filepath.Join(distDir, "Fider-app_linux_amd64.tar.gz")
 	must(createTarGz(linuxDir, linuxTar, map[string]bool{
-		"click2read":           true,
-		"click2read-ui":        true,
-		"click2read-uninstall": true,
-		"click2read-setup":     true,
+		"fider":           true,
+		"fider-ui":        true,
+		"fider-uninstall": true,
+		"fider-setup":     true,
 	}))
 
-	// 4. macOS (arm64): Instalar Click2Read.app + Click2Read.app + .tar.gz
+	// 4. macOS (arm64): Instalar Fider.app + Fider.app + .tar.gz
 	fmt.Println("==> Construyendo instalador visual y paquete macOS (arm64)...")
 	macDir := filepath.Join(distDir, "macos-arm64")
 	buildMacOS(rootDir, macDir, setupPayloadPath, version)
-	macTar := filepath.Join(distDir, "Click2Read-app_macos_arm64.tar.gz")
+	macTar := filepath.Join(distDir, "Fider-app_macos_arm64.tar.gz")
 	must(createTarGz(macDir, macTar, map[string]bool{
-		"Click2Read.app/Contents/MacOS/click2read":                true,
-		"Click2Read.app/Contents/MacOS/click2read-ui":             true,
-		"Click2Read.app/Contents/MacOS/click2read-uninstall":      true,
-		"Instalar Click2Read.app/Contents/MacOS/click2read-setup": true,
+		"Fider.app/Contents/MacOS/fider":                true,
+		"Fider.app/Contents/MacOS/fider-ui":             true,
+		"Fider.app/Contents/MacOS/fider-uninstall":      true,
+		"Instalar Fider.app/Contents/MacOS/fider-setup": true,
 	}))
 
 	// Restaurar placeholder liviano antes de cerrar.
@@ -104,13 +104,13 @@ func main() {
 		winZip,
 		linuxTar,
 		macTar,
-		filepath.Join(winDir, "click2read.exe"),
-		filepath.Join(winDir, "click2read-ui.exe"),
-		filepath.Join(winDir, "click2read-uninstall.exe"),
-		filepath.Join(linuxDir, "click2read"),
-		filepath.Join(linuxDir, "click2read-ui"),
-		filepath.Join(macDir, "Click2Read.app", "Contents", "MacOS", "click2read"),
-		filepath.Join(macDir, "Click2Read.app", "Contents", "MacOS", "click2read-ui"),
+		filepath.Join(winDir, "fider.exe"),
+		filepath.Join(winDir, "fider-ui.exe"),
+		filepath.Join(winDir, "fider-uninstall.exe"),
+		filepath.Join(linuxDir, "fider"),
+		filepath.Join(linuxDir, "fider-ui"),
+		filepath.Join(macDir, "Fider.app", "Contents", "MacOS", "fider"),
+		filepath.Join(macDir, "Fider.app", "Contents", "MacOS", "fider-ui"),
 	}
 	if entries, err := os.ReadDir(distDir); err == nil {
 		for _, ent := range entries {
@@ -307,133 +307,133 @@ func makeEmptyTarGz() []byte {
 
 func buildWindows(rootDir, outDir, standaloneSetup, setupPayloadPath, version string) {
 	must(os.MkdirAll(outDir, 0o755))
-	engineLD := fmt.Sprintf("-s -w -X click2read/internal/cli.Version=%s -X click2read/internal/daemon.Version=%s", version, version)
-	uiLD := fmt.Sprintf("-s -w -H=windowsgui -X click2read-ui/app.Version=%s", version)
+	engineLD := fmt.Sprintf("-s -w -X fider/internal/cli.Version=%s -X fider/internal/daemon.Version=%s", version, version)
+	uiLD := fmt.Sprintf("-s -w -H=windowsgui -X fider-ui/app.Version=%s", version)
 	setupLD := fmt.Sprintf("-s -w -H=windowsgui -X main.Version=%s", version)
 
-	engineOut := filepath.Join(outDir, "click2read.exe")
-	uiOut := filepath.Join(outDir, "click2read-ui.exe")
-	uninstOut := filepath.Join(outDir, "click2read-uninstall.exe")
+	engineOut := filepath.Join(outDir, "fider.exe")
+	uiOut := filepath.Join(outDir, "fider-ui.exe")
+	uninstOut := filepath.Join(outDir, "fider-uninstall.exe")
 	icoSrc := filepath.Join(rootDir, "ui", "app", "frontend", "icon.ico")
-	uninstIcoSrc := filepath.Join(rootDir, "ui", "cmd", "click2read-uninstall", "icon.ico")
+	uninstIcoSrc := filepath.Join(rootDir, "ui", "cmd", "fider-uninstall", "icon.ico")
 	pngSrc := filepath.Join(rootDir, "ui", "app", "frontend", "icon-256.png")
 
-	goBuild(rootDir, "windows", "amd64", engineOut, engineLD, "./cmd/click2read")
-	goBuild(filepath.Join(rootDir, "ui"), "windows", "amd64", uiOut, uiLD, "./cmd/click2read-ui")
-	goBuild(filepath.Join(rootDir, "ui"), "windows", "amd64", uninstOut, setupLD, "./cmd/click2read-uninstall")
+	goBuild(rootDir, "windows", "amd64", engineOut, engineLD, "./cmd/fider")
+	goBuild(filepath.Join(rootDir, "ui"), "windows", "amd64", uiOut, uiLD, "./cmd/fider-ui")
+	goBuild(filepath.Join(rootDir, "ui"), "windows", "amd64", uninstOut, setupLD, "./cmd/fider-uninstall")
 	copyFile(icoSrc, filepath.Join(outDir, "icon.ico"), 0o644)
 	copyFile(uninstIcoSrc, filepath.Join(outDir, "uninstall-icon.ico"), 0o644)
 	copyLegalDocs(rootDir, outDir)
 	bundledPacks := copyBundledPacks(rootDir, filepath.Join(outDir, "packs"))
 
 	payloadFiles := map[string]string{
-		"click2read.exe":           engineOut,
-		"click2read-ui.exe":        uiOut,
-		"click2read-uninstall.exe": uninstOut,
-		"icon.ico":                 icoSrc,
-		"uninstall-icon.ico":       uninstIcoSrc,
-		"icon-256.png":             pngSrc,
+		"fider.exe":           engineOut,
+		"fider-ui.exe":        uiOut,
+		"fider-uninstall.exe": uninstOut,
+		"icon.ico":            icoSrc,
+		"uninstall-icon.ico":  uninstIcoSrc,
+		"icon-256.png":        pngSrc,
 	}
 	for k, v := range bundledPacks {
 		payloadFiles[k] = v
 	}
 	writePayloadTarGzFile(setupPayloadPath, payloadFiles, map[string]bool{
-		"click2read.exe":           true,
-		"click2read-ui.exe":        true,
-		"click2read-uninstall.exe": true,
+		"fider.exe":           true,
+		"fider-ui.exe":        true,
+		"fider-uninstall.exe": true,
 	})
-	goBuild(filepath.Join(rootDir, "ui"), "windows", "amd64", standaloneSetup, setupLD, "./cmd/click2read-setup")
-	copyFile(standaloneSetup, filepath.Join(outDir, "Instalar-Click2Read.exe"), 0o755)
+	goBuild(filepath.Join(rootDir, "ui"), "windows", "amd64", standaloneSetup, setupLD, "./cmd/fider-setup")
+	copyFile(standaloneSetup, filepath.Join(outDir, "Instalar-Fider.exe"), 0o755)
 	must(os.WriteFile(filepath.Join(outDir, "LEEME.txt"), []byte(winReadme), 0o644))
 }
 
 func buildLinux(rootDir, outDir, standaloneSetup, setupPayloadPath, version string) {
 	must(os.MkdirAll(outDir, 0o755))
-	engineLD := fmt.Sprintf("-s -w -X click2read/internal/cli.Version=%s -X click2read/internal/daemon.Version=%s", version, version)
-	uiLD := fmt.Sprintf("-s -w -X click2read-ui/app.Version=%s", version)
+	engineLD := fmt.Sprintf("-s -w -X fider/internal/cli.Version=%s -X fider/internal/daemon.Version=%s", version, version)
+	uiLD := fmt.Sprintf("-s -w -X fider-ui/app.Version=%s", version)
 	setupLD := fmt.Sprintf("-s -w -X main.Version=%s", version)
 
-	engineOut := filepath.Join(outDir, "click2read")
-	uiOut := filepath.Join(outDir, "click2read-ui")
-	uninstOut := filepath.Join(outDir, "click2read-uninstall")
+	engineOut := filepath.Join(outDir, "fider")
+	uiOut := filepath.Join(outDir, "fider-ui")
+	uninstOut := filepath.Join(outDir, "fider-uninstall")
 	pngSrc := filepath.Join(rootDir, "ui", "app", "frontend", "icon-256.png")
 
-	goBuild(rootDir, "linux", "amd64", engineOut, engineLD, "./cmd/click2read")
-	goBuild(filepath.Join(rootDir, "ui"), "linux", "amd64", uiOut, uiLD, "./cmd/click2read-ui")
-	goBuild(filepath.Join(rootDir, "ui"), "linux", "amd64", uninstOut, setupLD, "./cmd/click2read-uninstall")
+	goBuild(rootDir, "linux", "amd64", engineOut, engineLD, "./cmd/fider")
+	goBuild(filepath.Join(rootDir, "ui"), "linux", "amd64", uiOut, uiLD, "./cmd/fider-ui")
+	goBuild(filepath.Join(rootDir, "ui"), "linux", "amd64", uninstOut, setupLD, "./cmd/fider-uninstall")
 	copyFile(pngSrc, filepath.Join(outDir, "icon-256.png"), 0o644)
 	copyLegalDocs(rootDir, outDir)
 	bundledPacks := copyBundledPacks(rootDir, filepath.Join(outDir, "packs"))
 
 	payloadFiles := map[string]string{
-		"click2read":           engineOut,
-		"click2read-ui":        uiOut,
-		"click2read-uninstall": uninstOut,
-		"icon-256.png":         pngSrc,
+		"fider":           engineOut,
+		"fider-ui":        uiOut,
+		"fider-uninstall": uninstOut,
+		"icon-256.png":    pngSrc,
 	}
 	for k, v := range bundledPacks {
 		payloadFiles[k] = v
 	}
 	writePayloadTarGzFile(setupPayloadPath, payloadFiles, map[string]bool{
-		"click2read":           true,
-		"click2read-ui":        true,
-		"click2read-uninstall": true,
+		"fider":           true,
+		"fider-ui":        true,
+		"fider-uninstall": true,
 	})
-	goBuild(filepath.Join(rootDir, "ui"), "linux", "amd64", standaloneSetup, setupLD, "./cmd/click2read-setup")
-	copyFile(standaloneSetup, filepath.Join(outDir, "click2read-setup"), 0o755)
+	goBuild(filepath.Join(rootDir, "ui"), "linux", "amd64", standaloneSetup, setupLD, "./cmd/fider-setup")
+	copyFile(standaloneSetup, filepath.Join(outDir, "fider-setup"), 0o755)
 	must(os.WriteFile(filepath.Join(outDir, "LEEME.txt"), []byte(linuxReadme), 0o644))
 }
 
 func buildMacOS(rootDir, outDir, setupPayloadPath, version string) {
-	appContents := filepath.Join(outDir, "Click2Read.app", "Contents")
+	appContents := filepath.Join(outDir, "Fider.app", "Contents")
 	macOSBinDir := filepath.Join(appContents, "MacOS")
 	resDir := filepath.Join(appContents, "Resources")
 	must(os.MkdirAll(macOSBinDir, 0o755))
 	must(os.MkdirAll(resDir, 0o755))
 
-	engineLD := fmt.Sprintf("-s -w -X click2read/internal/cli.Version=%s -X click2read/internal/daemon.Version=%s", version, version)
-	uiLD := fmt.Sprintf("-s -w -X click2read-ui/app.Version=%s", version)
+	engineLD := fmt.Sprintf("-s -w -X fider/internal/cli.Version=%s -X fider/internal/daemon.Version=%s", version, version)
+	uiLD := fmt.Sprintf("-s -w -X fider-ui/app.Version=%s", version)
 	setupLD := fmt.Sprintf("-s -w -X main.Version=%s", version)
 
-	engineOut := filepath.Join(macOSBinDir, "click2read")
-	uiOut := filepath.Join(macOSBinDir, "click2read-ui")
-	uninstOut := filepath.Join(macOSBinDir, "click2read-uninstall")
+	engineOut := filepath.Join(macOSBinDir, "fider")
+	uiOut := filepath.Join(macOSBinDir, "fider-ui")
+	uninstOut := filepath.Join(macOSBinDir, "fider-uninstall")
 	pngSrc := filepath.Join(rootDir, "ui", "app", "frontend", "icon-256.png")
 
-	goBuild(rootDir, "darwin", "arm64", engineOut, engineLD, "./cmd/click2read")
-	goBuild(filepath.Join(rootDir, "ui"), "darwin", "arm64", uiOut, uiLD, "./cmd/click2read-ui")
-	goBuild(filepath.Join(rootDir, "ui"), "darwin", "arm64", uninstOut, setupLD, "./cmd/click2read-uninstall")
+	goBuild(rootDir, "darwin", "arm64", engineOut, engineLD, "./cmd/fider")
+	goBuild(filepath.Join(rootDir, "ui"), "darwin", "arm64", uiOut, uiLD, "./cmd/fider-ui")
+	goBuild(filepath.Join(rootDir, "ui"), "darwin", "arm64", uninstOut, setupLD, "./cmd/fider-uninstall")
 	copyFile(pngSrc, filepath.Join(resDir, "icon-256.png"), 0o644)
-	icnsSrc := filepath.Join(rootDir, "assets", "click2read", "macos", "Click2Read.icns")
+	icnsSrc := filepath.Join(rootDir, "assets", "fider", "macos", "Fider.icns")
 	if _, err := os.Stat(icnsSrc); err == nil {
-		copyFile(icnsSrc, filepath.Join(resDir, "Click2Read.icns"), 0o644)
+		copyFile(icnsSrc, filepath.Join(resDir, "Fider.icns"), 0o644)
 	}
 	must(os.WriteFile(filepath.Join(appContents, "Info.plist"), []byte(fmt.Sprintf(macInfoPlist, version, version)), 0o644))
 
-	setupContents := filepath.Join(outDir, "Instalar Click2Read.app", "Contents")
+	setupContents := filepath.Join(outDir, "Instalar Fider.app", "Contents")
 	setupMacOS := filepath.Join(setupContents, "MacOS")
 	setupRes := filepath.Join(setupContents, "Resources")
 	must(os.MkdirAll(setupMacOS, 0o755))
 	must(os.MkdirAll(setupRes, 0o755))
 	if _, err := os.Stat(icnsSrc); err == nil {
-		copyFile(icnsSrc, filepath.Join(setupRes, "Click2Read.icns"), 0o644)
+		copyFile(icnsSrc, filepath.Join(setupRes, "Fider.icns"), 0o644)
 	}
 	bundledPacks := copyBundledPacks(rootDir, filepath.Join(macOSBinDir, "packs"))
 	payloadFiles := map[string]string{
-		"click2read":           engineOut,
-		"click2read-ui":        uiOut,
-		"click2read-uninstall": uninstOut,
-		"icon-256.png":         pngSrc,
+		"fider":           engineOut,
+		"fider-ui":        uiOut,
+		"fider-uninstall": uninstOut,
+		"icon-256.png":    pngSrc,
 	}
 	for k, v := range bundledPacks {
 		payloadFiles[k] = v
 	}
 	writePayloadTarGzFile(setupPayloadPath, payloadFiles, map[string]bool{
-		"click2read":           true,
-		"click2read-ui":        true,
-		"click2read-uninstall": true,
+		"fider":           true,
+		"fider-ui":        true,
+		"fider-uninstall": true,
 	})
-	goBuild(filepath.Join(rootDir, "ui"), "darwin", "arm64", filepath.Join(setupMacOS, "click2read-setup"), setupLD, "./cmd/click2read-setup")
+	goBuild(filepath.Join(rootDir, "ui"), "darwin", "arm64", filepath.Join(setupMacOS, "fider-setup"), setupLD, "./cmd/fider-setup")
 	must(os.WriteFile(filepath.Join(setupContents, "Info.plist"), []byte(fmt.Sprintf(macSetupInfoPlist, version, version)), 0o644))
 
 	copyLegalDocs(rootDir, outDir)
@@ -561,16 +561,16 @@ func must(err error) {
 	}
 }
 
-const winReadme = `Click2Read para Windows (64 bits)
+const winReadme = `Fider para Windows (64 bits)
 =================================
 
 OPCION 1 — Instalador visual (recomendado, sin ventana de comandos):
-  Hacé doble clic en "Instalar-Click2Read.exe" (o en "Click2Read-setup-windows-amd64.exe").
+  Hacé doble clic en "Instalar-Fider.exe" (o en "Fider-setup-windows-amd64.exe").
   Te guía paso a paso, crea los accesos directos con ícono y registra el
   desinstalador visual en Configuración -> Aplicaciones instaladas.
 
 OPCION 2 — Uso portable (sin instalar):
-  Hacé doble clic en "click2read-ui.exe".
+  Hacé doble clic en "fider-ui.exe".
   Se abrirá como aplicación de escritorio con ventana propia.
 
 Nota de SmartScreen:
@@ -578,15 +578,15 @@ Nota de SmartScreen:
   y hacé clic en "Más información" -> "Ejecutar de todas formas".
 `
 
-const linuxReadme = `Click2Read para Linux (x86_64)
+const linuxReadme = `Fider para Linux (x86_64)
 ==============================
 
 OPCION 1 — Instalador visual:
-  Ejecutá ./click2read-setup (o hacé doble clic).
-  Instala en ~/.local/share/click2read y agrega Click2Read al menú de aplicaciones.
+  Ejecutá ./fider-setup (o hacé doble clic).
+  Instala en ~/.local/share/fider y agrega Fider al menú de aplicaciones.
 
 OPCION 2 — Uso portable:
-  Ejecutá ./click2read-ui para abrir la ventana de escritorio.
+  Ejecutá ./fider-ui para abrir la ventana de escritorio.
 `
 
 const macInfoPlist = `<?xml version="1.0" encoding="UTF-8"?>
@@ -594,12 +594,12 @@ const macInfoPlist = `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>es</string>
-  <key>CFBundleDisplayName</key><string>Click2Read</string>
-  <key>CFBundleExecutable</key><string>click2read-ui</string>
-  <key>CFBundleIconFile</key><string>Click2Read.icns</string>
-  <key>CFBundleIdentifier</key><string>dev.click2read.app</string>
+  <key>CFBundleDisplayName</key><string>Fider</string>
+  <key>CFBundleExecutable</key><string>fider-ui</string>
+  <key>CFBundleIconFile</key><string>Fider.icns</string>
+  <key>CFBundleIdentifier</key><string>dev.fider.app</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>Click2Read</string>
+  <key>CFBundleName</key><string>Fider</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>%s</string>
   <key>CFBundleVersion</key><string>%s</string>
@@ -614,12 +614,12 @@ const macSetupInfoPlist = `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>es</string>
-  <key>CFBundleDisplayName</key><string>Instalar Click2Read</string>
-  <key>CFBundleExecutable</key><string>click2read-setup</string>
-  <key>CFBundleIconFile</key><string>Click2Read.icns</string>
-  <key>CFBundleIdentifier</key><string>dev.click2read.setup</string>
+  <key>CFBundleDisplayName</key><string>Instalar Fider</string>
+  <key>CFBundleExecutable</key><string>fider-setup</string>
+  <key>CFBundleIconFile</key><string>Fider.icns</string>
+  <key>CFBundleIdentifier</key><string>dev.fider.setup</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>Instalar Click2Read</string>
+  <key>CFBundleName</key><string>Instalar Fider</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>%s</string>
   <key>CFBundleVersion</key><string>%s</string>
@@ -629,12 +629,12 @@ const macSetupInfoPlist = `<?xml version="1.0" encoding="UTF-8"?>
 </plist>
 `
 
-const macReadme = `Click2Read para macOS (Apple Silicon arm64)
+const macReadme = `Fider para macOS (Apple Silicon arm64)
 ===========================================
 
 OPCION 1 — Instalador visual:
-  Abrí "Instalar Click2Read.app" (la primera vez: clic derecho -> Abrir).
+  Abrí "Instalar Fider.app" (la primera vez: clic derecho -> Abrir).
 
 OPCION 2 — Uso inmediato:
-  Arrastrá "Click2Read.app" a tu carpeta Aplicaciones y abrila.
+  Arrastrá "Fider.app" a tu carpeta Aplicaciones y abrila.
 `

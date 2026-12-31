@@ -5,14 +5,14 @@
 (function (global) {
   'use strict';
 
-  const kit = global.Click2ReadKit || (global.Click2Read && global.Click2Read.kit);
+  const kit = global.FiderKit || (global.Fider && global.Fider.kit);
   const $ = kit ? kit.$ : (id) => document.getElementById(id);
 
   let currentScreen = 'explorer';
   let toastTimer = null;
 
   function uiToken() {
-    return global.__CLICK2READ_UI_TOKEN__ || '';
+    return global.__FIDER_UI_TOKEN__ || '';
   }
 
   function showToast(msg) {
@@ -35,8 +35,8 @@
     document.querySelectorAll('.nav-item[data-nav]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-nav') === target);
     });
-    if (global.Click2ReadShell && typeof global.Click2ReadShell.onScreenChanged === 'function') {
-      global.Click2ReadShell.onScreenChanged(target);
+    if (global.FiderShell && typeof global.FiderShell.onScreenChanged === 'function') {
+      global.FiderShell.onScreenChanged(target);
     }
   }
 
@@ -76,8 +76,8 @@
         const nav = btn.getAttribute('data-nav');
         if (nav === 'recent' || nav === 'share') {
           showScreen('explorer');
-          if (global.Click2ReadExplorer && nav === 'share' && typeof global.Click2ReadExplorer.openShareModal === 'function') {
-            global.Click2ReadExplorer.openShareModal();
+          if (global.FiderExplorer && nav === 'share' && typeof global.FiderExplorer.openShareModal === 'function') {
+            global.FiderExplorer.openShareModal();
           }
           return;
         }
@@ -111,11 +111,11 @@
       });
     }
 
-    const closeBtn = $('click2read-win-close');
+    const closeBtn = $('fider-win-close');
     if (closeBtn) {
       closeBtn.addEventListener('click', () => {
-        if (global.Click2ReadShell && typeof global.Click2ReadShell.handleExitRequest === 'function') {
-          global.Click2ReadShell.handleExitRequest();
+        if (global.FiderShell && typeof global.FiderShell.handleExitRequest === 'function') {
+          global.FiderShell.handleExitRequest();
         }
       });
     }
@@ -126,8 +126,8 @@
     try {
       const es = new EventSource('/window-stream?t=' + encodeURIComponent(uiToken()));
       es.addEventListener('standalone-open', (ev) => {
-        if (global.Click2ReadExplorer && typeof global.Click2ReadExplorer.openStandaloneSession === 'function') {
-          global.Click2ReadExplorer.openStandaloneSession(String(ev.data || '').trim());
+        if (global.FiderExplorer && typeof global.FiderExplorer.openStandaloneSession === 'function') {
+          global.FiderExplorer.openStandaloneSession(String(ev.data || '').trim());
         }
       });
     } catch (_) {}
@@ -142,13 +142,13 @@
       showToast('Iniciando motor Fider: ' + err.message);
     }
     refreshDaemonStatus();
-    if (global.Click2ReadExplorer && typeof global.Click2ReadExplorer.init === 'function') {
-      global.Click2ReadExplorer.init();
+    if (global.FiderExplorer && typeof global.FiderExplorer.init === 'function') {
+      global.FiderExplorer.init();
     }
     showScreen('explorer');
   }
 
-  global.__CLICK2READ_APP__ = {
+  global.__FIDER_APP__ = {
     showScreen,
     showToast,
     getCurrentScreen: () => currentScreen,

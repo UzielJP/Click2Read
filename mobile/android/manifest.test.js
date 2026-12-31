@@ -73,8 +73,8 @@ test('Paso 7: mobile-adapter.js (SAF) fue eliminado y mobile/www/index.html usa 
   assert.ok(!combined.includes('data-mtab="guest"') && !combined.includes('data-mtab="tools"'), 'index.html móvil no debe tener Salas ni Herramientas en la barra inferior');
   assert.ok(combined.includes('m-viewer-gear-menu') && combined.includes('populateViewerGearTools'), 'móvil debe incluir herramientas en la tuerquita del visor');
   assert.ok(html.includes('id="m-explore-device"'), 'el acceso global debe ofrecerse por separado');
-  assert.ok(combined.includes('__CLICK2READ_OPEN_STANDALONE__'), 'mobile-app.js debe manejar content:// suelto');
-  assert.ok(combined.includes('__CLICK2READ_ON_BACK__'), 'mobile-app.js debe manejar botón atrás');
+  assert.ok(combined.includes('__FIDER_OPEN_STANDALONE__'), 'mobile-app.js debe manejar content:// suelto');
+  assert.ok(combined.includes('__FIDER_ON_BACK__'), 'mobile-app.js debe manejar botón atrás');
 });
 
 test('Paso 7: mobile/android-app AndroidManifest.xml, build.gradle.kts y network_security_config.xml cumplen seguridad y 21 visores', () => {
@@ -92,7 +92,7 @@ test('Paso 7: mobile/android-app AndroidManifest.xml, build.gradle.kts y network
   assert.ok(!gradleKts.includes('kotlinOptions'), 'no usar kotlinOptions obsoleto; usar compilerOptions');
 
   assert.match(xml, /android:theme="@style\/Theme\.AppCompat\./);
-  assert.match(xml, /android:name="\.Click2ReadEngineService"[\s\S]*?android:exported="false"/);
+  assert.match(xml, /android:name="\.FiderEngineService"[\s\S]*?android:exported="false"/);
   assert.doesNotMatch(xml, /FOREGROUND_SERVICE|foregroundServiceType/);
   assert.match(xml, /android:networkSecurityConfig="@xml\/network_security_config"/);
   assert.match(xml, /android:configChanges="[^"]*orientation[^"]*screenSize/);
@@ -117,7 +117,7 @@ test('Paso 7: mobile/android-app AndroidManifest.xml, build.gradle.kts y network
 
 test('Android abre archivos elegidos con OpenDocument y devuelve el control al cancelar', () => {
   const activity = fs.readFileSync(path.join(__dirname,
-    '../android-app/app/src/main/java/app/click2read/android/MainActivity.kt'), 'utf8');
+    '../android-app/app/src/main/java/app/fider/android/MainActivity.kt'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '../www/index.html'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '../www/mobile-app.js'), 'utf8');
   assert.match(activity, /ActivityResultContracts\.OpenDocument\(\)\) \{ uri ->\s*if \(uri == null\) return@registerForActivityResult/);
@@ -128,7 +128,7 @@ test('Android abre archivos elegidos con OpenDocument y devuelve el control al c
 });
 
 test('Regresión Kotlin: comentarios de bloque anidados (/* ... */) y llaves balanceadas en mobile/android-app', () => {
-  const ktDir = path.join(__dirname, '../android-app/app/src/main/java/app/click2read/android');
+  const ktDir = path.join(__dirname, '../android-app/app/src/main/java/app/fider/android');
   const files = fs.readdirSync(ktDir).filter((f) => f.endsWith('.kt'));
   assert.ok(files.length >= 5, 'se esperaban los archivos Kotlin en ' + ktDir);
 
@@ -174,50 +174,50 @@ test('Regresión Kotlin: comentarios de bloque anidados (/* ... */) y llaves bal
   }
 });
 
-test('Click2Read Brand Kit: íconos multiplataforma (Windows/Linux/macOS/Android) y estética Aero 2007 presentes', () => {
+test('Fider Brand Kit: íconos multiplataforma (Windows/Linux/macOS/Android) y estética Aero 2007 presentes', () => {
   const root = path.join(__dirname, '../..');
   const requiredFiles = [
-    'assets/click2read/windows/click2read.ico',
-    'assets/click2read/windows/click2read-setup.ico',
-    'assets/click2read/windows/click2read-uninstall.ico',
-    'assets/click2read/windows/click2read-shortcut.ico',
-    'assets/click2read/macos/Click2Read.icns',
-    'assets/click2read/linux/click2read.desktop',
+    'assets/fider/windows/fider.ico',
+    'assets/fider/windows/fider-setup.ico',
+    'assets/fider/windows/fider-uninstall.ico',
+    'assets/fider/windows/fider-shortcut.ico',
+    'assets/fider/macos/Fider.icns',
+    'assets/fider/linux/fider.desktop',
     'mobile/android-app/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
     'mobile/android-app/app/src/main/res/mipmap-nodpi/ic_launcher_foreground.png',
     'mobile/android-app/app/src/main/res/mipmap-nodpi/ic_launcher_background.png',
     'mobile/android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
-    'ui/app/frontend/click2read.css',
-    'ui/app/frontend/click2read-shell.js',
+    'ui/app/frontend/fider.css',
+    'ui/app/frontend/fider-shell.js',
     'mobile/www/icon-256.png'
   ];
   for (const rel of requiredFiles) {
-    assert.ok(fs.existsSync(path.join(root, rel)), 'falta recurso Click2Read: ' + rel);
+    assert.ok(fs.existsSync(path.join(root, rel)), 'falta recurso Fider: ' + rel);
   }
   const mHtml = fs.readFileSync(path.join(root, 'mobile/www/index.html'), 'utf8');
   assert.ok(mHtml.includes('Fider') && !mHtml.includes('AERO 2007'), 'mobile/www/index.html debe mostrar Fider sin banner AERO 2007');
   assert.ok(!mHtml.includes('data-mtab="guest"') && !mHtml.includes('data-mtab="tools"'), 'barra inferior móvil no debe incluir Salas ni Herramientas');
   const dHtml = fs.readFileSync(path.join(root, 'ui/app/frontend/index.html'), 'utf8');
-  assert.ok(dHtml.includes('Fider') && dHtml.includes('click2read.css') && dHtml.includes('click2read-shell.js') && !dHtml.includes('AERO 2007'), 'ui/app/frontend/index.html debe mostrar Fider sin banner AERO 2007');
+  assert.ok(dHtml.includes('Fider') && dHtml.includes('fider.css') && dHtml.includes('fider-shell.js') && !dHtml.includes('AERO 2007'), 'ui/app/frontend/index.html debe mostrar Fider sin banner AERO 2007');
 });
 
-test('Factory-Bundled Packs Android: build.gradle.kts, Click2ReadEngineService y LoopbackWebViewClient cableados', () => {
+test('Factory-Bundled Packs Android: build.gradle.kts, FiderEngineService y LoopbackWebViewClient cableados', () => {
   const gradleKts = fs.readFileSync(path.join(__dirname, '../android-app/app/build.gradle.kts'), 'utf8');
   assert.match(gradleKts, /syncBundledPacksAssets/);
   assert.ok(gradleKts.includes('../../packs'), 'build.gradle.kts debe sincronizar ../../packs en assets del APK');
   assert.ok(gradleKts.includes('**/*.key'), 'build.gradle.kts debe excluir claves privadas .key del APK');
 
-  const engineKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/click2read/android/Click2ReadEngineService.kt'), 'utf8');
-  assert.ok(engineKt.includes('CLICK2READ_BUNDLED_PACKS_DIR'), 'Click2ReadEngineService debe pasar CLICK2READ_BUNDLED_PACKS_DIR al motor Go');
-  assert.ok(engineKt.includes('bundled-packs'), 'Click2ReadEngineService debe sincronizar assets/packs hacia filesDir/bundled-packs');
+  const engineKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/fider/android/FiderEngineService.kt'), 'utf8');
+  assert.ok(engineKt.includes('FIDER_BUNDLED_PACKS_DIR'), 'FiderEngineService debe pasar FIDER_BUNDLED_PACKS_DIR al motor Go');
+  assert.ok(engineKt.includes('bundled-packs'), 'FiderEngineService debe sincronizar assets/packs hacia filesDir/bundled-packs');
 
-  const clientKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/click2read/android/LoopbackWebViewClient.kt'), 'utf8');
+  const clientKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/fider/android/LoopbackWebViewClient.kt'), 'utf8');
   assert.ok(clientKt.includes('/packs/serve/'), 'LoopbackWebViewClient debe manejar /packs/serve/');
   assert.ok(clientKt.includes('Cross-Origin-Embedder-Policy'), 'LoopbackWebViewClient debe preservar COEP');
 });
 
 test('Regresión Android: LoopbackWebViewClient intercepta TODOS los assets locales de mobile/www/index.html y viewer.html', () => {
-  const clientKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/click2read/android/LoopbackWebViewClient.kt'), 'utf8');
+  const clientKt = fs.readFileSync(path.join(__dirname, '../android-app/app/src/main/java/app/fider/android/LoopbackWebViewClient.kt'), 'utf8');
   assert.ok(clientKt.includes('"/mobile-app.js"'), 'LoopbackWebViewClient debe interceptar /mobile-app.js');
   assert.ok(clientKt.includes('"/index.html"'), 'LoopbackWebViewClient debe interceptar /index.html');
   assert.ok(clientKt.includes('path.startsWith("/shared/")'), 'LoopbackWebViewClient debe interceptar /shared/');

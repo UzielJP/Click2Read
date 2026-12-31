@@ -1,4 +1,4 @@
-# Evaluación de Motores Office para Click2Read (Fases 1–3)
+# Evaluación de Motores Office para Fider (Fases 1–3)
 
 Fecha: 2026-12-29 · Rama experimental: `exp/office-light-readers` (base `main` en `1151a5b`)
 
@@ -23,7 +23,7 @@ Fecha: 2026-12-29 · Rama experimental: `exp/office-light-readers` (base `main` 
 | `host.html` | `670 B` (`0.00 MB`) | `0.00 MB` |
 | **Total `office-wasm@1.1.0`** | **`53,297,630 B` (`50.83 MB`)** | **`~250.17 MB`** |
 
-Dentro de `dist/Click2Read-android-arm64-debug.apk` (`86,450,170 B` = `82.45 MB`), las 9 entradas de `office-wasm@1.1.0` ocupan **`52,260,523 B` (`49.84 MB`) comprimidos**, equivalentes al **60.4 %** del APK completo.
+Dentro de `dist/Fider-android-arm64-debug.apk` (`86,450,170 B` = `82.45 MB`), las 9 entradas de `office-wasm@1.1.0` ocupan **`52,260,523 B` (`49.84 MB`) comprimidos**, equivalentes al **60.4 %** del APK completo.
 
 ### 1.2 Compilación con pthreads y requisito real de memoria
 
@@ -67,7 +67,7 @@ Todos los tiempos y deltas de heap JS fueron medidos en vivo (ver sección 5), s
 
 ## 3. Inventario de dependencias y licencias
 
-Todos los bundles nuevos fueron generados vía `esbuild` en un directorio scratch externo al repo (cero `node_modules` dentro de Click2Read), en formato browser IIFE, **cero CDN**, **cero `SharedArrayBuffer`**, **cero `require()` de Node** y **solo lectura** (sin escritores ni editores). Los hashes coinciden con `ui/app/frontend/vendor/MANIFEST.json`.
+Todos los bundles nuevos fueron generados vía `esbuild` en un directorio scratch externo al repo (cero `node_modules` dentro de Fider), en formato browser IIFE, **cero CDN**, **cero `SharedArrayBuffer`**, **cero `require()` de Node** y **solo lectura** (sin escritores ni editores). Los hashes coinciden con `ui/app/frontend/vendor/MANIFEST.json`.
 
 | Archivo en `vendor/` | Paquete y versión | Licencia (incl. transitivas bundled) | Exclusiones tree-shaken (solo lectura) | SHA-256 |
 |---|---|---|---|---|
@@ -81,22 +81,22 @@ Todos los bundles nuevos fueron generados vía `esbuild` en un directorio scratc
 
 Módulos propios agregados (cero dependencias externas, cero acoplamiento a `FileAdapter`, sincronizados a `mobile/www/shared/office/`):
 
-- `ui/app/frontend/office/zip-guard.js` (`Click2ReadZipGuard`): inspecciona EOCD y Central Directory sin descomprimir (límites Android: `2,500` entradas / `48 MiB` por entrada / `128 MiB` acumulados; PC: `5,000` / `96 MiB` / `256 MiB`; ratio máximo `100×` para entradas ≥ 1 MiB; bloquea ZIP64 y `..` path traversal).
+- `ui/app/frontend/office/zip-guard.js` (`FiderZipGuard`): inspecciona EOCD y Central Directory sin descomprimir (límites Android: `2,500` entradas / `48 MiB` por entrada / `128 MiB` acumulados; PC: `5,000` / `96 MiB` / `256 MiB`; ratio máximo `100×` para entradas ≥ 1 MiB; bloquea ZIP64 y `..` path traversal).
 - `ui/app/frontend/office/office-readers.js` (`OfficeReaderRegistry`): interfaz común `open`, `close`, `metadata`, `search`, `currentPosition`, `restorePosition`.
-- `ui/app/frontend/office/unified-viewer.js` (`Click2ReadUnifiedViewer`): barra unificada de solo lectura, búsqueda `Ctrl+F`, zoom, salto de diapositiva, notas, modo presentación, filtro de filas, inmovilización de fila 1, avisos explícitos, `Abrir externamente` y persistencia de posición vía `ViewerState`.
+- `ui/app/frontend/office/unified-viewer.js` (`FiderUnifiedViewer`): barra unificada de solo lectura, búsqueda `Ctrl+F`, zoom, salto de diapositiva, notas, modo presentación, filtro de filas, inmovilización de fila 1, avisos explícitos, `Abrir externamente` y persistencia de posición vía `ViewerState`.
 
 ---
 
 ## 4. Pruebas funcionales y hallazgos reales
 
-Fixtures generados en `scratch/office-bench-fixtures/` (`gen_office_bench.py`) y ejecutados con `bench-office-poc.mjs` sobre el motor Go real y `click2read-ui`:
+Fixtures generados en `scratch/office-bench-fixtures/` (`gen_office_bench.py`) y ejecutados con `bench-office-poc.mjs` sobre el motor Go real y `fider-ui`:
 
 1. **DOCX (`informe-complejo.docx`, `47.6 KB`):** renderizado en `<iframe sandbox="">` con CSP `default-src 'none'`. Verificados encabezado, pie de página, nota al pie, tabla con celdas combinadas, imagen PNG embebida (`data:image/png;base64,`), salto de página (`2` secciones), búsqueda (`1` coincidencia), solo lectura estricto y cero desbordamiento horizontal en PC y móvil.
 2. **PPTX complejo (`presentacion-compleja.pptx`, `63.1 KB`, 10 diapositivas):** `@meshesha/pptxjs@2.0.0` validó tabla en diapositiva 1, imagen embebida, gradiente/sombra, gráfico SVG nativo en diapositiva 2, SmartArt cacheado (`drawing1.xml`) en diapositiva 3, búsqueda de texto en diapositiva 7 (`1` coincidencia), notas del presentador y `warnings: []`. Aspectos adicionales verificados: `4:3` (`960×720`, ratio `1.33`) y vertical (`720×1280`, `portrait: true`).
 3. **Bug real upstream descubierto en `@meshesha/pptxjs@2.0.0` (`presentacion-sin-tblpr.pptx`, `3.6 KB`, y `deck-16x9.pptx` de la suite E2E):**
    - Ubicación: `dist/editor-CFXYDNzo.js:2487`. La función que parsea tablas comprueba `if (s !== void 0)` para el elemento opcional `<a:tblPr>` y luego lee `s.attrs.firstRow` fuera del `if`, lanzando `TypeError: Cannot read properties of undefined (reading 'attrs')` y abortando esa diapositiva.
    - PowerPoint siempre emite `<a:tblPr>`, pero generadores OOXML mínimos de terceros pueden omitirlo: **se confirmó en vivo que la presentación `deck-16x9.pptx` preexistente de nuestra propia suite E2E también omite `<a:tblPr>` en `ppt/slides/slide1.xml`**, lo que demuestra que el defecto es real y relevante.
-   - **Comparativa medida y mitigación en Click2Read:** `PptxViewJS@1.2.0` sí dibujó la diapositiva (`nonWhite: true`, sin error). En Click2Read, `@meshesha/pptxjs@2.0.0` se conserva intacto (SHA-256 sin parches ad-hoc) y **no falla en silencio**: `createPptxV2Reader` captura `entry.error`, escapa el mensaje dentro del `srcdoc` aislado y `unified-viewer.js` muestra el banner `Aviso de renderizado en diapositiva` con botón explícito de 1 clic **`Abrir con PptxViewJS`** (más `Abrir externamente`).
+   - **Comparativa medida y mitigación en Fider:** `PptxViewJS@1.2.0` sí dibujó la diapositiva (`nonWhite: true`, sin error). En Fider, `@meshesha/pptxjs@2.0.0` se conserva intacto (SHA-256 sin parches ad-hoc) y **no falla en silencio**: `createPptxV2Reader` captura `entry.error`, escapa el mensaje dentro del `srcdoc` aislado y `unified-viewer.js` muestra el banner `Aviso de renderizado en diapositiva` con botón explícito de 1 clic **`Abrir con PptxViewJS`** (más `Abrir externamente`).
 4. **XLSX grande (`planilla-grande.xlsx`, `603.9 KB`, `5,000 × 30 = 150,000` celdas, 3 hojas):**
    - `@office-kit/xlsx@0.28.1` + grilla virtualizada 2D mantuvo solo **`417` celdas DOM** en PC (`183` en móvil) arriba y `740` (`396` en móvil) al saltar a la fila `4500`, preservando estilos (`69` PC / `63` móvil con color/negrita), celdas combinadas (`A1:D1`), paneles congelados (`xSplit=1, ySplit=1`), formato moneda, búsqueda profunda (`AgujaEnFila4500`, visible al instante) y barra de fórmula solo lectura.
 5. **Fallback ODS (`legacy.ods`, `1.0 KB`):** con `META-INF/manifest.xml` + `styles.xml` válidos, `OfficeReaderRegistry` derivó perezosamente a `SheetJS CE@0.20.3` (`1` hoja, `hasText: true`, `7 ms`, `0` avisos). *(Durante la prueba se corrigió también que `office-readers.js` asigna `meta.engine = 'SheetJS CE'` antes de invocar `XLSX.read`, evitando reportar `'office-kit/xlsx'` si un `.ods` corrupto falla.)*
@@ -134,20 +134,20 @@ Entorno de medición (Chromium headless vía CDP sobre motor Go real):
 
 | Artefacto | Tamaño actual (con `office-wasm@1.1.0`) | Proyección sin `office-wasm@1.1.0` | Ahorro estimado |
 |---|---|---|---|
-| `Click2Read-android-arm64-debug.apk` | `86.51 MB` (`90,714,075 B`, Fase 2 tras auditoría pre-compilación; pre-PoC: `82.45 MB`) | **`~36.7 MB`** *(desde APK Fase 2)* | **`−49.84 MB` (−57.6 %)** |
+| `Fider-android-arm64-debug.apk` | `86.51 MB` (`90,714,075 B`, Fase 2 tras auditoría pre-compilación; pre-PoC: `82.45 MB`) | **`~36.7 MB`** *(desde APK Fase 2)* | **`−49.84 MB` (−57.6 %)** |
 | `packs/office-wasm@1.1.0/` en disco (PC) | `50.83 MB` | `0 MB` | `−50.83 MB` |
-| `Click2Read-setup-windows-amd64.exe` | `90.86 MB` (`95,276,032 B`, con `office-wasm@1.1.0`) | **`~40 MB`** | `~−50 MB` |
-| `Click2Read-setup-linux-amd64` | `89.95 MB` (`94,322,848 B`, con `office-wasm@1.1.0`) | **`~39 MB`** | `~−50 MB` |
+| `Fider-setup-windows-amd64.exe` | `90.86 MB` (`95,276,032 B`, con `office-wasm@1.1.0`) | **`~40 MB`** | `~−50 MB` |
+| `Fider-setup-linux-amd64` | `89.95 MB` (`94,322,848 B`, con `office-wasm@1.1.0`) | **`~39 MB`** | `~−50 MB` |
 | Nuevo stack JS/CSS Office (`docx-preview 0.4.1` + `pptxjs-v2` + `office-kit-xlsx`) | `615.2 KB` raw (`157.1 KB` br) | `615.2 KB` raw (`157.1 KB` br) | Incluido arriba |
 
 Desglose medido del APK Fase 2 (`86.51 MB` totales en archivo, suma de entradas comprimidas `82.54 MB` antes de alineación zip/firma debug):
 - `office-wasm@1.1.0` (`assets/packs/`): **`49.84 MB`** comprimidos (**57.6 %** del APK Fase 2; `60.4 %` del APK pre-PoC de `82.45 MB`)
 - Resto de packs opcionales (`assets/packs/`): `20.57 MB`
 - Otros assets / clases / recursos Android: `4.64 MB`
-- `libclick2read.so` (arm64 Go nativo): `4.09 MB` comprimido (`9.68 MB` sin comprimir)
+- `libfider.so` (arm64 Go nativo): `4.09 MB` comprimido (`9.68 MB` sin comprimir)
 - `assets/shared/vendor/` completo (incluye bundles nuevos + legados en Fase 2): `3.40 MB`
 
-*SHA-256 del APK Fase 2 final (`86.51 MB` / `90,714,075 B`):* `319e5bf8db896b66a239f24decc3ead9da78c2a7c093e4437d82f2b148bf8d13` (tras la auditoría pre-compilación de 17 bugs reales corregidos: bypass EOCD de `ZipGuard`, formatos numéricos/fecha con literales en XLSX, tope de filas dispersas, cabeceras de columnas congeladas, limpieza de capas en hoja vacía/filtro 0 resultados, merges verticales al ordenar, zoom `< 100 %` + resaltado `<mark>` + `layoutMode` en DOCX, limpieza de banner de error entre diapositivas + gestos swipe/pinch + `getActiveSlideInfo` en PPTX, API real de `createPresentationController` en «Presentar», doble avance de diapositiva en captura `keydown`, `Escape` bloqueado en `click2read-shell.js`, reintento en fallo transitorio de CSS `pptxjs-v2`, auto-cierre de cajón `☰`, contraste oscuro/táctil y `CLICK2READ_VENDOR_DIR` en Android/daemon).
+*SHA-256 del APK Fase 2 final (`86.51 MB` / `90,714,075 B`):* `319e5bf8db896b66a239f24decc3ead9da78c2a7c093e4437d82f2b148bf8d13` (tras la auditoría pre-compilación de 17 bugs reales corregidos: bypass EOCD de `ZipGuard`, formatos numéricos/fecha con literales en XLSX, tope de filas dispersas, cabeceras de columnas congeladas, limpieza de capas en hoja vacía/filtro 0 resultados, merges verticales al ordenar, zoom `< 100 %` + resaltado `<mark>` + `layoutMode` en DOCX, limpieza de banner de error entre diapositivas + gestos swipe/pinch + `getActiveSlideInfo` en PPTX, API real de `createPresentationController` en «Presentar», doble avance de diapositiva en captura `keydown`, `Escape` bloqueado en `fider-shell.js`, reintento en fallo transitorio de CSS `pptxjs-v2`, auto-cierre de cajón `☰`, contraste oscuro/táctil y `FIDER_VENDOR_DIR` en Android/daemon).
 
 ---
 

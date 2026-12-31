@@ -63,14 +63,14 @@ type Manager struct {
 }
 
 // ResolveBundledPacksDir localiza la carpeta de packs incluidos de fábrica en orden:
-// (1) explicit, (2) CLICK2READ_BUNDLED_PACKS_DIR, (3) <exeDir>/packs, (4) <cwd>/packs.
+// (1) explicit, (2) FIDER_BUNDLED_PACKS_DIR, (3) <exeDir>/packs, (4) <cwd>/packs.
 // Devuelve "" si ninguna ruta existe como directorio.
 func ResolveBundledPacksDir(explicit string) string {
 	candidates := make([]string, 0, 5)
 	if s := strings.TrimSpace(explicit); s != "" {
 		candidates = append(candidates, s)
 	}
-	if env := strings.TrimSpace(os.Getenv("CLICK2READ_BUNDLED_PACKS_DIR")); env != "" {
+	if env := strings.TrimSpace(os.Getenv("FIDER_BUNDLED_PACKS_DIR")); env != "" {
 		candidates = append(candidates, env)
 	}
 	if exe, err := os.Executable(); err == nil && exe != "" {
@@ -79,7 +79,7 @@ func ResolveBundledPacksDir(explicit string) string {
 			candidates = append(candidates, filepath.Join(filepath.Dir(evalExe), "packs"))
 		}
 	}
-	if os.Getenv("CLICK2READ_DEV_CWD_PACKS") == "1" || flag.Lookup("test.v") != nil {
+	if os.Getenv("FIDER_DEV_CWD_PACKS") == "1" || flag.Lookup("test.v") != nil {
 		if cwd, err := os.Getwd(); err == nil && cwd != "" {
 			candidates = append(candidates, filepath.Join(cwd, "packs"))
 		}
@@ -104,7 +104,7 @@ func isExistingDir(p string) bool {
 }
 
 func allowInsecurePacksHTTP() bool {
-	return flag.Lookup("test.v") != nil && os.Getenv("CLICK2READ_STRICT_PACKS_HTTPS") != "1"
+	return flag.Lookup("test.v") != nil && os.Getenv("FIDER_STRICT_PACKS_HTTPS") != "1"
 }
 
 func isBlockedPackRemoteIP(ip net.IP) bool {

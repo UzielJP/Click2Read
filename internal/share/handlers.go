@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"click2read/internal/authutil"
-	"click2read/internal/explorer"
+	"fider/internal/authutil"
+	"fider/internal/explorer"
 )
 
 func (r *Room) handler() http.Handler {

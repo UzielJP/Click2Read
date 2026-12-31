@@ -85,12 +85,11 @@ func New(opts Options) *Store {
 	}
 }
 
-// OpenForStateDir abre el Store estándar para stateDir. Si CLICK2READ_DIR,
-// CLICK2READ_DIR, CLICK2READ_DIR o CLICK2READ_DIR están definidos (entorno de
+// OpenForStateDir abre el Store estándar para stateDir. Si FIDER_DIR está definido (entorno de
 // pruebas aislado), utiliza el archivo 0600 dentro de stateDir para no
 // contaminar el llavero real.
 func OpenForStateDir(stateDir string) *Store {
-	if os.Getenv("CLICK2READ_DIR") != "" || os.Getenv("CLICK2READ_DIR") != "" || os.Getenv("CLICK2READ_DIR") != "" {
+	if os.Getenv("FIDER_DIR") != "" {
 		unavail := NewMemoryBackend()
 		unavail.Unavailable = true
 		return New(Options{

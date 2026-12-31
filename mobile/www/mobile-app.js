@@ -1,19 +1,19 @@
   (function () {
-    const kit = window.Click2ReadKit || (window.Click2Read && window.Click2Read.kit);
-    const KEYS = (window.Click2Read && window.Click2Read.keys) || window.Click2ReadStorageKeys || {};
-    const STATE_KEY = KEYS.mobileState || 'click2read_mobile_ui_state_v3';
+    const kit = window.FiderKit || (window.Fider && window.Fider.kit);
+    const KEYS = (window.Fider && window.Fider.keys) || window.FiderStorageKeys || {};
+    const STATE_KEY = KEYS.mobileState || 'fider_mobile_ui_state_v3';
     const PAGE_LIMIT = 200;
     const $ = kit ? kit.$ : (id) => document.getElementById(id);
     const esc = kit ? kit.esc : (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const core = window.Click2ReadCore;
-    const ad = window.Click2ReadAdapter;
-    const nativeBridge = window.Click2ReadNative || null;
+    const core = window.FiderCore;
+    const ad = window.FiderAdapter;
+    const nativeBridge = window.FiderNative || null;
 
     function loadSavedState() {
       try { return JSON.parse(sessionStorage.getItem(STATE_KEY) || '{}'); } catch { return {}; }
     }
     const saved = loadSavedState();
-    const initialRoot = window.__CLICK2READ_ENGINE__?.defaultRoot ?? (nativeBridge ? '' : saved.root || '');
+    const initialRoot = window.__FIDER_ENGINE__?.defaultRoot ?? (nativeBridge ? '' : saved.root || '');
     const initSort = (core && core.parseSortPreset)
       ? core.parseSortPreset(saved.sortPreset || ((saved.sortBy || 'name') + ':' + (saved.desc ? '1' : '0')))
       : { sortBy: saved.sortBy || 'name', desc: !!saved.desc };
@@ -38,25 +38,25 @@
       clipboard: null, // { mode: 'copy'|'cut', root, items: [{ relPath, name, isDir }] }
       selectMode: false,
       selected: new Set(),
-      pins: (() => { try { const p = JSON.parse(localStorage.getItem('click2read_mobile_pins_v1') || '[]'); return Array.isArray(p) ? p.slice(0, 20) : []; } catch { return []; } })(),
+      pins: (() => { try { const p = JSON.parse(localStorage.getItem('fider_mobile_pins_v1') || '[]'); return Array.isArray(p) ? p.slice(0, 20) : []; } catch { return []; } })(),
       folderSizeCache: new Map(),
       dirScrollMap: new Map(),
-      recent: (() => { try { const r = JSON.parse(localStorage.getItem('click2read_mobile_recent_v1') || '[]'); return Array.isArray(r) ? r.slice(0, 15) : []; } catch { return []; } })(),
+      recent: (() => { try { const r = JSON.parse(localStorage.getItem('fider_mobile_recent_v1') || '[]'); return Array.isArray(r) ? r.slice(0, 15) : []; } catch { return []; } })(),
       navStack: [],
       activeHandle: null,
       toolbarDock: null,
       viewerThemeOverride: 'auto',
       viewerAutoTheme: 'dark',
       viewerImmersive: false,
-      viewerAllTypes: (() => { try { return localStorage.getItem('click2read_viewer_all_types') === '1'; } catch { return false; } })(),
+      viewerAllTypes: (() => { try { return localStorage.getItem('fider_viewer_all_types') === '1'; } catch { return false; } })(),
       viewerQueue: [],
       viewerQueueIdx: -1,
       viewerSourceEntries: [],
       viewerActiveEntry: null,
       appearance: (() => {
         try {
-          const ap = JSON.parse(localStorage.getItem('click2read_mobile_appearance_v1') || '{}');
-          const rawScale = String(ap.uiScale || localStorage.getItem('click2read_ui_scale') || '100');
+          const ap = JSON.parse(localStorage.getItem('fider_mobile_appearance_v1') || '{}');
+          const rawScale = String(ap.uiScale || localStorage.getItem('fider_ui_scale') || '100');
           return {
             theme: ['aero', 'mint', 'graphite', 'night'].includes(ap.theme) ? ap.theme : 'aero',
             density: ap.density === 'compact' ? 'compact' : 'normal',
@@ -77,14 +77,14 @@
 
     function applyMobileAppearance() {
       const ap = state.appearance;
-      document.documentElement.setAttribute('data-click2read-theme', ap.theme || 'aero');
-      document.documentElement.setAttribute('data-click2read-density', ap.density || 'normal');
+      document.documentElement.setAttribute('data-fider-theme', ap.theme || 'aero');
+      document.documentElement.setAttribute('data-fider-density', ap.density || 'normal');
       document.documentElement.setAttribute('data-ui-scale', ['100', '115', '130', '145'].includes(String(ap.uiScale)) ? String(ap.uiScale) : '100');
     }
     function saveMobileAppearance() {
       try {
-        localStorage.setItem('click2read_mobile_appearance_v1', JSON.stringify(state.appearance));
-        localStorage.setItem('click2read_ui_scale', String(state.appearance.uiScale || '100'));
+        localStorage.setItem('fider_mobile_appearance_v1', JSON.stringify(state.appearance));
+        localStorage.setItem('fider_ui_scale', String(state.appearance.uiScale || '100'));
       } catch {}
       applyMobileAppearance();
     }
@@ -101,7 +101,7 @@
         : (core && typeof core.buildViewerQueue === 'function')
         ? core.buildViewerQueue(pool, currentEntry && currentEntry.relPath, {
             allTypes: !!state.viewerAllTypes,
-            classifyFn: (x) => (window.Click2ReadViewers ? window.Click2ReadViewers.findForEntry(x).id : 'unsupported')
+            classifyFn: (x) => (window.FiderViewers ? window.FiderViewers.findForEntry(x).id : 'unsupported')
           })
         : { items: currentEntry ? [currentEntry] : [], index: currentEntry ? 0 : -1, total: currentEntry ? 1 : 0, prev: null, next: null };
       state.viewerQueue = q.items || [];
@@ -175,7 +175,7 @@
         touch = ev.isPrimary && ev.button === 0 ? [ev.clientX, ev.clientY, Date.now()] : null;
       });
       body.addEventListener('click', ev => {
-        if (!touch || ev.defaultPrevented || ev.__click2readSwipeHandled || Date.now() - touch[2] > 420 ||
+        if (!touch || ev.defaultPrevented || ev.__fiderSwipeHandled || Date.now() - touch[2] > 420 ||
             Math.hypot(ev.clientX - touch[0], ev.clientY - touch[1]) > 7 ||
             ev.target.closest('button,a,input,textarea,select,summary,[role=button],.v-toolbar,.v-subpanel,.is-zoomed,[contenteditable]') ||
             !window.getSelection()?.isCollapsed || body.querySelector('.v-subpanel:not(.hidden) .v-find')) return;
@@ -241,7 +241,7 @@
       if (!cfg || !cfg.baseURL || !cfg.token) return;
       fetch(cfg.baseURL + '/explorer/media-cookie', {
         method: 'POST',
-        headers: { 'X-Click2Read-Token': cfg.token },
+        headers: { 'X-Fider-Token': cfg.token },
         credentials: 'same-origin'
       }).catch(() => {});
     }
@@ -256,7 +256,7 @@
         }
       } catch {}
       try {
-        const savedPrefs = JSON.parse(localStorage.getItem('click2read_mobile_prefs_v1') || '{}');
+        const savedPrefs = JSON.parse(localStorage.getItem('fider_mobile_prefs_v1') || '{}');
         return {
           exitBehavior: savedPrefs.exitBehavior || 'ask'
         };
@@ -266,8 +266,8 @@
 
     function saveLocalPrefsFallback(patch) {
       try {
-        const cur = JSON.parse(localStorage.getItem('click2read_mobile_prefs_v1') || '{}');
-        localStorage.setItem('click2read_mobile_prefs_v1', JSON.stringify(Object.assign({}, cur, patch)));
+        const cur = JSON.parse(localStorage.getItem('fider_mobile_prefs_v1') || '{}');
+        localStorage.setItem('fider_mobile_prefs_v1', JSON.stringify(Object.assign({}, cur, patch)));
       } catch {}
     }
 
@@ -354,7 +354,7 @@
     if ($('m-sort')) $('m-sort').value = currentSortPreset();
 
     function savePins() {
-      try { localStorage.setItem('click2read_mobile_pins_v1', JSON.stringify(state.pins)); } catch {}
+      try { localStorage.setItem('fider_mobile_pins_v1', JSON.stringify(state.pins)); } catch {}
     }
 
     function isPinned(relPath) {
@@ -539,7 +539,7 @@
     }
 
     function saveRecentFiles() {
-      try { localStorage.setItem('click2read_mobile_recent_v1', JSON.stringify(state.recent)); } catch {}
+      try { localStorage.setItem('fider_mobile_recent_v1', JSON.stringify(state.recent)); } catch {}
     }
 
     function updateRecentPaths(root, source, destination, destinationRoot) {
@@ -574,7 +574,7 @@
               const raw = nativeBridge.ensureEngine();
               const parsed = raw ? JSON.parse(raw) : null;
               if (parsed && parsed.baseURL && parsed.token) {
-                window.__CLICK2READ_UPDATE_ENGINE__(parsed);
+                window.__FIDER_UPDATE_ENGINE__(parsed);
                 return;
               }
             } catch {}
@@ -912,8 +912,8 @@
       const isSingle = entries.length === 1;
       const singleName = isSingle ? entries[0].name : '';
       const defFile = (isSingle && !isMove) ? singleName.replace(/(\.[^/.]+)?$/, '-copia$1') : (isSingle ? singleName : '');
-      const dest = (window.Click2ReadViewers && typeof window.Click2ReadViewers.pickFolderInRoot === 'function')
-        ? await window.Click2ReadViewers.pickFolderInRoot(ad, state.root, {
+      const dest = (window.FiderViewers && typeof window.FiderViewers.pickFolderInRoot === 'function')
+        ? await window.FiderViewers.pickFolderInRoot(ad, state.root, {
             startDir: state.dir,
             title: isSingle ? `${label} “${singleName}”` : `${label} ${entries.length} elementos`,
             defaultFileName: defFile,
@@ -1504,18 +1504,18 @@
       $('m-title').textContent = folderLabel;
       $('m-pane-title').textContent = state.dir ? 'Elementos' : 'Archivos';
 
-      if (!window.__CLICK2READ_ENGINE__ || !window.__CLICK2READ_ENGINE__.baseURL) {
+      if (!window.__FIDER_ENGINE__ || !window.__FIDER_ENGINE__.baseURL) {
         if (nativeBridge && typeof nativeBridge.getEngineConfig === 'function') {
           try {
             const raw = nativeBridge.getEngineConfig();
             const parsed = raw ? JSON.parse(raw) : null;
             if (parsed && parsed.baseURL && parsed.token) {
-              window.__CLICK2READ_ENGINE__ = Object.assign({}, window.__CLICK2READ_ENGINE__ || {}, parsed);
+              window.__FIDER_ENGINE__ = Object.assign({}, window.__FIDER_ENGINE__ || {}, parsed);
             }
           } catch {}
         }
       }
-      if (!window.__CLICK2READ_ENGINE__ || !window.__CLICK2READ_ENGINE__.baseURL) {
+      if (!window.__FIDER_ENGINE__ || !window.__FIDER_ENGINE__.baseURL) {
         showBanner('Preparando el explorador…', true);
         renderVirtualizedRows($('m-list-view'), [], { emptyText: 'El listado aparecerá cuando esté listo.' });
         return;
@@ -1649,22 +1649,22 @@
       document.querySelector('.m-shell').inert = true;
       $('m-viewer-close').focus({ preventScroll: true });
       $('m-viewer-title').textContent = e.name || 'Archivo';
-      const mod = window.Click2ReadViewers.findForEntry(e);
+      const mod = window.FiderViewers.findForEntry(e);
       state.viewerActiveEntry = e;
       $('m-format').textContent = [extLabel(e), core.fmtSize(e.size || 0)].join(' · ');
       $('m-viewer-view').dataset.reader = mod.id;
       $('m-reading-progress').hidden = true;
       $('m-filmstrip').hidden = true;
       $('m-viewer-file-counter').classList.remove('m-counter-sr');
-      applyViewerTheme(window.Click2ReadViewers.viewerSurfaceTheme ? window.Click2ReadViewers.viewerSurfaceTheme(mod.id) : 'dark');
+      applyViewerTheme(window.FiderViewers.viewerSurfaceTheme ? window.FiderViewers.viewerSurfaceTheme(mod.id) : 'dark');
       syncMobileViewerQueue(e, sourceEntries, queueIndex);
       $('m-viewer-head').textContent = (isStandalone ? 'Solo lectura · ' : '') +
         (core ? core.fmtSize(e.size || 0) : ((e.size || 0) + ' B')) + ' · ' + mod.nombre;
 
       const rootToUse = e._standaloneRoot || (state.tab === 'recent' && e._root) || state.root;
       const dlUrl = ad.fileURL(rootToUse, e.relPath, true);
-      if (window.Click2ReadViewers && typeof window.Click2ReadViewers.populateViewerGearTools === 'function') {
-        window.Click2ReadViewers.populateViewerGearTools(
+      if (window.FiderViewers && typeof window.FiderViewers.populateViewerGearTools === 'function') {
+        window.FiderViewers.populateViewerGearTools(
           $('m-viewer-gear-menu'),
           e,
           {
@@ -1687,8 +1687,8 @@
       const body = previousBody.cloneNode(false);
       previousBody.replaceWith(body);
       bindViewerSwipe(body);
-      if (window.Click2ReadViewers && typeof window.Click2ReadViewers.dockViewerToolbars === 'function') {
-        state.toolbarDock = window.Click2ReadViewers.dockViewerToolbars(
+      if (window.FiderViewers && typeof window.FiderViewers.dockViewerToolbars === 'function') {
+        state.toolbarDock = window.FiderViewers.dockViewerToolbars(
           body,
           $('m-viewer-tools-slot'),
           updateViewerToolsBadge,
@@ -1697,7 +1697,7 @@
       }
       if (e.category === 'audio') updateMediaSession(e.name, 'Fider');
       try {
-        const handle = await window.Click2ReadViewers.openWithFeedback(mod,
+        const handle = await window.FiderViewers.openWithFeedback(mod,
           body,
           Object.assign({}, e, { url: ad.fileURL(rootToUse, e.relPath, false) }),
           {
@@ -1719,7 +1719,7 @@
         if (state.toolbarDock) state.toolbarDock.sync();
       } catch (err) {
         if (!body.isConnected) return;
-        window.Click2ReadViewers.showOpenError(body, err, () => openEntry(e, isStandalone));
+        window.FiderViewers.showOpenError(body, err, () => openEntry(e, isStandalone));
       }
     }
 
@@ -1753,7 +1753,7 @@
       if (bd) bd.hidden = true;
     }
 
-    window.__CLICK2READ_SHOW_EXIT_PROMPT__ = function () {
+    window.__FIDER_SHOW_EXIT_PROMPT__ = function () {
       const bd = $('m-exit-modal-bd');
       const rem = $('m-exit-remember');
       if (!bd) return false;
@@ -1830,7 +1830,7 @@
     }
 
     // Invocado por MainActivity.kt si recibe un intent directamente.
-    window.__CLICK2READ_OPEN_STANDALONE__ = function (cacheDir, fileName, sizeBytes) {
+    window.__FIDER_OPEN_STANDALONE__ = function (cacheDir, fileName, sizeBytes) {
       const ext = fileName.includes('.') ? fileName.slice(fileName.lastIndexOf('.')).toLowerCase() : '';
       const viewerId = core ? core.classifyViewerExtension(fileName) : 'unsupported';
       openEntry({
@@ -1847,12 +1847,12 @@
 
     // Invocado por OnBackPressedCallback de Android antes de cerrar la app.
     function goBack() {
-      if (window.Click2ReadQuickEdit?.back()) return true;
+      if (window.FiderQuickEdit?.back()) return true;
       if (!$('m-exit-modal-bd').hidden) { closeExitPrompt(); return true; }
       if ($('m-sheet-backdrop').open) { closeSheet(); return true; }
       if (!$('m-viewer-gear-menu').classList.contains('hidden')) { closeViewerGearMenu(); return true; }
       if (state.viewing) {
-        if (window.Click2ReadViewers.closeReaderSearch($('m-viewer-body'))) return true;
+        if (window.FiderViewers.closeReaderSearch($('m-viewer-body'))) return true;
         if (state.viewerImmersive) { setViewerImmersive(false); return true; }
         closeViewerOverlay();
         return true;
@@ -1876,19 +1876,19 @@
       }
       return false;
     }
-    window.__CLICK2READ_ON_BACK__ = goBack;
+    window.__FIDER_ON_BACK__ = goBack;
 
     // Actualización en vivo del puerto/token cuando Android reinicia el motor Go.
-    window.__CLICK2READ_UPDATE_ENGINE__ = function (cfg) {
+    window.__FIDER_UPDATE_ENGINE__ = function (cfg) {
       if (!cfg || !cfg.baseURL || !cfg.token) return;
-      const hadEngine = !!(window.__CLICK2READ_ENGINE__ && window.__CLICK2READ_ENGINE__.baseURL);
-      window.__CLICK2READ_ENGINE__ = Object.assign({}, window.__CLICK2READ_ENGINE__ || {}, cfg);
-      ensureMediaCookie(window.__CLICK2READ_ENGINE__);
-      if (window.Click2ReadPacksUI && typeof window.Click2ReadPacksUI.createPacksClient === 'function') {
-        window.Click2ReadPacksUI.createPacksClient().fetchCatalog().catch(() => {});
+      const hadEngine = !!(window.__FIDER_ENGINE__ && window.__FIDER_ENGINE__.baseURL);
+      window.__FIDER_ENGINE__ = Object.assign({}, window.__FIDER_ENGINE__ || {}, cfg);
+      ensureMediaCookie(window.__FIDER_ENGINE__);
+      if (window.FiderPacksUI && typeof window.FiderPacksUI.createPacksClient === 'function') {
+        window.FiderPacksUI.createPacksClient().fetchCatalog().catch(() => {});
       }
       if (typeof cfg.defaultRoot === 'string' && cfg.defaultRoot !== state.root) {
-        window.__CLICK2READ_SET_ROOT__(cfg.defaultRoot);
+        window.__FIDER_SET_ROOT__(cfg.defaultRoot);
         return;
       }
       if (!state.viewing && (!hadEngine || !state.entries.length || !$('m-banner').hidden)) {
@@ -1897,7 +1897,7 @@
     };
 
     // Notificación de cambio en el permiso de almacenamiento desde MainActivity.kt.
-    window.__CLICK2READ_SET_ROOT__ = function (rootPath) {
+    window.__FIDER_SET_ROOT__ = function (rootPath) {
       const nextRoot = rootPath || '';
       if (nextRoot === state.root) return;
       if ($('m-sheet-backdrop').open) closeSheet();
@@ -1924,20 +1924,20 @@
     if ($('m-viewer-prev-file')) $('m-viewer-prev-file').onclick = () => stepMobileViewerFile(-1);
     if ($('m-viewer-next-file')) $('m-viewer-next-file').onclick = () => stepMobileViewerFile(1);
     function bindViewerSwipe(body) {
-      if (typeof window.Click2ReadViewers?.attachSwipe !== 'function') return;
+      if (typeof window.FiderViewers?.attachSwipe !== 'function') return;
       const pagedIds = new Set(['pdf', 'pptx', 'odp', 'cbz', 'epub', 'model3d']);
-      body.addEventListener('click2read-viewer-swipe', (ev) => {
+      body.addEventListener('fider-viewer-swipe', (ev) => {
         const dir = ev && ev.detail && Number(ev.detail.dir);
         if (dir === 1 || dir === -1) stepMobileViewerFile(dir);
       });
-      window.Click2ReadViewers.attachSwipe(
+      window.FiderViewers.attachSwipe(
         body,
         () => {
-          const curMod = state.viewerActiveEntry ? window.Click2ReadViewers.findForEntry(state.viewerActiveEntry) : null;
+          const curMod = state.viewerActiveEntry ? window.FiderViewers.findForEntry(state.viewerActiveEntry) : null;
           if (!curMod || !pagedIds.has(curMod.id)) stepMobileViewerFile(1);
         },
         () => {
-          const curMod = state.viewerActiveEntry ? window.Click2ReadViewers.findForEntry(state.viewerActiveEntry) : null;
+          const curMod = state.viewerActiveEntry ? window.FiderViewers.findForEntry(state.viewerActiveEntry) : null;
           if (!curMod || !pagedIds.has(curMod.id)) stepMobileViewerFile(-1);
         },
         { chainBoundary: false }
@@ -1947,7 +1947,7 @@
       $('m-viewer-all-types-toggle').checked = !!state.viewerAllTypes;
       $('m-viewer-all-types-toggle').onchange = (ev) => {
         state.viewerAllTypes = !!ev.target.checked;
-        try { localStorage.setItem('click2read_viewer_all_types', state.viewerAllTypes ? '1' : '0'); } catch {}
+        try { localStorage.setItem('fider_viewer_all_types', state.viewerAllTypes ? '1' : '0'); } catch {}
         if (state.viewerActiveEntry) syncMobileViewerQueue(state.viewerActiveEntry, state.viewerSourceEntries);
         updateFilmstrip();
         toast(state.viewerAllTypes ? 'Ahora las flechas recorren todos los tipos.' : 'Ahora las flechas recorren solo el mismo tipo.');
@@ -2304,8 +2304,8 @@
     window.addEventListener('resize', onMobileResize);
     window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistState(); });
 
-    if (window.__CLICK2READ_ENGINE__ && window.__CLICK2READ_ENGINE__.baseURL) {
-      ensureMediaCookie(window.__CLICK2READ_ENGINE__);
+    if (window.__FIDER_ENGINE__ && window.__FIDER_ENGINE__.baseURL) {
+      ensureMediaCookie(window.__FIDER_ENGINE__);
     }
     renderList(false);
   })();

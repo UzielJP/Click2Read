@@ -502,7 +502,7 @@ func writeJSONAtomic0600(dstPath string, v any) error {
 	}
 	raw = append(raw, '\n')
 
-	tmp, err := os.CreateTemp(dir, ".click2read-meta-*.tmp")
+	tmp, err := os.CreateTemp(dir, ".fider-meta-*.tmp")
 	if err != nil {
 		return err
 	}

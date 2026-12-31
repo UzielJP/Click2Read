@@ -206,7 +206,7 @@ func (s *Store) JoinFiles(partRelPaths []string, destRelPath, expectedSHA256 str
 		return Entry{}, "", err
 	}
 
-	tmp, err := os.CreateTemp(filepath.Dir(dstAbs), ".click2read-join-*")
+	tmp, err := os.CreateTemp(filepath.Dir(dstAbs), ".fider-join-*")
 	if err != nil {
 		return Entry{}, "", err
 	}

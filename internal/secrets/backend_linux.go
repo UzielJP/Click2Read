@@ -36,7 +36,7 @@ func (linuxBackend) Set(name, value string) error {
 	if strings.ContainsAny(value, "\r\n") || strings.HasPrefix(value, linuxB64Prefix) {
 		stored = linuxB64Prefix + base64.StdEncoding.EncodeToString([]byte(value))
 	}
-	cmd := exec.Command("secret-tool", "store", "--label=click2read: "+name, "service", linuxService, "account", name)
+	cmd := exec.Command("secret-tool", "store", "--label=fider: "+name, "service", linuxService, "account", name)
 	cmd.Stdin = strings.NewReader(stored)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

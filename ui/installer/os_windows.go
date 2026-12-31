@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	uninstallRegKey       = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Click2Read`
-	legacyUninstallRegKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Click2Read`
+	uninstallRegKey       = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fider`
+	legacyUninstallRegKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fider`
 )
 
 // DefaultInstallDir devuelve la ruta estándar por usuario en Windows (sin admin/UAC).
@@ -28,7 +28,7 @@ func DefaultInstallDir() string {
 		home, _ := os.UserHomeDir()
 		local = filepath.Join(home, "AppData", "Local")
 	}
-	return filepath.Join(local, "Click2Read")
+	return filepath.Join(local, "Fider")
 }
 
 func runHidden(name string, args ...string) error {
@@ -62,17 +62,17 @@ func psQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
 }
 
-// StopRunningInDir cierra procesos previos de Click2Read en dir o su carpeta estable.
+// StopRunningInDir cierra procesos previos de Fider en dir o su carpeta estable.
 func StopRunningInDir(dir string) {
 	cleanDir := filepath.Clean(dir)
 	stableBinDir := ""
 	if cfgDir, err := os.UserConfigDir(); err == nil && cfgDir != "" {
-		stableBinDir = filepath.Join(cfgDir, "click2read", "bin")
+		stableBinDir = filepath.Join(cfgDir, "fider", "bin")
 	}
 	script := fmt.Sprintf(`$d1 = %s
 $d2 = %s
-Get-Process -Name 'click2read-ui' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Get-Process -Name 'click2read' -ErrorAction SilentlyContinue | Where-Object {
+Get-Process -Name 'fider-ui' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name 'fider' -ErrorAction SilentlyContinue | Where-Object {
   $_.Path -and (
     $_.Path.StartsWith($d1, [System.StringComparison]::OrdinalIgnoreCase) -or
     ($d2 -and $_.Path.StartsWith($d2, [System.StringComparison]::OrdinalIgnoreCase))
@@ -81,7 +81,7 @@ Get-Process -Name 'click2read' -ErrorAction SilentlyContinue | Where-Object {
 	_ = runHiddenPS(script)
 	time.Sleep(450 * time.Millisecond)
 	if stableBinDir != "" {
-		_ = os.Remove(filepath.Join(stableBinDir, "click2read.exe"))
+		_ = os.Remove(filepath.Join(stableBinDir, "fider.exe"))
 		if olds, gerr := filepath.Glob(filepath.Join(stableBinDir, "*.old*")); gerr == nil {
 			for _, old := range olds {
 				_ = os.Remove(old)
@@ -91,10 +91,10 @@ Get-Process -Name 'click2read' -ErrorAction SilentlyContinue | Where-Object {
 	}
 }
 
-// CreateShortcuts crea los accesos directos en Escritorio y Menú Inicio con el logo de Click2Read (IN-4).
+// CreateShortcuts crea los accesos directos en Escritorio y Menú Inicio con el logo de Fider (IN-4).
 func CreateShortcuts(targetDir string, opts Options) error {
-	uiExe := filepath.Join(targetDir, "click2read-ui.exe")
-	uninstExe := filepath.Join(targetDir, "click2read-uninstall.exe")
+	uiExe := filepath.Join(targetDir, "fider-ui.exe")
+	uninstExe := filepath.Join(targetDir, "fider-uninstall.exe")
 	icoPath := filepath.Join(targetDir, "icon.ico")
 	icoLoc := icoPath + ",0"
 	uninstIco := filepath.Join(targetDir, "uninstall-icon.ico")
@@ -108,7 +108,7 @@ func CreateShortcuts(targetDir string, opts Options) error {
 	b.WriteString("$wsh = New-Object -ComObject WScript.Shell\n")
 
 	if opts.StartMenu {
-		startDir := filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Click2Read")
+		startDir := filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Fider")
 		b.WriteString(fmt.Sprintf("New-Item -ItemType Directory -Force -Path %s | Out-Null\n", psQuote(startDir)))
 		b.WriteString(fmt.Sprintf(`$s1 = $wsh.CreateShortcut(%s)
 $s1.TargetPath = %s
@@ -143,8 +143,8 @@ $sd.Save()
 	}
 	// Refrescar la caché de íconos del Explorador de Windows para mostrar el logo de inmediato.
 	b.WriteString(`try {
-  Add-Type -Namespace Click2ReadShell -Name Native -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);' -ErrorAction SilentlyContinue
-  [Click2ReadShell.Native]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero)
+  Add-Type -Namespace FiderShell -Name Native -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);' -ErrorAction SilentlyContinue
+  [FiderShell.Native]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero)
 } catch {}
 `)
 	return runHiddenPS(b.String())
@@ -161,14 +161,14 @@ if ($cur -notlike "*$dir*") {
 	return runHiddenPS(script)
 }
 
-// RegisterUninstall registra Click2Read en "Aplicaciones instaladas" de Windows (HKCU, sin admin) (IN-4).
+// RegisterUninstall registra Fider en "Aplicaciones instaladas" de Windows (HKCU, sin admin) (IN-4).
 func RegisterUninstall(targetDir, version string, sizeKB int) error {
-	uninstExe := filepath.Join(targetDir, "click2read-uninstall.exe")
+	uninstExe := filepath.Join(targetDir, "fider-uninstall.exe")
 	icoPath := filepath.Join(targetDir, "icon.ico")
 	entries := [][]string{
 		{"add", uninstallRegKey, "/v", "DisplayName", "/t", "REG_SZ", "/d", "Fider", "/f"},
 		{"add", uninstallRegKey, "/v", "DisplayVersion", "/t", "REG_SZ", "/d", version, "/f"},
-		{"add", uninstallRegKey, "/v", "Publisher", "/t", "REG_SZ", "/d", "Click2Read", "/f"},
+		{"add", uninstallRegKey, "/v", "Publisher", "/t", "REG_SZ", "/d", "Fider", "/f"},
 		{"add", uninstallRegKey, "/v", "InstallLocation", "/t", "REG_SZ", "/d", targetDir, "/f"},
 		{"add", uninstallRegKey, "/v", "DisplayIcon", "/t", "REG_SZ", "/d", icoPath + ",0", "/f"},
 		{"add", uninstallRegKey, "/v", "UninstallString", "/t", "REG_SZ", "/d", `"` + uninstExe + `"`, "/f"},
@@ -187,13 +187,13 @@ func RegisterUninstall(targetDir, version string, sizeKB int) error {
 
 // RunPostInstallEngine ejecuta un comando opcional del motor recién instalado sin abrir consola.
 func RunPostInstallEngine(targetDir string, args ...string) error {
-	engine := filepath.Join(targetDir, "click2read.exe")
+	engine := filepath.Join(targetDir, "fider.exe")
 	return runHidden(engine, args...)
 }
 
 // LaunchInstalledApp inicia la aplicación de escritorio recién instalada.
 func LaunchInstalledApp(targetDir string, openGuide bool) error {
-	uiExe := filepath.Join(targetDir, "click2read-ui.exe")
+	uiExe := filepath.Join(targetDir, "fider-ui.exe")
 	var args []string
 	if openGuide {
 		args = append(args, "-guide")
@@ -203,20 +203,20 @@ func LaunchInstalledApp(targetDir string, openGuide bool) error {
 	return cmd.Start()
 }
 
-// RunUninstall desinstala Click2Read limpiamente en Windows sin tocar jamás las carpetas del usuario ni Click2Read (IN-5).
+// RunUninstall desinstala Fider limpiamente en Windows sin tocar jamás las carpetas del usuario ni Fider (IN-5).
 func RunUninstall(targetDir string, removeUserData bool, skipOS bool) error {
 	if targetDir == "" {
 		targetDir = DefaultInstallDir()
 	}
-	engine := filepath.Join(targetDir, "click2read.exe")
+	engine := filepath.Join(targetDir, "fider.exe")
 	if _, err := os.Stat(engine); err == nil && !skipOS {
 		_ = runHidden(engine, "stop", "--all")
 		_ = runHidden(engine, "autostart", "off")
 	}
 	if !skipOS {
 		StopRunningInDir(targetDir)
-		// Quitar accesos directos de Click2Read (sin tocar Click2Read)
-		_ = os.RemoveAll(filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Click2Read"))
+		// Quitar accesos directos de Fider (sin tocar Fider)
+		_ = os.RemoveAll(filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Fider"))
 		_ = os.Remove(filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Fider.lnk"))
 		_ = runHiddenPS(`$desk = [Environment]::GetFolderPath('Desktop'); Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $desk 'Fider.lnk')`)
 		// Quitar clave de "Aplicaciones instaladas" y asociaciones HKCU de "Abrir con"
@@ -233,16 +233,16 @@ if ($cur -and ($cur -like "*$dir*")) {
 		if removeUserData {
 			cfgDir, err := os.UserConfigDir()
 			if err == nil && cfgDir != "" {
-				_ = os.RemoveAll(filepath.Join(cfgDir, "click2read"))
+				_ = os.RemoveAll(filepath.Join(cfgDir, "fider"))
 			}
 		}
 		// Borrar lo que se pueda ahora y programar limpieza segura sin cmd.exe /c.
 		cleanDir := filepath.Clean(targetDir)
 		if err := validateInstallDir(cleanDir); err == nil {
-			psScript := `Start-Sleep -Seconds 2; $d = [Environment]::GetEnvironmentVariable('CLICK2READ_UNINSTALL_DIR'); if ($d -and (Test-Path -LiteralPath $d)) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }`
+			psScript := `Start-Sleep -Seconds 2; $d = [Environment]::GetEnvironmentVariable('FIDER_UNINSTALL_DIR'); if ($d -and (Test-Path -LiteralPath $d)) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }`
 			encoded := encodeUTF16LEBase64(psScript)
 			cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", encoded)
-			cmd.Env = append(os.Environ(), "CLICK2READ_UNINSTALL_DIR="+cleanDir)
+			cmd.Env = append(os.Environ(), "FIDER_UNINSTALL_DIR="+cleanDir)
 			cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 			_ = cmd.Start()
 		}

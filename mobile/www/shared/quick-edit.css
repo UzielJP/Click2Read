@@ -166,14 +166,14 @@ dialog.qe {
 .qe-rich textarea { color: transparent; }
 .qe-rich textarea::selection { background: #5fb5a255; color: transparent; }
 .qe-mirror .tok-com { color: #3d6a65; }
-html[data-click2read-theme="night"] dialog.qe {
+html[data-fider-theme="night"] dialog.qe {
   --ink: #ebf4ec; --paper: #123234; --ice: #0f3f41; --edge: #38746d;
 }
-html[data-click2read-theme="night"] .qe-head { background: linear-gradient(#0b595c, #153c3e); color: white; }
-html[data-click2read-theme="night"] .qe-mirror .tok-kw { color: #95d7c3; }
-html[data-click2read-theme="night"] .qe-mirror .tok-str { color: #a6eec7; }
-html[data-click2read-theme="night"] .qe-mirror .tok-num { color: #ffc18c; }
-html[data-click2read-theme="night"] .qe-mirror .tok-com { color: #9dcec4; }
+html[data-fider-theme="night"] .qe-head { background: linear-gradient(#0b595c, #153c3e); color: white; }
+html[data-fider-theme="night"] .qe-mirror .tok-kw { color: #95d7c3; }
+html[data-fider-theme="night"] .qe-mirror .tok-str { color: #a6eec7; }
+html[data-fider-theme="night"] .qe-mirror .tok-num { color: #ffc18c; }
+html[data-fider-theme="night"] .qe-mirror .tok-com { color: #9dcec4; }
 @media (forced-colors: active) {
   .qe-rich .qe-mirror { visibility: hidden; }
   .qe-rich textarea { color: CanvasText; }

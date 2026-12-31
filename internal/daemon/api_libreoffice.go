@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"click2read/internal/explorer"
+	"fider/internal/explorer"
 )
 
 // registerLibreOfficeRoutes monta los endpoints del puente local LibreOffice en PC
@@ -78,9 +78,9 @@ func (d *Daemon) handleExplorerOfficePDF(w http.ResponseWriter, r *http.Request)
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
 	if cached {
-		w.Header().Set("X-Click2Read-Office-Cache", "hit")
+		w.Header().Set("X-Fider-Office-Cache", "hit")
 	} else {
-		w.Header().Set("X-Click2Read-Office-Cache", "miss")
+		w.Header().Set("X-Fider-Office-Cache", "miss")
 	}
 	http.ServeContent(w, r, "preview.pdf", fi.ModTime(), f)
 }

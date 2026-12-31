@@ -7,7 +7,7 @@ import (
 )
 
 func TestRunChecks(t *testing.T) {
-	t.Setenv("CLICK2READ_DIR", t.TempDir())
+	t.Setenv("FIDER_DIR", t.TempDir())
 	checks := Run()
 	if len(checks) != 2 {
 		t.Fatalf("checks = %d, esperaba 2", len(checks))
@@ -32,7 +32,7 @@ func TestDoctorErrorPaths(t *testing.T) {
 	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("CLICK2READ_DIR", blocker)
+	t.Setenv("FIDER_DIR", blocker)
 	t.Setenv("PATH", tmp)
 	checks := Run()
 	foundErr := false

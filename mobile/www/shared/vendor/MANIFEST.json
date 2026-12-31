@@ -217,8 +217,8 @@
       "license": "MIT",
       "origin": "https://github.com/office-kit/xlsx",
       "note": "Read-only tree-shaken browser IIFE bundle (io/loadWorkbook + streaming/loadWorkbookStream + styles/cell helpers, deps: fflate MIT, saxes ISC). Zero writer, zero CDN, zero SharedArrayBuffer.",
-      "bytes": 283179,
-      "sha256": "dc59e70a5e6cdddef88446588bb1959dd73bc98a9379517db429cf8960b0ea43"
+      "bytes": 283174,
+      "sha256": "130b662831590e699267030fd9596a06d1df4d8cef503d75819976d58bcc5f6c"
     },
     {
       "file": "pptx-renderer.min.js",
@@ -226,13 +226,13 @@
       "version": "1.4.0",
       "license": "Apache-2.0",
       "origin": "https://github.com/aiden0z/pptx-renderer",
-      "bytes": 1443531,
-      "sha256": "a38e0b792bd01570f1fa5ab240d32f3683efb5cad27de63f786d336a56a3029f",
+      "bytes": 1443526,
+      "sha256": "2ac4c497a42fbf975e6cbd107b028e406db702cc2e798cd9849cb999c1bf9487",
       "note": "Self-contained browser IIFE bundle (includes jszip MIT, echarts 6 Apache-2.0, mtx-decompressor). Zero CDN, zero SharedArrayBuffer, identical on PC and Android."
     },
     {
       "file": "office-fonts.css",
-      "package": "click2read-office-fonts",
+      "package": "fider-office-fonts",
       "version": "1.0.0",
       "license": "OFL-1.1",
       "origin": "https://fontsource.org/",
@@ -336,8 +336,8 @@
       "version": "1.0.2",
       "license": "Apache-2.0",
       "origin": "https://github.com/flyfish-dev/pptjs",
-      "bytes": 229059,
-      "sha256": "fb845d0c30048f974d23e61ca27d4ad49c380e9f6281c1ef781cd3c1651b198d"
+      "bytes": 229054,
+      "sha256": "7ce6441436fddc944af817d6bc6cdf9d56b06368810803eac21f34bc37f05089"
     },
     {
       "file": "mermaid.min.js",

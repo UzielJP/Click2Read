@@ -1,5 +1,5 @@
 'use strict';
-/* Orquestador de Click2ReadToolsSuite y Click2ReadSendTo.
+/* Orquestador de FiderToolsSuite y FiderSendTo.
  * Módulos: tools/tool-common.js, tool-batch-rename.js, tool-duplicates.js,
  * tool-crypto.js, tool-redact.js, tool-subtitles.js, tool-recorder.js,
  * tool-tags.js y tool-devtools.js.
@@ -8,8 +8,8 @@
   'use strict';
 
   const isNode = typeof require === 'function' && typeof module !== 'undefined' && module.exports;
-  const C = isNode ? require('./tools/tool-common.js') : global.__Click2ReadToolsCommon;
-  const F = global.__Click2ReadToolFactories || {};
+  const C = isNode ? require('./tools/tool-common.js') : global.__FiderToolsCommon;
+  const F = global.__FiderToolFactories || {};
 
   function loadTool(key, file) {
     const fn = isNode ? require('./tools/' + file) : F[key];
@@ -26,15 +26,15 @@
   const dev = loadTool('devtools', 'tool-devtools.js');
 
   const {
-    CLICK2READENC_MAGIC, CLICK2READENC_SALT_LEN, CLICK2READENC_IV_LEN, CLICK2READENC_HEADER_LEN, CLICK2READENC_PBKDF2_ITERATIONS,
-    Click2ReadSendTo, ToolsAPI, showToast, triggerDownloadBlob, getActiveExplorerContext,
+    FIDERENC_MAGIC, FIDERENC_SALT_LEN, FIDERENC_IV_LEN, FIDERENC_HEADER_LEN, FIDERENC_PBKDF2_ITERATIONS,
+    FiderSendTo, ToolsAPI, showToast, triggerDownloadBlob, getActiveExplorerContext,
     el, openOverlayModal,
     bytesToBase64, base64ToBytes, encodeBase64UTF8, decodeBase64UTF8,
     sanitizeFilename, fmtSize, joinRelPath, splitStemExt
   } = C;
   const { renderBatchRenamePanel, computeBatchRenamePreview, applyBatchRenameRule, transformCase, validateBatchFileName } = batch;
   const { renderDuplicatesPanel } = dups;
-  const { renderEncryptorPanel, encryptBytes, decryptBytes, parseClick2ReadEncHeader, buildEncryptedCopyName, buildDecryptedCopyName } = cryptoMod;
+  const { renderEncryptorPanel, encryptBytes, decryptBytes, parseFiderEncHeader, buildEncryptedCopyName, buildDecryptedCopyName } = cryptoMod;
   const { renderRedactorPanel } = redact;
   const { renderSubtitlePanel, parseTimestampMs, formatTimestampMs, parseSubtitles, shiftSubtitles, validateSubtitles, serializeSubtitles } = subs;
   const { renderRecorderPanel, detectRecorderSupport } = rec;
@@ -44,19 +44,19 @@
     parseHexColor, relativeLuminance, contrastRatio, evaluateWCAG, generateColorPalette, generateFaviconPNGBytes
   } = dev;
 
-  // 17. REGISTRO DE DESTINOS INTEGRADOS EN window.Click2ReadSendTo
+  // 17. REGISTRO DE DESTINOS INTEGRADOS EN window.FiderSendTo
   // ==========================================================================
 
   function registerDefaultSendToTargets() {
     if (renderEncryptorPanel) {
-      Click2ReadSendTo.registerTarget({
+      FiderSendTo.registerTarget({
         id: 'decrypt',
         label: 'Abrir copia cifrada',
         accepts: (p) => /\.c2renc$/i.test(p.name || p.relPath || ''),
         handler: (payload) => openEncryptor({ payload, root: payload.root })
       });
     }
-    Click2ReadSendTo.registerTarget({
+    FiderSendTo.registerTarget({
       id: 'subtitles',
       label: 'Editor de subtítulos',
       icon: '💬',
@@ -64,7 +64,7 @@
       accepts: (p) => /\.(srt|vtt)$/i.test(String(p.name || p.relPath || '')) || String(p.mime || '').startsWith('text/'),
       handler: (payload) => openSubtitleEditor({ payload, root: payload.root })
     });
-    Click2ReadSendTo.registerTarget({
+    FiderSendTo.registerTarget({
       id: 'save-copy',
       label: 'Guardar copia en carpeta',
       icon: '💾',
@@ -73,7 +73,7 @@
       handler: async (payload) => {
         const ctx = getActiveExplorerContext();
         const targetRoot = payload.root || ctx.root;
-        const bytes = await Click2ReadSendTo.ensureBytes(payload);
+        const bytes = await FiderSendTo.ensureBytes(payload);
         const safeName = sanitizeFilename(payload.name || 'copia.bin', 'copia.bin');
         const parts = splitStemExt(safeName, false, false);
         const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
@@ -89,16 +89,16 @@
         return res;
       }
     });
-    Click2ReadSendTo.registerTarget({
+    FiderSendTo.registerTarget({
       id: 'pdf',
       label: 'Herramientas PDF',
       icon: '📕',
       description: 'Reenviar al flujo PDF local',
       accepts: (p) => String(p.mime || '') === 'application/pdf' || /\.pdf$/i.test(String(p.name || p.relPath || '')) || String(p.mime || '').startsWith('image/'),
       handler: (payload) => {
-        Click2ReadSendTo.emit('pdf-requested', payload);
+        FiderSendTo.emit('pdf-requested', payload);
         if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-          global.dispatchEvent(new CustomEvent('click2read:send-to:pdf', { detail: payload }));
+          global.dispatchEvent(new CustomEvent('fider:send-to:pdf', { detail: payload }));
         }
         return { forwarded: 'pdf', name: payload.name || '' };
       }
@@ -177,20 +177,20 @@
     });
   }
 
-  const Click2ReadToolsSuite = {
+  const FiderToolsSuite = {
     version: 1,
     constants: {
-      CLICK2READENC_MAGIC, CLICK2READENC_SALT_LEN, CLICK2READENC_IV_LEN, CLICK2READENC_HEADER_LEN, CLICK2READENC_PBKDF2_ITERATIONS
+      FIDERENC_MAGIC, FIDERENC_SALT_LEN, FIDERENC_IV_LEN, FIDERENC_HEADER_LEN, FIDERENC_PBKDF2_ITERATIONS
     },
     api: ToolsAPI,
-    sendTo: Click2ReadSendTo,
+    sendTo: FiderSendTo,
     openHub, openBatchRename, openDuplicates,
     openEncryptor: renderEncryptorPanel ? openEncryptor : undefined,
     openSubtitleEditor, openTagsManager,
     renderBatchRenamePanel, renderDuplicatesPanel, renderEncryptorPanel, renderRedactorPanel,
     renderSubtitlePanel, renderRecorderPanel, renderTagsBar, renderDevToolsPanel, detectRecorderSupport,
     computeBatchRenamePreview, applyBatchRenameRule, transformCase, validateBatchFileName,
-    encryptBytes, decryptBytes, parseClick2ReadEncHeader, buildEncryptedCopyName, buildDecryptedCopyName,
+    encryptBytes, decryptBytes, parseFiderEncHeader, buildEncryptedCopyName, buildDecryptedCopyName,
     parseTimestampMs, formatTimestampMs, parseSubtitles, shiftSubtitles, validateSubtitles, serializeSubtitles,
     runRegexTest, decodeJWT, bytesToBase64, base64ToBytes, encodeBase64UTF8, decodeBase64UTF8,
     generateUUIDv4, humanizeCron, nextCronDates, parseHexColor, relativeLuminance,
@@ -198,14 +198,14 @@
     sanitizeFilename, fmtSize
   };
 
-  if (global.Click2Read && typeof global.Click2Read.register === 'function') {
-    global.Click2Read.register('tools', Click2ReadToolsSuite, ['Click2ReadToolsSuite']);
-    global.Click2Read.register('sendTo', Click2ReadSendTo, ['Click2ReadSendTo']);
+  if (global.Fider && typeof global.Fider.register === 'function') {
+    global.Fider.register('tools', FiderToolsSuite, ['FiderToolsSuite']);
+    global.Fider.register('sendTo', FiderSendTo, ['FiderSendTo']);
   } else if (global) {
-    global.Click2ReadSendTo = Click2ReadSendTo;
-    global.Click2ReadToolsSuite = Click2ReadToolsSuite;
+    global.FiderSendTo = FiderSendTo;
+    global.FiderToolsSuite = FiderToolsSuite;
   }
   if (isNode) {
-    module.exports = { Click2ReadToolsSuite, Click2ReadSendTo };
+    module.exports = { FiderToolsSuite, FiderSendTo };
   }
 })(typeof window !== 'undefined' ? window : globalThis);

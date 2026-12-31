@@ -9,7 +9,7 @@ const path = require('node:path');
 function loadViewer(extra = {}) {
   const context = { window: {}, AbortController, ...extra };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'viewers.js'), 'utf8'), context);
-  return context.window.Click2ReadViewers;
+  return context.window.FiderViewers;
 }
 
 test('PDF y comic localizan paginas de distinto alto sin recorrer el documento', () => {
@@ -29,7 +29,7 @@ test('cerrar un visor cancela la lectura antes de reintentar en Android', async 
   const controller = new AbortController();
   let calls = 0;
   const api = loadViewer({
-    window: { Click2ReadNative: {} },
+    window: { FiderNative: {} },
     fetch: async (_, { signal }) => {
       calls++;
       assert.equal(signal, controller.signal);

@@ -93,13 +93,13 @@ jobs:
       - name: Upload Android build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Click2Read-android
+          name: Fider-android
           if-no-files-found: error
           path: |
-            dist/Click2Read-android-arm64-debug.apk
+            dist/Fider-android-arm64-debug.apk
             dist/android-checksums.txt
-            dist/Click2Read-android-arm64-release-unsigned.aab
-            dist/Click2Read-android-arm64-release-unsigned.aab.sha256
+            dist/Fider-android-arm64-release-unsigned.aab
+            dist/Fider-android-arm64-release-unsigned.aab.sha256
 
   desktop-installers:
     name: Build visual installers (Windows, Linux, macOS)
@@ -118,13 +118,13 @@ jobs:
       - name: Upload desktop installers artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Click2Read-desktop-installers
+          name: Fider-desktop-installers
           path: |
-            dist/Click2Read-setup-windows-amd64.exe
-            dist/Click2Read-setup-linux-amd64
-            dist/Click2Read-app_windows_amd64.zip
-            dist/Click2Read-app_linux_amd64.tar.gz
-            dist/Click2Read-app_macos_arm64.tar.gz
+            dist/Fider-setup-windows-amd64.exe
+            dist/Fider-setup-linux-amd64
+            dist/Fider-app_windows_amd64.zip
+            dist/Fider-app_linux_amd64.tar.gz
+            dist/Fider-app_macos_arm64.tar.gz
             dist/checksums.txt
 
   windows-installer-smoke:
@@ -134,7 +134,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Click2Read-desktop-installers
+          name: Fider-desktop-installers
 
       - name: Install and list a local file from an empty profile
         shell: pwsh
@@ -143,16 +143,16 @@ jobs:
           $scratch = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))
           $target = Join-Path $scratch 'installed'
           $files = Join-Path $scratch 'fixtures'
-          $env:CLICK2READ_DIR = Join-Path $scratch 'state'
+          $env:FIDER_DIR = Join-Path $scratch 'state'
           New-Item -ItemType Directory -Path $files -Force | Out-Null
-          Set-Content (Join-Path $files 'document.txt') 'Click2Read'
-          $setup = Start-Process -FilePath './Click2Read-setup-windows-amd64.exe' -ArgumentList @('-silent', '-silent-dir', ('"' + $target + '"'), '-skip-os-register') -Wait -PassThru -WindowStyle Hidden
+          Set-Content (Join-Path $files 'document.txt') 'Fider'
+          $setup = Start-Process -FilePath './Fider-setup-windows-amd64.exe' -ArgumentList @('-silent', '-silent-dir', ('"' + $target + '"'), '-skip-os-register') -Wait -PassThru -WindowStyle Hidden
           if ($setup.ExitCode -ne 0) { throw "Installer exit code $($setup.ExitCode)" }
 
-          $ui = Start-Process -FilePath (Join-Path $target 'click2read-ui.exe') -ArgumentList '-no-open' -PassThru -WindowStyle Hidden
+          $ui = Start-Process -FilePath (Join-Path $target 'fider-ui.exe') -ArgumentList '-no-open' -PassThru -WindowStyle Hidden
           $config = $null
           try {
-            $configPath = Join-Path $env:CLICK2READ_DIR 'ui.json'
+            $configPath = Join-Path $env:FIDER_DIR 'ui.json'
             for ($attempt = 0; $attempt -lt 100 -and !(Test-Path $configPath); $attempt++) {
               Start-Sleep -Milliseconds 100
             }

@@ -1,48 +1,61 @@
 /* Claves centralizadas de localStorage (PC + móvil).
- * Expone window.Click2ReadStorageKeys y window.Click2Read.keys.
- * Se conservan los nombres exactos históricos (fg_*, click2read_*) para no perder
- * preferencias ni posiciones de lectura ya guardadas por el usuario.
+ * Expone window.FiderStorageKeys y window.Fider.keys.
+ * Las preferencias y posiciones se importan una sola vez por perfil.
  */
 (function (root) {
   'use strict';
 
   const STORAGE_KEYS = {
-    mobileState: 'click2read_mobile_ui_state_v3',
-    mobileRecent: 'click2read_mobile_recent_v1',
-    mobilePrefs: 'click2read_mobile_prefs_v1',
-    mobileAppearance: 'click2read_mobile_appearance_v1',
-    explorerViewMode: 'click2read_explorer_view_mode',
-    uiTheme: 'click2read_ui_theme',
-    uiDensity: 'click2read_ui_density',
-    uiScale: 'click2read_ui_scale',
-    readerFontScale: 'click2read_reader_font_scale',
-    explorerLastRoot: 'click2read_explorer_last_root',
-    viewerAllTypes: 'click2read_viewer_all_types',
-    freeEditorDraft: 'click2read_free_editor_draft_v1',
-    visualEditorDraft: 'click2read_visual_editor_draft_v2',
-    welcomeDismissed: 'click2read_welcome_dismissed_v1',
-    desktopTheme: 'click2read_desktop_theme_v1',
-    desktopExitPref: 'click2read_exit_pref_v1',
-    epubTheme: 'click2read_epub_theme',
-    readerStateIndex: 'click2read_reader_state_index_v1',
-    pptxStatePrefix: 'click2read_pptx_state_',
-    docxStatePrefix: 'click2read_docx_state_',
-    pdfStatePrefix: 'click2read_pdf_state_',
-    epubStatePrefix: 'click2read_epub_state_',
-    audioStatePrefix: 'click2read_audio_state_',
-    scrollPrefix: 'click2read_scroll_',
-    pdfPagePrefix: 'click2read_pdf_page_',
-    epubPrefix: 'click2read_epub_',
-    epubCfiPrefix: 'click2read_epub_cfi_',
-    cbzPrefix: 'click2read_cbz_',
-    videoPrefix: 'click2read_video_',
-    officePdfPrefix: 'click2read_office_pdf_',
-    pptxLoPrefix: 'click2read_pptx_lo_'
+    mobileState: 'fider_mobile_ui_state_v3',
+    mobileRecent: 'fider_mobile_recent_v1',
+    mobilePrefs: 'fider_mobile_prefs_v1',
+    mobileAppearance: 'fider_mobile_appearance_v1',
+    explorerViewMode: 'fider_explorer_view_mode',
+    uiTheme: 'fider_ui_theme',
+    uiDensity: 'fider_ui_density',
+    uiScale: 'fider_ui_scale',
+    readerFontScale: 'fider_reader_font_scale',
+    explorerLastRoot: 'fider_explorer_last_root',
+    viewerAllTypes: 'fider_viewer_all_types',
+    freeEditorDraft: 'fider_free_editor_draft_v1',
+    visualEditorDraft: 'fider_visual_editor_draft_v2',
+    welcomeDismissed: 'fider_welcome_dismissed_v1',
+    desktopTheme: 'fider_desktop_theme_v1',
+    desktopExitPref: 'fider_exit_pref_v1',
+    epubTheme: 'fider_epub_theme',
+    readerStateIndex: 'fider_reader_state_index_v1',
+    pptxStatePrefix: 'fider_pptx_state_',
+    docxStatePrefix: 'fider_docx_state_',
+    pdfStatePrefix: 'fider_pdf_state_',
+    epubStatePrefix: 'fider_epub_state_',
+    audioStatePrefix: 'fider_audio_state_',
+    scrollPrefix: 'fider_scroll_',
+    pdfPagePrefix: 'fider_pdf_page_',
+    epubPrefix: 'fider_epub_',
+    epubCfiPrefix: 'fider_epub_cfi_',
+    cbzPrefix: 'fider_cbz_',
+    videoPrefix: 'fider_video_',
+    officePdfPrefix: 'fider_office_pdf_',
+    pptxLoPrefix: 'fider_pptx_lo_'
   };
 
-  root.Click2ReadStorageKeys = STORAGE_KEYS;
-  root.Click2Read = root.Click2Read || {};
-  root.Click2Read.keys = STORAGE_KEYS;
+  for (const area of ['localStorage', 'sessionStorage']) {
+    try {
+      const store = root[area];
+      if (!store || store.getItem('fider_import_v1')) continue;
+      const prefix = 'click2read_';
+      for (const key of Object.keys(store)) {
+        if (!key.startsWith(prefix)) continue;
+        const next = 'fider_' + key.slice(prefix.length);
+        if (store.getItem(next) === null) store.setItem(next, store.getItem(key));
+      }
+      store.setItem('fider_import_v1', '1');
+    } catch { /* Storage may be disabled or full. */ }
+  }
+
+  root.FiderStorageKeys = STORAGE_KEYS;
+  root.Fider = root.Fider || {};
+  root.Fider.keys = STORAGE_KEYS;
 
   if (typeof module === 'object' && module.exports) {
     module.exports = STORAGE_KEYS;

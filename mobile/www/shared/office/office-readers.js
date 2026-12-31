@@ -13,8 +13,8 @@
 (function (global) {
   'use strict';
 
-  const ZG = (global.Click2ReadZipGuard) || (typeof require === 'function' ? (() => { try { return require('./zip-guard.js'); } catch (_) { return null; } })() : null);
-  const VC = global.Click2ReadViewerCommon || null;
+  const ZG = (global.FiderZipGuard) || (typeof require === 'function' ? (() => { try { return require('./zip-guard.js'); } catch (_) { return null; } })() : null);
+  const VC = global.FiderViewerCommon || null;
 
   function el(tag, attrs, text) {
     const node = document.createElement(tag);
@@ -394,13 +394,13 @@
           meta.details = `${zipInfo.entryCount} partes · ${(zipInfo.totalUncompressed / 1024).toFixed(0)} KB descomprimidos`;
         }
 
-        if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadDocxPreview !== 'function') {
+        if (!global.FiderVendor || typeof global.FiderVendor.loadDocxPreview !== 'function') {
           throw new Error('Cargador docx-preview no disponible.');
         }
-        if (typeof global.Click2ReadVendor.ensureOfficeMetricFonts === 'function') {
-          global.Click2ReadVendor.ensureOfficeMetricFonts();
+        if (typeof global.FiderVendor.ensureOfficeMetricFonts === 'function') {
+          global.FiderVendor.ensureOfficeMetricFonts();
         }
-        docxLib = await global.Click2ReadVendor.loadDocxPreview();
+        docxLib = await global.FiderVendor.loadDocxPreview();
         if (closed) return;
 
         stage = el('div', { className: 'v-docx-render c2r-office-docx-stage' });
@@ -800,9 +800,9 @@
 
     async function extractNotesSafe(buffer) {
       if (!VC || typeof VC.extractPptxNotesFromZip !== 'function') return;
-      if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadJSZip !== 'function') return;
+      if (!global.FiderVendor || typeof global.FiderVendor.loadJSZip !== 'function') return;
       try {
-        const JSZip = await global.Click2ReadVendor.loadJSZip();
+        const JSZip = await global.FiderVendor.loadJSZip();
         const zip = await JSZip.loadAsync(buffer);
         const extracted = await VC.extractPptxNotesFromZip(zip);
         if (extracted && typeof extracted === 'object') {
@@ -832,10 +832,10 @@
         const zipInfo = checkZipSafety(input.buffer, platform);
         const limits = ZG ? ZG.defaultLimits(platform) : { maxTotalUncompressedBytes: 256 * 1024 * 1024, maxEntries: 5000 };
 
-        if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadPptxRenderer !== 'function') {
+        if (!global.FiderVendor || typeof global.FiderVendor.loadPptxRenderer !== 'function') {
           throw new Error('Cargador @aiden0z/pptx-renderer no disponible.');
         }
-        const lib = await global.Click2ReadVendor.loadPptxRenderer();
+        const lib = await global.FiderVendor.loadPptxRenderer();
         if (closed) return;
 
         scratchHost = el('div', { style: { display: 'none' } });
@@ -902,7 +902,7 @@
           resizeObs = new ResizeObserver(() => applyScale());
           resizeObs.observe(stage);
         }
-        const viewersMod = global.Click2ReadViewers;
+        const viewersMod = global.FiderViewers;
         if (viewersMod && viewersMod.attachSlidePan) viewersMod.attachSlidePan(stage);
         if (viewersMod && typeof viewersMod.attachSwipe === 'function') {
           unbindSwipe = viewersMod.attachSwipe(stage, () => {
@@ -1502,7 +1502,7 @@
         resizeObs = new ResizeObserver(() => applyScale());
         resizeObs.observe(stage);
       }
-      const viewersMod = global.Click2ReadViewers;
+      const viewersMod = global.FiderViewers;
       if (viewersMod && viewersMod.attachSlidePan) viewersMod.attachSlidePan(stage);
       if (viewersMod && typeof viewersMod.attachSwipe === 'function') {
         unbindSwipe = viewersMod.attachSwipe(stage, () => {
@@ -1583,10 +1583,10 @@
         meta.title = input.name || 'presentacion.ppt';
         meta.warnings = [];
 
-        if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadPptLegacy !== 'function') {
+        if (!global.FiderVendor || typeof global.FiderVendor.loadPptLegacy !== 'function') {
           throw new Error('Cargador @file-viewer/ppt no disponible.');
         }
-        lib = await global.Click2ReadVendor.loadPptLegacy();
+        lib = await global.FiderVendor.loadPptLegacy();
         if (closed) return;
 
         rawBytes = input.buffer instanceof Uint8Array
@@ -2366,9 +2366,9 @@
         if (isZipBased) zipInfo = checkZipSafety(input.buffer, platform);
 
         let usedFallback = false;
-        if (!isLegacyFormat && global.Click2ReadVendor && typeof global.Click2ReadVendor.loadOfficeKitXlsx === 'function') {
+        if (!isLegacyFormat && global.FiderVendor && typeof global.FiderVendor.loadOfficeKitXlsx === 'function') {
           try {
-            const kit = await global.Click2ReadVendor.loadOfficeKitXlsx();
+            const kit = await global.FiderVendor.loadOfficeKitXlsx();
             if (closed) return;
             const limits = ZG ? ZG.defaultLimits(platform) : { maxTotalUncompressedBytes: 256 * 1024 * 1024 };
             const wb = await kit.loadWorkbook(kit.fromArrayBuffer(input.buffer), {
@@ -2397,10 +2397,10 @@
         }
 
         if (usedFallback) {
-          if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadSheetJS !== 'function') {
+          if (!global.FiderVendor || typeof global.FiderVendor.loadSheetJS !== 'function') {
             throw new Error('SheetJS CE no disponible para este formato.');
           }
-          const XLSX = await global.Click2ReadVendor.loadSheetJS();
+          const XLSX = await global.FiderVendor.loadSheetJS();
           if (closed) return;
           meta.engine = 'SheetJS CE';
           meta.engineVersion = '';
@@ -2622,10 +2622,10 @@
     sanitizeCssColor,
   };
 
-  if (global.Click2Read && typeof global.Click2Read.register === 'function') {
-    global.Click2Read.register('officeReaders', api, ['Click2ReadOfficeReaders']);
+  if (global.Fider && typeof global.Fider.register === 'function') {
+    global.Fider.register('officeReaders', api, ['FiderOfficeReaders']);
   } else {
-    global.Click2ReadOfficeReaders = api;
+    global.FiderOfficeReaders = api;
   }
 
   if (typeof module === 'object' && module.exports) {

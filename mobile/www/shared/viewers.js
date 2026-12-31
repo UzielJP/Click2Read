@@ -56,7 +56,7 @@
     return byExt || modules.find((m) => m.id === 'unsupported');
   }
 
-  const kit = global.Click2ReadKit || (global.Click2Read && global.Click2Read.kit);
+  const kit = global.FiderKit || (global.Fider && global.Fider.kit);
   const el = kit ? kit.el : function el(tag, attrs, text) {
     const node = document.createElement(tag);
     if (attrs) {
@@ -80,13 +80,13 @@
   };
 
   function refreshAndroidEngineForFetch() {
-    const nb = global.Click2ReadNative;
+    const nb = global.FiderNative;
     if (!nb || typeof nb.getEngineConfig !== 'function') return false;
     try {
       const raw = nb.getEngineConfig();
       const parsed = raw ? JSON.parse(raw) : null;
       if (parsed && parsed.baseURL && parsed.token) {
-        global.__CLICK2READ_ENGINE__ = Object.assign({}, global.__CLICK2READ_ENGINE__ || {}, parsed);
+        global.__FIDER_ENGINE__ = Object.assign({}, global.__FIDER_ENGINE__ || {}, parsed);
         return true;
       }
     } catch (_) {}
@@ -94,15 +94,15 @@
   }
 
   async function fetchFileBuffer(archivo, ctx) {
-    const maxAttempts = global.Click2ReadNative ? 2 : 1;
+    const maxAttempts = global.FiderNative ? 2 : 1;
     let res;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const cfg = global.__CLICK2READ_ENGINE__ || null;
+      const cfg = global.__FIDER_ENGINE__ || null;
       const headers = {};
       if (cfg && cfg.token) {
-        headers[cfg.tokenHeader || 'X-Click2Read-Token'] = cfg.token;
-      } else if (global.__CLICK2READ_UI_TOKEN__) {
-        headers['X-UI-Token'] = global.__CLICK2READ_UI_TOKEN__;
+        headers[cfg.tokenHeader || 'X-Fider-Token'] = cfg.token;
+      } else if (global.__FIDER_UI_TOKEN__) {
+        headers['X-UI-Token'] = global.__FIDER_UI_TOKEN__;
       }
       const target = (ctx && ctx.adapter && typeof ctx.adapter.fileURL === 'function' && ctx.root && archivo && archivo.relPath)
         ? ctx.adapter.fileURL(ctx.root, archivo.relPath, false)
@@ -111,14 +111,14 @@
         res = await fetch(target, { headers, cache: 'no-store', signal: ctx?.signal });
       } catch (err) {
         if (ctx?.signal?.aborted) throw err;
-        if (attempt + 1 < maxAttempts && global.Click2ReadNative) {
+        if (attempt + 1 < maxAttempts && global.FiderNative) {
           refreshAndroidEngineForFetch();
           await new Promise((r) => setTimeout(r, 250));
           continue;
         }
         throw err;
       }
-      if (res.status === 401 && global.Click2ReadNative && attempt + 1 < maxAttempts) {
+      if (res.status === 401 && global.FiderNative && attempt + 1 < maxAttempts) {
         refreshAndroidEngineForFetch();
         continue;
       }
@@ -135,8 +135,8 @@
   function isTargetZoomed(evTarget, stopAt) {
     let cur = evTarget;
     while (cur && cur !== document.body) {
-      if (typeof cur.__click2readIsZoomed === 'function' && cur.__click2readIsZoomed()) return true;
-      if (cur.__click2readLastPinchTs && (Date.now() - cur.__click2readLastPinchTs) < 380) return true;
+      if (typeof cur.__fiderIsZoomed === 'function' && cur.__fiderIsZoomed()) return true;
+      if (cur.__fiderLastPinchTs && (Date.now() - cur.__fiderLastPinchTs) < 380) return true;
       if (cur === stopAt) break;
       cur = cur.parentElement;
     }
@@ -238,7 +238,7 @@
       }
       if (!active || !ev.changedTouches || !ev.changedTouches.length) return;
       active = false;
-      if (ev.__click2readSwipeHandled) return;
+      if (ev.__fiderSwipeHandled) return;
       if (isTargetZoomed(startTarget || ev.target, targetEl)) return;
       const dx = ev.changedTouches[0].clientX - startX;
       const dy = ev.changedTouches[0].clientY - startY;
@@ -253,18 +253,18 @@
       if (dx < 0) {
         const res = onNext ? onNext(ev) : false;
         if (res === false && o.chainBoundary !== false) {
-          ev.__click2readSwipeHandled = true;
-          targetEl.dispatchEvent(new CustomEvent('click2read-viewer-swipe', { bubbles: true, detail: { dir: 1 } }));
+          ev.__fiderSwipeHandled = true;
+          targetEl.dispatchEvent(new CustomEvent('fider-viewer-swipe', { bubbles: true, detail: { dir: 1 } }));
         } else if (res !== false) {
-          ev.__click2readSwipeHandled = true;
+          ev.__fiderSwipeHandled = true;
         }
       } else {
         const res = onPrev ? onPrev(ev) : false;
         if (res === false && o.chainBoundary !== false) {
-          ev.__click2readSwipeHandled = true;
-          targetEl.dispatchEvent(new CustomEvent('click2read-viewer-swipe', { bubbles: true, detail: { dir: -1 } }));
+          ev.__fiderSwipeHandled = true;
+          targetEl.dispatchEvent(new CustomEvent('fider-viewer-swipe', { bubbles: true, detail: { dir: -1 } }));
         } else if (res !== false) {
-          ev.__click2readSwipeHandled = true;
+          ev.__fiderSwipeHandled = true;
         }
       }
     };
@@ -276,7 +276,7 @@
     const edgeTap = ev => {
       const down = pressed;
       pressed = null;
-      if (!down || ev.defaultPrevented || ev.__click2readSwipeHandled || Date.now() - down.time > 480 ||
+      if (!down || ev.defaultPrevented || ev.__fiderSwipeHandled || Date.now() - down.time > 480 ||
           Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 9 || isTargetZoomed(ev.target, targetEl)) return;
       if (ev.target.closest('button,a,input,select,textarea,summary,label,video,audio,[role="button"],[contenteditable],.v-toolbar,.v-subpanel') ||
           !window.getSelection()?.isCollapsed || findHorizontalScroller(ev.target, targetEl)) return;
@@ -284,10 +284,10 @@
       const edge = Math.min(88, rect.width * 0.18);
       const dir = ev.clientX < rect.left + edge ? -1 : ev.clientX > rect.right - edge ? 1 : 0;
       if (!dir) return;
-      ev.__click2readSwipeHandled = true;
+      ev.__fiderSwipeHandled = true;
       const action = dir > 0 ? onNext : onPrev;
       if (action?.(ev) === false && o.chainBoundary !== false) {
-        targetEl.dispatchEvent(new CustomEvent('click2read-viewer-swipe', { bubbles: true, detail: { dir } }));
+        targetEl.dispatchEvent(new CustomEvent('fider-viewer-swipe', { bubbles: true, detail: { dir } }));
       }
     };
     targetEl.addEventListener('pointerdown', rememberPress);
@@ -360,7 +360,7 @@
       }
     }
 
-    stageEl.__click2readIsZoomed = () => (stageEl.classList.contains('c2r-pptx-stage') && stageEl.scrollWidth > stageEl.clientWidth + 1) || curScale() > 1.05 || (pinching && liveScale > 1.05);
+    stageEl.__fiderIsZoomed = () => (stageEl.classList.contains('c2r-pptx-stage') && stageEl.scrollWidth > stageEl.clientWidth + 1) || curScale() > 1.05 || (pinching && liveScale > 1.05);
 
     const onTouchStart = (ev) => {
       if (!ev.touches) return;
@@ -368,7 +368,7 @@
         pinching = true;
         pinchEngaged = false;
         lastTapTs = 0;
-        stageEl.__click2readLastPinchTs = Date.now();
+        stageEl.__fiderLastPinchTs = Date.now();
         const midX = (ev.touches[0].clientX + ev.touches[1].clientX) / 2;
         const midY = (ev.touches[0].clientY + ev.touches[1].clientY) / 2;
         const rect = stageEl.getBoundingClientRect();
@@ -403,7 +403,7 @@
             } else {
               commit(curScale() > 1.05 ? 1 : (o.doubleTapScale || 2));
             }
-            stageEl.__click2readLastPinchTs = Date.now();
+            stageEl.__fiderLastPinchTs = Date.now();
           } else {
             lastTapTs = now; lastTapX = tx; lastTapY = ty;
           }
@@ -432,7 +432,7 @@
         pinchEngaged = true;
       }
       ev.preventDefault();
-      stageEl.__click2readLastPinchTs = Date.now();
+      stageEl.__fiderLastPinchTs = Date.now();
       liveScale = Math.max(minScale, Math.min(maxScale, pinchStartScale * (d / pinchStartDist)));
       if (typeof o.onLiveScale === 'function') {
         o.onLiveScale(liveScale);
@@ -456,7 +456,7 @@
       const wasEngaged = pinchEngaged;
       pinching = false;
       pinchEngaged = false;
-      stageEl.__click2readLastPinchTs = Date.now();
+      stageEl.__fiderLastPinchTs = Date.now();
       const committedAnchor = pinchAnchor;
       pinchAnchor = null;
       if (wasEngaged) commit(liveScale, { anchor: committedAnchor });
@@ -481,8 +481,8 @@
       getScale: curScale,
       isZoomed: () => curScale() > 1.05,
       destroy() {
-        delete stageEl.__click2readIsZoomed;
-        delete stageEl.__click2readLastPinchTs;
+        delete stageEl.__fiderIsZoomed;
+        delete stageEl.__fiderLastPinchTs;
         stageEl.removeEventListener('touchstart', onTouchStart);
         stageEl.removeEventListener('touchmove', onTouchMove);
         stageEl.removeEventListener('touchend', onTouchEnd);
@@ -493,8 +493,8 @@
   }
 
   function computeContainRect(availW, availH, aspectRatio) {
-    if (global.Click2ReadCore && typeof global.Click2ReadCore.computeContainRect === 'function') {
-      return global.Click2ReadCore.computeContainRect(availW, availH, aspectRatio);
+    if (global.FiderCore && typeof global.FiderCore.computeContainRect === 'function') {
+      return global.FiderCore.computeContainRect(availW, availH, aspectRatio);
     }
     const aw = Math.max(0, Number(availW) || 0);
     const ah = Math.max(0, Number(availH) || 0);
@@ -508,8 +508,8 @@
   }
 
   function computeTableAutoFitScale(availW, tableW, minScale) {
-    if (global.Click2ReadCore && typeof global.Click2ReadCore.computeTableAutoFitScale === 'function') {
-      return global.Click2ReadCore.computeTableAutoFitScale(availW, tableW, minScale);
+    if (global.FiderCore && typeof global.FiderCore.computeTableAutoFitScale === 'function') {
+      return global.FiderCore.computeTableAutoFitScale(availW, tableW, minScale);
     }
     const aw = Number(availW) || 0;
     const tw = Number(tableW) || 0;
@@ -519,8 +519,8 @@
   }
 
   function buildResponsiveIframeSrcdoc(rawHtml, opts) {
-    if (global.Click2ReadCore && typeof global.Click2ReadCore.buildResponsiveIframeSrcdoc === 'function') {
-      return global.Click2ReadCore.buildResponsiveIframeSrcdoc(rawHtml, opts);
+    if (global.FiderCore && typeof global.FiderCore.buildResponsiveIframeSrcdoc === 'function') {
+      return global.FiderCore.buildResponsiveIframeSrcdoc(rawHtml, opts);
     }
     const o = opts || {};
     const stripped = String(rawHtml == null ? '' : rawHtml).replace(/<script\b[\s\S]*?<\/script>/gi, '');
@@ -778,10 +778,10 @@
       }
     }
     if (archivo && archivo.url) {
-      const cfg = global.__CLICK2READ_ENGINE__ || null;
+      const cfg = global.__FIDER_ENGINE__ || null;
       const headers = {};
-      if (cfg && cfg.token) headers[cfg.tokenHeader || 'X-Click2Read-Token'] = cfg.token;
-      else if (global.__CLICK2READ_UI_TOKEN__) headers['X-UI-Token'] = global.__CLICK2READ_UI_TOKEN__;
+      if (cfg && cfg.token) headers[cfg.tokenHeader || 'X-Fider-Token'] = cfg.token;
+      else if (global.__FIDER_UI_TOKEN__) headers['X-UI-Token'] = global.__FIDER_UI_TOKEN__;
       const res = await fetch(archivo.url, { headers, cache: 'no-store' });
       if (res.ok) return res.text();
     }
@@ -794,8 +794,8 @@
   // 2. TEXTO / CÓDIGO / MARKDOWN / JSON / YAML / XML / BIBTEX / CSV (H2-01, H2-04, Sprint D)
   async function openTextBased(contenedor, archivo, ctx, kind, opts) {
     const o = opts || {};
-    const VC = global.Click2ReadViewerCommon || null;
-    const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+    const VC = global.FiderViewerCommon || null;
+    const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
     const ext = String(archivo.ext || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
     const isJSONL = ext === '.jsonl' || ext === '.ndjson';
     const isYAML = ext === '.yml' || ext === '.yaml';
@@ -834,7 +834,7 @@
     const btnSearchToggle = el('button', { className: 'pill-btn silver sm', type: 'button', title: 'Buscar en archivo (Ctrl+F)' }, 'Buscar');
 
     let savedWrap = null;
-    try { savedWrap = localStorage.getItem('click2read_code_wrap_pref'); } catch {}
+    try { savedWrap = localStorage.getItem('fider_code_wrap_pref'); } catch {}
     let userToggledWrap = savedWrap !== null;
     let wrapLines = savedWrap !== null ? (savedWrap === '1') : !!(global.innerWidth && global.innerWidth <= 760);
     const btnWrap = el('button', { className: 'pill-btn silver sm', type: 'button' }, wrapLines ? 'Ajuste: Sí' : 'Ajuste: No');
@@ -1296,7 +1296,7 @@
     btnWrap.onclick = () => {
       userToggledWrap = true;
       wrapLines = !wrapLines;
-      try { localStorage.setItem('click2read_code_wrap_pref', wrapLines ? '1' : '0'); } catch {}
+      try { localStorage.setItem('fider_code_wrap_pref', wrapLines ? '1' : '0'); } catch {}
       applyWrapState();
     };
     if (btnLines) {
@@ -1379,7 +1379,7 @@
 
     renderPreview(text);
     // Recordar scroll en Modo Lectura + reportar posición al presentador.
-    const scrollKey = 'click2read_scroll_' + archivo.relPath;
+    const scrollKey = 'fider_scroll_' + archivo.relPath;
     viewPane.onscroll = () => {
       const pct = viewPane.scrollHeight > viewPane.clientHeight
         ? Math.round((viewPane.scrollTop / (viewPane.scrollHeight - viewPane.clientHeight)) * 100)
@@ -1421,8 +1421,8 @@
   }
 
   function appendSafeInline(node, rawText) {
-    const tokens = global.Click2ReadCore && global.Click2ReadCore.parseMarkdownInline
-      ? global.Click2ReadCore.parseMarkdownInline(rawText)
+    const tokens = global.FiderCore && global.FiderCore.parseMarkdownInline
+      ? global.FiderCore.parseMarkdownInline(rawText)
       : [{ type: 'text', text: String(rawText == null ? '' : rawText) }];
     tokens.forEach((tk) => {
       if (tk.type === 'code') node.appendChild(el('code', { className: 'v-md-code-inline' }, tk.text));
@@ -1443,8 +1443,8 @@
 
   function renderSafeMarkdown(container, raw) {
     const article = el('article', { className: 'v-md-doc' });
-    const blocks = global.Click2ReadCore && global.Click2ReadCore.parseMarkdownBlocks
-      ? global.Click2ReadCore.parseMarkdownBlocks(raw)
+    const blocks = global.FiderCore && global.FiderCore.parseMarkdownBlocks
+      ? global.FiderCore.parseMarkdownBlocks(raw)
       : [{ type: 'p', text: raw }];
     blocks.forEach((b) => {
       if (b.type === 'code') {
@@ -1500,15 +1500,15 @@
   }
 
   function renderCSVTable(container, raw, sep, fitBtn) {
-    const VC = global.Click2ReadViewerCommon || null;
+    const VC = global.FiderViewerCommon || null;
     const filter = el('input', { type: 'search', className: 'aero-input sm', placeholder: 'Filtrar filas…', style: { width: '100%', maxWidth: '280px' } });
     const statLbl = el('span', { className: 'muted-note' });
     const topBar = el('div', { className: 'v-toolbar', style: { marginBottom: '8px' } });
     topBar.append(filter, statLbl);
     const wrap = el('div', { className: 'v-table-wrap' });
     const pagerBar = el('div', { className: 'v-toolbar hidden', style: { marginTop: '8px' } });
-    const parsed = global.Click2ReadCore && global.Click2ReadCore.parseCSV
-      ? global.Click2ReadCore.parseCSV(raw, sep)
+    const parsed = global.FiderCore && global.FiderCore.parseCSV
+      ? global.FiderCore.parseCSV(raw, sep)
       : raw.replace(/\r\n/g, '\n').split('\n').filter(Boolean).map((r) => r.split(sep));
     const header = parsed[0] || [];
     const bodyRows = parsed.slice(1);
@@ -1663,27 +1663,27 @@
   }
 
   function ensurePickerStyles() {
-    if (document.getElementById('click2read-picker-css')) return;
+    if (document.getElementById('fider-picker-css')) return;
     const st = document.createElement('style');
-    st.id = 'click2read-picker-css';
+    st.id = 'fider-picker-css';
     st.textContent =
-      '.click2read-picker-bd{position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,30,55,.55);backdrop-filter:blur(4px);}' +
-      '.click2read-picker-modal{width:min(520px,100%);max-height:82dvh;display:flex;flex-direction:column;border-radius:14px;border:1px solid #a8cde6;background:#fff;color:#173b59;box-shadow:0 18px 48px rgba(8,30,60,.36);overflow:hidden;}' +
-      'html[data-click2read-theme="night"] .click2read-picker-modal{background:#172b47;color:#eef6ff;border-color:#355d8c;}' +
-      '.click2read-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid #d4e6f4;font-weight:700;font-size:14px;}' +
-      'html[data-click2read-theme="night"] .click2read-picker-head{border-bottom-color:#2f517c;}' +
-      '.click2read-picker-nav{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#f2f8fd;border-bottom:1px solid #dcebf6;font-size:12px;}' +
-      'html[data-click2read-theme="night"] .click2read-picker-nav{background:#11223a;border-bottom-color:#2b4a70;}' +
-      '.click2read-picker-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}' +
-      '.click2read-picker-list{flex:1;min-height:140px;max-height:320px;overflow:auto;padding:6px 8px;display:flex;flex-direction:column;gap:4px;}' +
-      '.click2read-picker-item{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:7px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer;font-size:13px;}' +
-      '.click2read-picker-item:hover,.click2read-picker-item:focus-visible{background:#e7f4ff;border-color:#9bc9ea;outline:none;}' +
-      'html[data-click2read-theme="night"] .click2read-picker-item:hover{background:#213d64;border-color:#4476b0;}' +
-      '.click2read-picker-foot{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-top:1px solid #d4e6f4;background:#f8fcff;}' +
-      'html[data-click2read-theme="night"] .click2read-picker-foot{background:#13253e;border-top-color:#2f517c;}' +
-      '.click2read-picker-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}' +
-      '.click2read-picker-input{flex:1;min-width:140px;min-height:38px;padding:6px 10px;border:1px solid #9ec0d9;border-radius:8px;background:#fff;color:#173b59;font:inherit;font-size:12.5px;}' +
-      'html[data-click2read-theme="night"] .click2read-picker-input{background:#0f1d32;color:#eef6ff;border-color:#3a6290;}';
+      '.fider-picker-bd{position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,30,55,.55);backdrop-filter:blur(4px);}' +
+      '.fider-picker-modal{width:min(520px,100%);max-height:82dvh;display:flex;flex-direction:column;border-radius:14px;border:1px solid #a8cde6;background:#fff;color:#173b59;box-shadow:0 18px 48px rgba(8,30,60,.36);overflow:hidden;}' +
+      'html[data-fider-theme="night"] .fider-picker-modal{background:#172b47;color:#eef6ff;border-color:#355d8c;}' +
+      '.fider-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid #d4e6f4;font-weight:700;font-size:14px;}' +
+      'html[data-fider-theme="night"] .fider-picker-head{border-bottom-color:#2f517c;}' +
+      '.fider-picker-nav{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#f2f8fd;border-bottom:1px solid #dcebf6;font-size:12px;}' +
+      'html[data-fider-theme="night"] .fider-picker-nav{background:#11223a;border-bottom-color:#2b4a70;}' +
+      '.fider-picker-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}' +
+      '.fider-picker-list{flex:1;min-height:140px;max-height:320px;overflow:auto;padding:6px 8px;display:flex;flex-direction:column;gap:4px;}' +
+      '.fider-picker-item{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:7px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer;font-size:13px;}' +
+      '.fider-picker-item:hover,.fider-picker-item:focus-visible{background:#e7f4ff;border-color:#9bc9ea;outline:none;}' +
+      'html[data-fider-theme="night"] .fider-picker-item:hover{background:#213d64;border-color:#4476b0;}' +
+      '.fider-picker-foot{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-top:1px solid #d4e6f4;background:#f8fcff;}' +
+      'html[data-fider-theme="night"] .fider-picker-foot{background:#13253e;border-top-color:#2f517c;}' +
+      '.fider-picker-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}' +
+      '.fider-picker-input{flex:1;min-width:140px;min-height:38px;padding:6px 10px;border:1px solid #9ec0d9;border-radius:8px;background:#fff;color:#173b59;font:inherit;font-size:12.5px;}' +
+      'html[data-fider-theme="night"] .fider-picker-input{background:#0f1d32;color:#eef6ff;border-color:#3a6290;}';
     document.head.appendChild(st);
   }
 
@@ -1700,23 +1700,23 @@
     return new Promise((resolve) => {
       let curDir = o.startDir || '';
       let done = false;
-      const bd = el('div', { className: 'click2read-picker-bd', role: 'dialog', 'aria-modal': 'true' });
-      const modal = el('section', { className: 'click2read-picker-modal' });
-      const head = el('header', { className: 'click2read-picker-head' });
+      const bd = el('div', { className: 'fider-picker-bd', role: 'dialog', 'aria-modal': 'true' });
+      const modal = el('section', { className: 'fider-picker-modal' });
+      const head = el('header', { className: 'fider-picker-head' });
       const titleEl = el('span', {}, o.title || 'Elegir archivo');
       const closeBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar' }, '×');
       head.append(titleEl, closeBtn);
 
-      const nav = el('div', { className: 'click2read-picker-nav' });
+      const nav = el('div', { className: 'fider-picker-nav' });
       const upBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑ Subir');
-      const pathLbl = el('span', { className: 'click2read-picker-path' }, '/');
+      const pathLbl = el('span', { className: 'fider-picker-path' }, '/');
       nav.append(upBtn, pathLbl);
 
-      const listEl = el('div', { className: 'click2read-picker-list' });
-      const foot = el('footer', { className: 'click2read-picker-foot' });
-      const manualRow = el('div', { className: 'click2read-picker-row' });
+      const listEl = el('div', { className: 'fider-picker-list' });
+      const foot = el('footer', { className: 'fider-picker-foot' });
+      const manualRow = el('div', { className: 'fider-picker-row' });
       const manualInp = el('input', {
-        className: 'click2read-picker-input',
+        className: 'fider-picker-input',
         type: 'text',
         placeholder: 'O escribir ruta relativa…',
         value: o.fallbackDefault || ''
@@ -1764,12 +1764,12 @@
           });
           listEl.textContent = '';
           dirs.forEach((d) => {
-            const b = el('button', { className: 'click2read-picker-item', type: 'button' }, '📁 ' + d.name);
+            const b = el('button', { className: 'fider-picker-item', type: 'button' }, '📁 ' + d.name);
             b.onclick = () => { curDir = d.relPath; load(); };
             listEl.appendChild(b);
           });
           files.forEach((f) => {
-            const b = el('button', { className: 'click2read-picker-item', type: 'button' }, '📄 ' + f.name + '  (' + fmtSize(f.size || 0) + ')');
+            const b = el('button', { className: 'fider-picker-item', type: 'button' }, '📄 ' + f.name + '  (' + fmtSize(f.size || 0) + ')');
             b.onclick = () => finish(f.relPath);
             listEl.appendChild(b);
           });
@@ -1800,24 +1800,24 @@
     return new Promise((resolve) => {
       let curDir = o.startDir || '';
       let done = false;
-      const bd = el('div', { className: 'click2read-picker-bd', role: 'dialog', 'aria-modal': 'true' });
-      const modal = el('section', { className: 'click2read-picker-modal' });
-      const head = el('header', { className: 'click2read-picker-head' });
+      const bd = el('div', { className: 'fider-picker-bd', role: 'dialog', 'aria-modal': 'true' });
+      const modal = el('section', { className: 'fider-picker-modal' });
+      const head = el('header', { className: 'fider-picker-head' });
       head.append(el('span', {}, o.title || 'Elegir carpeta de destino'));
       const closeBtn = el('button', { className: 'pill-btn silver sm', type: 'button', 'aria-label': 'Cerrar' }, '×');
       head.appendChild(closeBtn);
 
-      const nav = el('div', { className: 'click2read-picker-nav' });
+      const nav = el('div', { className: 'fider-picker-nav' });
       const upBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '↑ Subir');
-      const pathLbl = el('span', { className: 'click2read-picker-path' }, '/');
+      const pathLbl = el('span', { className: 'fider-picker-path' }, '/');
       const newDirBtn = el('button', { className: 'pill-btn silver sm', type: 'button' }, '＋ Carpeta');
       nav.append(upBtn, pathLbl, newDirBtn);
 
-      const listEl = el('div', { className: 'click2read-picker-list' });
-      const foot = el('footer', { className: 'click2read-picker-foot' });
-      const nameRow = el('div', { className: 'click2read-picker-row' });
+      const listEl = el('div', { className: 'fider-picker-list' });
+      const foot = el('footer', { className: 'fider-picker-foot' });
+      const nameRow = el('div', { className: 'fider-picker-row' });
       const nameInp = el('input', {
-        className: 'click2read-picker-input',
+        className: 'fider-picker-input',
         type: 'text',
         placeholder: 'Nombre final del archivo o carpeta',
         value: o.defaultFileName || ''
@@ -1857,7 +1857,7 @@
           const dirs = ((res && res.entries) || []).filter((e) => e.isDir);
           listEl.textContent = '';
           dirs.forEach((d) => {
-            const b = el('button', { className: 'click2read-picker-item', type: 'button' }, '📁 ' + d.name);
+            const b = el('button', { className: 'fider-picker-item', type: 'button' }, '📁 ' + d.name);
             b.onclick = () => { curDir = d.relPath; load(); };
             listEl.appendChild(b);
           });
@@ -1876,8 +1876,8 @@
       };
 
       newDirBtn.onclick = async () => {
-        const nm = (global.Click2ReadShell && typeof global.Click2ReadShell.promptDialog === 'function')
-          ? await global.Click2ReadShell.promptDialog('Nueva carpeta', 'Nombre de la carpeta:', 'Nueva carpeta')
+        const nm = (global.FiderShell && typeof global.FiderShell.promptDialog === 'function')
+          ? await global.FiderShell.promptDialog('Nueva carpeta', 'Nombre de la carpeta:', 'Nueva carpeta')
           : global.prompt('Nombre de la carpeta:', 'Nueva carpeta');
         if (!nm || !nm.trim()) return;
         try {
@@ -1886,7 +1886,7 @@
           curDir = rel;
           load();
         } catch (err) {
-          if (global.Click2ReadShell && global.Click2ReadShell.toast) global.Click2ReadShell.toast(err.message);
+          if (global.FiderShell && global.FiderShell.toast) global.FiderShell.toast(err.message);
         }
       };
       upBtn.onclick = () => { if (curDir) { curDir = parentDir(curDir); load(); } };
@@ -2010,7 +2010,7 @@
       }
     };
     toolsSlotEl.addEventListener('click', onSlotClick);
-    bodyEl.addEventListener('click2read-toolbar-sync', sync);
+    bodyEl.addEventListener('fider-toolbar-sync', sync);
 
     const observer = typeof MutationObserver === 'function'
       ? new MutationObserver(() => sync())
@@ -2025,15 +2025,15 @@
         controller.abort();
         if (observer) observer.disconnect();
         toolsSlotEl.removeEventListener('click', onSlotClick);
-        bodyEl.removeEventListener('click2read-toolbar-sync', sync);
+        bodyEl.removeEventListener('fider-toolbar-sync', sync);
         clearDocked();
         notify();
       }
     };
   }
 
-  const READER_FONT_KEY = ((global.Click2ReadStorageKeys && global.Click2ReadStorageKeys.readerFontScale) || 'click2read_reader_font_scale');
-  const READER_FONT_EVENT = 'click2read:reader-font-scale';
+  const READER_FONT_KEY = ((global.FiderStorageKeys && global.FiderStorageKeys.readerFontScale) || 'fider_reader_font_scale');
+  const READER_FONT_EVENT = 'fider:reader-font-scale';
 
   function clampReaderFontScale(val) {
     const n = Number(val);
@@ -2127,9 +2127,9 @@
     const viewerId = String((mod && mod.id) || archivo.viewerId || '').toLowerCase();
     const ext = String(archivo.ext || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0] || '').toLowerCase();
     const mime = String(archivo.mime || '').toLowerCase();
-    const suite = global.Click2ReadToolsSuite || null;
-    const sendTo = global.Click2ReadSendTo || null;
-    const VC = global.Click2ReadViewerCommon || null;
+    const suite = global.FiderToolsSuite || null;
+    const sendTo = global.FiderSendTo || null;
+    const VC = global.FiderViewerCommon || null;
 
     applyReaderFontScaleVar(getReaderFontScale());
     const fallbackHost = (!fontSlot || !toolsSlot) ? el('div', { className: 'c2r-gear-dynamic' }) : null;
@@ -2170,7 +2170,7 @@
       addTool('✎ Edición rápida', async () => {
         try {
           await loadQuickEditor();
-          if (toolList.isConnected) await global.Click2ReadQuickEdit.open(archivo, ctx);
+          if (toolList.isConnected) await global.FiderQuickEdit.open(archivo, ctx);
         } catch (err) { ctx.notificar(err.message); }
       });
     }
@@ -2259,9 +2259,9 @@
     createFontScaleControl,
     populateViewerGearTools
   };
-  if (global.Click2Read && typeof global.Click2Read.register === 'function') {
-    global.Click2Read.register('viewers', __viewersAPI, ['Click2ReadViewers']);
+  if (global.Fider && typeof global.Fider.register === 'function') {
+    global.Fider.register('viewers', __viewersAPI, ['FiderViewers']);
   } else {
-    global.Click2ReadViewers = __viewersAPI;
+    global.FiderViewers = __viewersAPI;
   }
 })(window);

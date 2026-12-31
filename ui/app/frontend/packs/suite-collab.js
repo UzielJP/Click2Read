@@ -23,7 +23,7 @@
     const assets = PACK_RUNTIME_ASSETS['collab-yjs'];
     const notify = typeof opts.toast === 'function' ? opts.toast : () => {};
     let mode = opts.mode || 'markdown';
-    let docId = opts.docId || 'click2read-collab-doc';
+    let docId = opts.docId || 'fider-collab-doc';
     let session = null;
     let relay = null;
     let drawing = false;
@@ -50,17 +50,17 @@
       el(doc, 'option', { value: 'doing', textContent: 'En curso' }),
       el(doc, 'option', { value: 'done', textContent: 'Listo' })
     ]);
-    const kbGrid = el(doc, 'div', { className: 'click2read-kanban-grid' });
+    const kbGrid = el(doc, 'div', { className: 'fider-kanban-grid' });
 
     // Pizarra colaborativa UI
     const wbColor = el(doc, 'input', { type: 'color', value: '#1675d1', title: 'Color del trazo' });
     const wbWidth = el(doc, 'input', { type: 'range', min: '2', max: '16', value: '4', title: 'Grosor del trazo' });
-    const wbCanvas = el(doc, 'canvas', { width: '820', height: '380', className: 'click2read-sketch-canvas' });
+    const wbCanvas = el(doc, 'canvas', { width: '820', height: '380', className: 'fider-sketch-canvas' });
 
     function renderMdPreview(raw) {
       clearNode(mdPreview);
-      const blocks = (global.Click2ReadCore && typeof global.Click2ReadCore.parseMarkdownBlocks === 'function')
-        ? global.Click2ReadCore.parseMarkdownBlocks(raw)
+      const blocks = (global.FiderCore && typeof global.FiderCore.parseMarkdownBlocks === 'function')
+        ? global.FiderCore.parseMarkdownBlocks(raw)
         : [{ type: 'p', text: raw }];
       blocks.forEach((b) => {
         if (b.type === 'code') mdPreview.appendChild(el(doc, 'pre', { className: 'v-pre', textContent: b.text }));
@@ -81,7 +81,7 @@
       const list = Array.isArray(cards) ? cards : [];
       cols.forEach(([colId, label], cIdx) => {
         const colCards = list.filter((c) => c && (c.col || 'todo') === colId);
-        const colBox = el(doc, 'div', { className: 'click2read-kanban-col', 'data-kanban-col': colId }, [
+        const colBox = el(doc, 'div', { className: 'fider-kanban-col', 'data-kanban-col': colId }, [
           el(doc, 'strong', { textContent: label + ' (' + colCards.length + ')' })
         ]);
         colCards.forEach((card) => {
@@ -111,7 +111,7 @@
             title: 'Quitar tarjeta',
             onclick: () => session && session.deleteKanbanCard(card.id)
           }));
-          colBox.appendChild(el(doc, 'div', { className: 'click2read-kanban-card' }, [
+          colBox.appendChild(el(doc, 'div', { className: 'fider-kanban-card' }, [
             el(doc, 'span', { textContent: card.title }),
             el(doc, 'div', { className: 'v-toolbar' }, btns)
           ]));
@@ -236,7 +236,7 @@
     async function connectDoc(nextDocId) {
       if (session) { session.destroy(); session = null; }
       if (relay) { relay.stop(); relay = null; }
-      docId = String(nextDocId || 'click2read-collab-doc').trim() || 'click2read-collab-doc';
+      docId = String(nextDocId || 'fider-collab-doc').trim() || 'fider-collab-doc';
       docInput.value = docId;
 
       relay = new YjsRelayClient({
@@ -258,7 +258,7 @@
 
       try {
         await loadPackScript(client, 'collab-yjs', assets.script, doc, opts);
-        const Y = opts.yjs || global.Click2ReadYjs || global.SuisoYjs || global.Y;
+        const Y = opts.yjs || global.FiderYjs || global.SuisoYjs || global.Y;
         if (!Y || typeof Y.Doc !== 'function') {
           statusPill.textContent = 'Relé listo · esperando Yjs bundle';
           return;
@@ -334,8 +334,8 @@
     return mountCollabYjsStudio;
   }
 
-  global.__Click2ReadPacksSuiteFactories = global.__Click2ReadPacksSuiteFactories || {};
-  global.__Click2ReadPacksSuiteFactories['collab-yjs'] = createSuite;
+  global.__FiderPacksSuiteFactories = global.__FiderPacksSuiteFactories || {};
+  global.__FiderPacksSuiteFactories['collab-yjs'] = createSuite;
   if (typeof module === 'object' && module.exports) {
     module.exports = createSuite;
   }

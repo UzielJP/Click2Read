@@ -42,7 +42,7 @@ html[data-ui-scale="115"] { --ui-scale: 1.15; --ui-icon-scale: 1.15; }
 html[data-ui-scale="130"] { --ui-scale: 1.3; --ui-icon-scale: 1.28; }
 html[data-ui-scale="145"] { --ui-scale: 1.45; --ui-icon-scale: 1.4; }
 
-html[data-click2read-theme="night"] {
+html[data-fider-theme="night"] {
   color-scheme: dark;
   --ink: #e1f0e7;
   --text: #e1f0e7;
@@ -60,7 +60,7 @@ html[data-click2read-theme="night"] {
   color:#074447; border:0; border-radius:14px; background:transparent;
   font:inherit; font-weight:600; cursor:pointer;
 }
-html[data-click2read-theme="night"] :is(.format-option,.format-trigger,.format-clear) {
+html[data-fider-theme="night"] :is(.format-option,.format-trigger,.format-clear) {
   --accent:#a4ddcb; --wash:#084d51; color:#e9f3eb;
 }
 button.format-option { display:flex; align-items:center; text-align:left; gap:11px; width:100%; padding:8px 10px; min-height:54px; font-size:calc(15px * var(--ui-scale,1)) }
@@ -91,7 +91,7 @@ html:root {
  --landscape:radial-gradient(ellipse at 92% 103%,#85cbb5ad,transparent 44%),radial-gradient(ellipse at 4% 82%,#b2e7ceaa,transparent 43%),linear-gradient(164deg,#fff8e9 21%,#f8f8e9 61%,#c2e9de);
  accent-color:var(--action);
 }
-html:root[data-click2read-theme=night] {
+html:root[data-fider-theme=night] {
  --ink:#ebf6f0; --muted:#bbd5ca; --soft:#9fbfb7; --action:var(--mint);
  --paper:#102e30; --canvas:#071d1e; --selected:#205050;
  --line:#355b58; --line-soft:#234442; --panel:#173b3d; --glass:#102e30f5;
@@ -103,11 +103,11 @@ html .format-option[aria-pressed=true],html button.format-trigger {background:va
 html :focus-visible {outline-color:var(--action)}
 @media(prefers-reduced-motion:reduce){html *,html *::before,html *::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
-html:root[data-click2read-theme=mint] {
+html:root[data-fider-theme=mint] {
  --paper:#f6fff9; --glass:#effff8ec; --panel:#f6fff9f0; --selected:#c4efdb;
  --landscape:linear-gradient(155deg,#effff5,#b9ebda);
 }
-html:root[data-click2read-theme=graphite] {
+html:root[data-fider-theme=graphite] {
  --paper:#f9faf9; --glass:#eef3f3ed; --panel:#fafbfbed; --selected:#d5e6e6;
  --ink:#23393c; --muted:#42575b; --line:#b6c8ca; --line-soft:#d9e3e4;
  --landscape:linear-gradient(155deg,#eef2f3,#cad9da);

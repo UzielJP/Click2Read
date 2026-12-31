@@ -65,20 +65,20 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;28.2.13676358"
 
       - name: Build Android APK installer (arm64-v8a)
-        run: CLICK2READ_VERSION_NAME="${GITHUB_REF_NAME#v}" bash scripts/build-android-apk.sh --debug
+        run: FIDER_VERSION_NAME="${GITHUB_REF_NAME#v}" bash scripts/build-android-apk.sh --debug
 
       - name: Upload installers to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp dist/checksums.txt dist/Click2Read-installers-checksums.txt
+          cp dist/checksums.txt dist/Fider-installers-checksums.txt
           gh release upload "$GITHUB_REF_NAME" \
-            dist/Click2Read-setup-windows-amd64.exe \
-            dist/Click2Read-setup-linux-amd64 \
-            dist/Click2Read-app_windows_amd64.zip \
-            dist/Click2Read-app_linux_amd64.tar.gz \
-            dist/Click2Read-app_macos_arm64.tar.gz \
-            dist/Click2Read-android-arm64-debug.apk \
-            dist/Click2Read-installers-checksums.txt \
+            dist/Fider-setup-windows-amd64.exe \
+            dist/Fider-setup-linux-amd64 \
+            dist/Fider-app_windows_amd64.zip \
+            dist/Fider-app_linux_amd64.tar.gz \
+            dist/Fider-app_macos_arm64.tar.gz \
+            dist/Fider-android-arm64-debug.apk \
+            dist/Fider-installers-checksums.txt \
             dist/android-checksums.txt \
             --clobber

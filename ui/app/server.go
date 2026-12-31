@@ -1,6 +1,6 @@
 // Package app implementa el servidor local y la interfaz gráfica de escritorio
-// de Click2Read en 127.0.0.1 (explorador universal, 29 visores offline, salas
-// QR y "Abrir con Click2Read"), sin telemetría, sin IA y comunicándose
+// de Fider en 127.0.0.1 (explorador universal, 29 visores offline, salas
+// QR y "Abrir con Fider"), sin telemetría, sin IA y comunicándose
 // exclusivamente con el motor vía ui/bridge (BA-3).
 package app
 
@@ -24,7 +24,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"click2read-ui/bridge"
+	"fider-ui/bridge"
 )
 
 // Version de la aplicación de escritorio (inyectable vía ldflags en release).
@@ -32,7 +32,7 @@ var Version = "dev"
 
 // DefaultReleasesURL es el endpoint público de GitHub usado únicamente cuando
 // el usuario presiona manualmente "Buscar actualizaciones" (LA-5).
-const DefaultReleasesURL = "https://api.github.com/repos/UzielJP/Click2Read/releases/latest"
+const DefaultReleasesURL = "https://api.github.com/repos/UzielJP/Fider/releases/latest"
 
 // Server sirve la interfaz gráfica de escritorio exclusivamente en 127.0.0.1.
 type Server struct {
@@ -144,7 +144,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		writeJSON(w, http.StatusOK, map[string]any{
 			"ok":            true,
-			"product":       "click2read",
+			"product":       "fider",
 			"activeWindows": s.ActiveWindows(),
 		})
 	})
@@ -228,7 +228,7 @@ func (s *Server) Handler() http.Handler {
 				http.Error(w, "interfaz no disponible", http.StatusInternalServerError)
 				return
 			}
-			inject := fmt.Sprintf("<script>window.__CLICK2READ_UI_TOKEN__=%q;</script></head>", s.token)
+			inject := fmt.Sprintf("<script>window.__FIDER_UI_TOKEN__=%q;</script></head>", s.token)
 			rendered := bytes.Replace(raw, []byte("</head>"), []byte(inject), 1)
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")
@@ -318,7 +318,7 @@ func (s *Server) requireToken(next http.Handler) http.Handler {
 func (s *Server) handleBootstrap(w http.ResponseWriter, r *http.Request) {
 	eng := s.Client.CheckAndEnsureDaemon(r.Context())
 	writeJSON(w, http.StatusOK, map[string]any{
-		"product":   "click2read",
+		"product":   "fider",
 		"uiVersion": Version,
 		"platform":  runtime.GOOS + "/" + runtime.GOARCH,
 		"engine":    eng,
@@ -509,7 +509,7 @@ func (s *Server) handleUpdatesCheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpReq.Header.Set("Accept", "application/vnd.github+json")
-	httpReq.Header.Set("User-Agent", "Click2Read-ui")
+	httpReq.Header.Set("User-Agent", "Fider-ui")
 	hc := s.HTTPClient
 	if hc == nil {
 		hc = &http.Client{Timeout: 10 * time.Second}
@@ -559,7 +559,7 @@ func (s *Server) handleShutdown(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"closing": true,
-		"message": "Interfaz cerrada. El motor local de Click2Read sigue disponible si lo necesitás.",
+		"message": "Interfaz cerrada. El motor local de Fider sigue disponible si lo necesitás.",
 	})
 	if s.OnQuit != nil {
 		go func() {

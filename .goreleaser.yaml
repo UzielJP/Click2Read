@@ -1,21 +1,21 @@
 # yaml-language-server: $schema=https://goreleaser.com/static/schema.json
 version: 2
 
-project_name: click2read
+project_name: fider
 
 release:
   github:
     owner: UzielJP
-    name: Click2Read
+    name: Fider
 
 before:
   hooks:
     - go mod tidy
 
 builds:
-  - id: click2read
-    main: ./cmd/click2read
-    binary: click2read
+  - id: fider
+    main: ./cmd/fider
+    binary: fider
     env:
       - CGO_ENABLED=0
     goos:
@@ -26,12 +26,12 @@ builds:
       - amd64
       - arm64
     ldflags:
-      - -s -w -X click2read/internal/cli.Version={{.Version}} -X click2read/internal/daemon.Version={{.Version}}
+      - -s -w -X fider/internal/cli.Version={{.Version}} -X fider/internal/daemon.Version={{.Version}}
 
-  - id: click2read-ui
+  - id: fider-ui
     dir: ui
-    main: ./cmd/click2read-ui
-    binary: click2read-ui
+    main: ./cmd/fider-ui
+    binary: fider-ui
     env:
       - CGO_ENABLED=0
     goos:
@@ -41,12 +41,12 @@ builds:
       - amd64
       - arm64
     ldflags:
-      - -s -w -X click2read-ui/app.Version={{.Version}}
+      - -s -w -X fider-ui/app.Version={{.Version}}
 
-  - id: click2read-ui-windows
+  - id: fider-ui-windows
     dir: ui
-    main: ./cmd/click2read-ui
-    binary: click2read-ui
+    main: ./cmd/fider-ui
+    binary: fider-ui
     env:
       - CGO_ENABLED=0
     goos:
@@ -55,12 +55,12 @@ builds:
       - amd64
       - arm64
     ldflags:
-      - -s -w -H=windowsgui -X click2read-ui/app.Version={{.Version}}
+      - -s -w -H=windowsgui -X fider-ui/app.Version={{.Version}}
 
 archives:
   - id: cli
     ids:
-      - click2read
+      - fider
     formats: [tar.gz]
     format_overrides:
       - goos: windows
@@ -77,9 +77,9 @@ archives:
 
   - id: desktop-app
     ids:
-      - click2read
-      - click2read-ui
-      - click2read-ui-windows
+      - fider
+      - fider-ui
+      - fider-ui-windows
     formats: [tar.gz]
     format_overrides:
       - goos: windows

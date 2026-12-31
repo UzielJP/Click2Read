@@ -1,9 +1,9 @@
 package daemon
 
 import (
-	"click2read/internal/explorer"
-	"click2read/internal/packs"
 	"encoding/json"
+	"fider/internal/explorer"
+	"fider/internal/packs"
 	"net/http"
 	"strconv"
 )

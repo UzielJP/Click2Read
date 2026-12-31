@@ -3,15 +3,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
-const { Click2ReadToolsSuite: T, Click2ReadSendTo } = require('./tools-suite.js');
+const { FiderToolsSuite: T, FiderSendTo } = require('./tools-suite.js');
 
 // ---- 1. Cifrado / Descifrado AES-256-GCM (PBKDF2-SHA256 600k + C2RENC01\x01) ----
 
-test('AES-256-GCM encryptBytes/decryptBytes roundtrip con cabecera CLICK2READENC\\x01, salt/IV aleatorios y metadatos', async () => {
-  assert.equal(T.constants.CLICK2READENC_PBKDF2_ITERATIONS, 600000);
-  assert.equal(T.constants.CLICK2READENC_SALT_LEN, 16);
-  assert.equal(T.constants.CLICK2READENC_IV_LEN, 12);
-  assert.equal(T.constants.CLICK2READENC_HEADER_LEN, 37);
+test('AES-256-GCM encryptBytes/decryptBytes roundtrip con cabecera FIDERENC\\x01, salt/IV aleatorios y metadatos', async () => {
+  assert.equal(T.constants.FIDERENC_PBKDF2_ITERATIONS, 600000);
+  assert.equal(T.constants.FIDERENC_SALT_LEN, 16);
+  assert.equal(T.constants.FIDERENC_IV_LEN, 12);
+  assert.equal(T.constants.FIDERENC_HEADER_LEN, 37);
 
   const plain = new TextEncoder().encode('Contrato confidencial — áéíóú ñ € 🔒 12345');
   const enc1 = await T.encryptBytes(plain, 'clave-ultra-segura-2026', {
@@ -28,8 +28,8 @@ test('AES-256-GCM encryptBytes/decryptBytes roundtrip con cabecera CLICK2READENC
   assert.equal(magicText, 'C2RENC01\x01');
 
   // Dos cifrados con la misma clave y texto DEBEN usar salt e IV distintos (nunca determinista).
-  const h1 = T.parseClick2ReadEncHeader(enc1);
-  const h2 = T.parseClick2ReadEncHeader(enc2);
+  const h1 = T.parseFiderEncHeader(enc1);
+  const h2 = T.parseFiderEncHeader(enc2);
   assert.equal(h1.version, 1);
   assert.equal(h1.salt.length, 16);
   assert.equal(h1.iv.length, 12);
@@ -225,7 +225,7 @@ test('decodeJWT decodifica header/payload UTF-8 offline y detecta expiración si
 // ---- 6. Base64 UTF-8, Regex Tester, UUID v4 ----
 
 test('Base64 UTF-8, Regex Tester y UUID v4 funcionan 100% offline', () => {
-  const text = '¡Hola Click2Read 2007! 🌊🐟 áéíóúñ';
+  const text = '¡Hola Fider 2007! 🌊🐟 áéíóúñ';
   const b64 = T.encodeBase64UTF8(text);
   assert.equal(T.decodeBase64UTF8(b64), text);
   assert.throws(() => T.base64ToBytes('***invalido***'), /inválida/i);
@@ -300,39 +300,39 @@ test('WCAG contrast checker, paleta de colores y generador PNG Favicon (sin EXIF
   assert.equal(inflated.length, 32 * (1 + 32 * 4));
 });
 
-// ---- 8. Bus "Enviar a..." (PEC-801 — window.Click2ReadSendTo) ----
+// ---- 8. Bus "Enviar a..." (PEC-801 — window.FiderSendTo) ----
 
-test('Click2ReadSendTo filtra destinos por tipo y enruta payloads sin descargar/subir', async () => {
-  const imgTargets = Click2ReadSendTo.listTargets({ name: 'foto.png', mime: 'image/png' }).map((x) => x.id);
+test('FiderSendTo filtra destinos por tipo y enruta payloads sin descargar/subir', async () => {
+  const imgTargets = FiderSendTo.listTargets({ name: 'foto.png', mime: 'image/png' }).map((x) => x.id);
   assert.ok(!imgTargets.includes('redactor'));
   assert.ok(!imgTargets.includes('encrypt'));
   assert.ok(imgTargets.includes('pdf'));
   assert.ok(imgTargets.includes('save-copy'));
   assert.ok(!imgTargets.includes('share'));
 
-  const srtTargets = Click2ReadSendTo.listTargets({ name: 'peli.srt', mime: 'text/plain' }).map((x) => x.id);
+  const srtTargets = FiderSendTo.listTargets({ name: 'peli.srt', mime: 'text/plain' }).map((x) => x.id);
   assert.ok(srtTargets.includes('subtitles'));
   assert.ok(!srtTargets.includes('redactor'));
 
   // Registrar un destino custom temporal y verificar pipeline + evento 'sent'
   let seenEvent = null;
-  const unsub = Click2ReadSendTo.on('sent', (ev) => { seenEvent = ev; });
-  Click2ReadSendTo.registerTarget({
+  const unsub = FiderSendTo.on('sent', (ev) => { seenEvent = ev; });
+  FiderSendTo.registerTarget({
     id: 'test-pipe',
     label: 'Destino de prueba',
     accepts: (p) => p.mime === 'text/plain',
     handler: async (payload) => {
-      const txt = await Click2ReadSendTo.ensureText(payload);
+      const txt = await FiderSendTo.ensureText(payload);
       return txt.toUpperCase();
     }
   });
   try {
-    const out = await Click2ReadSendTo.send('test-pipe', { text: 'hola bus', name: 'nota.txt', mime: 'text/plain' });
+    const out = await FiderSendTo.send('test-pipe', { text: 'hola bus', name: 'nota.txt', mime: 'text/plain' });
     assert.equal(out, 'HOLA BUS');
     assert.ok(seenEvent && seenEvent.targetId === 'test-pipe' && seenEvent.result === 'HOLA BUS');
   } finally {
     unsub();
-    Click2ReadSendTo.unregisterTarget('test-pipe');
+    FiderSendTo.unregisterTarget('test-pipe');
   }
 
   // Fallback limpio de MediaRecorder en entorno sin navegador

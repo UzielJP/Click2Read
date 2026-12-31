@@ -1,27 +1,27 @@
-# Click2Read
+# Fider
 
 > **Tus archivos, en un clic, abiertos para entender.**
 > *Abrí lo que sea. Se queda en tu dispositivo. Se entiende.*
 
-**Click2Read** es el explorador universal offline-first y lector multi-formato extraído de la base histórica `UzielJP/Click2Read` (commit `9f40dd6`). Existe con un propósito claro: **mirar hacia adentro** — abrir, recorrer y comprender tus archivos locales en PC y Android sin subirlos a la nube, sin telemetría, sin CDN y sin dependencias externas en el motor Go.
+**Fider** es el explorador universal offline-first y lector multi-formato extraído de la base histórica `UzielJP/Fider` (commit `9f40dd6`). Existe con un propósito claro: **mirar hacia adentro** — abrir, recorrer y comprender tus archivos locales en PC y Android sin subirlos a la nube, sin telemetría, sin CDN y sin dependencias externas en el motor Go.
 
-## Qué hace Click2Read
+## Qué hace Fider
 
 - **Explorador local (`127.0.0.1`):** navegación rápida y virtualizada (probada con 10.000 archivos), búsqueda recursiva, ordenamientos, copiar/mover/renombrar con aviso de conflictos, papelera e historial externos (`<estado>/explorer-meta/`) sin crear dotfiles en tus carpetas.
 - **30 visores integrados (+ fallback seguro `unsupported`):**
   - **Imágenes y medios:** PNG/JPG/WebP/GIF/BMP/ICO/AVIF/HEIC/TIFF/PSD, Audio (+ ID3v2/v1 y carátula), Video (+ `.srt`/`.vtt`).
   - **Documentos y oficina:** PDF (`pdf.js` + `pdf-lib` + operaciones Go puras PDF 1.5+ `/ObjStm`/`/XRef`), Excel/Calc (`.xlsx`/`.xls`/`.ods`), Word (`.docx`), PowerPoint (`.pptx`/`.ppt`), LibreOffice (`.odt`/`.odp`/`.rtf`), Office legado (`.pub`/`.doc` + puente LibreOffice local en PC).
   - **Libros, cómics y archivos:** EPUB, CBZ/CBR/CB7, ZIP/TAR/GZ/RAR/7Z/XZ (WASM + anti Zip-Slip), APK (decodificador binario AXML), Markdown, JSON, CSV/TSV, SQLite (`sql.js`), diagramas Mermaid/Excalidraw (`mermaid.min.js`/`rough.min.js` en `vendor/`), modelos 3D (`three.js`), Jupyter `.ipynb`, `.diff`/`.patch`, EML, VCF/ICS, fuentes, GPX y HTML/SVG en sandbox aislado.
-- **«Abrir con Click2Read»** sin imponerse como app predeterminada: `HKCU` reversible en Windows (sin tocar `UserChoice`), `.desktop` `%F` en Linux, `Alternate` en macOS/iOS y `ViewerActivity` en Android (`content://` sin `MANAGE_EXTERNAL_STORAGE`).
+- **«Abrir con Fider»** sin imponerse como app predeterminada: `HKCU` reversible en Windows (sin tocar `UserChoice`), `.desktop` `%F` en Linux, `Alternate` en macOS/iOS y `ViewerActivity` en Android (`content://` sin `MANAGE_EXTERNAL_STORAGE`).
 - **Visores locales bajo demanda:** las bibliotecas incluidas se cargan desde `vendor/`. Los siete packs del catálogo arrancan apagados y requieren un paquete firmado para activarse.
-- **Android nativo (`mobile/android-app/`):** empaqueta `libclick2read.so` (`applicationId: app.click2read.android`) compartiendo los mismos módulos frontend/visores con escritorio.
+- **Android nativo (`mobile/android-app/`):** empaqueta `libfider.so` (`applicationId: app.click2read.android`) compartiendo los mismos módulos frontend/visores con escritorio.
 
 La lista describe categorías de previsualización. La reproducción de medios depende de los códecs disponibles y algunos formatos de Office antiguos requieren LibreOffice instalado en PC. En Android, podés abrir un archivo con el selector del sistema antes de conceder acceso al explorador completo.
 
 ## Compilar y probar
 
 ```bash
-go build ./cmd/click2read
+go build ./cmd/fider
 go test -count=1 ./...
 (cd ui && go build ./... && go test -count=1 ./...)
 node scripts/gen-formats.mjs --check
@@ -32,6 +32,6 @@ node --test ui/app/frontend/*.test.js mobile/android/*.test.js
 
 ## Migración de estado
 
-Al iniciar, Click2Read lee `~/.click2read` (`%APPDATA%\click2read`, sobrescribible con `CLICK2READ_DIR`). Si no existe estado previo allí, migra de forma selectiva, atómica e idempotente **únicamente** `explorer-meta/` y packs de lectura (excluyendo `web-studio*`, sitios, releases, VPS y credenciales cloud) desde `click2read` / `click2read` / `click2read`, sin modificar ni borrar el directorio origen.
+Al iniciar, Fider lee `~/.fider` (`%APPDATA%\fider`, sobrescribible con `FIDER_DIR`). Si no existe estado previo allí, migra de forma selectiva, atómica e idempotente **únicamente** `explorer-meta/` y packs de lectura (excluyendo `web-studio*`, sitios, releases, VPS y credenciales cloud) desde `fider` / `fider` / `fider`, sin modificar ni borrar el directorio origen.
 
 Ver [docs/migration/PROVENANCE.md](docs/migration/PROVENANCE.md). Licencia **Apache-2.0**.

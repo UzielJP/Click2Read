@@ -116,7 +116,7 @@ test('createOwnerClient y paneles del dueño interactúan con todos los endpoint
     } else if (url.includes('/polls') && !url.includes('/create')) {
       respObj = { polls: [{ id: 'poll-1', question: '¿Listos?', closed: false, totalVotes: 2, options: [{ index: 0, label: 'Sí', votes: 2 }] }] };
     } else if (url.includes('/sites/users/add')) {
-      respObj = { user: { username: 'carla', role: 'admin', totpEnabled: true }, totpSecret: 'JBSWY3DPEHPK3PXP', otpauthUri: 'otpauth://totp/Click2Read:carla?secret=JBSWY3DPEHPK3PXP', qrSvg: '<svg></svg>' };
+      respObj = { user: { username: 'carla', role: 'admin', totpEnabled: true }, totpSecret: 'JBSWY3DPEHPK3PXP', otpauthUri: 'otpauth://totp/Fider:carla?secret=JBSWY3DPEHPK3PXP', qrSvg: '<svg></svg>' };
     } else if (url.includes('/sites/users/audit')) {
       respObj = { events: [{ timestamp: '2026-12-19T10:00:00Z', username: 'carla', action: 'login_ok', outcome: 'allow' }] };
     } else if (url.includes('/sites/users')) {
@@ -174,10 +174,10 @@ test('createOwnerClient y paneles del dueño interactúan con todos los endpoint
   await client.yjsPushUpdate('doc-1', new Uint8Array([1, 2, 3]), 'sala-1');
   await client.yjsPullUpdates('doc-1', 0, { roomId: 'sala-1', timeoutMs: 100 });
 
-  // Todas las llamadas enviaron X-Click2Read-Token al motor loopback
+  // Todas las llamadas enviaron X-Fider-Token al motor loopback
   assert.ok(calls.length >= 9);
   for (const call of calls) {
-    assert.equal(call.headers['X-Click2Read-Token'], 'tok-test');
+    assert.equal(call.headers['X-Fider-Token'], 'tok-test');
     assert.ok(call.url.startsWith('http://127.0.0.1:43123/share/'));
   }
 });

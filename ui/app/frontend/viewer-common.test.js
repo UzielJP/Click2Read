@@ -38,15 +38,15 @@ test('ViewerState save/load/remove y límite LRU de 200 entradas', () => {
   assert.deepEqual(vs.load('missing', { slideIndex: 0 }), { slideIndex: 0 });
 
   for (let i = 0; i < 210; i++) {
-    vs.save('click2read_pptx_state_' + i, { slideIndex: i });
+    vs.save('fider_pptx_state_' + i, { slideIndex: i });
   }
   const idx = JSON.parse(store.getItem('test_idx'));
   assert.ok(idx.length <= 200, 'índice LRU debe mantenerse <= 200, got ' + idx.length);
   assert.equal(vs.load('doc_a', null), null, 'entrada más antigua debe ser desalojada');
-  assert.deepEqual(vs.load('click2read_pptx_state_209', null), { slideIndex: 209 });
+  assert.deepEqual(vs.load('fider_pptx_state_209', null), { slideIndex: 209 });
 
-  vs.remove('click2read_pptx_state_209');
-  assert.equal(vs.load('click2read_pptx_state_209', null), null);
+  vs.remove('fider_pptx_state_209');
+  assert.equal(vs.load('fider_pptx_state_209', null), null);
 });
 
 test('ViewerState maneja QuotaExceededError desalojando entradas viejas sin romper', () => {
@@ -133,9 +133,9 @@ test('extractPptxNotesFromZip extrae notas reales con entidades XML y omite plac
 
 test('regresión estructural: viewer.html Android y visor PPTX en viewers-docs.js', () => {
   const viewerHtml = fs.readFileSync(path.join(REPO, 'mobile/www/viewer.html'), 'utf8');
-  assert.ok(viewerHtml.includes("cfg.tokenHeader || 'X-Click2Read-Token'"), 'viewer.html debe respetar tokenHeader X-Click2Read-Token');
+  assert.ok(viewerHtml.includes("cfg.tokenHeader || 'X-Fider-Token'"), 'viewer.html debe respetar tokenHeader X-Fider-Token');
   assert.ok(!/X-(?:Sui|Fisch)/i.test(viewerHtml), 'viewer.html no debe usar headers heredados');
-  assert.ok(viewerHtml.includes("'click2read-viewer-swipe'"), 'viewer.html debe escuchar el evento real click2read-viewer-swipe');
+  assert.ok(viewerHtml.includes("'fider-viewer-swipe'"), 'viewer.html debe escuchar el evento real fider-viewer-swipe');
   assert.ok(!/(?:sui|fisch)[^\s'"]*-viewer-swipe/i.test(viewerHtml), 'viewer.html no debe escuchar el evento obsoleto');
   assert.ok(viewerHtml.includes('./shared/viewer-common.js'), 'viewer.html debe cargar ./shared/viewer-common.js');
 

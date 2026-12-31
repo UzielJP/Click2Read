@@ -217,7 +217,7 @@ func (s *Server) registerExplorerProxy(mux, apiMux *http.ServeMux) {
 			if qTok := r.URL.Query().Get("t"); qTok != "" {
 				tok = qTok
 				fromExplicit = true
-			} else if c, err := r.Cookie("click2read_pack_tok"); err == nil && c.Value != "" {
+			} else if c, err := r.Cookie("fider_pack_tok"); err == nil && c.Value != "" {
 				sfs := strings.ToLower(strings.TrimSpace(r.Header.Get("Sec-Fetch-Site")))
 				if sfs != "" && sfs != "same-origin" && sfs != "none" {
 					http.Error(w, "origen no permitido", http.StatusForbidden)
@@ -232,7 +232,7 @@ func (s *Server) registerExplorerProxy(mux, apiMux *http.ServeMux) {
 		}
 		if fromExplicit {
 			http.SetCookie(w, &http.Cookie{
-				Name:     "click2read_pack_tok",
+				Name:     "fider_pack_tok",
 				Value:    s.token,
 				Path:     "/packs-serve/",
 				HttpOnly: true,

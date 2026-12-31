@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"click2read-ui/bridge"
+	"fider-ui/bridge"
 )
 
-func TestClick2ReadLoopbackSecurityAndManualUpdates(t *testing.T) {
+func TestFiderLoopbackSecurityAndManualUpdates(t *testing.T) {
 	srv, err := NewServer(&bridge.Client{StateDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
@@ -25,10 +25,10 @@ func TestClick2ReadLoopbackSecurityAndManualUpdates(t *testing.T) {
 		t.Fatalf("Host evil.example esperaba 403, obtuve %d", recBad.Code)
 	}
 
-	// /healthz responde 200 en loopback e identifica click2read
+	// /healthz responde 200 en loopback e identifica fider
 	recH := httptest.NewRecorder()
 	handler.ServeHTTP(recH, httptest.NewRequest(http.MethodGet, "http://127.0.0.1/healthz", nil))
-	if recH.Code != http.StatusOK || !strings.Contains(recH.Body.String(), "click2read") {
+	if recH.Code != http.StatusOK || !strings.Contains(recH.Body.String(), "fider") {
 		t.Fatalf("GET /healthz = %d %s", recH.Code, recH.Body.String())
 	}
 
@@ -40,7 +40,7 @@ func TestClick2ReadLoopbackSecurityAndManualUpdates(t *testing.T) {
 		t.Fatalf("GET / inesperado: code=%d", rec.Code)
 	}
 	if strings.Contains(body, `id="view-wizard"`) || strings.Contains(body, `id="view-sites"`) {
-		t.Fatal("Click2Read UI no debe incluir vistas de publicación de sitios")
+		t.Fatal("Fider UI no debe incluir vistas de publicación de sitios")
 	}
 
 	// /api/* exige X-UI-Token

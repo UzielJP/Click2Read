@@ -37,7 +37,7 @@ func OpenDesktopWindow(opts DesktopWindowOptions) (*DesktopWindow, error) {
 
 	class := opts.AppClass
 	if class == "" {
-		class = "click2read"
+		class = "fider"
 	}
 	args := []string{
 		"--app=" + opts.URL,

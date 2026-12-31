@@ -213,7 +213,7 @@ func Open(opts Options) (*Store, error) {
 	metaDir := strings.TrimSpace(opts.MetaDir)
 	if metaDir == "" {
 		sum := sha256.Sum256([]byte(resolved))
-		metaDir = filepath.Join(os.TempDir(), "click2read-explorer-meta", hex.EncodeToString(sum[:8]))
+		metaDir = filepath.Join(os.TempDir(), "fider-explorer-meta", hex.EncodeToString(sum[:8]))
 	} else {
 		metaDir, err = filepath.Abs(metaDir)
 		if err != nil {

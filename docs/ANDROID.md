@@ -1,19 +1,19 @@
-# Estrategia y Especificación Android — Click2Read
+# Estrategia y Especificación Android — Fider
 
-Este documento describe la arquitectura Android vigente en **Click2Read**, la paridad real de los visores con PC, la gestión de memoria en WebView y el estado de los paquetes opcionales.
+Este documento describe la arquitectura Android vigente en **Fider**, la paridad real de los visores con PC, la gestión de memoria en WebView y el estado de los paquetes opcionales.
 
 ---
 
 ## 1. Arquitectura Nativa Android
 
 - **Motor unificado:** PC y Android comparten el mismo `FileAdapter` HTTP (`shared/file-adapter.js`), `viewer-common.js`, `viewers*.js` y `packs-ui.js` (sincronizados por `node mobile/scripts/sync-shared-web.js --check`).
-- **Servicio local:** `Click2ReadEngineService.kt` ejecuta el binario Go (`libclick2read.so`, stdlib 100 % puro) en `127.0.0.1`, con `GOMEMLIMIT=192MiB`/`GOGC=50`, token privado `0600` y drenaje de `stdout/stderr`.
+- **Servicio local:** `FiderEngineService.kt` ejecuta el binario Go (`libfider.so`, stdlib 100 % puro) en `127.0.0.1`, con `GOMEMLIMIT=192MiB`/`GOGC=50`, token privado `0600` y drenaje de `stdout/stderr`.
 - **Dos Activities:**
   - `MainActivity.kt`: ofrece abrir un archivo con el selector del sistema desde la bienvenida. El explorador completo explica el permiso de almacenamiento antes de solicitarlo. Si se cancela el selector o se deniega el permiso global, sigue disponible la apertura de archivos individuales.
   - `ViewerActivity.kt` + `mobile/www/viewer.html`: visor standalone en pantalla completa para `ACTION_VIEW` / `ACTION_SEND` / `ACTION_SEND_MULTIPLE` sin pedir acceso global al almacenamiento.
 - **Apertura externa segura:** `FileProvider` (`res/xml/file_paths.xml`, `FLAG_GRANT_READ_URI_PERMISSION`) valida contención dentro del directorio raíz y bloquea ejecutables/scripts (`.apk`, `.sh`, `.bat`, `.cmd`, `.exe`, `.ps1`, `.js`).
 - **Seguridad WebView:** `LoopbackWebViewClient.kt` sirve `/shared/*`, `index.html` y `viewer.html` desde assets locales sin red, conserva COOP/COEP + Brotli para `/packs/serve/*` y bloquea navegación a orígenes externos.
-- **Build de Play:** el proyecto apunta a API 36. Los pasos para generar un APK de prueba o un AAB de release firmado están en [Click2Read para Android](../mobile/README.md).
+- **Build de Play:** el proyecto apunta a API 36. Los pasos para generar un APK de prueba o un AAB de release firmado están en [Fider para Android](../mobile/README.md).
 
 ---
 

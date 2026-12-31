@@ -1,5 +1,5 @@
 // Package authutil provee derivación y verificación PBKDF2-HMAC-SHA256 en Go
-// stdlib puro para proteger salas compartidas en Click2Read sin arrastrar el
+// stdlib puro para proteger salas compartidas en Fider sin arrastrar el
 // servidor de publicación de sitios.
 package authutil
 

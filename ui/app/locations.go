@@ -8,7 +8,7 @@ import (
 )
 
 // UserLocation representa una carpeta estándar, raíz de usuario o unidad del
-// dispositivo para la vista inicial y la barra lateral de Click2Read (solo lectura).
+// dispositivo para la vista inicial y la barra lateral de Fider (solo lectura).
 type UserLocation struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`

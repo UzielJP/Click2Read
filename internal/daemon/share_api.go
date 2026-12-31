@@ -1,11 +1,11 @@
 package daemon
 
 import (
-	"click2read/internal/roomtunnel"
-	"click2read/internal/share"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"fider/internal/roomtunnel"
+	"fider/internal/share"
 	"fmt"
 	"net/http"
 	"path/filepath"

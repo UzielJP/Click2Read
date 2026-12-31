@@ -189,9 +189,9 @@ func TestCLIExploreAll12SubcommandsAndJSONExitCodeContract(t *testing.T) {
 		t.Fatalf("explore strip-meta code=%d out=%s err=%s", code, out, errOut)
 	}
 
-	// Verificar aislamiento: publish no existe en Click2Read.
+	// Verificar aislamiento: publish no existe en Fider.
 	code, out, _ = run("publish", dir, "--json")
 	if code != ExitError || !strings.Contains(out, "unknown_command") {
-		t.Fatalf("publish en Click2Read debía dar unknown_command (code=1), got code=%d out=%s", code, out)
+		t.Fatalf("publish en Fider debía dar unknown_command (code=1), got code=%d out=%s", code, out)
 	}
 }

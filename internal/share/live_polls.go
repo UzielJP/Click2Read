@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"click2read/internal/explorer"
+	"fider/internal/explorer"
 )
 
 func (r *Room) CreatePoll(question string, options []string) (LivePoll, error) {

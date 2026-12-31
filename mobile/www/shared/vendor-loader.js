@@ -19,18 +19,18 @@
   let archiveBlobWorkerUrl = '';
 
   function vendorBase() {
-    if (typeof global.__CLICK2READ_VENDOR_BASE__ === 'string' && global.__CLICK2READ_VENDOR_BASE__) {
-      return global.__CLICK2READ_VENDOR_BASE__.replace(/\/+$/, '') + '/';
+    if (typeof global.__FIDER_VENDOR_BASE__ === 'string' && global.__FIDER_VENDOR_BASE__) {
+      return global.__FIDER_VENDOR_BASE__.replace(/\/+$/, '') + '/';
     }
-    if (global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android') {
+    if (global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android') {
       return '/shared/vendor/';
     }
     return '/vendor/';
   }
 
   function liveVendorBase() {
-    if (global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android' && global.__CLICK2READ_ENGINE__.baseURL) {
-      return String(global.__CLICK2READ_ENGINE__.baseURL).replace(/\/+$/, '') + '/shared/vendor/';
+    if (global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android' && global.__FIDER_ENGINE__.baseURL) {
+      return String(global.__FIDER_ENGINE__.baseURL).replace(/\/+$/, '') + '/shared/vendor/';
     }
     return vendorBase();
   }
@@ -272,34 +272,34 @@
 
   async function loadPptxRenderer() {
     ensureOfficeMetricFonts();
-    if (!global.Click2ReadPptxRenderer) {
+    if (!global.FiderPptxRenderer) {
       await loadScriptOnce('pptx-renderer.min.js');
     }
-    if (!global.Click2ReadPptxRenderer || typeof global.Click2ReadPptxRenderer.PptxViewer !== 'function') {
+    if (!global.FiderPptxRenderer || typeof global.FiderPptxRenderer.PptxViewer !== 'function') {
       throw new Error('@aiden0z/pptx-renderer no se inicializó correctamente.');
     }
-    return global.Click2ReadPptxRenderer;
+    return global.FiderPptxRenderer;
   }
 
   async function loadPptLegacy() {
     ensureOfficeMetricFonts();
-    if (!global.Click2ReadPptLegacy) {
+    if (!global.FiderPptLegacy) {
       await loadScriptOnce('ppt-legacy.min.js');
     }
-    if (!global.Click2ReadPptLegacy || typeof global.Click2ReadPptLegacy.parsePpt !== 'function' || typeof global.Click2ReadPptLegacy.renderSlide !== 'function') {
+    if (!global.FiderPptLegacy || typeof global.FiderPptLegacy.parsePpt !== 'function' || typeof global.FiderPptLegacy.renderSlide !== 'function') {
       throw new Error('@file-viewer/ppt no se inicializó correctamente.');
     }
-    return global.Click2ReadPptLegacy;
+    return global.FiderPptLegacy;
   }
 
   async function loadOfficeKitXlsx() {
-    if (!global.Click2ReadOfficeKitXlsx) {
+    if (!global.FiderOfficeKitXlsx) {
       await loadScriptOnce('office-kit-xlsx.min.js');
     }
-    if (!global.Click2ReadOfficeKitXlsx || typeof global.Click2ReadOfficeKitXlsx.loadWorkbook !== 'function') {
+    if (!global.FiderOfficeKitXlsx || typeof global.FiderOfficeKitXlsx.loadWorkbook !== 'function') {
       throw new Error('@office-kit/xlsx no se inicializó correctamente.');
     }
-    return global.Click2ReadOfficeKitXlsx;
+    return global.FiderOfficeKitXlsx;
   }
 
   async function loadMermaid() {
@@ -319,7 +319,7 @@
     return global.rough || null;
   }
 
-  global.Click2ReadVendor = {
+  global.FiderVendor = {
     vendorBase,
     ensureOfficeMetricFonts,
     loadPDFJS,

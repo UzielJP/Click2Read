@@ -312,7 +312,7 @@ func (s *Server) registerStandaloneRoutes(mux, apiMux *http.ServeMux) {
 	apiMux.HandleFunc("/api/standalone/file", s.handleStandaloneFile)
 	apiMux.HandleFunc("/api/standalone/confirm-edit", s.handleStandaloneConfirmEdit)
 	// Ruta de lectura multimedia con token por cabecera o query (?t=), análoga a /explorer-file,
-	// para que <img>, <video>, <audio>, <iframe> y <object> funcionen al usar "Abrir con Click2Read" en PC.
+	// para que <img>, <video>, <audio>, <iframe> y <object> funcionen al usar "Abrir con Fider" en PC.
 	mux.HandleFunc("/standalone-file", func(w http.ResponseWriter, r *http.Request) {
 		tok := r.Header.Get("X-UI-Token")
 		if tok == "" {
@@ -471,7 +471,7 @@ func (s *Server) handleStandaloneConfirmEdit(w http.ResponseWriter, r *http.Requ
 	writeJSON(w, http.StatusOK, updated)
 }
 
-// ForwardStandaloneToInstance reenvía archivos a una instancia activa de click2read-ui
+// ForwardStandaloneToInstance reenvía archivos a una instancia activa de fider-ui
 // en 127.0.0.1 autenticada por token para mantener instancia única (Paso 4B-A).
 func ForwardStandaloneToInstance(baseURL, token string, files []string) error {
 	_, _, err := ForwardStandaloneToInstanceDetail(baseURL, token, files)

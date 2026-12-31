@@ -24,9 +24,9 @@ type rgb struct{ r, g, b float64 }
 
 func main() {
 	appAssets := flag.String("app-assets", "ui/app/frontend", "carpeta para icon.ico e icon-256.png de la app")
-	setupDir := flag.String("setup-dir", "ui/cmd/click2read-setup", "carpeta para recursos del instalador")
-	uninstDir := flag.String("uninstall-dir", "ui/cmd/click2read-uninstall", "carpeta para recursos del desinstalador")
-	uiDir := flag.String("ui-dir", "ui/cmd/click2read-ui", "carpeta para rsrc_windows_amd64.syso de la app")
+	setupDir := flag.String("setup-dir", "ui/cmd/fider-setup", "carpeta para recursos del instalador")
+	uninstDir := flag.String("uninstall-dir", "ui/cmd/fider-uninstall", "carpeta para recursos del desinstalador")
+	uiDir := flag.String("ui-dir", "ui/cmd/fider-ui", "carpeta para rsrc_windows_amd64.syso de la app")
 	flag.Parse()
 
 	sizes := []int{16, 32, 48, 256}
@@ -69,17 +69,17 @@ func fatal(err error) {
 }
 
 func renderVariant(kind string, sizes []int) ([][]byte, []byte) {
-	// Usa el kit oficial de íconos Click2Read en assets/click2read/:
-	// - app y setup: logo principal libro con C (click2read-app / click2read.ico)
-	// - uninstall: tacho rojo brillante (click2read-uninstaller / click2read-uninstall.ico)
+	// Usa el kit oficial de íconos Fider en assets/fider/:
+	// - app y setup: logo principal libro con C (fider-app / fider.ico)
+	// - uninstall: tacho rojo brillante (fider-uninstaller / fider-uninstall.ico)
 	var pngPattern, icoPath string
 	switch kind {
 	case "uninstall":
-		pngPattern = filepath.Join("assets", "click2read", "windows", "click2read-uninstaller-%d.png")
-		icoPath = filepath.Join("assets", "click2read", "windows", "click2read-uninstall.ico")
+		pngPattern = filepath.Join("assets", "fider", "windows", "fider-uninstaller-%d.png")
+		icoPath = filepath.Join("assets", "fider", "windows", "fider-uninstall.ico")
 	default:
-		pngPattern = filepath.Join("assets", "click2read", "app", "click2read-app-%d.png")
-		icoPath = filepath.Join("assets", "click2read", "windows", "click2read.ico")
+		pngPattern = filepath.Join("assets", "fider", "app", "fider-app-%d.png")
+		icoPath = filepath.Join("assets", "fider", "windows", "fider.ico")
 	}
 	if loaded, ok := loadBrandFrames(pngPattern, sizes); ok {
 		icoBytes, err := os.ReadFile(icoPath)
@@ -677,8 +677,8 @@ func buildAMD64Syso(sizes []int, pngFrames [][]byte, manifest string) []byte {
 
 const winManifest = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="1.0.0.0" processorArchitecture="amd64" name="dev.click2read.desktop" type="win32"/>
-  <description>Click2Read</description>
+  <assemblyIdentity version="1.0.0.0" processorArchitecture="amd64" name="dev.fider.desktop" type="win32"/>
+  <description>Fider</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

@@ -173,7 +173,7 @@
     };
   }
 
-  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
-  global.__Click2ReadToolFactories['duplicates'] = init;
+  global.__FiderToolFactories = global.__FiderToolFactories || {};
+  global.__FiderToolFactories['duplicates'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

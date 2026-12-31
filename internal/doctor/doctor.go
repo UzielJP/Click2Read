@@ -6,7 +6,7 @@ import (
 
 	"runtime"
 
-	"click2read/internal/state"
+	"fider/internal/state"
 )
 
 // Check es el resultado de una revisión.

@@ -1,33 +1,33 @@
 Windows Registry Editor Version 5.00
 
 [HKEY_CURRENT_USER\Software\Classes\.cb7\OpenWithProgids]
-"Click2Read.File"=""
+"Fider.File"=""
 
 [HKEY_CURRENT_USER\Software\Classes\.cbr\OpenWithProgids]
-"Click2Read.File"=""
+"Fider.File"=""
 
 [HKEY_CURRENT_USER\Software\Classes\.cbz\OpenWithProgids]
-"Click2Read.File"=""
+"Fider.File"=""
 
 [HKEY_CURRENT_USER\Software\Classes\.epub\OpenWithProgids]
-"Click2Read.File"=""
+"Fider.File"=""
 
-[HKEY_CURRENT_USER\Software\Classes\Click2Read.File]
+[HKEY_CURRENT_USER\Software\Classes\Fider.File]
 @="Archivo abierto con Fider"
 
-[HKEY_CURRENT_USER\Software\Classes\Click2Read.File\shell\open\command]
-@="\"C:\\Users\\Demo\\AppData\\Local\\Click2Read\\click2read-ui.exe\" \"%1\""
+[HKEY_CURRENT_USER\Software\Classes\Fider.File\shell\open\command]
+@="\"C:\\Users\\Demo\\AppData\\Local\\Fider\\fider-ui.exe\" \"%1\""
 
-[HKEY_CURRENT_USER\Software\Click2Read\Capabilities]
+[HKEY_CURRENT_USER\Software\Fider\Capabilities]
 "ApplicationDescription"="Explorador y visor universal de archivos local (sin anuncios ni IA)"
 "ApplicationName"="Fider"
 
-[HKEY_CURRENT_USER\Software\Click2Read\Capabilities\FileAssociations]
-".cb7"="Click2Read.File"
-".cbr"="Click2Read.File"
-".cbz"="Click2Read.File"
-".epub"="Click2Read.File"
+[HKEY_CURRENT_USER\Software\Fider\Capabilities\FileAssociations]
+".cb7"="Fider.File"
+".cbr"="Fider.File"
+".cbz"="Fider.File"
+".epub"="Fider.File"
 
 [HKEY_CURRENT_USER\Software\RegisteredApplications]
-"Click2Read"="Software\\Click2Read\\Capabilities"
+"Fider"="Software\\Fider\\Capabilities"
 

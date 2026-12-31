@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Fider
+GenericName=Explorador de archivos
+Comment=Explorá, organizá y leé tus archivos offline
+Exec=fider-ui %U
+Icon=fider
+Terminal=false
+Categories=Utility;FileManager;Network;
+StartupNotify=true
+MimeType=inode/directory;

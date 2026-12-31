@@ -20,7 +20,7 @@
         android:supportsRtl="true">
 
         <service
-            android:name=".Click2ReadEngineService"
+            android:name=".FiderEngineService"
             android:exported="false" />
 
         <provider
@@ -33,7 +33,7 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Explorador principal Click2Read -->
+        <!-- Explorador principal Fider -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -47,7 +47,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Opción B: Visor dedicado en pantalla completa para "Abrir con Click2Read" y "Compartir hacia Click2Read" -->
+        <!-- Opción B: Visor dedicado en pantalla completa para "Abrir con Fider" y "Compartir hacia Fider" -->
         <activity
             android:name=".ViewerActivity"
             android:label="Visor Fider"
@@ -132,7 +132,7 @@
                 <data android:mimeType="application/oxps" />
             </intent-filter>
 
-            <!-- "Compartir con Click2Read" -->
+            <!-- "Compartir con Fider" -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

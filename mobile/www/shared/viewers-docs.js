@@ -1,10 +1,10 @@
 /* Visores modulares de archivos comprimidos, APK, libros EPUB/CBZ, OOXML
  * (.xlsx/.docx/.pptx) y formatos especializados (.vcf/.ics/.eml/fuentes/.gpx).
- * Se registran sobre window.Click2ReadViewers sin duplicar lógica del núcleo.
+ * Se registran sobre window.FiderViewers sin duplicar lógica del núcleo.
  */
 (function (global) {
   'use strict';
-  const V = global.Click2ReadViewers;
+  const V = global.FiderViewers;
   if (!V) return;
   const { register, el, fmtSize } = V;
 
@@ -15,9 +15,9 @@
   function safeArchiveRelPath(rawPath) {
     const s = String(rawPath || '').replace(/\\/g, '/').replace(/^\/+/, '');
     if (!s || s.includes('\0') || /^[a-zA-Z]:/.test(s)) return null;
-    if (global.Click2ReadCore && typeof global.Click2ReadCore.normalizeRelPath === 'function') {
+    if (global.FiderCore && typeof global.FiderCore.normalizeRelPath === 'function') {
       try {
-        return global.Click2ReadCore.normalizeRelPath(s);
+        return global.FiderCore.normalizeRelPath(s);
       } catch {
         return null;
       }
@@ -40,7 +40,7 @@
   async function openArchiveWithWasm(contenedor, archivo, ctx) {
     contenedor.textContent = 'Cargando motor libarchive.js (WASM offline)…';
     const [{ Archive }, buf] = await Promise.all([
-      global.Click2ReadVendor.loadLibArchive(),
+      global.FiderVendor.loadLibArchive(),
       V.fetchFileBuffer(archivo, ctx)
     ]);
     const fileObj = new File([buf], archivo.name || 'archivo.rar', { type: 'application/octet-stream' });
@@ -49,8 +49,8 @@
     try {
       const encrypted = await archive.hasEncryptedData().catch(() => false);
       if (encrypted) {
-        const pw = (global.Click2ReadShell && typeof global.Click2ReadShell.promptDialog === 'function')
-          ? await global.Click2ReadShell.promptDialog('Archivo protegido', 'Este archivo comprimido pide contraseña:', '')
+        const pw = (global.FiderShell && typeof global.FiderShell.promptDialog === 'function')
+          ? await global.FiderShell.promptDialog('Archivo protegido', 'Este archivo comprimido pide contraseña:', '')
           : global.prompt('Este archivo comprimido pide contraseña:', '');
         if (pw) await archive.usePassword(pw);
       }
@@ -194,7 +194,7 @@
 
   async function openArchiveOrAPK(contenedor, archivo, ctx) {
     const ext = String(archivo.ext || '').toLowerCase() || (String(archivo.name || '').match(/\.[^.]+$/) || [''])[0].toLowerCase();
-    if (WASM_ARCHIVE_EXTS.has(ext) && global.Click2ReadVendor && typeof global.Click2ReadVendor.loadLibArchive === 'function') {
+    if (WASM_ARCHIVE_EXTS.has(ext) && global.FiderVendor && typeof global.FiderVendor.loadLibArchive === 'function') {
       return openArchiveWithWasm(contenedor, archivo, ctx);
     }
     contenedor.textContent = 'Leyendo contenido comprimido...';
@@ -202,7 +202,7 @@
     try {
       data = await ctx.adapter.archiveList(ctx.root, archivo.relPath);
     } catch (err) {
-      if (ext !== '.apk' && global.Click2ReadVendor && typeof global.Click2ReadVendor.loadLibArchive === 'function') {
+      if (ext !== '.apk' && global.FiderVendor && typeof global.FiderVendor.loadLibArchive === 'function') {
         return openArchiveWithWasm(contenedor, archivo, ctx);
       }
       throw err;
@@ -295,12 +295,12 @@
         const book = await ctx.adapter.readEPUB(ctx.root, archivo.relPath);
         if (closed) return;
         contenedor.textContent = '';
-        const VC = global.Click2ReadViewerCommon || null;
-        const memKey = 'click2read_epub_' + archivo.relPath;
+        const VC = global.FiderViewerCommon || null;
+        const memKey = 'fider_epub_' + archivo.relPath;
         let chIdx = Math.max(0, Math.min((book.chapters || []).length - 1, Number(localStorage.getItem(memKey) || '0')));
         let fontPx = 16;
         let theme = 'light';
-        try { theme = localStorage.getItem('click2read_epub_theme') || 'light'; } catch {}
+        try { theme = localStorage.getItem('fider_epub_theme') || 'light'; } catch {}
 
         const bar = el('div', { className: 'v-toolbar' });
         const bPrev = el('button', { className: 'pill-btn silver sm', type: 'button' }, '‹ Anterior');
@@ -325,7 +325,7 @@
           bLight.className = 'pill-btn ' + (theme === 'light' ? 'blue' : 'silver') + ' sm';
           bSepia.className = 'pill-btn ' + (theme === 'sepia' ? 'blue' : 'silver') + ' sm';
           bDark.className = 'pill-btn ' + (theme === 'dark' ? 'blue' : 'silver') + ' sm';
-          try { localStorage.setItem('click2read_epub_theme', theme); } catch {}
+          try { localStorage.setItem('fider_epub_theme', theme); } catch {}
         }
         bLight.onclick = () => { theme = 'light'; applyTheme(); };
         bSepia.onclick = () => { theme = 'sepia'; applyTheme(); };
@@ -444,7 +444,7 @@
         activeCleanup = () => {};
         contenedor.textContent = 'Renderizando libro EPUB (epub.js offline)…';
         const [ePub, buf] = await Promise.all([
-          global.Click2ReadVendor.loadEpubJS(),
+          global.FiderVendor.loadEpubJS(),
           V.fetchFileBuffer(archivo, ctx)
         ]);
         if (closed) return;
@@ -457,17 +457,17 @@
         const nav = await book.loaded.navigation.catch(() => ({ toc: [] }));
         if (closed) { try { book.destroy(); } catch {} return; }
 
-        const VC = global.Click2ReadViewerCommon || null;
-        const keys = global.Click2ReadStorageKeys || {};
-        const stateKey = (keys.epubStatePrefix || 'click2read_epub_state_') + (archivo.relPath || archivo.name || '');
-        const prefsKey = 'click2read_epub_prefs_v1';
-        const cfiKey = 'click2read_epub_cfi_' + archivo.relPath;
+        const VC = global.FiderViewerCommon || null;
+        const keys = global.FiderStorageKeys || {};
+        const stateKey = (keys.epubStatePrefix || 'fider_epub_state_') + (archivo.relPath || archivo.name || '');
+        const prefsKey = 'fider_epub_prefs_v1';
+        const cfiKey = 'fider_epub_cfi_' + archivo.relPath;
         const savedBookState = (VC && VC.ViewerState) ? VC.ViewerState.load(stateKey, {}) : {};
         const savedGlobalPrefs = (VC && VC.ViewerState) ? VC.ViewerState.load(prefsKey, {}) : {};
 
         let fontPx = Math.max(75, Math.min(200, Number(savedGlobalPrefs.fontPct) || 105));
         let theme = savedGlobalPrefs.theme || 'light';
-        try { if (!savedGlobalPrefs.theme) theme = localStorage.getItem('click2read_epub_theme') || 'light'; } catch {}
+        try { if (!savedGlobalPrefs.theme) theme = localStorage.getItem('fider_epub_theme') || 'light'; } catch {}
         let fontFamily = savedGlobalPrefs.fontFamily || 'serif';
         let lineHeight = String(savedGlobalPrefs.lineHeight || '1.65');
         let marginPx = Number(savedGlobalPrefs.marginPx) || 24;
@@ -491,7 +491,7 @@
           if (VC && VC.ViewerState) {
             VC.ViewerState.save(prefsKey, { theme, fontPct: fontPx, fontFamily, lineHeight, marginPx });
           }
-          try { localStorage.setItem('click2read_epub_theme', theme); } catch {}
+          try { localStorage.setItem('fider_epub_theme', theme); } catch {}
         }
 
         const FONT_MAP = {
@@ -914,7 +914,7 @@
       }
 
       try {
-        if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadEpubJS !== 'function') {
+        if (!global.FiderVendor || typeof global.FiderVendor.loadEpubJS !== 'function') {
           throw new Error('epub.js no está disponible en este entorno.');
         }
         await openEpubJSReader();
@@ -945,8 +945,8 @@
       let pageCount = 0;
       let wasmArchive = null;
       let wasmPages = []; // [{ name, compressedFile }]
-      const VC = global.Click2ReadViewerCommon || null;
-      const isAndroidComic = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android') || (global.innerWidth && global.innerWidth <= 760);
+      const VC = global.FiderViewerCommon || null;
+      const isAndroidComic = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android') || (global.innerWidth && global.innerWidth <= 760);
       const blobMax = isAndroidComic ? 5 : 16;
       const blobLRU = (VC && typeof VC.createLRUCache === 'function')
         ? VC.createLRUCache(blobMax, (evictedIdx, url) => {
@@ -966,7 +966,7 @@
       async function openComicWithWasm() {
         contenedor.textContent = 'Extrayendo índice de cómic (libarchive WASM offline)…';
         const [{ Archive }, buf] = await Promise.all([
-          global.Click2ReadVendor.loadLibArchive(),
+          global.FiderVendor.loadLibArchive(),
           V.fetchFileBuffer(archivo, ctx)
         ]);
         const fObj = new File([buf], archivo.name || 'comic.cbr', { type: 'application/octet-stream' });
@@ -987,7 +987,7 @@
         mode = 'wasm';
       }
 
-      if ((ext === '.cbr' || ext === '.cb7') && global.Click2ReadVendor && typeof global.Click2ReadVendor.loadLibArchive === 'function') {
+      if ((ext === '.cbr' || ext === '.cb7') && global.FiderVendor && typeof global.FiderVendor.loadLibArchive === 'function') {
         try {
           await openComicWithWasm();
         } catch (err) {
@@ -1005,7 +1005,7 @@
           pageCount = cb.pageCount || 0;
           mode = 'go';
         } catch (err) {
-          if (global.Click2ReadVendor && typeof global.Click2ReadVendor.loadLibArchive === 'function') {
+          if (global.FiderVendor && typeof global.FiderVendor.loadLibArchive === 'function') {
             await openComicWithWasm();
           } else {
             throw err;
@@ -1031,7 +1031,7 @@
       }
 
       contenedor.textContent = '';
-      const memKey = 'click2read_cbz_' + archivo.relPath;
+      const memKey = 'fider_cbz_' + archivo.relPath;
       let page = Math.max(0, Math.min(Math.max(0, pageCount - 1), Number(localStorage.getItem(memKey) || '0')));
       let cascade = false;
       let zoomPct = 0; // 0 = ajustar
@@ -1272,10 +1272,10 @@
     extensiones: ['.xlsx', '.xls', '.ods', '.xlsm', '.xlsb', '.fods'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      if (!ctx.legacyEngine && global.Click2ReadUnifiedViewer && global.Click2ReadOfficeReaders) {
+      if (!ctx.legacyEngine && global.FiderUnifiedViewer && global.FiderOfficeReaders) {
         contenedor.textContent = 'Leyendo hoja de cálculo…';
         const buf = await V.fetchFileBuffer(archivo, ctx);
-        return global.Click2ReadUnifiedViewer.openUnifiedOffice(contenedor, {
+        return global.FiderUnifiedViewer.openUnifiedOffice(contenedor, {
           buffer: buf,
           name: archivo.name,
           ext: archivo.ext || ((String(archivo.name || '').match(/\.[^.]+$/) || [''])[0]),
@@ -1284,8 +1284,8 @@
         }, ctx);
       }
       contenedor.textContent = 'Leyendo hoja de cálculo…';
-      const VC = global.Click2ReadViewerCommon || null;
-      const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+      const VC = global.FiderViewerCommon || null;
+      const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
       const isXlsx = String(archivo.ext || archivo.name || '').toLowerCase().endsWith('.xlsx');
       let loAvailable = false;
       if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function') {
@@ -1306,7 +1306,7 @@
         const handle = await V.renderPDFViewer(contenedor, archivo, ctx, {
           loadingText: 'Convirtiendo planilla con LibreOffice local…',
           badgeText: 'Fidelidad LibreOffice local',
-          memKey: 'click2read_office_pdf_' + archivo.relPath,
+          memKey: 'fider_office_pdf_' + archivo.relPath,
           extraButtons: [bBack],
           loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
           fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
@@ -1323,7 +1323,7 @@
         activeCleanup = () => {};
         contenedor.textContent = 'Cargando planilla con SheetJS offline…';
         const [XLSX, buf] = await Promise.all([
-          global.Click2ReadVendor.loadSheetJS(),
+          global.FiderVendor.loadSheetJS(),
           V.fetchFileBuffer(archivo, ctx)
         ]);
         if (closed) return;
@@ -1652,7 +1652,7 @@
 
       async function openMain() {
         try {
-          if (!global.Click2ReadVendor || !global.Click2ReadVendor.loadSheetJS) throw new Error('SheetJS no disponible');
+          if (!global.FiderVendor || !global.FiderVendor.loadSheetJS) throw new Error('SheetJS no disponible');
           await renderSheetJSView();
         } catch (err) {
           const reason = err && err.message ? err.message : String(err);
@@ -1686,10 +1686,10 @@
     extensiones: ['.docx', '.docm', '.dotx'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      if (!ctx.legacyEngine && global.Click2ReadUnifiedViewer && global.Click2ReadOfficeReaders) {
+      if (!ctx.legacyEngine && global.FiderUnifiedViewer && global.FiderOfficeReaders) {
         contenedor.textContent = 'Abriendo documento Word…';
         const buf = await V.fetchFileBuffer(archivo, ctx);
-        return global.Click2ReadUnifiedViewer.openUnifiedOffice(contenedor, {
+        return global.FiderUnifiedViewer.openUnifiedOffice(contenedor, {
           buffer: buf,
           name: archivo.name,
           ext: '.docx',
@@ -1698,10 +1698,10 @@
         }, ctx);
       }
       contenedor.textContent = 'Abriendo documento Word…';
-      const VC = global.Click2ReadViewerCommon || null;
-      const keys = global.Click2ReadStorageKeys || {};
-      const stateKey = (keys.docxStatePrefix || 'click2read_docx_state_') + (archivo.relPath || archivo.name || '');
-      const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+      const VC = global.FiderViewerCommon || null;
+      const keys = global.FiderStorageKeys || {};
+      const stateKey = (keys.docxStatePrefix || 'fider_docx_state_') + (archivo.relPath || archivo.name || '');
+      const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
       let loAvailable = false;
       if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function') {
         try {
@@ -1731,7 +1731,7 @@
         const handle = await V.renderPDFViewer(contenedor, archivo, ctx, {
           loadingText: 'Convirtiendo documento Word con LibreOffice local…',
           badgeText: 'Fidelidad LibreOffice local',
-          memKey: 'click2read_office_pdf_' + archivo.relPath,
+          memKey: 'fider_office_pdf_' + archivo.relPath,
           extraButtons: [bBack],
           loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
           fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
@@ -1748,7 +1748,7 @@
         activeCleanup = () => {};
         contenedor.textContent = 'Renderizando documento Word (docx-preview offline)…';
         const [docxLib, buf] = await Promise.all([
-          global.Click2ReadVendor.loadDocxPreview(),
+          global.FiderVendor.loadDocxPreview(),
           V.fetchFileBuffer(archivo, ctx)
         ]);
         if (closed) return;
@@ -1925,7 +1925,7 @@
 
       async function openMain() {
         try {
-          if (!global.Click2ReadVendor || !global.Click2ReadVendor.loadDocxPreview) throw new Error('docx-preview no disponible');
+          if (!global.FiderVendor || !global.FiderVendor.loadDocxPreview) throw new Error('docx-preview no disponible');
           await renderFaithfulDocx();
         } catch (err) {
           await renderParagraphFallback(err && err.message ? err.message : 'Error en docx-preview.');
@@ -1938,11 +1938,11 @@
   });
 
   async function abrirPptx(contenedor, archivo, ctx) {
-      if (!ctx.legacyEngine && global.Click2ReadUnifiedViewer && global.Click2ReadOfficeReaders) {
+      if (!ctx.legacyEngine && global.FiderUnifiedViewer && global.FiderOfficeReaders) {
         contenedor.textContent = 'Abriendo presentación…';
         const buf = await V.fetchFileBuffer(archivo, ctx);
-        const magic = typeof global.Click2ReadOfficeReaders.detectPresentationMagic === 'function'
-          ? global.Click2ReadOfficeReaders.detectPresentationMagic(buf)
+        const magic = typeof global.FiderOfficeReaders.detectPresentationMagic === 'function'
+          ? global.FiderOfficeReaders.detectPresentationMagic(buf)
           : 'unknown';
         const nameLow = String(archivo.name || archivo.relPath || '').toLowerCase();
         const isLegacyExt = nameLow.endsWith('.ppt') || nameLow.endsWith('.pps') || nameLow.endsWith('.pot');
@@ -1974,7 +1974,7 @@
                 Object.assign({}, ctx, { legacyEngine: true, puedeGuardar: false, presentationBuffer: buf })
               ),
         });
-        return global.Click2ReadUnifiedViewer.openUnifiedOffice(contenedor, {
+        return global.FiderUnifiedViewer.openUnifiedOffice(contenedor, {
           buffer: buf,
           name: archivo.name,
           ext: effectiveExt,
@@ -1982,10 +1982,10 @@
           relPath: archivo.relPath,
         }, fallbackCtx);
       }
-      const VC = global.Click2ReadViewerCommon || null;
-      const keys = global.Click2ReadStorageKeys || {};
-      const stateKey = (keys.pptxStatePrefix || 'click2read_pptx_state_') + (archivo.relPath || archivo.name || '');
-      const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+      const VC = global.FiderViewerCommon || null;
+      const keys = global.FiderStorageKeys || {};
+      const stateKey = (keys.pptxStatePrefix || 'fider_pptx_state_') + (archivo.relPath || archivo.name || '');
+      const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
 
       let loAvailable = false;
       if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function') {
@@ -2046,7 +2046,7 @@
         const handle = await V.renderPDFViewer(contenedor, archivo, ctx, {
           loadingText: 'Convirtiendo presentación con LibreOffice local…',
           badgeText: 'Fidelidad LibreOffice local',
-          memKey: 'click2read_pptx_lo_' + archivo.relPath,
+          memKey: 'fider_pptx_lo_' + archivo.relPath,
           extraButtons: extraBtns,
           loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
           fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
@@ -2292,15 +2292,15 @@
         activeCleanup = () => {};
         contenedor.textContent = 'Renderizando presentación PowerPoint (PptxViewJS + Chart.js offline)…';
         const [PptxLib, buf] = await Promise.all([
-          global.Click2ReadVendor.loadPptxViewJS(),
+          global.FiderVendor.loadPptxViewJS(),
           ctx.presentationBuffer || V.fetchFileBuffer(archivo, ctx)
         ]);
         if (closed) return;
 
         // Extraer notas del presentador en paralelo usando JSZip offline (no bloquea el primer render).
         let slideNotes = [];
-        const notesPromise = (VC && typeof VC.extractPptxNotesFromZip === 'function' && global.Click2ReadVendor && typeof global.Click2ReadVendor.loadJSZip === 'function')
-          ? global.Click2ReadVendor.loadJSZip()
+        const notesPromise = (VC && typeof VC.extractPptxNotesFromZip === 'function' && global.FiderVendor && typeof global.FiderVendor.loadJSZip === 'function')
+          ? global.FiderVendor.loadJSZip()
               .then((JSZipLib) => VC.extractPptxNotesFromZip(JSZipLib, buf))
               .catch(() => [])
           : Promise.resolve([]);
@@ -2733,7 +2733,7 @@
       }
 
       try {
-        if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadPptxViewJS !== 'function') {
+        if (!global.FiderVendor || typeof global.FiderVendor.loadPptxViewJS !== 'function') {
           throw new Error('PptxViewJS no está disponible en este entorno.');
         }
         await openCanvasMode();
@@ -2769,7 +2769,7 @@
       contenedor.textContent = '';
       const pane = el('div', { className: 'v-text-pane v-wrap-on' });
       const inner = el('div', { className: 'v-text-inner', style: { maxWidth: '760px', margin: '0 auto', overflowWrap: 'anywhere' } });
-      const core = global.Click2ReadCore;
+      const core = global.FiderCore;
       const cards = core && core.parseVCF ? core.parseVCF(raw) : [];
       const events = core && core.parseICS ? core.parseICS(raw) : [];
       if (!cards.length && !events.length) {
@@ -2933,7 +2933,7 @@
     async abrir(contenedor, archivo, ctx) {
       const xml = await ctx.adapter.readText(ctx.root, archivo.relPath);
       contenedor.textContent = '';
-      const core = global.Click2ReadCore;
+      const core = global.FiderCore;
       const pts = core && core.parseGPXPoints ? core.parseGPXPoints(xml) : [];
       if (!pts.length) {
         contenedor.appendChild(el('p', {}, 'El archivo GPX no contiene puntos de ruta (<trkpt>).'));

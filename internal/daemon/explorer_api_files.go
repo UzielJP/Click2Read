@@ -1,10 +1,10 @@
 package daemon
 
 import (
-	"click2read/internal/explorer"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fider/internal/explorer"
 	"fmt"
 	"io"
 	"net/http"
@@ -134,8 +134,8 @@ func (d *Daemon) handleExplorerMediaCookie(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
-		Name:     "click2read_media_tok",
-		Value:    d.scopedToken("click2read-media-v1"),
+		Name:     "fider_media_tok",
+		Value:    d.scopedToken("fider-media-v1"),
 		Path:     "/explorer/",
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,

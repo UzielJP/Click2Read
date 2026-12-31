@@ -1,11 +1,11 @@
-/* UnifiedViewer: experiencia coherente y de solo lectura de Click2Read para
+/* UnifiedViewer: experiencia coherente y de solo lectura de Fider para
  * DOCX, PPTX y XLSX usando OfficeReaderRegistry (cero dependencia de FileAdapter
  * en los motores de lectura; cero botones de edición).
  */
 (function (global) {
   'use strict';
 
-  const VC = global.Click2ReadViewerCommon || null;
+  const VC = global.FiderViewerCommon || null;
 
   function el(tag, attrs, text) {
     const node = document.createElement(tag);
@@ -30,7 +30,7 @@
    * @param {object} ctx - solo para callbacks UI (notificar, informarPosicion, openExternal)
    */
   async function openUnifiedOffice(contenedor, input, ctx) {
-    const regApi = global.Click2ReadOfficeReaders;
+    const regApi = global.FiderOfficeReaders;
     if (!regApi || !regApi.OfficeReaderRegistry) {
       throw new Error('OfficeReaderRegistry no está cargado.');
     }
@@ -39,9 +39,9 @@
       throw new Error('Formato Office no registrado en OfficeReaderRegistry: ' + (input.ext || input.name));
     }
 
-    const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+    const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
     const platform = isAndroid ? 'android' : 'desktop';
-    const stateKey = 'click2read_office_state_' + String(input.relPath || input.name || '');
+    const stateKey = 'fider_office_state_' + String(input.relPath || input.name || '');
 
     let closed = false;
     let switchTriggered = false;
@@ -311,7 +311,7 @@
           }
         };
       }
-      const controls = global.Click2ReadViewers.readerControls(bPrev, jumpInp, slideTotal, bNext, btnOut, lblZoom, btnIn);
+      const controls = global.FiderViewers.readerControls(bPrev, jumpInp, slideTotal, bNext, btnOut, lblZoom, btnIn);
       contenedor.insertBefore(controls, searchBar);
       bar.appendChild(bFit);
       if (bThumbs) bar.appendChild(bThumbs);
@@ -331,7 +331,7 @@
     }
 
     if (fmt === 'docx' && bModeRef) {
-      contenedor.insertBefore(global.Click2ReadViewers.readerControls(btnSearch, btnOut, lblZoom, btnIn), searchBar);
+      contenedor.insertBefore(global.FiderViewers.readerControls(btnSearch, btnOut, lblZoom, btnIn), searchBar);
     } else {
       bar.appendChild(btnSearch);
     }
@@ -448,7 +448,7 @@
     } catch (_) {}
 
     if (typeof contenedor.dispatchEvent === 'function') {
-      contenedor.dispatchEvent(new CustomEvent('click2read-toolbar-sync'));
+      contenedor.dispatchEvent(new CustomEvent('fider-toolbar-sync'));
     }
 
     return {
@@ -480,9 +480,9 @@
   }
 
   const api = { openUnifiedOffice };
-  if (global.Click2Read && typeof global.Click2Read.register === 'function') {
-    global.Click2Read.register('unifiedOfficeViewer', api, ['Click2ReadUnifiedViewer']);
+  if (global.Fider && typeof global.Fider.register === 'function') {
+    global.Fider.register('unifiedOfficeViewer', api, ['FiderUnifiedViewer']);
   } else {
-    global.Click2ReadUnifiedViewer = api;
+    global.FiderUnifiedViewer = api;
   }
 })(typeof window !== 'undefined' ? window : globalThis);

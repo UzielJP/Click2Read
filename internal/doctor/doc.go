@@ -1,2 +1,2 @@
-// Package doctor checks local state directory and loopback access for Click2Read.
+// Package doctor checks local state directory and loopback access for Fider.
 package doctor

@@ -1,6 +1,6 @@
-# Política de Paquetes Opcionales y Auditoría WASM — Click2Read
+# Política de Paquetes Opcionales y Auditoría WASM — Fider
 
-Este documento refleja las librerías offline efectivamente vendoreadas en **Click2Read** (`ui/app/frontend/vendor/` + `mobile/www/shared/vendor/`), los **7 paquetes opcionales incluidos de fábrica** en `packs/` (sin `web-studio` / GrapesJS, que pertenece exclusivamente a **Click2Read**) y la auditoría técnica de uso de WebAssembly.
+Este documento refleja las librerías offline efectivamente vendoreadas en **Fider** (`ui/app/frontend/vendor/` + `mobile/www/shared/vendor/`), los **7 paquetes opcionales incluidos de fábrica** en `packs/` (sin `web-studio` / GrapesJS, que pertenece exclusivamente a **Fider**) y la auditoría técnica de uso de WebAssembly.
 
 ---
 
@@ -15,7 +15,7 @@ Este documento refleja las librerías offline efectivamente vendoreadas en **Cli
 
 ## 2. Librerías de Visores Vendoreadas (`vendor/`, carga perezosa)
 
-| Librería | Versión | Licencia | Tamaño crudo | Uso real en Click2Read |
+| Librería | Versión | Licencia | Tamaño crudo | Uso real en Fider |
 |---|---:|---|---:|---|
 | **PDF.js** (`pdfjs-dist`) | `3.11.174` | `Apache-2.0` | `1,34 MiB` | Render Canvas, **TextLayer seleccionable**, **búsqueda**, **Outline/marcadores**, **miniaturas**, prompt de contraseña y evicción LRU |
 | **pdf-lib** | `1.17.1` | `MIT` | `513 KiB` | Reordenar, extraer, rotar y anotar PDFs guardando siempre copia nueva |
@@ -33,7 +33,7 @@ Este documento refleja las librerías offline efectivamente vendoreadas en **Cli
 
 ---
 
-## 3. Paquetes Opcionales de Fábrica en `Click2Read` (`packs/`, 7 packs)
+## 3. Paquetes Opcionales de Fábrica en `Fider` (`packs/`, 7 packs)
 
 | ID | Librería y versión | Licencia | Tamaño | RAM Android est. | COOP/COEP |
 |---|---|---|---:|---:|---|

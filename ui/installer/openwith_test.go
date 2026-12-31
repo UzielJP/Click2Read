@@ -35,7 +35,7 @@ func TestOpenWithGroupsDefaultOffAndCoverAll21Viewers(t *testing.T) {
 }
 
 func TestWindowsOpenWithHKCUPlanApplyRevertAndNeverTouchesUserChoice(t *testing.T) {
-	exe := `C:\Users\Demo\AppData\Local\Click2Read\click2read-ui.exe`
+	exe := `C:\Users\Demo\AppData\Local\Fider\fider-ui.exe`
 	plan := BuildWindowsOpenWithPlan(exe, []string{"images", "documents", "office"})
 	if len(plan.SetOps) == 0 {
 		t.Fatal("plan vacío")
@@ -53,7 +53,7 @@ func TestWindowsOpenWithHKCUPlanApplyRevertAndNeverTouchesUserChoice(t *testing.
 		if strings.HasSuffix(op.Key, `\shell\open\command`) && op.Data == `"`+exe+`" "%1"` {
 			foundCmd = true
 		}
-		if op.Key == `HKCU\Software\RegisteredApplications` && op.ValueName == "Click2Read" {
+		if op.Key == `HKCU\Software\RegisteredApplications` && op.ValueName == "Fider" {
 			foundRegApps = true
 		}
 	}
@@ -89,11 +89,11 @@ func TestWindowsOpenWithHKCUPlanApplyRevertAndNeverTouchesUserChoice(t *testing.
 }
 
 func TestLinuxDesktopEntryValidAndNeverRunsXdgMimeDefault(t *testing.T) {
-	out := RenderLinuxDesktopEntry("/home/user/.local/bin/click2read-ui")
+	out := RenderLinuxDesktopEntry("/home/user/.local/bin/fider-ui")
 	for _, want := range []string{
 		"[Desktop Entry]",
 		"Type=Application",
-		`Exec="/home/user/.local/bin/click2read-ui" %F`,
+		`Exec="/home/user/.local/bin/fider-ui" %F`,
 		"Terminal=false",
 		"MimeType=",
 		"application/pdf;",

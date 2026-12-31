@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/tokens.css">
-  <link rel="stylesheet" href="/click2read.css">
+  <link rel="stylesheet" href="/fider.css">
   <link rel="stylesheet" href="/viewers.css">
 </head>
 <body>
@@ -27,7 +27,7 @@
       </div>
       <div class="bar-right">
         <span id="home-engine-badge" class="privacy-chip" role="button" tabindex="0" title="Motor local en 127.0.0.1">● Tus archivos siguen privados</span>
-        <button id="click2read-win-close" class="btn small exit-pill" type="button" aria-label="Salir de Fider" title="Salir de Fider">⏻ Salir</button>
+        <button id="fider-win-close" class="btn small exit-pill" type="button" aria-label="Salir de Fider" title="Salir de Fider">⏻ Salir</button>
       </div>
     </header>
 
@@ -70,20 +70,20 @@
       <main class="main" id="main-content">
         <div class="main-toolbar" id="mainToolbar">
           <div class="history">
-            <button class="circle-btn" id="click2read-back-btn" type="button" aria-label="Volver" title="Volver" disabled>‹</button>
-            <button class="circle-btn" id="click2read-forward-btn" type="button" aria-label="Avanzar" title="Avanzar" disabled>›</button>
-            <button class="circle-btn" id="click2read-up-btn" type="button" aria-label="Subir una carpeta" title="Subir una carpeta" disabled>↑</button>
+            <button class="circle-btn" id="fider-back-btn" type="button" aria-label="Volver" title="Volver" disabled>‹</button>
+            <button class="circle-btn" id="fider-forward-btn" type="button" aria-label="Avanzar" title="Avanzar" disabled>›</button>
+            <button class="circle-btn" id="fider-up-btn" type="button" aria-label="Subir una carpeta" title="Subir una carpeta" disabled>↑</button>
           </div>
           <div class="crumbs" id="ex-breadcrumbs" aria-label="Ubicación">
             <span class="crumb current">Esta PC</span>
           </div>
-          <div class="searchbox" id="click2read-searchbox" role="search">
+          <div class="searchbox" id="fider-searchbox" role="search">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg>
             <input id="ex-search-input" type="search" placeholder="Buscar en Esta PC…" aria-label="Buscar archivos" autocomplete="off" spellcheck="false">
             <button id="ex-search-clear" class="search-clear" type="button" aria-label="Borrar búsqueda" title="Borrar búsqueda">×</button>
           </div>
           <button id="ex-scope-btn" class="ex-scope-pill" type="button" aria-pressed="false" title="Alternar entre esta carpeta y todo el dispositivo">Esta carpeta</button>
-          <button class="circle-btn menu-btn" id="click2read-menu-btn" type="button" aria-label="Herramientas y opciones" aria-haspopup="menu" aria-expanded="false" title="Herramientas, archivos y modos">
+          <button class="circle-btn menu-btn" id="fider-menu-btn" type="button" aria-label="Herramientas y opciones" aria-haspopup="menu" aria-expanded="false" title="Herramientas, archivos y modos">
             <svg width="16" height="13" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h14M2 7h14M2 12h14"/></svg>
           </button>
         </div>
@@ -94,8 +94,8 @@
           <button class="btn" id="ex-btn-newfile" type="button">＋ Nuevo archivo</button>
           <span class="tool-spacer"></span>
           <div class="view-switch" role="group" aria-label="Modo de vista">
-            <button id="click2read-view-list" class="active" type="button" data-view="list" aria-pressed="true">☷ Lista</button>
-            <button id="click2read-view-grid" type="button" data-view="grid" aria-pressed="false">▦ Iconos</button>
+            <button id="fider-view-list" class="active" type="button" data-view="list" aria-pressed="true">☷ Lista</button>
+            <button id="fider-view-grid" type="button" data-view="grid" aria-pressed="false">▦ Iconos</button>
           </div>
           <button id="ex-btn-view-mode" type="button" class="hidden" aria-hidden="true">Vista grilla</button>
         </div>
@@ -106,16 +106,16 @@
           <section id="view-explorer" class="screen" aria-label="Explorador universal de archivos">
             <div class="page-heading">
               <div>
-                <h1 id="click2read-page-title">Esta PC</h1>
-                <p id="click2read-page-sub">Explorá y leé con calma, sin fricción ni telemetría.</p>
+                <h1 id="fider-page-title">Esta PC</h1>
+                <p id="fider-page-sub">Explorá y leé con calma, sin fricción ni telemetría.</p>
               </div>
-              <span class="page-meta" id="click2read-page-meta">🔒 Privado · 0 elementos</span>
+              <span class="page-meta" id="fider-page-meta">🔒 Privado · 0 elementos</span>
             </div>
             <div id="ex-mode-panel" class="ex-mode-panel hidden"></div>
-            <div class="explorer-layout" id="click2read-explorer-layout">
+            <div class="explorer-layout" id="fider-explorer-layout">
               <section class="pane" aria-label="Contenido de la carpeta">
                 <div class="pane-head">
-                  <div class="format-heading"><strong id="click2read-pane-title">Carpetas y ubicaciones</strong>
+                  <div class="format-heading"><strong id="fider-pane-title">Carpetas y ubicaciones</strong>
                     <button type="button" class="format-trigger" id="ex-format" popovertarget="ex-formats" hidden>Formato</button>
                     <button type="button" class="format-clear" id="ex-format-clear" aria-label="Quitar filtro de formato" hidden>×</button>
                     <div id="ex-formats" popover aria-label="Formatos"></div>
@@ -139,7 +139,7 @@
                   <button id="ex-btn-load-more" class="btn small full" type="button">Cargar más archivos</button>
                 </div>
               </section>
-              <aside class="detail-pane" id="click2read-detail-pane" aria-label="Detalles de la selección"></aside>
+              <aside class="detail-pane" id="fider-detail-pane" aria-label="Detalles de la selección"></aside>
             </div>
           </section>
 
@@ -175,7 +175,7 @@
                   <button id="daemon-toggle-btn" class="btn small" type="button">Detener</button>
                 </div>
                 <div class="setting-row"><span>Al salir</span>
-                  <select id="click2read-exit-behavior" class="aero-select sm"><option value="ask">Preguntar siempre</option><option value="background">Mantener en segundo plano</option><option value="close">Cerrar todo</option></select>
+                  <select id="fider-exit-behavior" class="aero-select sm"><option value="ask">Preguntar siempre</option><option value="background">Mantener en segundo plano</option><option value="close">Cerrar todo</option></select>
                 </div>
                 <div class="setting-row"><span>Actualizaciones manuales</span><button id="c2r-btn-updates" class="btn small" type="button">↻ Buscar actualizaciones</button></div>
               </section>
@@ -206,18 +206,18 @@
   </div>
 
   <div id="toast" class="aero-toast hidden" role="status" aria-live="polite"></div>
-  <div id="click2read-pop-bd" class="click2read-pbd hidden" aria-hidden="true"></div>
-  <div id="click2read-pop" class="click2read-pop hidden" role="menu" aria-label="Acciones y modos"></div>
+  <div id="fider-pop-bd" class="fider-pbd hidden" aria-hidden="true"></div>
+  <div id="fider-pop" class="fider-pop hidden" role="menu" aria-label="Acciones y modos"></div>
   <div id="ex-context-menu" class="ex-context-menu hidden" role="menu" aria-label="Menú contextual"></div>
 
-  <div class="dialog-backdrop" id="click2read-dialog-backdrop" role="presentation">
-    <section class="dialog" id="click2read-dialog" role="dialog" aria-modal="true" aria-labelledby="click2read-dialog-title">
+  <div class="dialog-backdrop" id="fider-dialog-backdrop" role="presentation">
+    <section class="dialog" id="fider-dialog" role="dialog" aria-modal="true" aria-labelledby="fider-dialog-title">
       <header class="dialog-head">
-        <h2 id="click2read-dialog-title">Opciones</h2>
-        <button class="dialog-close" id="click2read-dialog-close" type="button" aria-label="Cerrar">×</button>
+        <h2 id="fider-dialog-title">Opciones</h2>
+        <button class="dialog-close" id="fider-dialog-close" type="button" aria-label="Cerrar">×</button>
       </header>
-      <div class="dialog-body" id="click2read-dialog-body"></div>
-      <footer class="dialog-foot" id="click2read-dialog-foot"></footer>
+      <div class="dialog-body" id="fider-dialog-body"></div>
+      <footer class="dialog-foot" id="fider-dialog-foot"></footer>
     </section>
   </div>
 
@@ -277,17 +277,17 @@
     </section>
   </div>
 
-  <div id="click2read-music-bar" class="click2read-music-bar hidden" role="region" aria-label="Reproductor de música">
-    <img id="click2read-music-cover" class="hidden" alt="" style="width:36px;height:36px;border-radius:6px;object-fit:cover;border:1px solid #9bc0dc">
-    <strong id="click2read-music-title" class="click2read-music-title">Música</strong>
-    <div class="click2read-music-ctrls">
-      <button id="click2read-music-prev" class="pill-btn silver sm" type="button">⏮</button>
-      <button id="click2read-music-next" class="pill-btn silver sm" type="button">⏭</button>
-      <button id="click2read-music-shuffle" class="pill-btn silver sm" type="button">🔀</button>
-      <button id="click2read-music-repeat" class="pill-btn silver sm" type="button">🔁</button>
+  <div id="fider-music-bar" class="fider-music-bar hidden" role="region" aria-label="Reproductor de música">
+    <img id="fider-music-cover" class="hidden" alt="" style="width:36px;height:36px;border-radius:6px;object-fit:cover;border:1px solid #9bc0dc">
+    <strong id="fider-music-title" class="fider-music-title">Música</strong>
+    <div class="fider-music-ctrls">
+      <button id="fider-music-prev" class="pill-btn silver sm" type="button">⏮</button>
+      <button id="fider-music-next" class="pill-btn silver sm" type="button">⏭</button>
+      <button id="fider-music-shuffle" class="pill-btn silver sm" type="button">🔀</button>
+      <button id="fider-music-repeat" class="pill-btn silver sm" type="button">🔁</button>
     </div>
-    <audio id="click2read-music-audio" controls class="click2read-music-audio"></audio>
-    <button id="click2read-music-close" class="pill-btn silver sm" type="button">✕</button>
+    <audio id="fider-music-audio" controls class="fider-music-audio"></audio>
+    <button id="fider-music-close" class="pill-btn silver sm" type="button">✕</button>
   </div>
 
   <script src="/storage-keys.js"></script>
@@ -317,7 +317,7 @@
   <script src="/explorer-viewer-bar.js"></script>
   <script src="/explorer.js"></script>
   <script src="/explorer-modes.js"></script>
-  <script src="/click2read-shell.js"></script>
+  <script src="/fider-shell.js"></script>
   <script src="/read-app.js"></script>
 </body>
 </html>

@@ -1,19 +1,19 @@
 /* Capa de archivos unificada (FileAdapter — PC y Android sobre motor Go).
  * En PC habla con el proxy local de ui/app (/api/explorer/* y /api/share/* con X-UI-Token).
  * En Android habla con el mismo motor Go local en 127.0.0.1:<puerto> configurado vía
- * window.__CLICK2READ_ENGINE__ ({ baseURL, token, apiPrefix, sharePrefix, tokenHeader, platform }).
+ * window.__FIDER_ENGINE__ ({ baseURL, token, apiPrefix, sharePrefix, tokenHeader, platform }).
  * Así PC y Android comparten el mismo adaptador HTTP y los mismos 21 visores sin duplicar SAF.
  */
 (function (global) {
   'use strict';
 
   function engineCfg() {
-    return global.__CLICK2READ_ENGINE__ || null;
+    return global.__FIDER_ENGINE__ || null;
   }
 
   function getUIToken() {
     const cfg = engineCfg();
-    return (cfg && cfg.token) || global.__CLICK2READ_UI_TOKEN__ || '';
+    return (cfg && cfg.token) || global.__FIDER_UI_TOKEN__ || '';
   }
 
   function resolvePath(path) {
@@ -42,7 +42,7 @@
   }
 
   function refreshAndroidEngine(forceRestart) {
-    const nb = global.Click2ReadNative;
+    const nb = global.FiderNative;
     if (!nb) return false;
     try {
       const fn = forceRestart && typeof nb.ensureEngine === 'function'
@@ -53,7 +53,7 @@
       if (!raw) return false;
       const parsed = JSON.parse(raw);
       if (parsed && parsed.baseURL && parsed.token) {
-        global.__CLICK2READ_ENGINE__ = Object.assign({}, global.__CLICK2READ_ENGINE__ || {}, parsed);
+        global.__FIDER_ENGINE__ = Object.assign({}, global.__FIDER_ENGINE__ || {}, parsed);
         return true;
       }
     } catch (_) {}
@@ -61,12 +61,12 @@
   }
 
   async function apiFetch(url, opts) {
-    if (global.Click2ReadNative && (!engineCfg() || !engineCfg().baseURL)) {
+    if (global.FiderNative && (!engineCfg() || !engineCfg().baseURL)) {
       refreshAndroidEngine(true);
     }
     const baseOpts = opts || {};
     const canRetry = !baseOpts.method || baseOpts.method.toUpperCase() === 'GET' || baseOpts.method.toUpperCase() === 'HEAD';
-    const maxAttempts = global.Click2ReadNative ? 3 : (canRetry ? 2 : 1);
+    const maxAttempts = global.FiderNative ? 3 : (canRetry ? 2 : 1);
 
     let res;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -84,7 +84,7 @@
       } catch (_netErr) {
         if (o.signal?.aborted) throw _netErr;
         if (attempt + 1 < maxAttempts) {
-          if (global.Click2ReadNative) {
+          if (global.FiderNative) {
             refreshAndroidEngine(true);
           }
           await new Promise((r) => setTimeout(r, 400));
@@ -93,7 +93,7 @@
         throw new Error('No pudimos conectar con el motor local en 127.0.0.1. Revisá que Fider siga abierto.');
       }
       // Si el motor Go en Android se reinició con un token nuevo, refrescar y reintentar una vez.
-      if (res.status === 401 && global.Click2ReadNative && attempt + 1 < maxAttempts) {
+      if (res.status === 401 && global.FiderNative && attempt + 1 < maxAttempts) {
         if (refreshAndroidEngine(true)) {
           continue;
         }
@@ -191,24 +191,24 @@
     },
 
     async readText(root, relPath) {
-      const maxAttempts = global.Click2ReadNative ? 2 : 1;
+      const maxAttempts = global.FiderNative ? 2 : 1;
       let res;
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
         const cfg = engineCfg();
         const tok = getUIToken();
-        const hdrName = (cfg && cfg.tokenHeader) || (cfg && cfg.token ? 'X-Click2Read-Token' : 'X-UI-Token');
+        const hdrName = (cfg && cfg.tokenHeader) || (cfg && cfg.token ? 'X-Fider-Token' : 'X-UI-Token');
         const headers = tok ? { [hdrName]: tok } : undefined;
         try {
           res = await fetch(this.fileURL(root, relPath, false), headers ? { headers } : undefined);
         } catch (err) {
-          if (attempt + 1 < maxAttempts && global.Click2ReadNative) {
+          if (attempt + 1 < maxAttempts && global.FiderNative) {
             refreshAndroidEngine(false);
             await new Promise((r) => setTimeout(r, 250));
             continue;
           }
           throw err;
         }
-        if (res.status === 401 && global.Click2ReadNative && attempt + 1 < maxAttempts) {
+        if (res.status === 401 && global.FiderNative && attempt + 1 < maxAttempts) {
           refreshAndroidEngine(true);
           continue;
         }
@@ -440,7 +440,7 @@
     },
 
     openExternal(root, relPath) {
-      const nb = global.Click2ReadNative || global.Click2ReadViewerNative;
+      const nb = global.FiderNative || global.FiderViewerNative;
       if (nb && typeof nb.openExternalFile === 'function') {
         const ok = nb.openExternalFile(String(root || ''), String(relPath || ''));
         return ok
@@ -553,8 +553,8 @@
     }
   };
 
-  if (!global.Click2ReadAdapter) {
-    global.Click2ReadAdapter = DesktopHTTPAdapter;
+  if (!global.FiderAdapter) {
+    global.FiderAdapter = DesktopHTTPAdapter;
   }
   global.DesktopHTTPAdapter = DesktopHTTPAdapter;
 })(window);

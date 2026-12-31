@@ -1,4 +1,4 @@
-// Package cli implementa la interfaz de línea de comandos de Click2Read:
+// Package cli implementa la interfaz de línea de comandos de Fider:
 // explorador local de archivos, herramientas offline, doctor del entorno y demonio local.
 package cli
 
@@ -54,7 +54,7 @@ func RunWithContext(runCtx context.Context, args []string, stdin io.Reader, stdo
 
 	if len(rest) == 0 {
 		if c.json {
-			return c.fail("invalid_args", "click2read: falta el subcomando")
+			return c.fail("invalid_args", "fider: falta el subcomando")
 		}
 		usage(stderr)
 		return ExitError
@@ -82,19 +82,19 @@ func RunWithContext(runCtx context.Context, args []string, stdin io.Reader, stdo
 		return c.cmdDaemon(cmdArgs)
 	case "version", "--version", "-v":
 		if c.json {
-			_ = c.outputJSON(map[string]any{"product": "click2read", "version": Version})
+			_ = c.outputJSON(map[string]any{"product": "fider", "version": Version})
 			return ExitOK
 		}
-		fmt.Fprintf(stdout, "click2read %s\n", Version)
+		fmt.Fprintf(stdout, "fider %s\n", Version)
 		return ExitOK
 	case "help", "-h", "--help":
 		usage(stdout)
 		return ExitOK
 	default:
 		if c.json {
-			return c.fail("unknown_command", "click2read: comando desconocido %q", cmd)
+			return c.fail("unknown_command", "fider: comando desconocido %q", cmd)
 		}
-		fmt.Fprintf(stderr, "click2read: comando desconocido %q\n", cmd)
+		fmt.Fprintf(stderr, "fider: comando desconocido %q\n", cmd)
 		usage(stderr)
 		return ExitError
 	}
@@ -121,7 +121,7 @@ func (c *ctx) parseFlags(fs *flag.FlagSet, args []string) (bool, int) {
 			return false, ExitOK
 		}
 		if c.json {
-			return false, c.fail("invalid_args", "click2read %s: %v", fs.Name(), err)
+			return false, c.fail("invalid_args", "fider %s: %v", fs.Name(), err)
 		}
 		return false, ExitError
 	}
@@ -162,14 +162,14 @@ func reorderArgs(fs *flag.FlagSet, args []string) []string {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprint(w, `Click2Read — explorador universal offline-first y lector de archivos locales.
+	fmt.Fprint(w, `Fider — explorador universal offline-first y lector de archivos locales.
 
 Uso:
-  click2read explore <subcmd> [--json]   explorador y utilidades locales (list, search, hash, split, join, zip, unzip, strip-meta, pdf-rotate, pdf-split, pdf-merge, qr)
-  click2read doctor [--json]             revisa el entorno local y los permisos
-  click2read status [--json]            inicia el motor local si hace falta y comprueba que responde
-  click2read version                     muestra la versión
-  click2read daemon                      uso interno: proceso local de larga vida
+  fider explore <subcmd> [--json]   explorador y utilidades locales (list, search, hash, split, join, zip, unzip, strip-meta, pdf-rotate, pdf-split, pdf-merge, qr)
+  fider doctor [--json]             revisa el entorno local y los permisos
+  fider status [--json]            inicia el motor local si hace falta y comprueba que responde
+  fider version                     muestra la versión
+  fider daemon                      uso interno: proceso local de larga vida
 
 Flags comunes:
   --json          salida JSON estable con schemaVersion

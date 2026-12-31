@@ -11,14 +11,14 @@ import (
 	"strings"
 	"testing"
 
-	"click2read-ui/bridge"
+	"fider-ui/bridge"
 )
 
 func TestExplorerAndShareProxyRespectsAuthAndLoopback(t *testing.T) {
 	// Simular el servidor HTTP del demonio en 127.0.0.1 con token.
 	const daemonTok = "daemon-test-token-123"
 	fakeDaemon := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Click2Read-Token") != daemonTok {
+		if r.Header.Get("X-Fider-Token") != daemonTok {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -260,7 +260,7 @@ func TestExplorerAndShareProxyRespectsAuthAndLoopback(t *testing.T) {
 	}
 	var packCookie *http.Cookie
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "click2read_pack_tok" {
+		if c.Name == "fider_pack_tok" {
 			packCookie = c
 		}
 	}

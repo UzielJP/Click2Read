@@ -3,10 +3,10 @@ package cli
 import (
 	"fmt"
 
-	"click2read/internal/doctor"
+	"fider/internal/doctor"
 )
 
-// cmdDoctor implementa `click2read doctor [--json] [--json-stream]`.
+// cmdDoctor implementa `fider doctor [--json] [--json-stream]`.
 func (c *ctx) cmdDoctor(args []string) int {
 	var jsonStream bool
 	fs := c.newFlagSet("doctor")
@@ -71,7 +71,7 @@ func (c *ctx) cmdDoctor(args []string) int {
 			fmt.Fprintln(c.out, line)
 		}
 		if !allOK {
-			fmt.Fprintln(c.errOut, "click2read doctor: faltan requisitos.")
+			fmt.Fprintln(c.errOut, "fider doctor: faltan requisitos.")
 		}
 	}
 	if !allOK {

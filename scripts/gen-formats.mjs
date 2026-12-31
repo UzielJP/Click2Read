@@ -40,12 +40,12 @@ const jsOut = `/* Archivo GENERADO por scripts/gen-formats.mjs desde formats/cat
     VIEWER_EXT_BASE_MAP
   };
 
-  if (root.Click2Read && typeof root.Click2Read.register === 'function') {
-    root.Click2Read.register('formatsCatalog', api, ['Click2ReadFormatsCatalog']);
+  if (root.Fider && typeof root.Fider.register === 'function') {
+    root.Fider.register('formatsCatalog', api, ['FiderFormatsCatalog']);
   } else {
-    root.Click2Read = root.Click2Read || {};
-    root.Click2Read.formatsCatalog = api;
-    root.Click2ReadFormatsCatalog = api;
+    root.Fider = root.Fider || {};
+    root.Fider.formatsCatalog = api;
+    root.FiderFormatsCatalog = api;
   }
 
   if (typeof module === 'object' && module.exports) {

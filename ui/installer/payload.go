@@ -1,5 +1,5 @@
 // Package installer implementa el instalador y desinstalador visual multiplataforma
-// de click2read (IN-1 a IN-6), sin ventanas CMD, sin dependencias externas y con
+// de fider (IN-1 a IN-6), sin ventanas CMD, sin dependencias externas y con
 // el diseño de 5 pasos + barra lateral azul del PDF de referencia.
 package installer
 
@@ -204,11 +204,11 @@ func RunInstall(payloadTarGz []byte, opts Options, emit func(ProgressEvent)) err
 			return fmt.Errorf("registrando desinstalador: %w", err)
 		}
 		if len(opts.OpenWithGroups) > 0 {
-			emit(ProgressEvent{Step: "openwith", Percent: 66, Message: "Registrando opciones de «Abrir con Click2Read» (HKCU)", Status: "running"})
+			emit(ProgressEvent{Step: "openwith", Percent: 66, Message: "Registrando opciones de «Abrir con Fider» (HKCU)", Status: "running"})
 			if err := RegisterOpenWith(target, opts.OpenWithGroups); err != nil {
 				emit(ProgressEvent{Step: "openwith", Percent: 68, Message: "«Abrir con» omitido (podés configurarlo luego en Windows)", Status: "warn"})
 			} else {
-				emit(ProgressEvent{Step: "openwith", Percent: 68, Message: "Opciones de «Abrir con Click2Read» registradas (sin cambiar tus predeterminados)", Status: "ok"})
+				emit(ProgressEvent{Step: "openwith", Percent: 68, Message: "Opciones de «Abrir con Fider» registradas (sin cambiar tus predeterminados)", Status: "ok"})
 			}
 		}
 		emit(ProgressEvent{Step: "shortcuts", Percent: 62, Message: "Creando el acceso directo", Status: "ok"})

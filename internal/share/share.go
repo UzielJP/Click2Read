@@ -17,9 +17,9 @@ import (
 	"sync"
 	"time"
 
-	"click2read/internal/authutil"
-	"click2read/internal/explorer"
-	"click2read/internal/scanner"
+	"fider/internal/authutil"
+	"fider/internal/explorer"
+	"fider/internal/scanner"
 )
 
 const (

@@ -8,9 +8,9 @@ import (
 
 const (
 	// WindowsProgID es el identificador de clase en HKCU para "Abrir con".
-	WindowsProgID = "Click2Read.File"
+	WindowsProgID = "Fider.File"
 	// WindowsCapabilitiesKey registra capacidades en Configuración > Aplicaciones predeterminadas.
-	WindowsCapabilitiesKey = `HKCU\Software\Click2Read\Capabilities`
+	WindowsCapabilitiesKey = `HKCU\Software\Fider\Capabilities`
 	// WindowsDefaultAppsURI abre Configuración > Aplicaciones predeterminadas en Windows 10/11.
 	WindowsDefaultAppsURI = "ms-settings:defaultapps"
 )
@@ -248,7 +248,7 @@ func BuildWindowsOpenWithPlan(exePath string, selectedGroupIDs []string) Windows
 	progKey := `HKCU\Software\Classes\` + WindowsProgID
 	cmdKey := progKey + `\shell\open\command`
 	cmdVal := fmt.Sprintf(`"%s" "%%1"`, exePath)
-	appKey := `HKCU\Software\Click2Read`
+	appKey := `HKCU\Software\Fider`
 	assocKey := WindowsCapabilitiesKey + `\FileAssociations`
 	regAppsKey := `HKCU\Software\RegisteredApplications`
 
@@ -257,9 +257,9 @@ func BuildWindowsOpenWithPlan(exePath string, selectedGroupIDs []string) Windows
 		RegOp{Key: cmdKey, ValueName: "", ValueType: "REG_SZ", Data: cmdVal},
 		RegOp{Key: WindowsCapabilitiesKey, ValueName: "ApplicationName", ValueType: "REG_SZ", Data: "Fider"},
 		RegOp{Key: WindowsCapabilitiesKey, ValueName: "ApplicationDescription", ValueType: "REG_SZ", Data: "Explorador y visor universal de archivos local (sin anuncios ni IA)"},
-		RegOp{Key: regAppsKey, ValueName: "Click2Read", ValueType: "REG_SZ", Data: `Software\Click2Read\Capabilities`},
+		RegOp{Key: regAppsKey, ValueName: "Fider", ValueType: "REG_SZ", Data: `Software\Fider\Capabilities`},
 	)
-	plan.DeleteVals = append(plan.DeleteVals, RegOp{Key: regAppsKey, ValueName: "Click2Read"})
+	plan.DeleteVals = append(plan.DeleteVals, RegOp{Key: regAppsKey, ValueName: "Fider"})
 
 	for _, ext := range exts {
 		owKey := `HKCU\Software\Classes\` + ext + `\OpenWithProgids`
@@ -327,10 +327,10 @@ func RenderLinuxDesktopEntry(exePath string) string {
 	return strings.Join([]string{
 		"[Desktop Entry]",
 		"Type=Application",
-		"Name=Click2Read",
+		"Name=Fider",
 		"Comment=Explorador y visor universal de archivos local",
 		fmt.Sprintf(`Exec="%s" %%F`, cleanExe),
-		"Icon=click2read",
+		"Icon=fider",
 		"Terminal=false",
 		"NoDisplay=false",
 		"Categories=Utility;FileTools;Viewer;",
@@ -351,10 +351,10 @@ func RenderMacOSInfoPlist(version string) string {
 	b.WriteString(`<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">` + "\n")
 	b.WriteString(`<plist version="1.0">` + "\n<dict>\n")
 	b.WriteString("  <key>CFBundleDevelopmentRegion</key>\n  <string>es</string>\n")
-	b.WriteString("  <key>CFBundleDisplayName</key>\n  <string>Click2Read</string>\n")
-	b.WriteString("  <key>CFBundleExecutable</key>\n  <string>click2read-ui</string>\n")
-	b.WriteString("  <key>CFBundleName</key>\n  <string>Click2Read</string>\n")
-	b.WriteString("  <key>CFBundleIdentifier</key>\n  <string>app.click2read.desktop</string>\n")
+	b.WriteString("  <key>CFBundleDisplayName</key>\n  <string>Fider</string>\n")
+	b.WriteString("  <key>CFBundleExecutable</key>\n  <string>fider-ui</string>\n")
+	b.WriteString("  <key>CFBundleName</key>\n  <string>Fider</string>\n")
+	b.WriteString("  <key>CFBundleIdentifier</key>\n  <string>app.fider.desktop</string>\n")
 	b.WriteString("  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n")
 	b.WriteString("  <key>CFBundleShortVersionString</key>\n  <string>" + xmlEscapePlist(version) + "</string>\n")
 	b.WriteString("  <key>CFBundleVersion</key>\n  <string>" + xmlEscapePlist(version) + "</string>\n")

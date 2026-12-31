@@ -1,4 +1,4 @@
-﻿# Compila el instalador APK de Android (arm64-v8a) con el motor Go empaquetado (libclick2read.so) en Windows.
+﻿# Compila el instalador APK de Android (arm64-v8a) con el motor Go empaquetado (libfider.so) en Windows.
 # Requisitos: Go, Node.js, JDK 17+, Android SDK/NDK y Gradle.
 param(
     [string]$AndroidHome = $env:ANDROID_HOME,
@@ -12,13 +12,13 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $RepoRoot
 
-$versionName = if ($env:CLICK2READ_VERSION_NAME) { $env:CLICK2READ_VERSION_NAME } else { "1.0.0" }
-$versionCode = if ($env:CLICK2READ_VERSION_CODE) { $env:CLICK2READ_VERSION_CODE } else { "1" }
+$versionName = if ($env:FIDER_VERSION_NAME) { $env:FIDER_VERSION_NAME } else { "1.0.0" }
+$versionCode = if ($env:FIDER_VERSION_CODE) { $env:FIDER_VERSION_CODE } else { "1" }
 if ($versionName -notmatch '^[A-Za-z0-9][A-Za-z0-9.+-]*$') {
-    throw "CLICK2READ_VERSION_NAME tiene un formato inválido."
+    throw "FIDER_VERSION_NAME tiene un formato inválido."
 }
 if ($Mode -eq "SignedBundle") {
-    foreach ($setting in @("CLICK2READ_KEYSTORE", "CLICK2READ_STORE_PASSWORD", "CLICK2READ_KEY_ALIAS", "CLICK2READ_KEY_PASSWORD")) {
+    foreach ($setting in @("FIDER_KEYSTORE", "FIDER_STORE_PASSWORD", "FIDER_KEY_ALIAS", "FIDER_KEY_PASSWORD")) {
         if (-not [Environment]::GetEnvironmentVariable($setting)) { throw "Falta la variable de firma $setting." }
     }
 }
@@ -80,10 +80,10 @@ Write-Host "[1/4] Verificando assets compartidos en mobile/www/shared..."
 node mobile\scripts\sync-shared-web.js --check
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "[2/4] Cross-compilando motor Go arm64 (libclick2read.so) con NDK..."
+Write-Host "[2/4] Cross-compilando motor Go arm64 (libfider.so) con NDK..."
 $JniDir = Join-Path $RepoRoot "mobile\android-app\app\src\main\jniLibs\arm64-v8a"
 New-Item -ItemType Directory -Force -Path $JniDir | Out-Null
-$SoPath = Join-Path $JniDir "libclick2read.so"
+$SoPath = Join-Path $JniDir "libfider.so"
 
 $prevGOOS = $env:GOOS; $prevGOARCH = $env:GOARCH; $prevCGO = $env:CGO_ENABLED; $prevCC = $env:CC
 try {
@@ -91,28 +91,28 @@ try {
     $env:GOARCH = "arm64"
     $env:CGO_ENABLED = "1"
     $env:CC = $CcBin
-    go build -trimpath "-ldflags=-s -w -X click2read/internal/cli.Version=$versionName -X click2read/internal/daemon.Version=$versionName -extldflags=-Wl,-z,max-page-size=16384" -o $SoPath ./cmd/click2read
+    go build -trimpath "-ldflags=-s -w -X fider/internal/cli.Version=$versionName -X fider/internal/daemon.Version=$versionName -extldflags=-Wl,-z,max-page-size=16384" -o $SoPath ./cmd/fider
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
     $env:GOOS = $prevGOOS; $env:GOARCH = $prevGOARCH; $env:CGO_ENABLED = $prevCGO; $env:CC = $prevCC
 }
 $soInfo = Get-Item $SoPath
-Write-Host ("    libclick2read.so compilado ({0:N2} MB)" -f ($soInfo.Length / 1MB))
+Write-Host ("    libfider.so compilado ({0:N2} MB)" -f ($soInfo.Length / 1MB))
 $readElf = Join-Path (Split-Path -Parent $CcBin) "llvm-readelf.exe"
 $elfHeaders = & $readElf --program-headers --wide $SoPath
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $loadSegments = @($elfHeaders | Where-Object { $_ -match '^\s*LOAD\s' })
-if ($loadSegments.Count -eq 0) { throw "libclick2read.so no tiene segmentos LOAD." }
+if ($loadSegments.Count -eq 0) { throw "libfider.so no tiene segmentos LOAD." }
 foreach ($segment in $loadSegments) {
     $alignment = ($segment.Trim() -split '\s+')[-1]
     if ([Convert]::ToInt64($alignment.Substring(2), 16) -lt 16384) {
-        throw "Segmento LOAD de libclick2read.so alineado a menos de 16 KB ($alignment)."
+        throw "Segmento LOAD de libfider.so alineado a menos de 16 KB ($alignment)."
     }
 }
 
 $gradleTask = if ($Mode -eq "Debug") { "assembleDebug" } else { "bundleRelease" }
-$buildArgs = @("--no-daemon", "-Pclick2readVersionName=$versionName", "-Pclick2readVersionCode=$versionCode")
-if ($Mode -eq "SignedBundle") { $buildArgs += "-Pclick2readSignRelease=true" }
+$buildArgs = @("--no-daemon", "-PfiderVersionName=$versionName", "-PfiderVersionCode=$versionCode")
+if ($Mode -eq "SignedBundle") { $buildArgs += "-PfiderSignRelease=true" }
 Write-Host "[3/4] Compilando con Gradle ($gradleTask)..."
 $AndroidProj = Join-Path $RepoRoot "mobile\android-app"
 $localProps = Join-Path $AndroidProj "local.properties"
@@ -130,12 +130,12 @@ try {
 Write-Host "[4/4] Verificando contenido y copiando a dist/..."
 if ($Mode -eq "Debug") {
     $builtFile = Join-Path $AndroidProj "app\build\outputs\apk\debug\app-debug.apk"
-    $outputName = "Click2Read-android-arm64-debug.apk"
+    $outputName = "Fider-android-arm64-debug.apk"
     $checksumName = "android-checksums.txt"
     $prefix = ""
 } else {
     $builtFile = Join-Path $AndroidProj "app\build\outputs\bundle\release\app-release.aab"
-    $outputName = if ($Mode -eq "SignedBundle") { "Click2Read-android-arm64-release.aab" } else { "Click2Read-android-arm64-release-unsigned.aab" }
+    $outputName = if ($Mode -eq "SignedBundle") { "Fider-android-arm64-release.aab" } else { "Fider-android-arm64-release-unsigned.aab" }
     $checksumName = "$outputName.sha256"
     $prefix = "base/"
 }
@@ -144,7 +144,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::OpenRead($builtFile)
 try {
     $names = $zip.Entries | ForEach-Object { $_.FullName }
-    $requiredEntries = @("lib/arm64-v8a/libclick2read.so", "assets/index.html", "assets/viewer.html", "assets/icon-256.png", "assets/aero-laguna.jpg")
+    $requiredEntries = @("lib/arm64-v8a/libfider.so", "assets/index.html", "assets/viewer.html", "assets/icon-256.png", "assets/aero-laguna.jpg")
     if (Test-Path (Join-Path $RepoRoot "packs\factory-pubkey.txt")) {
         $requiredEntries += "assets/packs/factory-pubkey.txt"
     }

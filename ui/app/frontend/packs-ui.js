@@ -1,5 +1,5 @@
 'use strict';
-/* Fachada del Centro de Packs y Suites Offline (Click2Read).
+/* Fachada del Centro de Packs y Suites Offline (Fider).
  * Arquitectura modular:
  * - packs/packs-client.js  (catálogo, helpers WAV/Excalidraw/SVG, cliente HTTP, Yjs relay, assets)
  * - packs/packs-center.js  (Centro de Packs, lanzador overlay, sync SendTo y carga perezosa)
@@ -14,22 +14,22 @@
     baseDirUrl = global.document.currentScript.src.replace(/[^/?#]+(?:[?#].*)?$/, '') + 'packs/';
   }
 
-  const clientCtx = isNode ? require('./packs/packs-client.js') : global.__Click2ReadPacksClient;
-  const centerFactory = isNode ? require('./packs/packs-center.js') : global.__Click2ReadPacksCenterFactory;
+  const clientCtx = isNode ? require('./packs/packs-client.js') : global.__FiderPacksClient;
+  const centerFactory = isNode ? require('./packs/packs-center.js') : global.__FiderPacksCenterFactory;
   if (!clientCtx || typeof centerFactory !== 'function') {
-    throw new Error('Click2ReadPacksUI: faltan packs/packs-client.js o packs/packs-center.js');
+    throw new Error('FiderPacksUI: faltan packs/packs-client.js o packs/packs-center.js');
   }
   const center = centerFactory(clientCtx, baseDirUrl);
 
   function initBrowserSync() {
     if (typeof global.fetch !== 'function') return;
-    const hasSession = Boolean((global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.baseURL) || global.__CLICK2READ_UI_TOKEN__);
+    const hasSession = Boolean((global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.baseURL) || global.__FIDER_UI_TOKEN__);
     if (!hasSession) return;
     const client = clientCtx.createPacksClient();
     client.fetchCatalog().catch(() => {});
   }
 
-  const Click2ReadPacksUI = {
+  const FiderPacksUI = {
     OFFICIAL_PACKS: clientCtx.OFFICIAL_PACKS,
     PACK_RUNTIME_ASSETS: clientCtx.PACK_RUNTIME_ASSETS,
     PACK_UX_META: clientCtx.PACK_UX_META,
@@ -61,14 +61,14 @@
     base64ToBytes: clientCtx.base64ToBytes
   };
 
-  if (global.Click2Read && typeof global.Click2Read.register === 'function') {
-    global.Click2Read.register('packs', Click2ReadPacksUI, ['Click2ReadPacksUI']);
+  if (global.Fider && typeof global.Fider.register === 'function') {
+    global.Fider.register('packs', FiderPacksUI, ['FiderPacksUI']);
   } else {
-    global.Click2ReadPacksUI = Click2ReadPacksUI;
+    global.FiderPacksUI = FiderPacksUI;
   }
 
   if (isNode) {
-    module.exports = Click2ReadPacksUI;
+    module.exports = FiderPacksUI;
   } else if (typeof global.document !== 'undefined') {
     if (global.document.readyState === 'loading') {
       global.document.addEventListener('DOMContentLoaded', initBrowserSync);

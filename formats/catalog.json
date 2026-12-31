@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Catálogo canónico único de visores y extensiones clave de Click2Read (validado por TestFormatsCatalogParity).",
+  "description": "Catálogo canónico único de visores y extensiones clave de Fider (validado por TestFormatsCatalogParity).",
   "viewers": [
     { "id": "image", "extensions": [".png", ".jpg", ".jpeg", ".jfif", ".jpe", ".pjpeg", ".webp", ".gif", ".bmp", ".ico", ".avif", ".heic", ".heif", ".tif", ".tiff", ".psd"], "androidMime": "image/*" },
     { "id": "text", "extensions": [".txt", ".log", ".js", ".ts", ".tsx", ".jsx", ".go", ".py", ".rs", ".java", ".kt", ".c", ".cpp", ".h", ".cs", ".rb", ".php", ".swift", ".dart", ".lua", ".sql", ".css", ".scss", ".yaml", ".yml", ".toml", ".ini", ".zig", ".tf", ".sol", ".wgsl"], "androidMime": "text/*" },

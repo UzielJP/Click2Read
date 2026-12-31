@@ -91,7 +91,7 @@
         <data android:mimeType="application/oxps" />
       </intent-filter>
 
-      <!-- H6-04 / Paso 4B-E: "Compartir con Click2Read" (uno o varios archivos) -->
+      <!-- H6-04 / Paso 4B-E: "Compartir con Fider" (uno o varios archivos) -->
       <intent-filter>
         <action android:name="android.intent.action.SEND" />
         <category android:name="android.intent.category.DEFAULT" />

@@ -26,7 +26,7 @@ func TestMigrateLegacyReadDirSelectiveAndIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Datos de publicación que NO deben copiarse a Click2Read
+	// Datos de publicación que NO deben copiarse a Fider
 	webPack := filepath.Join(legacy, "packs", "web-studio@0.22.5")
 	if err := os.MkdirAll(webPack, 0o700); err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func TestMigrateLegacyReadDirSelectiveAndIdempotent(t *testing.T) {
 		filepath.Join("packs", "web-studio@0.22.5"),
 	} {
 		if _, err := os.Stat(filepath.Join(target, forbidden)); err == nil {
-			t.Fatalf("no debería haberse migrado %s a Click2Read", forbidden)
+			t.Fatalf("no debería haberse migrado %s a Fider", forbidden)
 		}
 	}
 

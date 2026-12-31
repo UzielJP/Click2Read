@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"click2read/internal/explorer"
+	"fider/internal/explorer"
 )
 
 func (r *Room) IssueRemoteToken(baseURL string) (RemoteLink, error) {

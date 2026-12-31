@@ -591,7 +591,7 @@ func (s *Store) copyLocked(dstStore *Store, srcRel, dstRel string, overwrite boo
 		return ConflictInfo{}, err
 	}
 	if srcInfo.IsDir() {
-		stage, err := os.MkdirTemp(filepath.Dir(dstAbs), ".click2read-copy-*")
+		stage, err := os.MkdirTemp(filepath.Dir(dstAbs), ".fider-copy-*")
 		if err != nil {
 			return ConflictInfo{}, err
 		}

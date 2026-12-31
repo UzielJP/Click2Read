@@ -1110,7 +1110,7 @@
   outline: 3px solid #339084;
   outline-offset: -3px;
 }
-html[data-click2read-theme="night"] .v-toolbar.v-reader-controls,
+html[data-fider-theme="night"] .v-toolbar.v-reader-controls,
 [data-vtheme="dark"] .v-toolbar.v-reader-controls {
   background: linear-gradient(#0b4042, #133436) !important;
   color: #e7f3ea;

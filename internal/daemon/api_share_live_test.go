@@ -54,7 +54,7 @@ func TestShareLiveEndpointsRequireAuthAndLoopbackOriginHost(t *testing.T) {
 
 		// 2. Origin ajeno con token válido -> 403
 		req2, _ := http.NewRequest(tc.method, base+tc.path, strings.NewReader("{}"))
-		req2.Header.Set("X-Click2Read-Token", info.Token)
+		req2.Header.Set("X-Fider-Token", info.Token)
 		req2.Header.Set("Origin", "https://attacker.example")
 		resp2, err := http.DefaultClient.Do(req2)
 		if err != nil {
@@ -68,7 +68,7 @@ func TestShareLiveEndpointsRequireAuthAndLoopbackOriginHost(t *testing.T) {
 		// 3. Host no-loopback con token válido -> 403
 		req3, _ := http.NewRequest(tc.method, base+tc.path, strings.NewReader("{}"))
 		req3.Host = "evil.example:80"
-		req3.Header.Set("X-Click2Read-Token", info.Token)
+		req3.Header.Set("X-Fider-Token", info.Token)
 		resp3, err := http.DefaultClient.Do(req3)
 		if err != nil {
 			t.Fatal(err)

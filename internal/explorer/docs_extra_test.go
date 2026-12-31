@@ -144,7 +144,7 @@ func TestOpenDocumentODTAndODPAndRTFAndLegacyPUB(t *testing.T) {
 	var pubBuf bytes.Buffer
 	pubBuf.Write([]byte{0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1})
 	pubBuf.Write(make([]byte, 32))
-	textRun := "Folleto Click2Read Publisher 2026"
+	textRun := "Folleto Fider Publisher 2026"
 	for _, r := range textRun {
 		_ = binary.Write(&pubBuf, binary.LittleEndian, uint16(r))
 	}
@@ -157,7 +157,7 @@ func TestOpenDocumentODTAndODPAndRTFAndLegacyPUB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadLegacyOLE2(.pub): %v", err)
 	}
-	if pubDoc.Format != "pub" || pubDoc.Notice == "" || len(pubDoc.Blocks) == 0 || !strings.Contains(pubDoc.Blocks[0].Text, "Folleto Click2Read Publisher") {
+	if pubDoc.Format != "pub" || pubDoc.Notice == "" || len(pubDoc.Blocks) == 0 || !strings.Contains(pubDoc.Blocks[0].Text, "Folleto Fider Publisher") {
 		t.Fatalf("ReadLegacyOLE2(.pub) texto inesperado: %+v", pubDoc)
 	}
 

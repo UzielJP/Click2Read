@@ -366,13 +366,13 @@ const OFFICIAL_PACKS = [
   }
 
   function getFileAdapter(opts) {
-    return (opts && opts.adapter) || global.Click2ReadAdapter || null;
+    return (opts && opts.adapter) || global.FiderAdapter || null;
   }
 
   function resolveActiveRoot(opts) {
     if (opts && opts.root) return String(opts.root);
-    if (global.Click2ReadExplorer && typeof global.Click2ReadExplorer.getCurrentRoot === 'function') {
-      return String(global.Click2ReadExplorer.getCurrentRoot() || '');
+    if (global.FiderExplorer && typeof global.FiderExplorer.getCurrentRoot === 'function') {
+      return String(global.FiderExplorer.getCurrentRoot() || '');
     }
     return '';
   }
@@ -384,11 +384,11 @@ const OFFICIAL_PACKS = [
     if (adapter && typeof adapter.saveText === 'function' && root) {
       const res = await adapter.saveText(root, suggestedRel, String(text || ''), {
         keepConflictCopy: true,
-        note: note || 'generado offline por Click2Read Packs'
+        note: note || 'generado offline por Fider Packs'
       });
       if (opts && typeof opts.onRefresh === 'function') opts.onRefresh();
-      else if (global.Click2ReadExplorer && global.Click2ReadExplorer._ctx && typeof global.Click2ReadExplorer._ctx.loadCurrentDir === 'function') {
-        global.Click2ReadExplorer._ctx.loadCurrentDir(false);
+      else if (global.FiderExplorer && global.FiderExplorer._ctx && typeof global.FiderExplorer._ctx.loadCurrentDir === 'function') {
+        global.FiderExplorer._ctx.loadCurrentDir(false);
       }
       const savedPath = (res && res.entry && res.entry.relPath) || suggestedRel;
       notify('Guardado en ' + savedPath);
@@ -417,11 +417,11 @@ const OFFICIAL_PACKS = [
     if (adapter && typeof adapter.saveBinary === 'function' && root) {
       const dataUrl = 'data:' + (mime || 'application/octet-stream') + ';base64,' + bytesToBase64(u8);
       const res = await adapter.saveBinary(root, suggestedRel, dataUrl, {
-        note: note || 'copia binaria offline generada por Click2Read Packs'
+        note: note || 'copia binaria offline generada por Fider Packs'
       });
       if (opts && typeof opts.onRefresh === 'function') opts.onRefresh();
-      else if (global.Click2ReadExplorer && global.Click2ReadExplorer._ctx && typeof global.Click2ReadExplorer._ctx.loadCurrentDir === 'function') {
-        global.Click2ReadExplorer._ctx.loadCurrentDir(false);
+      else if (global.FiderExplorer && global.FiderExplorer._ctx && typeof global.FiderExplorer._ctx.loadCurrentDir === 'function') {
+        global.FiderExplorer._ctx.loadCurrentDir(false);
       }
       const savedPath = (res && res.entry && res.entry.relPath) || suggestedRel;
       notify('Copia guardada en ' + savedPath + ' (original intacto).');
@@ -435,12 +435,12 @@ const OFFICIAL_PACKS = [
 
   async function fetchLocalFileArrayBuffer(fileUrl, opts) {
     const fetchImpl = (opts && opts.fetch) || global.fetch.bind(global);
-    const cfg = global.__CLICK2READ_ENGINE__ || null;
+    const cfg = global.__FIDER_ENGINE__ || null;
     const headers = {};
     if (cfg && cfg.token) {
-      headers[cfg.tokenHeader || 'X-Click2Read-Token'] = cfg.token;
-    } else if (global.__CLICK2READ_UI_TOKEN__) {
-      headers['X-UI-Token'] = global.__CLICK2READ_UI_TOKEN__;
+      headers[cfg.tokenHeader || 'X-Fider-Token'] = cfg.token;
+    } else if (global.__FIDER_UI_TOKEN__) {
+      headers['X-UI-Token'] = global.__FIDER_UI_TOKEN__;
     }
     const res = await fetchImpl(fileUrl, { headers: headers, cache: 'no-store' });
     if (!res.ok) throw new Error('No se pudo leer el archivo local (HTTP ' + res.status + ')');
@@ -544,7 +544,7 @@ const OFFICIAL_PACKS = [
     const outEls = list.map((it, idx) => {
       const type = EXCALIDRAW_ALLOWED_TYPES.has(it && it.type) ? it.type : 'rectangle';
       const base = {
-        id: String((it && it.id) || ('click2read-el-' + (idx + 1))),
+        id: String((it && it.id) || ('fider-el-' + (idx + 1))),
         type: type,
         x: Number(it && it.x) || 0,
         y: Number(it && it.y) || 0,
@@ -578,7 +578,7 @@ const OFFICIAL_PACKS = [
     return {
       type: 'excalidraw',
       version: 2,
-      source: 'click2read-offline',
+      source: 'fider-offline',
       elements: outEls,
       appState: {
         viewBackgroundColor: sanitizeColor(appState && appState.viewBackgroundColor, '#ffffff'),
@@ -807,14 +807,14 @@ const OFFICIAL_PACKS = [
     const fetchImpl = opts.fetch || (typeof global.fetch === 'function' ? global.fetch.bind(global) : null);
 
     function resolveConfig() {
-      const eng = global.__CLICK2READ_ENGINE__ || null;
+      const eng = global.__FIDER_ENGINE__ || null;
       const baseURL = opts.baseURL !== undefined
         ? String(opts.baseURL).replace(/\/+$/, '')
         : (eng && eng.baseURL ? String(eng.baseURL).replace(/\/+$/, '') : '');
       const token = opts.token !== undefined
         ? String(opts.token)
-        : ((eng && eng.token) || global.__CLICK2READ_UI_TOKEN__ || '');
-      const tokenHeader = opts.tokenHeader || (eng && eng.tokenHeader) || (baseURL ? 'X-Click2Read-Token' : 'X-UI-Token');
+        : ((eng && eng.token) || global.__FIDER_UI_TOKEN__ || '');
+      const tokenHeader = opts.tokenHeader || (eng && eng.tokenHeader) || (baseURL ? 'X-Fider-Token' : 'X-UI-Token');
       return { baseURL: baseURL, token: token, tokenHeader: tokenHeader };
     }
 
@@ -995,16 +995,16 @@ const OFFICIAL_PACKS = [
   class YjsRelayClient {
     constructor(options) {
       const opts = options || {};
-      const eng = global.__CLICK2READ_ENGINE__ || null;
+      const eng = global.__FIDER_ENGINE__ || null;
       const resolvedBase = opts.baseURL !== undefined
         ? String(opts.baseURL || '')
-        : (eng && eng.baseURL ? String(eng.baseURL) : (global.__CLICK2READ_UI_TOKEN__ ? '/api' : ''));
+        : (eng && eng.baseURL ? String(eng.baseURL) : (global.__FIDER_UI_TOKEN__ ? '/api' : ''));
       this.baseURL = resolvedBase.replace(/\/+$/, '');
       this.docId = String(opts.docId || 'default').trim();
       this.token = opts.token !== undefined
         ? String(opts.token || '')
-        : String((eng && eng.token) || global.__CLICK2READ_UI_TOKEN__ || '');
-      this.tokenHeader = opts.tokenHeader || (eng && eng.tokenHeader) || (!eng && global.__CLICK2READ_UI_TOKEN__ ? 'X-UI-Token' : 'X-Click2Read-Token');
+        : String((eng && eng.token) || global.__FIDER_UI_TOKEN__ || '');
+      this.tokenHeader = opts.tokenHeader || (eng && eng.tokenHeader) || (!eng && global.__FIDER_UI_TOKEN__ ? 'X-UI-Token' : 'X-Fider-Token');
       this.fetchImpl = opts.fetch || (typeof global.fetch === 'function' ? global.fetch.bind(global) : null);
       this.onUpdate = typeof opts.onUpdate === 'function' ? opts.onUpdate : () => {};
       this.onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : () => {};
@@ -1339,7 +1339,7 @@ const OFFICIAL_PACKS = [
       const s = d.createElement('script');
       s.src = url;
       s.async = true;
-      s.setAttribute('data-click2read-pack-script', packId);
+      s.setAttribute('data-fider-pack-script', packId);
       s.onload = () => resolve(url);
       s.onerror = () => {
         loadedScriptPromises.delete(cacheKey);
@@ -1363,13 +1363,13 @@ const OFFICIAL_PACKS = [
     if (!loadedStyleNodes.has(packId)) loadedStyleNodes.set(packId, new Set());
     const set = loadedStyleNodes.get(packId);
     for (const existing of set) {
-      if (existing.getAttribute('data-click2read-pack-css') === relPath) return Promise.resolve(url);
+      if (existing.getAttribute('data-fider-pack-css') === relPath) return Promise.resolve(url);
     }
     return new Promise((resolve) => {
       const lnk = d.createElement('link');
       lnk.rel = 'stylesheet';
       lnk.href = url;
-      lnk.setAttribute('data-click2read-pack-css', relPath);
+      lnk.setAttribute('data-fider-pack-css', relPath);
       lnk.onload = () => resolve(url);
       lnk.onerror = () => resolve(url);
       d.head.appendChild(lnk);
@@ -1503,7 +1503,7 @@ const OFFICIAL_PACKS = [
 
   function buildCleanExportedSiteHtml(bodyHtml, cssText, opts) {
     const o = opts || {};
-    const title = escapeXml(o.title || 'Mi sitio Click2Read');
+    const title = escapeXml(o.title || 'Mi sitio Fider');
     const customLink = o.preserveCustomCSS ? '  <link rel="stylesheet" href="custom.css">\n' : '';
     return [
       '<!doctype html>',
@@ -1529,7 +1529,7 @@ const OFFICIAL_PACKS = [
 
   function populateFolderFileSelect(doc, selectEl, opts, allowedExts) {
     const adapter = getFileAdapter(opts);
-    const st = global.Click2ReadExplorer && global.Click2ReadExplorer._ctx && global.Click2ReadExplorer._ctx.st;
+    const st = global.FiderExplorer && global.FiderExplorer._ctx && global.FiderExplorer._ctx.st;
     const hasExplicitRoot = Boolean(opts && opts.root);
     const root = hasExplicitRoot ? String(opts.root) : ((st && st.root) ? String(st.root) : resolveActiveRoot(opts));
     if (!adapter || typeof adapter.list !== 'function' || !root) return;
@@ -1554,18 +1554,18 @@ const OFFICIAL_PACKS = [
   }
 
   function makeProgressWidget(doc) {
-    const wrap = el(doc, 'div', { className: 'click2read-progress-wrap hidden' });
-    const bar = el(doc, 'div', { className: 'click2read-progress-bar' });
+    const wrap = el(doc, 'div', { className: 'fider-progress-wrap hidden' });
+    const bar = el(doc, 'div', { className: 'fider-progress-bar' });
     wrap.appendChild(bar);
     return {
       wrap: wrap,
       set: function (pct) {
         const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
-        wrap.className = 'click2read-progress-wrap';
+        wrap.className = 'fider-progress-wrap';
         bar.style.width = clamped + '%';
       },
       hide: function () {
-        wrap.className = 'click2read-progress-wrap hidden';
+        wrap.className = 'fider-progress-wrap hidden';
         bar.style.width = '0%';
       }
     };
@@ -1621,7 +1621,7 @@ const OFFICIAL_PACKS = [
     packStateCache: packStateCache
   };
 
-  global.__Click2ReadPacksClient = __clientExports;
+  global.__FiderPacksClient = __clientExports;
   if (typeof module === 'object' && module.exports) {
     module.exports = __clientExports;
   }

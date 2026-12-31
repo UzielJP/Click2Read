@@ -1,5 +1,5 @@
 'use strict';
-/* Módulo de herramienta local Click2Read: redact */
+/* Módulo de herramienta local Fider: redact */
 (function (global) {
   'use strict';
 
@@ -8,7 +8,7 @@
     const joinRelPath = C.joinRelPath;
     const dirOfRel = C.dirOfRel;
     const splitStemExt = C.splitStemExt;
-    const Click2ReadSendTo = C.Click2ReadSendTo;
+    const FiderSendTo = C.FiderSendTo;
     const ToolsAPI = C.ToolsAPI;
     const showToast = C.showToast;
     const triggerDownloadBlob = C.triggerDownloadBlob;
@@ -235,14 +235,14 @@
     btnSend.onclick = async () => {
       try {
         const exp = await exportFlatPNG();
-        Click2ReadSendTo.openMenu(Object.assign(exp, { root, source: 'redactor' }), sendHost);
+        FiderSendTo.openMenu(Object.assign(exp, { root, source: 'redactor' }), sendHost);
       } catch (err) {
         showToast(err.message);
       }
     };
 
     if (o.payload) {
-      Click2ReadSendTo.ensureBlob(o.payload)
+      FiderSendTo.ensureBlob(o.payload)
         .then((blob) => loadImageFromBlob(blob, o.payload.name || 'imagen.png', o.payload.relPath || ''))
         .catch((err) => { status.textContent = err.message; });
     } else {
@@ -257,7 +257,7 @@
     };
   }
 
-  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
-  global.__Click2ReadToolFactories['redact'] = init;
+  global.__FiderToolFactories = global.__FiderToolFactories || {};
+  global.__FiderToolFactories['redact'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

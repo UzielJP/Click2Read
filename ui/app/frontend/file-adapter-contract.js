@@ -16,13 +16,13 @@
 (function (root, factory) {
   const core = (typeof module === 'object' && module.exports)
     ? require('./explorer-core.js')
-    : (root && root.Click2ReadCore);
+    : (root && root.FiderCore);
   const api = factory(core);
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   }
   if (root) {
-    root.Click2ReadFileAdapterContract = api;
+    root.FiderFileAdapterContract = api;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function (core) {
   'use strict';

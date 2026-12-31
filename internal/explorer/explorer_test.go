@@ -605,7 +605,7 @@ func TestExplorerSplitJoinEMLHashesAndStripMetadata(t *testing.T) {
 	st, root := newTestStore(t)
 
 	// 1. Partir y unir con SHA-256 (H7-05, H7-07).
-	orig := bytes.Repeat([]byte("click2read-0123456789"), 200) // 4000 bytes
+	orig := bytes.Repeat([]byte("fider-0123456789"), 200) // 4000 bytes
 	writeTestFile(t, root, "archivo.bin", orig)
 	hashes, err := st.HashFile("archivo.bin")
 	if err != nil || len(hashes.SHA256) != 64 {

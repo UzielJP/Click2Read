@@ -1,12 +1,12 @@
 'use strict';
-/* Módulo de herramienta local Click2Read: recorder */
+/* Módulo de herramienta local Fider: recorder */
 (function (global) {
   'use strict';
 
   function init(C) {
     const fmtSize = C.fmtSize;
     const joinRelPath = C.joinRelPath;
-    const Click2ReadSendTo = C.Click2ReadSendTo;
+    const FiderSendTo = C.FiderSendTo;
     const ToolsAPI = C.ToolsAPI;
     const showToast = C.showToast;
     const triggerDownloadBlob = C.triggerDownloadBlob;
@@ -220,7 +220,7 @@
 
     btnSend.onclick = () => {
       if (!recordedBlob) return;
-      Click2ReadSendTo.openMenu({ blob: recordedBlob, name: recordedName, mime: recordedBlob.type, root }, sendHost);
+      FiderSendTo.openMenu({ blob: recordedBlob, name: recordedName, mime: recordedBlob.type, root }, sendHost);
     };
 
     return cleanup;
@@ -234,7 +234,7 @@
     };
   }
 
-  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
-  global.__Click2ReadToolFactories['recorder'] = init;
+  global.__FiderToolFactories = global.__FiderToolFactories || {};
+  global.__FiderToolFactories['recorder'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

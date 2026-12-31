@@ -1,5 +1,5 @@
-/* Lógica pura libre de DOM para el Explorador y los 21 Visores de Click2Read.
- * Compatible tanto con <script> en navegador/WebView (window.Click2ReadCore)
+/* Lógica pura libre de DOM para el Explorador y los 21 Visores de Fider.
+ * Compatible tanto con <script> en navegador/WebView (window.FiderCore)
  * como con Node.js (module.exports) para ejecutarse con `node --test` sin jsdom.
  */
 (function (root, factory) {
@@ -8,7 +8,7 @@
     module.exports = api;
   }
   if (root) {
-    root.Click2ReadCore = api;
+    root.FiderCore = api;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
   'use strict';
@@ -396,8 +396,8 @@
     };
   }
 
-  const _generatedCatalog = (typeof window !== 'undefined' && window.Click2ReadFormatsCatalog)
-    ? window.Click2ReadFormatsCatalog
+  const _generatedCatalog = (typeof window !== 'undefined' && window.FiderFormatsCatalog)
+    ? window.FiderFormatsCatalog
     : (typeof require === 'function' ? require('./formats-generated.js') : null);
   const VIEWER_EXT_MAP = Object.assign({}, (_generatedCatalog && _generatedCatalog.VIEWER_EXT_BASE_MAP) || {}, {
     '.png': 'image', '.jpg': 'image', '.jpeg': 'image', '.jfif': 'image', '.jpe': 'image', '.pjpeg': 'image', '.webp': 'image', '.gif': 'image', '.bmp': 'image', '.ico': 'image', '.avif': 'image',

@@ -1,9 +1,9 @@
 /* Visores de imagen (incl. HEIC/TIFF/PSD), audio, video, web aislada (sandbox) y formato no soportado.
- * Se registran sobre window.Click2ReadViewers compartiendo PC y Android.
+ * Se registran sobre window.FiderViewers compartiendo PC y Android.
  */
 (function (global) {
   'use strict';
-  const V = global.Click2ReadViewers;
+  const V = global.FiderViewers;
   if (!V) return;
   const {
     register, el, fmtSize, attachPinchZoom, observeAutoFit,
@@ -94,7 +94,7 @@
 
       function showImageFallbackError(detailMsg) {
         status.textContent = detailMsg || 'No se pudo visualizar esta imagen.';
-        const VC = global.Click2ReadViewerCommon || null;
+        const VC = global.FiderViewerCommon || null;
         if (VC && typeof VC.showFallbackNotice === 'function' && !contenedor.querySelector('.c2r-fallback-notice')) {
           VC.showFallbackNotice(contenedor, {
             title: 'No se pudo cargar la imagen',
@@ -119,9 +119,9 @@
           if (imgClosed) return;
           const bytes = new Uint8Array(buf);
           const magic = detectImageMagic(bytes);
-          if (magic.kind === 'special' && global.Click2ReadViewers && typeof global.Click2ReadViewers.decodeSpecialImage === 'function') {
+          if (magic.kind === 'special' && global.FiderViewers && typeof global.FiderViewers.decodeSpecialImage === 'function') {
             status.textContent = 'Detectado ' + magic.ext.toUpperCase().slice(1) + ' real; decodificando offline…';
-            const decoded = await global.Click2ReadViewers.decodeSpecialImage(archivo, ctx, {
+            const decoded = await global.FiderViewers.decodeSpecialImage(archivo, ctx, {
               buffer: buf, ext: magic.ext,
               img,
               bar,
@@ -244,10 +244,10 @@
       const controls = V.readerControls(bZoomOut, lblZoom, bZoomIn, bZoomFit);
       contenedor.append(bar, controls, specialBox, stage, editorBox, metaBox);
 
-      if (isSpecial && global.Click2ReadViewers && typeof global.Click2ReadViewers.decodeSpecialImage === 'function') {
+      if (isSpecial && global.FiderViewers && typeof global.FiderViewers.decodeSpecialImage === 'function') {
         status.textContent = 'Decodificando ' + ext.toUpperCase().slice(1) + ' offline…';
         try {
-          const decoded = await global.Click2ReadViewers.decodeSpecialImage(archivo, ctx, {
+          const decoded = await global.FiderViewers.decodeSpecialImage(archivo, ctx, {
             ext,
             img,
             bar,
@@ -422,9 +422,9 @@
       metaInfo.append(titleEl, subEl);
       metaCard.append(coverEl, metaInfo);
       const msg = subEl;
-      const VC = global.Click2ReadViewerCommon || null;
-      const keys = global.Click2ReadStorageKeys || {};
-      const audioStateKey = (keys.audioStatePrefix || 'click2read_audio_state_') + (archivo.relPath || archivo.name || '');
+      const VC = global.FiderViewerCommon || null;
+      const keys = global.FiderStorageKeys || {};
+      const audioStateKey = (keys.audioStatePrefix || 'fider_audio_state_') + (archivo.relPath || archivo.name || '');
       const savedAudio = (VC && VC.ViewerState) ? VC.ViewerState.load(audioStateKey, {}) : {};
       const audio = el('audio', { controls: 'true', src: archivo.url, style: { width: '100%', maxWidth: '640px', marginTop: '6px' } });
       audio.onerror = () => {
@@ -535,7 +535,7 @@
       const unbindVideoFit = observeAutoFit(videoStage, () => fitVideo());
       video.onerror = () => {
         msg.textContent = 'Este formato o códec de video no está soportado por el navegador.';
-        const VC = global.Click2ReadViewerCommon || null;
+        const VC = global.FiderViewerCommon || null;
         if (VC && typeof VC.showFallbackNotice === 'function') {
           VC.showFallbackNotice(contenedor, {
             title: 'Códec de video no soportado por el visor nativo',
@@ -546,13 +546,13 @@
           });
         }
       };
-      const resumeKey = 'click2read_video_' + archivo.relPath;
+      const resumeKey = 'fider_video_' + archivo.relPath;
       let trackObjectUrl = '';
 
       async function attachSubtitles(subRelPath) {
         const raw = await ctx.adapter.readText(ctx.root, subRelPath);
-        const vtt = global.Click2ReadCore && global.Click2ReadCore.srtToVtt
-          ? global.Click2ReadCore.srtToVtt(raw)
+        const vtt = global.FiderCore && global.FiderCore.srtToVtt
+          ? global.FiderCore.srtToVtt(raw)
           : ('WEBVTT\n\n' + raw.replace(/\r\n/g, '\n').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2'));
         if (trackObjectUrl) URL.revokeObjectURL(trackObjectUrl);
         trackObjectUrl = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
@@ -590,7 +590,7 @@
               const bAuto = el('button', { className: 'pill-btn blue sm', type: 'button', 'data-auto-sub': '1' }, 'Cargar ' + match.name);
               bAuto.onclick = () => attachSubtitles(match.relPath).catch((e) => ctx.notificar('No se pudieron cargar subtítulos: ' + e.message));
               bar.appendChild(bAuto);
-              if (typeof contenedor.dispatchEvent === 'function') contenedor.dispatchEvent(new CustomEvent('click2read-toolbar-sync'));
+              if (typeof contenedor.dispatchEvent === 'function') contenedor.dispatchEvent(new CustomEvent('fider-toolbar-sync'));
             }
           })
           .catch(() => {});
@@ -742,7 +742,7 @@
         el('div', {}, 'Modificado: ' + (archivo.modTime || '—'))
       );
       const bar = el('div', { className: 'v-toolbar', style: { marginTop: '12px' } });
-      const VC = global.Click2ReadViewerCommon || null;
+      const VC = global.FiderViewerCommon || null;
       if (VC && VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)) {
         const bExt = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Abrir con app externa');
         bExt.onclick = () => VC.openExternalAction(ctx, archivo);
@@ -758,8 +758,8 @@
         extraOut.textContent = 'SHA-256: ' + h.sha256 + '\nSHA-1:   ' + h.sha1 + '\nMD5:     ' + h.md5;
       };
       bSplit.onclick = async () => {
-        const rawKb = (global.Click2ReadShell && global.Click2ReadShell.promptDialog)
-          ? await global.Click2ReadShell.promptDialog('Partir archivo en bloques', 'Tamaño de cada parte en KB (mínimo 2 KB):', '1024')
+        const rawKb = (global.FiderShell && global.FiderShell.promptDialog)
+          ? await global.FiderShell.promptDialog('Partir archivo en bloques', 'Tamaño de cada parte en KB (mínimo 2 KB):', '1024')
           : prompt('Tamaño de cada parte en KB (mínimo 2 KB):', '1024');
         const mb = Number(rawKb || '0');
         if (!mb || mb < 2) return;

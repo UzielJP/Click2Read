@@ -393,7 +393,7 @@ func (s *Store) backupFileLocked(absPath, cleanRel, author, note string) (Histor
 
 func writeAtomicValidated(dstAbs string, data []byte, validator func([]byte) error) error {
 	dir := filepath.Dir(dstAbs)
-	tmp, err := os.CreateTemp(dir, ".click2read-tmp-*")
+	tmp, err := os.CreateTemp(dir, ".fider-tmp-*")
 	if err != nil {
 		return err
 	}
@@ -445,7 +445,7 @@ func copyFileAtomic(srcAbs, dstAbs string) error {
 	defer src.Close()
 
 	dir := filepath.Dir(dstAbs)
-	tmp, err := os.CreateTemp(dir, ".click2read-cp-*")
+	tmp, err := os.CreateTemp(dir, ".fider-cp-*")
 	if err != nil {
 		return err
 	}
@@ -510,7 +510,7 @@ func copyDirectory(srcDir, dstDir string, skipLinks bool) error {
 // parkPath moves an existing entry aside on the same volume until it can be
 // removed or rolled back. The caller owns the temporary directory.
 func parkPath(abs string) (string, string, error) {
-	dir, err := os.MkdirTemp(filepath.Dir(abs), ".click2read-recovery-*")
+	dir, err := os.MkdirTemp(filepath.Dir(abs), ".fider-recovery-*")
 	if err != nil {
 		return "", "", err
 	}
@@ -559,7 +559,7 @@ func moveCrossVolume(srcAbs, dstAbs string, isDir bool) error {
 	if !errors.Is(err, syscall.EXDEV) && !(runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(17))) {
 		return err
 	}
-	dir, err := os.MkdirTemp(filepath.Dir(dstAbs), ".click2read-move-*")
+	dir, err := os.MkdirTemp(filepath.Dir(dstAbs), ".fider-move-*")
 	if err != nil {
 		return err
 	}

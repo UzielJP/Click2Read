@@ -212,10 +212,10 @@
     isUnsafeEntryName,
   };
 
-  if (global.Click2Read && typeof global.Click2Read.register === 'function') {
-    global.Click2Read.register('zipGuard', api, ['Click2ReadZipGuard']);
+  if (global.Fider && typeof global.Fider.register === 'function') {
+    global.Fider.register('zipGuard', api, ['FiderZipGuard']);
   } else {
-    global.Click2ReadZipGuard = api;
+    global.FiderZipGuard = api;
   }
 
   if (typeof module === 'object' && module.exports) {

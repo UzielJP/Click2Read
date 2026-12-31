@@ -91,11 +91,11 @@
         srcUrl = previewUrl;
       }
       if (mime.startsWith('image/')) {
-        previewHost.appendChild(el(doc, 'img', { src: srcUrl, alt: name, className: 'click2read-media-preview' }));
+        previewHost.appendChild(el(doc, 'img', { src: srcUrl, alt: name, className: 'fider-media-preview' }));
       } else if (mime.startsWith('audio/')) {
         previewHost.appendChild(el(doc, 'audio', { controls: 'true', src: srcUrl, style: { width: '100%' } }));
       } else {
-        previewHost.appendChild(el(doc, 'video', { controls: 'true', src: srcUrl, className: 'click2read-media-preview' }));
+        previewHost.appendChild(el(doc, 'video', { controls: 'true', src: srcUrl, className: 'fider-media-preview' }));
       }
       if (lastResultBlob) {
         const bar = el(doc, 'div', { className: 'v-toolbar', style: { marginTop: '8px' } }, [
@@ -126,7 +126,7 @@
       if (wasmInstance) return wasmInstance;
       status.textContent = 'Cargando FFmpeg WASM offline desde /packs-serve/media-studio/…';
       await loadPackScript(client, 'media-studio', assets.script, doc, opts);
-      const ns = opts.ffmpegWasm || global.Click2ReadFFmpeg || global.SuisoFFmpeg || global.FFmpegWASM || global.FFmpeg;
+      const ns = opts.ffmpegWasm || global.FiderFFmpeg || global.SuisoFFmpeg || global.FFmpegWASM || global.FFmpeg;
       const FFmpegCtor = (ns && (ns.FFmpeg || ns.default)) || (typeof ns === 'function' ? ns : null);
       if (!FFmpegCtor) {
         throw new Error('FFmpeg WASM no expuso constructor FFmpeg.');
@@ -294,8 +294,8 @@
     return mountMediaStudio;
   }
 
-  global.__Click2ReadPacksSuiteFactories = global.__Click2ReadPacksSuiteFactories || {};
-  global.__Click2ReadPacksSuiteFactories['media-studio'] = createSuite;
+  global.__FiderPacksSuiteFactories = global.__FiderPacksSuiteFactories || {};
+  global.__FiderPacksSuiteFactories['media-studio'] = createSuite;
   if (typeof module === 'object' && module.exports) {
     module.exports = createSuite;
   }

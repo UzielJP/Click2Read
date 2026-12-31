@@ -7,7 +7,7 @@ const guestPageHTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Carpeta compartida · Click2Read</title>
+<title>Carpeta compartida · Fider</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(160deg,#dff3ff 0%,#eef9ff 52%,#d6f4e4 100%);color:#102a43}
@@ -610,7 +610,7 @@ const remotePageHTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Control remoto · Click2Read</title>
+<title>Control remoto · Fider</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;padding:16px;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(160deg,#d8f1ff 0%,#eef9ff 52%,#d2f3e1 100%);color:#0f2d48}
@@ -743,7 +743,7 @@ input[type=number]{flex:1;padding:12px;border-radius:10px;border:1px solid #8eb8
     }
     const sr = await fetch('/__share/remote/state', { credentials: 'same-origin' });
     if (!sr.ok) {
-      showErr('Escaneá el QR de control remoto desde Click2Read para conectar.');
+      showErr('Escaneá el QR de control remoto desde Fider para conectar.');
       $('rm-status').textContent = 'Sin sesión activa.';
       return;
     }

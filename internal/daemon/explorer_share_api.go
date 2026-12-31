@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"click2read/internal/explorer"
+	"fider/internal/explorer"
 )
 
 type shareTunnel struct {

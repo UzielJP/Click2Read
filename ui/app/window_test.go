@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"click2read-ui/bridge"
+	"fider-ui/bridge"
 )
 
 func TestHealthzIncludesActiveWindows(t *testing.T) {

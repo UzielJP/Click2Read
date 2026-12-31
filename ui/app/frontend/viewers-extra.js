@@ -6,11 +6,11 @@
  * - Bases de datos SQLite (.sqlite, .sqlite3, .db) con sql.js offline
  * - Jupyter Notebooks (.ipynb)
  * - Diffs / Patches (.diff, .patch)
- * Se registran sobre window.Click2ReadViewers compartiendo PC y Android.
+ * Se registran sobre window.FiderViewers compartiendo PC y Android.
  */
 (function (global) {
   'use strict';
-  const V = global.Click2ReadViewers;
+  const V = global.FiderViewers;
   if (!V) return;
   const { register, el, fmtSize } = V;
 
@@ -22,7 +22,7 @@
 
     if (ext === '.heic' || ext === '.heif') {
       ui.status.textContent = 'Decodificando HEIC/HEIF (heic2any offline)…';
-      const heic2any = await global.Click2ReadVendor.loadHeic2Any();
+      const heic2any = await global.FiderVendor.loadHeic2Any();
       const srcBlob = new Blob([buf], { type: ext === '.heif' ? 'image/heif' : 'image/heic' });
       const converted = await heic2any({ blob: srcBlob, toType: 'image/png', quality: 0.92 });
       const outBlob = Array.isArray(converted) ? converted[0] : converted;
@@ -38,7 +38,7 @@
 
     if (ext === '.tif' || ext === '.tiff') {
       ui.status.textContent = 'Decodificando TIFF (UTIF2 offline)…';
-      const UTIF = await global.Click2ReadVendor.loadUTIF();
+      const UTIF = await global.FiderVendor.loadUTIF();
       const ifds = UTIF.decode(buf);
       if (!ifds || !ifds.length) throw new Error('Archivo TIFF vacío o dañado.');
 
@@ -46,9 +46,9 @@
       let pageGeneration = 0;
       let closed = false;
       cleanups.push(() => { closed = true; ++pageGeneration; });
-      const VC = global.Click2ReadViewerCommon || null;
+      const VC = global.FiderViewerCommon || null;
       const pageCache = (VC && typeof VC.createLRUCache === 'function')
-        ? VC.createLRUCache(global.Click2ReadNative ? 2 : 6, (_, entry) => { if (entry && entry.url) { try { URL.revokeObjectURL(entry.url); } catch {} } })
+        ? VC.createLRUCache(global.FiderNative ? 2 : 6, (_, entry) => { if (entry && entry.url) { try { URL.revokeObjectURL(entry.url); } catch {} } })
         : new Map();
       cleanups.push(() => {
         if (typeof pageCache.clear === 'function') {
@@ -138,7 +138,7 @@
 
     if (ext === '.psd') {
       ui.status.textContent = 'Decodificando Photoshop PSD (ag-psd offline)…';
-      const agPsd = await global.Click2ReadVendor.loadAgPsd();
+      const agPsd = await global.FiderVendor.loadAgPsd();
       const psd = agPsd.readPsd(buf, { skipLayerImageData: false, skipCompositeImageData: false });
 
       const psdUrls = [];
@@ -247,7 +247,7 @@
   // "Vista sin formato / extraer texto"; si no está instalado (o en Android), usa el visor offline sin alertas.
   async function openWithNaturalLibreOffice(contenedor, archivo, ctx, renderOfflineFn) {
     let loAvailable = false;
-    const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+    const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
     if (!isAndroid && ctx.adapter && typeof ctx.adapter.officeCapabilities === 'function' && typeof ctx.adapter.fetchOfficePdfBuffer === 'function') {
       try {
         const caps = await ctx.adapter.officeCapabilities();
@@ -275,14 +275,14 @@
       activeHandle = await V.renderPDFViewer(contenedor, archivo, ctx, {
         loadingText: 'Preparando vista fiel con LibreOffice local…',
         badgeText: 'LibreOffice local',
-        memKey: 'click2read_office_pdf_' + archivo.relPath,
+        memKey: 'fider_office_pdf_' + archivo.relPath,
         extraButtons: [bRaw],
         loadBuffer: () => ctx.adapter.fetchOfficePdfBuffer(ctx.root, archivo.relPath),
         fallbackUrl: ctx.adapter.officePdfURL ? ctx.adapter.officePdfURL(ctx.root, archivo.relPath) : archivo.url,
         onError: async (err) => {
           if (!closed) {
             await showOffline(false);
-            const VC = global.Click2ReadViewerCommon || null;
+            const VC = global.FiderViewerCommon || null;
             if (VC && typeof VC.showFallbackNotice === 'function') {
               VC.showFallbackNotice(contenedor, {
                 title: 'LibreOffice local no pudo convertir el archivo',
@@ -409,13 +409,13 @@
     extensiones: ['.odp'],
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
-      const VC = global.Click2ReadViewerCommon || null;
+      const VC = global.FiderViewerCommon || null;
       return openWithNaturalLibreOffice(contenedor, archivo, ctx, async (backBtn) => {
         contenedor.textContent = 'Leyendo presentación OpenDocument (.odp)…';
         const pres = await ctx.adapter.readODP(ctx.root, archivo.relPath);
         contenedor.textContent = '';
         const slideCount = Math.max(0, (pres.slides || []).length);
-        const stateKey = 'click2read_odp_state_' + (archivo.relPath || archivo.name || '');
+        const stateKey = 'fider_odp_state_' + (archivo.relPath || archivo.name || '');
         const saved = (VC && VC.ViewerState) ? VC.ViewerState.load(stateKey, {}) : {};
         let idx = slideCount > 0 ? Math.max(0, Math.min(slideCount - 1, Number(saved.slideIndex) || 0)) : 0;
         let showNotes = !!saved.showNotes;
@@ -600,7 +600,7 @@
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = 'Extrayendo contenido XPS/OXPS offline…';
       const doc = await ctx.adapter.readXPS(ctx.root, archivo.relPath);
-      const VC = global.Click2ReadViewerCommon || null;
+      const VC = global.FiderViewerCommon || null;
       let extBtn = null;
       if (VC && VC.canOpenExternal && VC.canOpenExternal(ctx, archivo)) {
         extBtn = el('button', { className: 'pill-btn blue sm', type: 'button' }, 'Abrir externamente');
@@ -635,7 +635,7 @@
       contenedor.textContent = 'Cargando diferencias…';
       const raw = await ctx.adapter.readText(ctx.root, archivo.relPath);
       contenedor.textContent = '';
-      const VC = global.Click2ReadViewerCommon || null;
+      const VC = global.FiderViewerCommon || null;
       const files = (VC && typeof VC.parseUnifiedDiff === 'function') ? VC.parseUnifiedDiff(raw) : [];
       let userToggledWrap = false;
       let wrapLines = !!(global.innerWidth && global.innerWidth <= 760);
@@ -770,7 +770,7 @@
       let nb;
       try { nb = JSON.parse(raw); } catch (err) {
         contenedor.textContent = '';
-        const VC = global.Click2ReadViewerCommon || null;
+        const VC = global.FiderViewerCommon || null;
         if (VC && typeof VC.showFallbackNotice === 'function') {
           VC.showFallbackNotice(contenedor, { title: 'Notebook JSON inválido', detail: err.message, variant: 'error' });
         } else {
@@ -1009,7 +1009,7 @@
   }
 
   async function openModel3DWebGL(contenedor, buf, ext) {
-    const THREE = await global.Click2ReadVendor.loadThreeJS();
+    const THREE = await global.FiderVendor.loadThreeJS();
     contenedor.textContent = '';
 
     let wireframe = false;
@@ -1234,7 +1234,7 @@
 
       // 1. Intentar WebGL 3D real con Three.js (PBR, luces, sombras, texturas, OrbitControls).
       let webglFallbackReason = '';
-      if (hasWebGLSupport() && global.Click2ReadVendor && typeof global.Click2ReadVendor.loadThreeJS === 'function') {
+      if (hasWebGLSupport() && global.FiderVendor && typeof global.FiderVendor.loadThreeJS === 'function') {
         try {
           return await openModel3DWebGL(contenedor, buf, ext);
         } catch (err) {
@@ -1264,8 +1264,8 @@
 
       const canvas = el('canvas', { className: 'v-3d-canvas' });
       contenedor.append(bar, canvas);
-      if (webglFallbackReason && global.Click2ReadViewerCommon && typeof global.Click2ReadViewerCommon.showFallbackNotice === 'function') {
-        global.Click2ReadViewerCommon.showFallbackNotice(contenedor, {
+      if (webglFallbackReason && global.FiderViewerCommon && typeof global.FiderViewerCommon.showFallbackNotice === 'function') {
+        global.FiderViewerCommon.showFallbackNotice(contenedor, {
           title: 'Se abrió en renderizador 2D por software',
           detail: webglFallbackReason
         });
@@ -1366,8 +1366,8 @@
     puedeEditar: false,
     async abrir(contenedor, archivo, ctx) {
       contenedor.textContent = 'Abriendo base de datos SQLite en memoria (solo lectura)…';
-      const VC = global.Click2ReadViewerCommon || null;
-      const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+      const VC = global.FiderViewerCommon || null;
+      const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
       const maxRecommendedBytes = (isAndroid ? 32 : 128) * 1024 * 1024;
       if (Number(archivo.size || 0) > maxRecommendedBytes) {
         const proceed = (VC && typeof VC.confirmHeavyWasm === 'function')
@@ -1393,7 +1393,7 @@
 
       let db = null;
       try {
-        const SQL = await global.Click2ReadVendor.loadSQLJS();
+        const SQL = await global.FiderVendor.loadSQLJS();
         db = new SQL.Database(u8);
       } catch (err) {
         contenedor.textContent = 'No se pudo iniciar sql.js offline: ' + (err && err.message || err);
@@ -1592,8 +1592,8 @@
           svg.setAttribute('width', String(vbW));
           svg.setAttribute('height', String(vbH));
           svg.style.background = (parsed && parsed.appState && parsed.appState.viewBackgroundColor) || '#ffffff';
-          const roughLib = (global.Click2ReadVendor && typeof global.Click2ReadVendor.loadRough === 'function')
-            ? await global.Click2ReadVendor.loadRough().catch(() => null)
+          const roughLib = (global.FiderVendor && typeof global.FiderVendor.loadRough === 'function')
+            ? await global.FiderVendor.loadRough().catch(() => null)
             : null;
           if (destroyed) return { irA() {}, cerrar() {} };
           const rc = roughLib && typeof roughLib.svg === 'function' ? roughLib.svg(svg) : null;
@@ -1640,7 +1640,7 @@
       } else {
         try {
           stage.textContent = 'Renderizando diagrama Mermaid…';
-          const mmd = await global.Click2ReadVendor.loadMermaid();
+          const mmd = await global.FiderVendor.loadMermaid();
           if (destroyed) return { irA() {}, cerrar() {} };
           if (typeof mmd.initialize === 'function') {
             mmd.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' });

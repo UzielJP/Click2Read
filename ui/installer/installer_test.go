@@ -48,9 +48,9 @@ func TestExtractPayloadBlocksTraversalAndInstallsCleanly(t *testing.T) {
 	}
 
 	good := buildTestPayload(t, map[string]string{
-		"click2read.exe":    "engine-bin",
-		"click2read-ui.exe": "ui-bin",
-		"icon.ico":          "ico-bytes",
+		"fider.exe":    "engine-bin",
+		"fider-ui.exe": "ui-bin",
+		"icon.ico":     "ico-bytes",
 	})
 	dest := filepath.Join(t.TempDir(), "install-here")
 	var steps []string
@@ -60,7 +60,7 @@ func TestExtractPayloadBlocksTraversalAndInstallsCleanly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RunInstall falló: %v", err)
 	}
-	for _, f := range []string{"click2read.exe", "click2read-ui.exe", "icon.ico"} {
+	for _, f := range []string{"fider.exe", "fider-ui.exe", "icon.ico"} {
 		if _, err := os.Stat(filepath.Join(dest, f)); err != nil {
 			t.Errorf("falta archivo instalado %s: %v", f, err)
 		}
@@ -73,13 +73,13 @@ func TestExtractPayloadBlocksTraversalAndInstallsCleanly(t *testing.T) {
 func TestExtractPayloadNestedBundledPacksAndSecurityHardening(t *testing.T) {
 	// 1. Extraer estructura anidada packs/<id>@<ver>/... junto a los ejecutables.
 	nested := buildTestPayload(t, map[string]string{
-		"click2read.exe":                                      "bin",
+		"fider.exe":                                           "bin",
 		"packs/factory-pubkey.txt":                            "pubkey-hex\n",
 		"packs/ocr-studio@5.1.1/manifest.json":                `{"id":"ocr-studio"}`,
 		"packs/ocr-studio@5.1.1/lang-data/spa.traineddata.gz": "GZIP_BYTES",
 		"packs/office-wasm@1.1.0/soffice.wasm.br":             "BROTLI_BYTES",
 	})
-	dest := filepath.Join(t.TempDir(), "click2read-install")
+	dest := filepath.Join(t.TempDir(), "fider-install")
 	total, files, err := ExtractPayload(nested, dest)
 	if err != nil {
 		t.Fatalf("ExtractPayload anidado falló: %v", err)
@@ -126,7 +126,7 @@ func TestExtractPayloadNestedBundledPacksAndSecurityHardening(t *testing.T) {
 }
 
 func TestWizardServerSecurityAndInstallFlow(t *testing.T) {
-	payload := buildTestPayload(t, map[string]string{"click2read.exe": "ok"})
+	payload := buildTestPayload(t, map[string]string{"fider.exe": "ok"})
 	srv, err := NewWizardServer("install", "1.0.0", payload)
 	if err != nil {
 		t.Fatal(err)
@@ -148,7 +148,7 @@ func TestWizardServerSecurityAndInstallFlow(t *testing.T) {
 		t.Fatalf("esperaba 401 sin token, obtuve %d", recAuth.Code)
 	}
 
-	// GET / renderiza la interfaz visual Click2Read con la configuración embebida.
+	// GET / renderiza la interfaz visual Fider con la configuración embebida.
 	recRoot := httptest.NewRecorder()
 	h.ServeHTTP(recRoot, httptest.NewRequest(http.MethodGet, "http://127.0.0.1/", nil))
 	if recRoot.Code != http.StatusOK || !strings.Contains(recRoot.Body.String(), srv.Token()) || !strings.Contains(recRoot.Body.String(), "Fider") {
@@ -181,8 +181,8 @@ func TestWizardServerSecurityAndInstallFlow(t *testing.T) {
 			t.Fatalf("instalación reportó error: %s", st.Error)
 		}
 		if st.Done {
-			if _, err := os.Stat(filepath.Join(dest, "click2read.exe")); err != nil {
-				t.Fatalf("no se extrajo click2read.exe: %v", err)
+			if _, err := os.Stat(filepath.Join(dest, "fider.exe")); err != nil {
+				t.Fatalf("no se extrajo fider.exe: %v", err)
 			}
 			return
 		}

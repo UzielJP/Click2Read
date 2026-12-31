@@ -55,7 +55,7 @@
     ]);
     populateFolderFileSelect(doc, folderSel, opts, ['.js', '.ts', '.go', '.py', '.html', '.htm', '.css', '.json', '.md', '.sql', '.xml', '.cpp', '.c', '.h', '.txt', '.yml', '.yaml', '.sh', '.ps1']);
 
-    const cmMount = el(doc, 'div', { className: 'click2read-cm-host', 'data-codemirror-mount': entryUrl });
+    const cmMount = el(doc, 'div', { className: 'fider-cm-host', 'data-codemirror-mount': entryUrl });
     const fallbackArea = el(doc, 'textarea', {
       className: 'aero-input',
       rows: '14',
@@ -88,7 +88,7 @@
     async function initCodeMirror() {
       try {
         await loadPackScript(client, 'code-studio', assets.script, doc, opts);
-        const CM = opts.codeMirror || global.Click2ReadCodeMirror || global.SuisoCodeMirror;
+        const CM = opts.codeMirror || global.FiderCodeMirror || global.SuisoCodeMirror;
         if (!CM || typeof CM.createEditor !== 'function') {
           status.textContent = 'CodeMirror 6 en espera de bundle (' + entryUrl + ').';
           return;
@@ -260,8 +260,8 @@
     return mountCodeStudio;
   }
 
-  global.__Click2ReadPacksSuiteFactories = global.__Click2ReadPacksSuiteFactories || {};
-  global.__Click2ReadPacksSuiteFactories['code-studio'] = createSuite;
+  global.__FiderPacksSuiteFactories = global.__FiderPacksSuiteFactories || {};
+  global.__FiderPacksSuiteFactories['code-studio'] = createSuite;
   if (typeof module === 'object' && module.exports) {
     module.exports = createSuite;
   }

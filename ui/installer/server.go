@@ -17,7 +17,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"click2read-ui/app"
+	"fider-ui/app"
 )
 
 // WizardServer sirve el instalador visual de 5 pasos con barra lateral azul (PDF 1 págs. 2–7)
@@ -400,7 +400,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// wizardHTML replica exactamente el Click2Read Installer & Uninstaller Brand Kit (6 pasos con
+// wizardHTML replica exactamente el Fider Installer & Uninstaller Brand Kit (6 pasos con
 // barra lateral azul + desinstalador rojo con conservación por defecto), conectado a las APIs reales en 127.0.0.1.
 const wizardHTML = `<!doctype html>
 <html lang="es">
@@ -672,7 +672,7 @@ body{background:linear-gradient(150deg,#fff8e9,#a1deca);color:#073b3e}.btn.blue{
     </div>
   </header>
 
-  <!-- ===== MODO INSTALAR (6 PASOS CLICK2READ) ===== -->
+  <!-- ===== MODO INSTALAR (6 PASOS FIDER) ===== -->
   <div id="mode-install" class="body hidden">
     <aside class="rail">
       <div class="brand">
@@ -755,7 +755,7 @@ body{background:linear-gradient(150deg,#fff8e9,#a1deca);color:#073b3e}.btn.blue{
           </label>
           <label class="option">
             <input id="opt-terminal" type="checkbox" checked>
-            <span><b>Instalar comandos de terminal</b><small>Permite usar <code>click2read</code> y los alias <code>click2read</code> / <code>click2read</code> desde la terminal.</small></span>
+            <span><b>Instalar comandos de terminal</b><small>Permite usar <code>fider</code> y los alias <code>fider</code> / <code>fider</code> desde la terminal.</small></span>
           </label>
         </div>
         <p class="smallnote">Estas opciones se pueden modificar después desde Configuración.</p>
@@ -817,7 +817,7 @@ body{background:linear-gradient(150deg,#fff8e9,#a1deca);color:#073b3e}.btn.blue{
     </main>
   </div>
 
-  <!-- ===== MODO DESINSTALAR (CLICK2READ) ===== -->
+  <!-- ===== MODO DESINSTALAR (FIDER) ===== -->
   <div id="mode-uninstall" class="hidden" style="display:flex;flex-direction:column;flex:1">
     <main id="un-1" class="un-main">
       <div class="un-hero">
@@ -954,7 +954,7 @@ body{background:linear-gradient(150deg,#fff8e9,#a1deca);color:#073b3e}.btn.blue{
       ['Acceso directo', $('opt-desktop').checked ? 'Sí' : 'No'],
       ['Menú “Abrir con”', owSel.length ? ('Sí (' + owSel.length + ' grupos)') : 'No'],
       ['Abrir al iniciar sesión', $('opt-autostart').checked ? 'Sí' : 'No'],
-      ['Comandos de terminal', $('opt-terminal').checked ? 'Sí (click2read / click2read / click2read)' : 'No']
+      ['Comandos de terminal', $('opt-terminal').checked ? 'Sí (fider / fider / fider)' : 'No']
     ];
     $('summary').innerHTML = rows.map(([a, b]) =>
       '<div class="summary-row"><span>' + esc(a) + '</span><strong>' + esc(b) + '</strong></div>'

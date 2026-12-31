@@ -38,7 +38,7 @@ test('parseBibTeX extrae entradas académicas con campos anidados', () => {
   const bib = `
     @article{doe2026,
       author = {Jane Doe and John Smith},
-      title = {{Click2Read}: Offline Universal Reader},
+      title = {{Fider}: Offline Universal Reader},
       journal = "Journal of Local Software",
       year = 2026
     }
@@ -49,7 +49,7 @@ test('parseBibTeX extrae entradas académicas con campos anidados', () => {
   assert.equal(entries[0].type, 'article');
   assert.equal(entries[0].key, 'doe2026');
   assert.equal(entries[0].fields.year, '2026');
-  assert.ok(entries[0].fields.title.includes('Click2Read'));
+  assert.ok(entries[0].fields.title.includes('Fider'));
 });
 
 test('parseUnifiedDiff agrupa archivos, hunks y calcula números de línea', () => {
@@ -145,7 +145,7 @@ test('regresión estructural Sprints B–F en visores, Android manifest y viewer
   }
 
   const viewers = fs.readFileSync(path.join(REPO, 'ui/app/frontend/viewers.js'), 'utf8');
-  for (const tok of ['renderJsonTree', 'renderStructuredXMLView', 'renderStructuredYAMLView', 'renderBibTeXCards', 'detectCSVDelimiter', 'click2read_code_wrap_pref', 'renderSafeMarkdown,']) {
+  for (const tok of ['renderJsonTree', 'renderStructuredXMLView', 'renderStructuredYAMLView', 'renderBibTeXCards', 'detectCSVDelimiter', 'fider_code_wrap_pref', 'renderSafeMarkdown,']) {
     assert.ok(viewers.includes(tok), 'viewers.js debe contener ' + tok);
   }
 
@@ -155,7 +155,7 @@ test('regresión estructural Sprints B–F en visores, Android manifest y viewer
   }
 
   const media = fs.readFileSync(path.join(REPO, 'ui/app/frontend/viewers-media.js'), 'utf8');
-  for (const tok of ['playbackRate', 'openExternalAction', 'click2read_audio_state_']) {
+  for (const tok of ['playbackRate', 'openExternalAction', 'fider_audio_state_']) {
     assert.ok(media.includes(tok), 'viewers-media.js debe contener ' + tok);
   }
 

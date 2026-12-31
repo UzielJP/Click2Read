@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"click2read-ui/bridge"
+	"fider-ui/bridge"
 )
 
 func TestParseOpenArgsSpacesUnicodeUNCAndLongPaths(t *testing.T) {

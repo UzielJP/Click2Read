@@ -1,6 +1,6 @@
-# Servidor MCP de `Click2Read` (`click2read`)
+# Servidor MCP de `Fider` (`fider`)
 
-`Click2Read` incluye un servidor **Model Context Protocol (MCP)** nativo en el subcomando `click2read mcp-serve`. Habla JSON-RPC 2.0 sobre `stdin`/`stdout` (transporte `stdio`) usando únicamente la biblioteca estándar de Go y se comunica con el demonio local estrictamente en `127.0.0.1` (R1 — nunca abre APIs de red externas).
+`Fider` incluye un servidor **Model Context Protocol (MCP)** nativo en el subcomando `fider mcp-serve`. Habla JSON-RPC 2.0 sobre `stdin`/`stdout` (transporte `stdio`) usando únicamente la biblioteca estándar de Go y se comunica con el demonio local estrictamente en `127.0.0.1` (R1 — nunca abre APIs de red externas).
 
 ---
 
@@ -15,8 +15,8 @@
 ```json
 {
   "mcpServers": {
-    "click2read": {
-      "command": "click2read",
+    "fider": {
+      "command": "fider",
       "args": ["mcp-serve"]
     }
   }
@@ -28,8 +28,8 @@
 ```json
 {
   "mcpServers": {
-    "click2read": {
-      "command": "click2read",
+    "fider": {
+      "command": "fider",
       "args": ["mcp-serve"]
     }
   }
@@ -38,7 +38,7 @@
 
 ### Antigravity / Claude Code / Gemini CLI
 
-Agregá el servidor stdio con el comando `click2read` y el argumento `mcp-serve` en la sección `mcpServers` de tu configuración de agente.
+Agregá el servidor stdio con el comando `fider` y el argumento `mcp-serve` en la sección `mcpServers` de tu configuración de agente.
 
 ---
 
@@ -48,7 +48,7 @@ Agregá el servidor stdio con el comando `click2read` y el argumento `mcp-serve`
 |---|---|---|
 | `inspect_directory` | `path` *(string, req)* | Inspecciona una carpeta, clasifica archivos con metadatos deterministas (tipo, tamaño, fecha), sugiere el template ideal y devuelve un borrador de `content.json`. |
 | `list_templates` | *(ninguno)* | Lista las 20 plantillas embebidas con sus metadatos. |
-| `scaffold_site` | `path` *(string, req)*, `template` *(string, opc)*, `content` *(object, opc)*, `force` *(bool, opc)* | Genera `<carpeta>/site/` completo (HTML/CSS/JS, assets, índice de búsqueda en `docs`/`file-gallery`, `content.json`, `.click2read.json`) y valida el resultado. |
+| `scaffold_site` | `path` *(string, req)*, `template` *(string, opc)*, `content` *(object, opc)*, `force` *(bool, opc)* | Genera `<carpeta>/site/` completo (HTML/CSS/JS, assets, índice de búsqueda en `docs`/`file-gallery`, `content.json`, `.fider.json`) y valida el resultado. |
 | `preview_site` | `path` *(string, opc)*, `stop` *(bool, opc)*, `previewId` *(string, opc)* | Inicia o detiene una vista previa local aislada estrictamente en `127.0.0.1` sin abrir túnel ni publicar nada a internet (AG-1, R1). |
 | `publish_site` | `path` *(string, req)*, `name` *(opc)*, `mode` *(`quick`\|`named`\|`ssh`, opc)*, `confirm` *(bool, opc)*, `releaseId` *(req con `confirm: true`)*, `allowPublicDb` *(bool, opc)* | **Con `confirm: false`:** escanea secretos y prepara una release congelada en `pending/` sin tocar lo publicado, devolviendo `releaseId` y `fileList` con hashes SHA-256. **Con `confirm: true`:** exige ese `releaseId` exacto para publicar. |
 | `update_site` | `name` *(string, req)*, `confirm` *(bool, opc)*, `releaseId` *(req con `confirm: true`)*, `allowPublicDb` *(bool, opc)* | **Con `confirm: false`:** sincroniza cambios nuevos y prepara una release congelada aparte devolviendo `releaseId` sin tocar el sitio en línea. **Con `confirm: true`:** exige ese `releaseId` y actualiza en caliente conservando túnel y URL (AG-1). |
@@ -72,5 +72,5 @@ Toda acción mutante sobre contenido publicado (`publish_site`, `update_site` y 
 ## 4. Prueba rápida desde la terminal
 
 ```bash
-echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"0.1"}}}' | click2read mcp-serve
+echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"0.1"}}}' | fider mcp-serve
 ```

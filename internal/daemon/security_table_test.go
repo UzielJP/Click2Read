@@ -17,7 +17,7 @@ import (
 	"strings"
 	"testing"
 
-	"click2read/internal/packs"
+	"fider/internal/packs"
 )
 
 // allExplorerShareEndpoints lista los endpoints protegidos del bloque explorador,
@@ -147,7 +147,7 @@ func TestDaemonAll56ExplorerShareEndpointsRejectWithoutToken(t *testing.T) {
 		})
 		t.Run("token_invalido_"+ep.path, func(t *testing.T) {
 			req := httptest.NewRequest(ep.method, "http://127.0.0.1:43210"+ep.path, strings.NewReader("{}"))
-			req.Header.Set("X-Click2Read-Token", "token-erroneo")
+			req.Header.Set("X-Fider-Token", "token-erroneo")
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
 			if rec.Code != http.StatusUnauthorized {
@@ -198,7 +198,7 @@ func TestDaemonBlocksForeignOriginAndHostOnWrites(t *testing.T) {
 	for _, p := range writePaths {
 		for _, orig := range badOrigins {
 			req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:43210"+p, strings.NewReader("{}"))
-			req.Header.Set("X-Click2Read-Token", d.token)
+			req.Header.Set("X-Fider-Token", d.token)
 			req.Header.Set("Origin", orig)
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
@@ -212,7 +212,7 @@ func TestDaemonBlocksForeignOriginAndHostOnWrites(t *testing.T) {
 	for _, host := range badHosts {
 		req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:43210/explorer/save", strings.NewReader("{}"))
 		req.Host = host
-		req.Header.Set("X-Click2Read-Token", d.token)
+		req.Header.Set("X-Fider-Token", d.token)
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
 		if rec.Code != http.StatusForbidden {
@@ -222,7 +222,7 @@ func TestDaemonBlocksForeignOriginAndHostOnWrites(t *testing.T) {
 
 	// Un Origin loopback válido con token válido sí pasa la barrera de seguridad.
 	reqOK := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210/health", nil)
-	reqOK.Header.Set("X-Click2Read-Token", d.token)
+	reqOK.Header.Set("X-Fider-Token", d.token)
 	reqOK.Header.Set("Origin", "http://127.0.0.1:51234")
 	recOK := httptest.NewRecorder()
 	h.ServeHTTP(recOK, reqOK)
@@ -269,7 +269,7 @@ func TestDaemonExplorerFileThumbnailDownscalesImage(t *testing.T) {
 
 	u := "http://127.0.0.1:43210/explorer/file?root=" + url.QueryEscape(dir) + "&path=foto.png&thumb=1"
 	req := httptest.NewRequest(http.MethodGet, u, nil)
-	req.Header.Set("X-Click2Read-Token", d.token)
+	req.Header.Set("X-Fider-Token", d.token)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/jpeg" {
@@ -287,7 +287,7 @@ func TestDaemonExplorerFileThumbnailDownscalesImage(t *testing.T) {
 
 func TestDaemonOptionalPacksEndpointsRequireTokenAndServeVerifiedOnly(t *testing.T) {
 	stateDir := t.TempDir()
-	d := &Daemon{token: "tok-packs-click2read", stateDir: stateDir}
+	d := &Daemon{token: "tok-packs-fider", stateDir: stateDir}
 	h := d.api()
 
 	// 1. Sin token ambos endpoints rechazan con 401.
@@ -299,9 +299,9 @@ func TestDaemonOptionalPacksEndpointsRequireTokenAndServeVerifiedOnly(t *testing
 		}
 	}
 
-	// 2. Con X-Click2Read-Token devuelve los 8 paquetes pesados oficiales en orden.
+	// 2. Con X-Fider-Token devuelve los 8 paquetes pesados oficiales en orden.
 	reqList := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210/explorer/packs", nil)
-	reqList.Header.Set("X-Click2Read-Token", d.token)
+	reqList.Header.Set("X-Fider-Token", d.token)
 	recList := httptest.NewRecorder()
 	h.ServeHTTP(recList, reqList)
 	if recList.Code != http.StatusOK {
@@ -351,7 +351,7 @@ func TestDaemonOptionalPacksEndpointsRequireTokenAndServeVerifiedOnly(t *testing
 	}
 
 	reqFile := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210/explorer/packs/file?id=ocr-studio&path=tesseract.min.js", nil)
-	reqFile.Header.Set("X-Click2Read-Token", d.token)
+	reqFile.Header.Set("X-Fider-Token", d.token)
 
 	// Deshabilitado -> 403 pack_disabled (H-1).
 	recDisabled := httptest.NewRecorder()
@@ -363,7 +363,7 @@ func TestDaemonOptionalPacksEndpointsRequireTokenAndServeVerifiedOnly(t *testing
 	// Habilitar vía POST /packs/toggle -> 200 + nosniff + CSP estricta.
 	togBody, _ := json.Marshal(map[string]any{"id": spec.ID, "enabled": true})
 	reqTog := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:43210/packs/toggle", bytes.NewReader(togBody))
-	reqTog.Header.Set("X-Click2Read-Token", d.token)
+	reqTog.Header.Set("X-Fider-Token", d.token)
 	recTog := httptest.NewRecorder()
 	h.ServeHTTP(recTog, reqTog)
 	if recTog.Code != http.StatusOK {
@@ -407,7 +407,7 @@ func TestDaemonSharedVendorServesLoopbackWorkersAndBlocksTraversalAndForeignOrig
 	if err := os.WriteFile(filepath.Join(fontsDir, "nested", "a.woff2"), []byte("wOF2nested"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("CLICK2READ_TEMPLATE_VENDOR_DIR", vendorDir)
+	t.Setenv("FIDER_TEMPLATE_VENDOR_DIR", vendorDir)
 
 	d := &Daemon{token: "tok-vendor-loopback", stateDir: t.TempDir()}
 	h := d.api()
@@ -501,15 +501,15 @@ func TestDaemonMediaCookieAllowsSameOriginVideoRangeAndBlocksCrossSite(t *testin
 
 	// Emitir cookie HttpOnly SameSite=Strict mediante POST autenticado.
 	reqCookie := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:43210/explorer/media-cookie", nil)
-	reqCookie.Header.Set("X-Click2Read-Token", d.token)
+	reqCookie.Header.Set("X-Fider-Token", d.token)
 	recCookie := httptest.NewRecorder()
 	h.ServeHTTP(recCookie, reqCookie)
 	if recCookie.Code != http.StatusOK {
 		t.Fatalf("POST /explorer/media-cookie dio %d", recCookie.Code)
 	}
 	cookies := recCookie.Result().Cookies()
-	if len(cookies) == 0 || cookies[0].Name != "click2read_media_tok" || !cookies[0].HttpOnly {
-		t.Fatalf("cookie click2read_media_tok ausente o sin HttpOnly: %+v", cookies)
+	if len(cookies) == 0 || cookies[0].Name != "fider_media_tok" || !cookies[0].HttpOnly {
+		t.Fatalf("cookie fider_media_tok ausente o sin HttpOnly: %+v", cookies)
 	}
 
 	// GET Range con cookie same-origin -> 206 Partial Content + ETag + CORP cross-origin.
@@ -539,20 +539,20 @@ func TestDaemonMediaCookieAllowsSameOriginVideoRangeAndBlocksCrossSite(t *testin
 		t.Fatalf("cross-site con cookie debía dar 403, dio %d", recCross.Code)
 	}
 
-	// H-2: el sub-token click2read_media_tok NO sirve para /status ni /explorer/save (401).
+	// H-2: el sub-token fider_media_tok NO sirve para /status ni /explorer/save (401).
 	if cookies[0].Value == d.token {
-		t.Fatal("click2read_media_tok no debe contener el token maestro")
+		t.Fatal("fider_media_tok no debe contener el token maestro")
 	}
 	for _, privReq := range []*http.Request{
 		httptest.NewRequest(http.MethodGet, "http://127.0.0.1:43210/status", nil),
 		httptest.NewRequest(http.MethodPost, "http://127.0.0.1:43210/explorer/save", strings.NewReader(`{}`)),
 	} {
 		privReq.AddCookie(cookies[0])
-		privReq.Header.Set("X-Click2Read-Token", cookies[0].Value)
+		privReq.Header.Set("X-Fider-Token", cookies[0].Value)
 		recPriv := httptest.NewRecorder()
 		h.ServeHTTP(recPriv, privReq)
 		if recPriv.Code != http.StatusUnauthorized {
-			t.Fatalf("%s %s con click2read_media_tok debía dar 401, dio %d", privReq.Method, privReq.URL.Path, recPriv.Code)
+			t.Fatalf("%s %s con fider_media_tok debía dar 401, dio %d", privReq.Method, privReq.URL.Path, recPriv.Code)
 		}
 	}
 }

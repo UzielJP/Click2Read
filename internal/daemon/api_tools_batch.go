@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"click2read/internal/explorer"
+	"fider/internal/explorer"
 )
 
 var (

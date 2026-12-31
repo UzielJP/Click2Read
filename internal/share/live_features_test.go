@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"click2read/internal/explorer"
+	"fider/internal/explorer"
 )
 
 func TestLaserPointerAndEphemeralHighlights(t *testing.T) {

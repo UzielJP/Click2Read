@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"click2read/internal/explorer"
-	"click2read/internal/share"
+	"fider/internal/explorer"
+	"fider/internal/share"
 )
 
 // registerShareLiveRoutes monta los endpoints del dueño para:

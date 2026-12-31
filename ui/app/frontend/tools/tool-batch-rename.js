@@ -1,5 +1,5 @@
 'use strict';
-/* Módulo de herramienta local Click2Read: batchRename */
+/* Módulo de herramienta local Fider: batchRename */
 (function (global) {
   'use strict';
 
@@ -523,7 +523,7 @@
     };
   }
 
-  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
-  global.__Click2ReadToolFactories['batchRename'] = init;
+  global.__FiderToolFactories = global.__FiderToolFactories || {};
+  global.__FiderToolFactories['batchRename'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

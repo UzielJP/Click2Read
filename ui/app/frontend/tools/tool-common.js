@@ -1,13 +1,13 @@
 'use strict';
-/* Utilidades comunes de tools-suite: constantes CLICK2READENC, base64, bus Click2ReadSendTo, ToolsAPI y overlay DOM. */
+/* Utilidades comunes de tools-suite: constantes FIDERENC, base64, bus FiderSendTo, ToolsAPI y overlay DOM. */
 (function (global) {
   'use strict';
 
-  const CLICK2READENC_MAGIC = new Uint8Array([0x43, 0x32, 0x52, 0x45, 0x4e, 0x43, 0x30, 0x31, 0x01]); // "C2RENC01\x01"
-  const CLICK2READENC_SALT_LEN = 16;
-  const CLICK2READENC_IV_LEN = 12;
-  const CLICK2READENC_HEADER_LEN = CLICK2READENC_MAGIC.length + CLICK2READENC_SALT_LEN + CLICK2READENC_IV_LEN; // 37 bytes
-  const CLICK2READENC_PBKDF2_ITERATIONS = 600000;
+  const FIDERENC_MAGIC = new Uint8Array([0x43, 0x32, 0x52, 0x45, 0x4e, 0x43, 0x30, 0x31, 0x01]); // "C2RENC01\x01"
+  const FIDERENC_SALT_LEN = 16;
+  const FIDERENC_IV_LEN = 12;
+  const FIDERENC_HEADER_LEN = FIDERENC_MAGIC.length + FIDERENC_SALT_LEN + FIDERENC_IV_LEN; // 37 bytes
+  const FIDERENC_PBKDF2_ITERATIONS = 600000;
 
   const WIN_RESERVED = new Set([
     'CON', 'PRN', 'AUX', 'NUL',
@@ -137,7 +137,7 @@
 
   // ==========================================================================
 
-  // 6. BUS "ENVIAR A..." (PEC-801 — window.Click2ReadSendTo)
+  // 6. BUS "ENVIAR A..." (PEC-801 — window.FiderSendTo)
   // ==========================================================================
 
   function createSendToBus() {
@@ -166,7 +166,7 @@
 
     function registerTarget(def) {
       if (!def || !def.id || typeof def.handler !== 'function') {
-        throw new Error('Target de Click2ReadSendTo inválido (requiere id y handler).');
+        throw new Error('Target de FiderSendTo inválido (requiere id y handler).');
       }
       targets.set(String(def.id), {
         id: String(def.id),
@@ -205,10 +205,10 @@
       if (typeof p.text === 'string') {
         return new TextEncoder().encode(p.text);
       }
-      if (p.root && p.relPath && global.Click2ReadAdapter && typeof global.Click2ReadAdapter.fileURL === 'function') {
-        const cfg = global.__CLICK2READ_ENGINE__ || null;
-        const headers = cfg && cfg.token ? { [cfg.tokenHeader || 'X-Click2Read-Token']: cfg.token } : undefined;
-        const res = await fetch(global.Click2ReadAdapter.fileURL(p.root, p.relPath, false), headers ? { headers } : undefined);
+      if (p.root && p.relPath && global.FiderAdapter && typeof global.FiderAdapter.fileURL === 'function') {
+        const cfg = global.__FIDER_ENGINE__ || null;
+        const headers = cfg && cfg.token ? { [cfg.tokenHeader || 'X-Fider-Token']: cfg.token } : undefined;
+        const res = await fetch(global.FiderAdapter.fileURL(p.root, p.relPath, false), headers ? { headers } : undefined);
         if (!res.ok) throw new Error('No se pudo leer el archivo origen (HTTP ' + res.status + ')');
         return new Uint8Array(await res.arrayBuffer());
       }
@@ -302,19 +302,19 @@
     };
   }
 
-  const Click2ReadSendTo = createSendToBus();
+  const FiderSendTo = createSendToBus();
 
   // ==========================================================================
   // 7. CAPA HTTP LOCAL (127.0.0.1 — PC proxy /api/explorer/* y Android engine)
   // ==========================================================================
 
   function engineCfg() {
-    return (global && global.__CLICK2READ_ENGINE__) || null;
+    return (global && global.__FIDER_ENGINE__) || null;
   }
 
   function getUIToken() {
     const cfg = engineCfg();
-    return (cfg && cfg.token) || (global && global.__CLICK2READ_UI_TOKEN__) || '';
+    return (cfg && cfg.token) || (global && global.__FIDER_UI_TOKEN__) || '';
   }
 
   function resolveApiPath(urlPath) {
@@ -404,18 +404,18 @@
     },
     async saveBinaryCopy(root, relPath, bytes, note) {
       const b64 = bytesToBase64(bytes);
-      if (global.Click2ReadAdapter && typeof global.Click2ReadAdapter.saveBinary === 'function') {
-        return global.Click2ReadAdapter.saveBinary(root, relPath, b64, { note: note || 'copia generada por Fider' });
+      if (global.FiderAdapter && typeof global.FiderAdapter.saveBinary === 'function') {
+        return global.FiderAdapter.saveBinary(root, relPath, b64, { note: note || 'copia generada por Fider' });
       }
       return localFetch('/api/explorer/save-binary', {
         method: 'POST',
-        body: { root, relPath, dataBase64: b64, note: note || 'copia generada por Click2Read' }
+        body: { root, relPath, dataBase64: b64, note: note || 'copia generada por Fider' }
       });
     },
     async saveTextWithBackup(root, relPath, content, opts) {
       const o = opts || {};
-      if (global.Click2ReadAdapter && typeof global.Click2ReadAdapter.saveText === 'function') {
-        return global.Click2ReadAdapter.saveText(root, relPath, content, o);
+      if (global.FiderAdapter && typeof global.FiderAdapter.saveText === 'function') {
+        return global.FiderAdapter.saveText(root, relPath, content, o);
       }
       return localFetch('/api/explorer/save', {
         method: 'POST',
@@ -430,8 +430,8 @@
       });
     },
     async trashPath(root, relPath) {
-      if (global.Click2ReadAdapter && typeof global.Click2ReadAdapter.trash === 'function') {
-        return global.Click2ReadAdapter.trash(root, relPath);
+      if (global.FiderAdapter && typeof global.FiderAdapter.trash === 'function') {
+        return global.FiderAdapter.trash(root, relPath);
       }
       return localFetch('/api/explorer/trash', {
         method: 'POST',
@@ -446,8 +446,8 @@
 
   function showToast(msg) {
     if (typeof document === 'undefined') return;
-    if (global.Click2ReadShell && typeof global.Click2ReadShell.toast === 'function') {
-      global.Click2ReadShell.toast(msg);
+    if (global.FiderShell && typeof global.FiderShell.toast === 'function') {
+      global.FiderShell.toast(msg);
       return;
     }
     const el = document.getElementById('toast');
@@ -480,7 +480,7 @@
   }
 
   function getActiveExplorerContext() {
-    const ctx = global.Click2ReadExplorer && global.Click2ReadExplorer._ctx;
+    const ctx = global.FiderExplorer && global.FiderExplorer._ctx;
     if (!ctx || !ctx.st) return { root: '', dir: '', entries: [], selected: [] };
     return {
       root: ctx.st.root || '',
@@ -519,12 +519,12 @@
 
   function openOverlayModal(titleText, renderBody, onClose) {
     if (typeof document === 'undefined') return null;
-    const prev = document.getElementById('click2read-tools-modal-overlay');
+    const prev = document.getElementById('fider-tools-modal-overlay');
     if (prev && prev._cleanup) prev._cleanup();
     if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
 
     const overlay = el('div', 'ex-viewer-overlay');
-    overlay.id = 'click2read-tools-modal-overlay';
+    overlay.id = 'fider-tools-modal-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', titleText);
@@ -584,11 +584,11 @@
 
   const __exports = {
     WIN_RESERVED,
-    CLICK2READENC_MAGIC,
-    CLICK2READENC_SALT_LEN,
-    CLICK2READENC_IV_LEN,
-    CLICK2READENC_HEADER_LEN,
-    CLICK2READENC_PBKDF2_ITERATIONS,
+    FIDERENC_MAGIC,
+    FIDERENC_SALT_LEN,
+    FIDERENC_IV_LEN,
+    FIDERENC_HEADER_LEN,
+    FIDERENC_PBKDF2_ITERATIONS,
     getWebCrypto,
     fmtSize,
     sanitizeFilename,
@@ -601,7 +601,7 @@
     encodeBase64UTF8,
     decodeBase64UTF8,
     decodeBase64URLToString,
-    Click2ReadSendTo,
+    FiderSendTo,
     ToolsAPI,
     showToast,
     triggerDownloadBlob,
@@ -612,6 +612,6 @@
     openOverlayModal
   };
 
-  global.__Click2ReadToolsCommon = __exports;
+  global.__FiderToolsCommon = __exports;
   if (typeof module !== 'undefined' && module.exports) module.exports = __exports;
 })(typeof window !== 'undefined' ? window : globalThis);

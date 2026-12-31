@@ -1,6 +1,6 @@
-# Sistema de Templates en `click2read`
+# Sistema de Templates en `fider`
 
-`click2read` incluye un motor de inspección y scaffolding determinista con **20 templates embebidos** (`go:embed`) en el binario, organizados en orden de prioridad declarativo (`internal/inspect/registry*.go`). Permite generar un sitio web completo dentro de `<carpeta>/site/` sin conexión a internet, sin pasos de compilación (`npm`/`node`) y sin requerir IA.
+`fider` incluye un motor de inspección y scaffolding determinista con **20 templates embebidos** (`go:embed`) en el binario, organizados en orden de prioridad declarativo (`internal/inspect/registry*.go`). Permite generar un sitio web completo dentro de `<carpeta>/site/` sin conexión a internet, sin pasos de compilación (`npm`/`node`) y sin requerir IA.
 
 ---
 
@@ -8,20 +8,20 @@
 
 ```bash
 # 1. Inspeccionar la carpeta y ver el template sugerido con su motivo
-click2read inspect ./mis-archivos
+fider inspect ./mis-archivos
 
 # 2. Listar todas las plantillas disponibles en el motor
-click2read templates
+fider templates
 
 # 3. Generar site/ con el template auto-detectado (o forzar uno con --template)
-click2read scaffold ./mis-archivos
+fider scaffold ./mis-archivos
 # o actualizar sin perder ediciones manuales:
-click2read scaffold ./mis-archivos --update --yes
+fider scaffold ./mis-archivos --update --yes
 
 # 4. Previsualizar localmente en 127.0.0.1 o preparar publicación (código 2 sin --yes)
-click2read preview ./mis-archivos
-click2read publish ./mis-archivos --name mi-sitio
-click2read publish ./mis-archivos --name mi-sitio --yes
+fider preview ./mis-archivos
+fider publish ./mis-archivos --name mi-sitio
+fider publish ./mis-archivos --name mi-sitio --yes
 ```
 
 ---
@@ -102,9 +102,9 @@ Todos los templates consumen `./content.json` al cargar en el navegador. El esqu
 ## 4. Cómo agregar o modificar un template
 
 1. Creá una carpeta bajo `templates/<nombre-del-template>/` con:
-   - `template.json` (metadatos: `name`, `version: 1`, `displayName`, `description`, `triggers`, `requiredItemFields`, `click2readConfig`).
+   - `template.json` (metadatos: `name`, `version: 1`, `displayName`, `description`, `triggers`, `requiredItemFields`, `fiderConfig`).
    - `index.html` (debe enlazar `./reset.css`, `./style.css`, `./utils.js` y `./app.js`).
    - `style.css` (estilos específicos usando las variables CSS de `reset.css`).
-   - `app.js` (consume `Click2ReadUtils.loadContent()`).
+   - `app.js` (consume `FiderUtils.loadContent()`).
 2. Agregá el directorio a la directiva `//go:embed` en `templates/embed.go`.
 3. Ejecutá `go test ./internal/templates/... ./internal/scaffold/...` para verificar que el contrato y el validador post-scaffold pasen en verde.

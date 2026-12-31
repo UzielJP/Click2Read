@@ -10,7 +10,7 @@ import (
 
 func DefaultInstallDir() string {
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, "Applications", "Click2Read.app")
+	return filepath.Join(home, "Applications", "Fider.app")
 }
 
 func StopRunningInDir(dir string) {}
@@ -22,7 +22,7 @@ func CreateShortcuts(targetDir string, opts Options) error {
 	_ = os.MkdirAll(macOSDir, 0o755)
 	_ = os.MkdirAll(resDir, 0o755)
 
-	for _, name := range []string{"click2read", "click2read", "click2read", "click2read-ui", "click2read-uninstall"} {
+	for _, name := range []string{"fider", "fider", "fider", "fider-ui", "fider-uninstall"} {
 		flat := filepath.Join(targetDir, name)
 		dest := filepath.Join(macOSDir, name)
 		if _, err := os.Stat(flat); err == nil {
@@ -49,7 +49,7 @@ func AddToUserPath(targetDir string) error { return nil }
 func RegisterUninstall(targetDir, version string, sizeKB int) error { return nil }
 
 func RunPostInstallEngine(targetDir string, args ...string) error {
-	return exec.Command(filepath.Join(targetDir, "Contents", "MacOS", "click2read"), args...).Run()
+	return exec.Command(filepath.Join(targetDir, "Contents", "MacOS", "fider"), args...).Run()
 }
 
 func LaunchInstalledApp(targetDir string, openGuide bool) error {
@@ -64,16 +64,16 @@ func RunUninstall(targetDir string, removeUserData bool, skipOS bool) error {
 		targetDir = DefaultInstallDir()
 	}
 	if !skipOS {
-		engine := filepath.Join(targetDir, "Contents", "MacOS", "click2read")
+		engine := filepath.Join(targetDir, "Contents", "MacOS", "fider")
 		_ = exec.Command(engine, "stop", "--all").Run()
 		_ = exec.Command(engine, "autostart", "off").Run()
 		if removeUserData {
 			home, _ := os.UserHomeDir()
 			if home != "" {
-				_ = os.RemoveAll(filepath.Join(home, ".click2read"))
+				_ = os.RemoveAll(filepath.Join(home, ".fider"))
 			}
 			if cfgDir, err := os.UserConfigDir(); err == nil {
-				_ = os.RemoveAll(filepath.Join(cfgDir, "click2read"))
+				_ = os.RemoveAll(filepath.Join(cfgDir, "fider"))
 			}
 		}
 	}

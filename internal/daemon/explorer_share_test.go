@@ -145,7 +145,7 @@ func TestDaemonImageRealMIMESniffAndWebPThumb(t *testing.T) {
 
 	baseURL := "http://127.0.0.1:" + strconv.Itoa(d.Port())
 	req1, _ := http.NewRequest(http.MethodGet, baseURL+"/explorer/file?root="+url.QueryEscape(folder)+"&path=screenshot.jpg", nil)
-	req1.Header.Set("X-Click2Read-Token", d.token)
+	req1.Header.Set("X-Fider-Token", d.token)
 	resp1, err := http.DefaultClient.Do(req1)
 	if err != nil {
 		t.Fatal(err)
@@ -156,7 +156,7 @@ func TestDaemonImageRealMIMESniffAndWebPThumb(t *testing.T) {
 	}
 
 	req2, _ := http.NewRequest(http.MethodGet, baseURL+"/explorer/file?root="+url.QueryEscape(folder)+"&path=foto.webp&thumb=1", nil)
-	req2.Header.Set("X-Click2Read-Token", d.token)
+	req2.Header.Set("X-Fider-Token", d.token)
 	resp2, err := http.DefaultClient.Do(req2)
 	if err != nil {
 		t.Fatal(err)

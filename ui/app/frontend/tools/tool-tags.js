@@ -1,5 +1,5 @@
 'use strict';
-/* Módulo de herramienta local Click2Read: tags */
+/* Módulo de herramienta local Fider: tags */
 (function (global) {
   'use strict';
 
@@ -134,7 +134,7 @@
     };
   }
 
-  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
-  global.__Click2ReadToolFactories['tags'] = init;
+  global.__FiderToolFactories = global.__FiderToolFactories || {};
+  global.__FiderToolFactories['tags'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

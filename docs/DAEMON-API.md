@@ -4,7 +4,7 @@ El motor escucha en el puerto efímero de `127.0.0.1` que figura en `<estado>/da
 
 ## Acceso
 
-Las solicitudes a la API deben enviar `X-Click2Read-Token` o `Authorization: Bearer <token>`. Un token inválido devuelve 401. Los encabezados `Host` y `Origin` se restringen a loopback y devuelven 403 cuando se rechazan. Los recursos del visor que se sirven desde `/shared/vendor/` y el icono admiten lecturas sin token. El streaming y la carga de packs también disponen de cookies acotadas a sus rutas de lectura.
+Las solicitudes a la API deben enviar `X-Fider-Token` o `Authorization: Bearer <token>`. Un token inválido devuelve 401. Los encabezados `Host` y `Origin` se restringen a loopback y devuelven 403 cuando se rechazan. Los recursos del visor que se sirven desde `/shared/vendor/` y el icono admiten lecturas sin token. El streaming y la carga de packs también disponen de cookies acotadas a sus rutas de lectura.
 
 ## Rutas principales
 
@@ -20,4 +20,4 @@ Las solicitudes a la API deben enviar `X-Click2Read-Token` o `Authorization: Bea
 | `/explorer/history`, `/explorer/archive/*`, `/explorer/tools/*` | Rutas de historial, archivos comprimidos y herramientas. |
 | `/packs/*` | Consulta el catálogo y administra packs opcionales verificados. |
 
-La distribución estándar registra las rutas locales del explorador y sus visores. Las rutas experimentales de colaboración se habilitan únicamente en pruebas del motor. Podés comprobar el arranque desde la terminal con `click2read status --json`.
+La distribución estándar registra las rutas locales del explorador y sus visores. Las rutas experimentales de colaboración se habilitan únicamente en pruebas del motor. Podés comprobar el arranque desde la terminal con `fider status --json`.

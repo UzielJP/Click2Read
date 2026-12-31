@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
 
-  global.__Click2ReadExplorerBarFactory = function (ctx) {
+  global.__FiderExplorerBarFactory = function (ctx) {
     const { st, $, clearSearchBox, openFile, openStandaloneSibling, toast, saveLS } = ctx;
 
   function updateViewerToolsBadge(count) {
@@ -67,8 +67,8 @@
   function attachViewerToolbarDock(bodyEl) {
     detachViewerToolbarDock();
     const slot = $('ex-viewer-tools-slot');
-    if (slot && global.Click2ReadViewers && typeof global.Click2ReadViewers.dockViewerToolbars === 'function') {
-      st.activeToolbarDock = global.Click2ReadViewers.dockViewerToolbars(
+    if (slot && global.FiderViewers && typeof global.FiderViewers.dockViewerToolbars === 'function') {
+      st.activeToolbarDock = global.FiderViewers.dockViewerToolbars(
         bodyEl,
         slot,
         updateViewerToolsBadge,
@@ -80,12 +80,12 @@
   function syncViewerQueue(currentEntry, sourceEntries) {
     if (Array.isArray(sourceEntries)) st.viewerSourceEntries = sourceEntries;
     const pool = st.viewerSourceEntries || [];
-    const core = global.Click2ReadCore;
+    const core = global.FiderCore;
     const allTypes = !!st.viewerAllTypes;
     const q = (core && typeof core.buildViewerQueue === 'function')
       ? core.buildViewerQueue(pool, currentEntry && currentEntry.relPath, {
           allTypes,
-          classifyFn: (e) => (global.Click2ReadViewers ? global.Click2ReadViewers.findForEntry(e).id : 'unsupported')
+          classifyFn: (e) => (global.FiderViewers ? global.FiderViewers.findForEntry(e).id : 'unsupported')
         })
       : { items: currentEntry ? [currentEntry] : [], index: currentEntry ? 0 : -1, total: currentEntry ? 1 : 0, prev: null, next: null };
 

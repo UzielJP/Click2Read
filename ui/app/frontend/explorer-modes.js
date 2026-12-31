@@ -1,6 +1,6 @@
 (function (global) {
   'use strict';
-  function C() { return (global.Click2ReadExplorer && global.Click2ReadExplorer._ctx) || {}; }
+  function C() { return (global.FiderExplorer && global.FiderExplorer._ctx) || {}; }
   function $(id) { return C().$(id); }
   function adapter() { return C().adapter(); }
   function toast(m) { return C().toast(m); }
@@ -19,7 +19,7 @@
     back.className = 'btn small';
     back.textContent = '✕ Cerrar modo';
     back.onclick = () => {
-      if (global.Click2ReadExplorer && global.Click2ReadExplorer.setMode) global.Click2ReadExplorer.setMode('files');
+      if (global.FiderExplorer && global.FiderExplorer.setMode) global.FiderExplorer.setMode('files');
     };
     row.append(h, back);
     return row;
@@ -41,16 +41,16 @@
     if (!getSt().musicQueue.length) return;
     getSt().musicIdx = ((idx % getSt().musicQueue.length) + getSt().musicQueue.length) % getSt().musicQueue.length;
     const tr = getSt().musicQueue[getSt().musicIdx];
-    const bar = $('click2read-music-bar');
-    const audio = $('click2read-music-audio');
-    const lbl = $('click2read-music-title');
+    const bar = $('fider-music-bar');
+    const audio = $('fider-music-audio');
+    const lbl = $('fider-music-title');
     if (bar) bar.classList.remove('hidden');
     if (lbl) lbl.textContent = tr.name + ' (' + (getSt().musicIdx + 1) + '/' + getSt().musicQueue.length + ')';
     if (audio) {
       audio.src = adapter().fileURL(getSt().root, tr.relPath, false);
       audio.play().catch(() => {});
     }
-    const cov = $('click2read-music-cover');
+    const cov = $('fider-music-cover');
     if (cov) { cov.src = ''; cov.classList.add('hidden'); }
     if (adapter().audioMeta) {
       adapter().audioMeta(getSt().root, tr.relPath).then((m) => {
@@ -175,7 +175,7 @@
     host.appendChild(card);
   }
 
-  global.Click2ReadExplorerModes = {
+  global.FiderExplorerModes = {
     startMusicFromEntry,
     playMusicAt,
     renderMusicMode,

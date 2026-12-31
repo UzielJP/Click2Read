@@ -9,7 +9,7 @@ import (
 
 func DefaultInstallDir() string {
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, "click2read")
+	return filepath.Join(home, "fider")
 }
 func StopRunningInDir(dir string)                          {}
 func CreateShortcuts(targetDir string, opts Options) error { return nil }

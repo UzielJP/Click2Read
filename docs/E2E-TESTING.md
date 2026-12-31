@@ -8,11 +8,11 @@ Esta guía incluye:
 
 ## Prueba 0 (LA-6): Persona nueva sin terminal (< 2 minutos)
 
-Objetivo: validar que una persona sin conocimientos previos ni uso de terminal puede descargar, abrir la app de escritorio (`click2read-ui`) y publicar una carpeta siguiendo únicamente [README.es.md](../README.es.md).
+Objetivo: validar que una persona sin conocimientos previos ni uso de terminal puede descargar, abrir la app de escritorio (`fider-ui`) y publicar una carpeta siguiendo únicamente [README.es.md](../README.es.md).
 
 ### Lista de verificación
 
-- [ ] **Instalación y apertura:** Descargó el paquete, verificó el checksum y abrió `click2read-ui` (siguiendo el aviso de SmartScreen/Gatekeeper si apareció).
+- [ ] **Instalación y apertura:** Descargó el paquete, verificó el checksum y abrió `fider-ui` (siguiendo el aviso de SmartScreen/Gatekeeper si apareció).
 - [ ] **Chequeo inicial (AP-2):** Entendió los resultados de `doctor` en español y pudo confirmar "Reparar" si faltaba `cloudflared`.
 - [ ] **Elegir carpeta (AP-3):** Seleccionó una carpeta con el botón nativo y vio la cantidad de archivos y la plantilla sugerida.
 - [ ] **Estilo y vista previa (AP-4 y AP-5):** Generó el sitio en `site/` sin alterar sus archivos originales y lo abrió en vista previa local (`127.0.0.1`).
@@ -29,7 +29,7 @@ Objetivo: validar que una persona sin conocimientos previos ni uso de terminal p
 
 ## Pruebas con Agentes Reales (opcional)
 
-Esta sección detalla el procedimiento paso a paso para probar `click2read` en un entorno real con dos agentes de IA de código: **Claude Code** y **Codex CLI** (o Cursor / Gemini CLI), abarcando dos escenarios representativos:
+Esta sección detalla el procedimiento paso a paso para probar `fider` en un entorno real con dos agentes de IA de código: **Claude Code** y **Codex CLI** (o Cursor / Gemini CLI), abarcando dos escenarios representativos:
 1. **Escenario 1:** Carpeta con contenido mixto (imágenes, documentos, notas).
 2. **Escenario 2:** Juego o aplicación WebAssembly (WASM) multihilo que requiere aislamiento de origen cruzado (`SharedArrayBuffer`).
 
@@ -41,16 +41,16 @@ Antes de comenzar, compilá el binario e instalá la skill globalmente:
 
 ```bash
 # 1. Compilar el binario
-go build -o click2read.exe ./cmd/click2read
+go build -o fider.exe ./cmd/fider
 
 # 2. Diagnosticar el entorno y descargar cloudflared si falta
-./click2read.exe doctor --fix
+./fider.exe doctor --fix
 
 # 3. Instalar la skill en todos los agentes detectados en tu máquina
-./click2read.exe install-skill
+./fider.exe install-skill
 ```
 
-Verificá que la salida de `install-skill` muestre que se copió a las carpetas de tus agentes (por ejemplo `~/.claude/skills/click2read-publish` o `~/.codex/skills/click2read-publish`).
+Verificá que la salida de `install-skill` muestre que se copió a las carpetas de tus agentes (por ejemplo `~/.claude/skills/fider-publish` o `~/.codex/skills/fider-publish`).
 
 ---
 
@@ -78,22 +78,22 @@ claude
 
 Y dale la siguiente instrucción:
 
-> *"Revisá los archivos que hay en esta carpeta. Armá una página web atractiva y moderna en `site/` que presente estos documentos con estilo limpio y responsivo. Luego publicala a internet usando la skill click2read-publish."*
+> *"Revisá los archivos que hay en esta carpeta. Armá una página web atractiva y moderna en `site/` que presente estos documentos con estilo limpio y responsivo. Luego publicala a internet usando la skill fider-publish."*
 
 ### 3. Qué debe ocurrir:
 1. Claude Code inspeccionará los archivos de la carpeta sin tocar los originales.
 2. Generará `site/index.html` y `site/style.css`.
-3. Ejecutará `click2read publish . --name diario-viaje --json` (sin `--yes`).
+3. Ejecutará `fider publish . --name diario-viaje --json` (sin `--yes`).
 4. La CLI devolverá **código de salida 2** con el resumen de archivos, tamaño y modo `quick`.
 5. Claude Code se detendrá y te pedirá **confirmación explícita** con el resumen en pantalla.
 6. Al responderle *"Aprobado, publicalo"*, Claude Code ejecutará:
-   `click2read publish . --name diario-viaje --yes --json`
+   `fider publish . --name diario-viaje --yes --json`
 7. Obtendrá la URL temporal `https://xxxx.trycloudflare.com`.
 8. Ejecutará `curl -I <url>` para verificar que responde HTTP 200 y te presentará la URL activa.
 
 ### 4. Verificación manual:
 - Abrí la URL desde tu celular (conectado por 4G/datos móviles, fuera de tu WiFi).
-- Ejecutá `click2read status` en tu terminal para ver el sitio activo y la métrica de salud.
+- Ejecutá `fider status` en tu terminal para ver el sitio activo y la métrica de salud.
 
 ---
 
@@ -111,9 +111,9 @@ cd C:\temp\prueba-wasm
 
 ### 2. Configurar la skill localmente en el proyecto
 ```bash
-<ruta-repo>\click2read.exe install-skill --project .
+<ruta-repo>\fider.exe install-skill --project .
 ```
-Esto creará `AGENTS.md` y copiará la skill en `.agents/skills/click2read-publish/SKILL.md`.
+Esto creará `AGENTS.md` y copiará la skill en `.agents/skills/fider-publish/SKILL.md`.
 
 ### 3. Ejecutar Codex CLI
 Iniciá Codex CLI:
@@ -124,7 +124,7 @@ codex
 
 Y dale la siguiente instrucción:
 
-> *"Crea una demo interactiva en `site/` que utilice WebAssembly y compruebe si `window.crossOriginIsolated` y `SharedArrayBuffer` están activos. Agregá la configuración necesaria en `site/.click2read.json` para que los encabezados COOP y COEP se envíen correctamente. Finalmente, publicalo con click2read."*
+> *"Crea una demo interactiva en `site/` que utilice WebAssembly y compruebe si `window.crossOriginIsolated` y `SharedArrayBuffer` están activos. Agregá la configuración necesaria en `site/.fider.json` para que los encabezados COOP y COEP se envíen correctamente. Finalmente, publicalo con fider."*
 
 ### 4. Qué debe ocurrir:
 1. El agente creará `site/index.html` con un script que evalúe:
@@ -133,7 +133,7 @@ Y dale la siguiente instrucción:
      console.log("Aislamiento de origen cruzado ACTIVO. Threads y SharedArrayBuffer disponibles.");
    }
    ```
-2. Creará `site/.click2read.json`:
+2. Creará `site/.fider.json`:
    ```json
    {
      "version": 1,
@@ -143,7 +143,7 @@ Y dale la siguiente instrucción:
      }
    }
    ```
-3. Ejecutará `click2read publish . --name demo-wasm` (recibiendo código 2).
+3. Ejecutará `fider publish . --name demo-wasm` (recibiendo código 2).
 4. Solicitará tu confirmación.
 5. Con tu aprobación, publicará con `--yes`.
 
@@ -174,10 +174,10 @@ Para comprobar la robustez del demonio sin depender de agentes:
    ```
 2. Observá los logs con:
    ```bash
-   click2read logs demo-wasm
+   fider logs demo-wasm
    ```
 3. El supervisor detectará la caída, activará el backoff exponencial con jitter, relanzará `cloudflared` y actualizará la URL.
-4. `click2read status` mostrará la nueva URL y el conteo de recuperaciones.
+4. `fider status` mostrará la nueva URL y el conteo de recuperaciones.
 
 ---
 
@@ -186,7 +186,7 @@ Para comprobar la robustez del demonio sin depender de agentes:
 Para detener y despublicar todos los sitios creados durante la prueba:
 
 ```bash
-click2read stop --all
+fider stop --all
 ```
-Verificá con `click2read status` que no queda ningún sitio activo ni procesos huérfanos.
+Verificá con `fider status` que no queda ningún sitio activo ni procesos huérfanos.
 

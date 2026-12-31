@@ -181,7 +181,7 @@ func buildTestAXML(pkg, ver string, perms []string) []byte {
 
 func TestAPKBinaryAXMLDecoder(t *testing.T) {
 	st, root := newTestStore(t)
-	axml := buildTestAXML("app.click2read.demo", "1.2.3", []string{
+	axml := buildTestAXML("app.fider.demo", "1.2.3", []string{
 		"android.permission.INTERNET",
 		"android.permission.READ_MEDIA_IMAGES",
 	})
@@ -196,7 +196,7 @@ func TestAPKBinaryAXMLDecoder(t *testing.T) {
 	if err != nil || listing.APKSummary == nil {
 		t.Fatalf("ListArchive apk: %+v err=%v", listing, err)
 	}
-	if listing.APKSummary.PackageName != "app.click2read.demo" || listing.APKSummary.VersionName != "1.2.3" || len(listing.APKSummary.Permissions) != 2 {
+	if listing.APKSummary.PackageName != "app.fider.demo" || listing.APKSummary.VersionName != "1.2.3" || len(listing.APKSummary.Permissions) != 2 {
 		t.Fatalf("AXML decodificado inesperado: %+v", listing.APKSummary)
 	}
 }

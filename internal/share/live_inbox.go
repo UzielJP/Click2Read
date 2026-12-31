@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"click2read/internal/explorer"
+	"fider/internal/explorer"
 )
 
 func sanitizeInboxRelTarget(raw string) (string, error) {
@@ -266,7 +266,7 @@ func atomicMoveFileNonExec(srcPath, dstPath string) error {
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(dstPath), ".click2read-inb-*")
+	tmp, err := os.CreateTemp(filepath.Dir(dstPath), ".fider-inb-*")
 	if err != nil {
 		_ = src.Close()
 		return err

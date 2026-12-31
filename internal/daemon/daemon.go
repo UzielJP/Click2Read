@@ -1,4 +1,4 @@
-// Package daemon implementa el proceso local residente de Click2Read en
+// Package daemon implementa el proceso local residente de Fider en
 // 127.0.0.1: API del explorador de archivos, visores/documentos, herramientas
 // en lote, paquetes opcionales de lectura y salas colaborativas QR.
 package daemon
@@ -18,12 +18,12 @@ import (
 	"sync"
 	"time"
 
-	"click2read/internal/explorer"
-	"click2read/internal/packs"
-	"click2read/internal/roomtunnel"
-	"click2read/internal/secrets"
-	"click2read/internal/share"
-	"click2read/internal/state"
+	"fider/internal/explorer"
+	"fider/internal/packs"
+	"fider/internal/roomtunnel"
+	"fider/internal/secrets"
+	"fider/internal/share"
+	"fider/internal/state"
 )
 
 // Version y APIVersion permiten a la CLI y la app detectar incompatibilidades.
@@ -40,7 +40,7 @@ type Options struct {
 	PacksBundledDir string                                       // vacío => packs.ResolveBundledPacksDir("")
 }
 
-// Daemon es el proceso de larga vida de Click2Read.
+// Daemon es el proceso de larga vida de Fider.
 type Daemon struct {
 	mobilePages explorer.PageCache
 	mobileIndex explorer.MobileIndex
@@ -68,7 +68,7 @@ type daemonInfo struct {
 	Token string `json:"token"`
 }
 
-// New crea el demonio de Click2Read. Rechaza arrancar si ya hay otro vivo.
+// New crea el demonio de Fider. Rechaza arrancar si ya hay otro vivo.
 func New(opts Options) (*Daemon, error) {
 	stateDir, err := state.Dir()
 	if err != nil {
@@ -78,7 +78,7 @@ func New(opts Options) (*Daemon, error) {
 		return nil, err
 	}
 	if info, err := loadDaemonInfo(stateDir); err == nil && info.alive() {
-		return nil, fmt.Errorf("ya hay un demonio Click2Read corriendo (pid %d, puerto %d)", info.PID, info.Port)
+		return nil, fmt.Errorf("ya hay un demonio Fider corriendo (pid %d, puerto %d)", info.PID, info.Port)
 	}
 	buf := make([]byte, 16)
 	if _, err := rand.Read(buf); err != nil {
@@ -91,7 +91,7 @@ func New(opts Options) (*Daemon, error) {
 	d := &Daemon{
 		opts:        opts,
 		stateDir:    stateDir,
-		mobileIndex: explorer.MobileIndex{Dir: os.Getenv("CLICK2READ_INDEX_DIR")},
+		mobileIndex: explorer.MobileIndex{Dir: os.Getenv("FIDER_INDEX_DIR")},
 		token:       hex.EncodeToString(buf),
 		pid:         os.Getpid(),
 		secrets:     secStore,
@@ -104,7 +104,7 @@ func New(opts Options) (*Daemon, error) {
 	return d, nil
 }
 
-// Run escucha en 127.0.0.1 y sirve la API de Click2Read hasta que ctx se cancele.
+// Run escucha en 127.0.0.1 y sirve la API de Fider hasta que ctx se cancele.
 func (d *Daemon) Run(ctx context.Context) error {
 	d.ctx, d.cancel = context.WithCancel(ctx)
 
@@ -117,7 +117,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	d.port = port
 	d.mu.Unlock()
 
-	d.logs.add("", "demonio Click2Read iniciado (pid "+strconv.Itoa(d.pid)+")")
+	d.logs.add("", "demonio Fider iniciado (pid "+strconv.Itoa(d.pid)+")")
 
 	d.http = &http.Server{
 		Handler:           d.api(),
@@ -220,7 +220,7 @@ func (info *daemonInfo) alive() bool {
 	if err != nil {
 		return false
 	}
-	req.Header.Set("X-Click2Read-Token", info.Token)
+	req.Header.Set("X-Fider-Token", info.Token)
 	resp, err := client.Do(req)
 	if err != nil {
 		return false

@@ -115,8 +115,8 @@ test('OfficeReaderRegistry resuelve DOCX/PPTX/XLSX/ODS y permanece independiente
   const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
   const readersSrc = stripComments(fs.readFileSync(path.join(__dirname, 'office-readers.js'), 'utf8'));
   const unifiedSrc = stripComments(fs.readFileSync(path.join(__dirname, 'unified-viewer.js'), 'utf8'));
-  assert.ok(!/Click2ReadAdapter|FileAdapter|file-adapter/.test(readersSrc), 'office-readers.js no debe acoplarse a FileAdapter');
-  assert.ok(!/Click2ReadAdapter|FileAdapter|file-adapter/.test(unifiedSrc), 'unified-viewer.js no debe acoplarse a FileAdapter');
+  assert.ok(!/FiderAdapter|FileAdapter|file-adapter/.test(readersSrc), 'office-readers.js no debe acoplarse a FileAdapter');
+  assert.ok(!/FiderAdapter|FileAdapter|file-adapter/.test(unifiedSrc), 'unified-viewer.js no debe acoplarse a FileAdapter');
   assert.ok(!/SharedArrayBuffer/.test(readersSrc), 'office-readers.js no debe requerir SharedArrayBuffer');
 });
 
@@ -363,8 +363,8 @@ test('lector .ppt binario: detección de magia, extracción de texto, sanitizaci
   const sb = { TextDecoder, TextEncoder, DataView, Uint8Array, Uint16Array, Uint32Array, Int16Array, Int32Array, ArrayBuffer, Map, Set, Math, Number, String, Array, Object, Error, RegExp, Date, console, performance, btoa, atob };
   sb.globalThis = sb;
   vm.runInNewContext(bundleSrc, sb);
-  const parsed = sb.Click2ReadPptLegacy.parsePpt(new Uint8Array(cfb));
+  const parsed = sb.FiderPptLegacy.parsePpt(new Uint8Array(cfb));
   assert.equal(parsed.slides.length, 2);
-  const svg1 = sb.Click2ReadPptLegacy.renderSlide(parsed, 0, { mediaControls: false });
+  const svg1 = sb.FiderPptLegacy.renderSlide(parsed, 0, { mediaControls: false });
   assert.ok(svg1.html.includes('<svg') && svg1.html.includes('pptjs-slide') && svg1.html.includes('Hola Diapositiva Uno'));
 });

@@ -1,14 +1,14 @@
 'use strict';
-/* Módulo de herramienta local Click2Read: crypto */
+/* Módulo de herramienta local Fider: crypto */
 (function (global) {
   'use strict';
 
   function init(C) {
-    const CLICK2READENC_MAGIC = C.CLICK2READENC_MAGIC;
-    const CLICK2READENC_SALT_LEN = C.CLICK2READENC_SALT_LEN;
-    const CLICK2READENC_IV_LEN = C.CLICK2READENC_IV_LEN;
-    const CLICK2READENC_HEADER_LEN = C.CLICK2READENC_HEADER_LEN;
-    const CLICK2READENC_PBKDF2_ITERATIONS = C.CLICK2READENC_PBKDF2_ITERATIONS;
+    const FIDERENC_MAGIC = C.FIDERENC_MAGIC;
+    const FIDERENC_SALT_LEN = C.FIDERENC_SALT_LEN;
+    const FIDERENC_IV_LEN = C.FIDERENC_IV_LEN;
+    const FIDERENC_HEADER_LEN = C.FIDERENC_HEADER_LEN;
+    const FIDERENC_PBKDF2_ITERATIONS = C.FIDERENC_PBKDF2_ITERATIONS;
     const getWebCrypto = C.getWebCrypto;
     const fmtSize = C.fmtSize;
     const sanitizeFilename = C.sanitizeFilename;
@@ -16,7 +16,7 @@
     const dirOfRel = C.dirOfRel;
     const baseOfRel = C.baseOfRel;
     const splitStemExt = C.splitStemExt;
-    const Click2ReadSendTo = C.Click2ReadSendTo;
+    const FiderSendTo = C.FiderSendTo;
     const ToolsAPI = C.ToolsAPI;
     const showToast = C.showToast;
     const triggerDownloadBlob = C.triggerDownloadBlob;
@@ -42,7 +42,7 @@
       {
         name: 'PBKDF2',
         salt,
-        iterations: CLICK2READENC_PBKDF2_ITERATIONS,
+        iterations: FIDERENC_PBKDF2_ITERATIONS,
         hash: 'SHA-256'
       },
       keyMaterial,
@@ -52,20 +52,20 @@
     );
   }
 
-  function parseClick2ReadEncHeader(data) {
+  function parseFiderEncHeader(data) {
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data || 0);
-    if (bytes.byteLength < CLICK2READENC_HEADER_LEN + 16) {
+    if (bytes.byteLength < FIDERENC_HEADER_LEN + 16) {
       throw new Error('Archivo .c2renc demasiado corto o inválido.');
     }
-    for (let i = 0; i < CLICK2READENC_MAGIC.length; i++) {
-      if (bytes[i] !== CLICK2READENC_MAGIC[i]) {
+    for (let i = 0; i < FIDERENC_MAGIC.length; i++) {
+      if (bytes[i] !== FIDERENC_MAGIC[i]) {
         throw new Error('Cabecera inválida: no es un archivo C2RENC01 v1.');
       }
     }
-    const salt = bytes.slice(CLICK2READENC_MAGIC.length, CLICK2READENC_MAGIC.length + CLICK2READENC_SALT_LEN);
-    const iv = bytes.slice(CLICK2READENC_MAGIC.length + CLICK2READENC_SALT_LEN, CLICK2READENC_HEADER_LEN);
-    const header = bytes.slice(0, CLICK2READENC_HEADER_LEN);
-    const ciphertext = bytes.slice(CLICK2READENC_HEADER_LEN);
+    const salt = bytes.slice(FIDERENC_MAGIC.length, FIDERENC_MAGIC.length + FIDERENC_SALT_LEN);
+    const iv = bytes.slice(FIDERENC_MAGIC.length + FIDERENC_SALT_LEN, FIDERENC_HEADER_LEN);
+    const header = bytes.slice(0, FIDERENC_HEADER_LEN);
+    const ciphertext = bytes.slice(FIDERENC_HEADER_LEN);
     return { version: 1, salt, iv, header, ciphertext };
   }
 
@@ -75,13 +75,13 @@
     }
     const wc = getWebCrypto();
     const plain = plainInput instanceof Uint8Array ? plainInput : new Uint8Array(plainInput || 0);
-    const salt = wc.getRandomValues(new Uint8Array(CLICK2READENC_SALT_LEN));
-    const iv = wc.getRandomValues(new Uint8Array(CLICK2READENC_IV_LEN));
+    const salt = wc.getRandomValues(new Uint8Array(FIDERENC_SALT_LEN));
+    const iv = wc.getRandomValues(new Uint8Array(FIDERENC_IV_LEN));
 
-    const header = new Uint8Array(CLICK2READENC_HEADER_LEN);
-    header.set(CLICK2READENC_MAGIC, 0);
-    header.set(salt, CLICK2READENC_MAGIC.length);
-    header.set(iv, CLICK2READENC_MAGIC.length + CLICK2READENC_SALT_LEN);
+    const header = new Uint8Array(FIDERENC_HEADER_LEN);
+    header.set(FIDERENC_MAGIC, 0);
+    header.set(salt, FIDERENC_MAGIC.length);
+    header.set(iv, FIDERENC_MAGIC.length + FIDERENC_SALT_LEN);
 
     const safeMeta = {
       filename: sanitizeFilename((meta && meta.filename) || 'archivo.bin', 'archivo.bin'),
@@ -114,7 +114,7 @@
       throw new Error('Ingresá la contraseña para descifrar.');
     }
     const wc = getWebCrypto();
-    const parsed = parseClick2ReadEncHeader(encInput);
+    const parsed = parseFiderEncHeader(encInput);
     const key = await deriveAesGcmKey(password, parsed.salt, ['decrypt']);
 
     let plainBuf;
@@ -273,7 +273,7 @@
       btnEnc.disabled = true;
       outMsg.textContent = 'Derivando clave PBKDF2-SHA256 (600.000 iteraciones) y cifrando…';
       try {
-        const plainBytes = await Click2ReadSendTo.ensureBytes(currentPayload);
+        const plainBytes = await FiderSendTo.ensureBytes(currentPayload);
         const origName = sanitizeFilename(currentPayload.name || baseOfRel(currentPayload.relPath || ''), 'archivo.bin');
         const encrypted = await encryptBytes(plainBytes, pw, { filename: origName, mime: currentPayload.mime });
         const existingNames = ctx.entries.map((e) => e.relPath);
@@ -312,7 +312,7 @@
       btnDec.disabled = true;
       outMsg.textContent = 'Verificando cabecera C2RENC01 v1 y descifrando…';
       try {
-        const encBytes = await Click2ReadSendTo.ensureBytes(currentPayload);
+        const encBytes = await FiderSendTo.ensureBytes(currentPayload);
         const dec = await decryptBytes(encBytes, pw);
         const existingNames = ctx.entries.map((e) => e.relPath);
         const targetRel = buildDecryptedCopyName(dec.filename, currentPayload.relPath || joinRelPath(ctx.dir, 'archivo.c2renc'), existingNames);
@@ -344,7 +344,7 @@
     };
 
     btnSendOut.onclick = () => {
-      if (lastOutputPayload) Click2ReadSendTo.openMenu(lastOutputPayload, sendHost);
+      if (lastOutputPayload) FiderSendTo.openMenu(lastOutputPayload, sendHost);
     };
   }
 
@@ -353,14 +353,14 @@
     return {
       encryptBytes,
       decryptBytes,
-      parseClick2ReadEncHeader,
+      parseFiderEncHeader,
       buildEncryptedCopyName,
       buildDecryptedCopyName,
       renderEncryptorPanel
     };
   }
 
-  global.__Click2ReadToolFactories = global.__Click2ReadToolFactories || {};
-  global.__Click2ReadToolFactories['crypto'] = init;
+  global.__FiderToolFactories = global.__FiderToolFactories || {};
+  global.__FiderToolFactories['crypto'] = init;
   if (typeof module !== 'undefined' && module.exports) module.exports = init;
 })(typeof window !== 'undefined' ? window : globalThis);

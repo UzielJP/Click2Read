@@ -1,5 +1,5 @@
 // Package bridge conecta la futura app de escritorio (ui/) con el motor
-// click2read exclusivamente mediante CLI (--json) y la API HTTP local del
+// fider exclusivamente mediante CLI (--json) y la API HTTP local del
 // demonio en 127.0.0.1, sin importar ningún paquete de internal/.
 package bridge
 
@@ -41,25 +41,25 @@ func (c *Client) RunCLI(ctx context.Context, args ...string) ([]byte, int, error
 	return c.RunCLIWithStdin(ctx, "", args...)
 }
 
-// cliEnv construye el entorno para el motor preservando CLICK2READ_DIR y propagando
-// CLICK2READ_BUNDLED_PACKS_DIR y CLICK2READ_TEMPLATE_VENDOR_DIR cuando existen junto al ejecutable de la UI.
+// cliEnv construye el entorno para el motor preservando FIDER_DIR y propagando
+// FIDER_BUNDLED_PACKS_DIR y FIDER_TEMPLATE_VENDOR_DIR cuando existen junto al ejecutable de la UI.
 func (c *Client) cliEnv() []string {
 	var extra []string
 	if c.StateDir != "" {
-		extra = append(extra, "CLICK2READ_DIR="+c.StateDir)
+		extra = append(extra, "FIDER_DIR="+c.StateDir)
 	}
 	if exe, err := os.Executable(); err == nil && exe != "" {
 		exeDir := filepath.Dir(exe)
-		if strings.TrimSpace(os.Getenv("CLICK2READ_BUNDLED_PACKS_DIR")) == "" {
+		if strings.TrimSpace(os.Getenv("FIDER_BUNDLED_PACKS_DIR")) == "" {
 			cand := filepath.Join(exeDir, "packs")
 			if fi, serr := os.Stat(cand); serr == nil && fi.IsDir() {
-				extra = append(extra, "CLICK2READ_BUNDLED_PACKS_DIR="+cand)
+				extra = append(extra, "FIDER_BUNDLED_PACKS_DIR="+cand)
 			}
 		}
-		if strings.TrimSpace(os.Getenv("CLICK2READ_VENDOR_DIR")) == "" {
+		if strings.TrimSpace(os.Getenv("FIDER_VENDOR_DIR")) == "" {
 			cand := filepath.Join(exeDir, "vendor")
 			if fi, serr := os.Stat(cand); serr == nil && fi.IsDir() {
-				extra = append(extra, "CLICK2READ_VENDOR_DIR="+cand)
+				extra = append(extra, "FIDER_VENDOR_DIR="+cand)
 			}
 		}
 	}
@@ -154,7 +154,7 @@ func (c *Client) StableEnginePath() (string, error) {
 			return "", err
 		}
 	}
-	name := "click2read"
+	name := "fider"
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
@@ -236,7 +236,7 @@ func (c *Client) stopDaemonForReplace() {
 	}
 	hc := &http.Client{Timeout: 2 * time.Second}
 	setTokens := func(req *http.Request) {
-		req.Header.Set("X-Click2Read-Token", info.Token)
+		req.Header.Set("X-Fider-Token", info.Token)
 	}
 	if req, rerr := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:%d/shutdown", info.Port), nil); rerr == nil {
 		setTokens(req)
@@ -298,7 +298,7 @@ type EngineVersionInfo struct {
 
 const ExpectedAPIVersion = 2
 
-// StateDirPath devuelve el directorio de estado efectivo de click2read.
+// StateDirPath devuelve el directorio de estado efectivo de fider.
 func (c *Client) StateDirPath() (string, error) {
 	if c.StateDir != "" {
 		return c.StateDir, nil
@@ -326,7 +326,7 @@ func (c *Client) CheckAndEnsureDaemon(ctx context.Context) EngineVersionInfo {
 		// reemplace limpiamente un demonio antiguo sin /version.
 		out, code, cliErr := c.RunCLI(ctx, "status")
 		if cliErr != nil {
-			info.Error = "No se pudo iniciar el motor Click2Read: " + cliErr.Error()
+			info.Error = "No se pudo iniciar el motor Fider: " + cliErr.Error()
 			return info
 		}
 		if code != 0 {
@@ -350,7 +350,7 @@ func (c *Client) CheckAndEnsureDaemon(ctx context.Context) EngineVersionInfo {
 	info.APIVersion = ver.APIVersion
 	info.SchemaVersion = ver.SchemaVersion
 	if ver.APIVersion != ExpectedAPIVersion {
-		info.Error = fmt.Sprintf("Versión de motor incompatible (API %d; esta app espera API %d). Actualizá Click2Read para que ambos coincidan.", ver.APIVersion, ExpectedAPIVersion)
+		info.Error = fmt.Sprintf("Versión de motor incompatible (API %d; esta app espera API %d). Actualizá Fider para que ambos coincidan.", ver.APIVersion, ExpectedAPIVersion)
 		return info
 	}
 	info.OK = true
@@ -366,21 +366,21 @@ func (c *Client) resolveBinary() string {
 		suffix = ".exe"
 	}
 	if stable, err := c.StableEnginePath(); err == nil {
-		cand := filepath.Join(filepath.Dir(stable), "click2read"+suffix)
+		cand := filepath.Join(filepath.Dir(stable), "fider"+suffix)
 		if _, err := os.Stat(cand); err == nil {
 			return cand
 		}
 	}
 	if exe, err := os.Executable(); err == nil {
-		cand := filepath.Join(filepath.Dir(exe), "click2read"+suffix)
+		cand := filepath.Join(filepath.Dir(exe), "fider"+suffix)
 		if _, err := os.Stat(cand); err == nil {
 			return cand
 		}
 	}
-	if p, err := exec.LookPath("click2read" + suffix); err == nil {
+	if p, err := exec.LookPath("fider" + suffix); err == nil {
 		return p
 	}
-	return "click2read" + suffix
+	return "fider" + suffix
 }
 
 // proxyHTTPClient mantiene conexiones pooled en 127.0.0.1 sin cortar streaming
@@ -423,7 +423,7 @@ func (c *Client) callDaemonOnce(ctx context.Context, method, path string, reqBod
 	if err != nil {
 		return 0, err
 	}
-	req.Header.Set("X-Click2Read-Token", info.Token)
+	req.Header.Set("X-Fider-Token", info.Token)
 	if reqBody != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -510,7 +510,7 @@ func (c *Client) ProxyDaemon(ctx context.Context, w http.ResponseWriter, r *http
 		if reqErr != nil {
 			return nil, reqErr
 		}
-		req.Header.Set("X-Click2Read-Token", di.Token)
+		req.Header.Set("X-Fider-Token", di.Token)
 		for _, h := range []string{"Content-Type", "Range", "If-None-Match", "If-Modified-Since", "Accept"} {
 			if v := r.Header.Get(h); v != "" {
 				req.Header.Set(h, v)
@@ -546,7 +546,7 @@ func (c *Client) ProxyDaemon(ctx context.Context, w http.ResponseWriter, r *http
 		"Content-Disposition", "Content-Security-Policy", "Cache-Control",
 		"X-Content-Type-Options", "Referrer-Policy", "ETag", "Last-Modified",
 		"Cross-Origin-Opener-Policy", "Cross-Origin-Embedder-Policy",
-		"Cross-Origin-Resource-Policy", "X-Click2Read-Office-Cache",
+		"Cross-Origin-Resource-Policy", "X-Fider-Office-Cache",
 	} {
 		if v := res.Header.Get(h); v != "" {
 			w.Header().Set(h, v)
@@ -591,7 +591,7 @@ func readDaemonInfoFile(path string) (*DaemonInfo, error) {
 }
 
 func candidateStateDirs() ([]string, error) {
-	if d := os.Getenv("CLICK2READ_DIR"); d != "" {
+	if d := os.Getenv("FIDER_DIR"); d != "" {
 		return []string{d}, nil
 	}
 	if runtime.GOOS == "windows" {
@@ -599,13 +599,13 @@ func candidateStateDirs() ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		return []string{filepath.Join(base, "click2read")}, nil
+		return []string{statePath(base, "fider", "click2read")}, nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, err
 	}
-	return []string{filepath.Join(home, ".click2read")}, nil
+	return []string{statePath(home, ".fider", ".click2read")}, nil
 }
 
 func defaultStateDir() (string, error) {
@@ -614,4 +614,16 @@ func defaultStateDir() (string, error) {
 		return "", err
 	}
 	return dirs[0], nil
+}
+
+// Use the previous profile in place when upgrading, without moving user data.
+func statePath(base, current, previous string) string {
+	target := filepath.Join(base, current)
+	if _, err := os.Lstat(target); os.IsNotExist(err) {
+		old := filepath.Join(base, previous)
+		if info, err := os.Lstat(old); err == nil && info.IsDir() {
+			return old
+		}
+	}
+	return target
 }

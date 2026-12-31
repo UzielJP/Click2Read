@@ -1,9 +1,9 @@
 /* Visor PDF offline (PDF.js Canvas).
- * Se registra sobre window.Click2ReadViewers compartiendo PC y Android.
+ * Se registra sobre window.FiderViewers compartiendo PC y Android.
  */
 (function (global) {
   'use strict';
-  const V = global.Click2ReadViewers;
+  const V = global.FiderViewers;
   if (!V) return;
   const {
     register, el, fmtSize, fetchFileBuffer, attachSwipe, attachPinchZoom,
@@ -16,12 +16,12 @@
     const o = opts || {};
     contenedor.textContent = '';
 
-    const VC = global.Click2ReadViewerCommon || null;
-    const keys = global.Click2ReadStorageKeys || {};
-    const isAndroid = !!(global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android');
+    const VC = global.FiderViewerCommon || null;
+    const keys = global.FiderStorageKeys || {};
+    const isAndroid = !!(global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android');
     const isCompact = () => isAndroid || (global.innerWidth && global.innerWidth <= 760);
-    const stateKey = o.stateKey || ((keys.pdfStatePrefix || 'click2read_pdf_state_') + (archivo.relPath || archivo.name || ''));
-    const memKey = o.memKey || ('click2read_pdf_page_' + archivo.relPath);
+    const stateKey = o.stateKey || ((keys.pdfStatePrefix || 'fider_pdf_state_') + (archivo.relPath || archivo.name || ''));
+    const memKey = o.memKey || ('fider_pdf_page_' + archivo.relPath);
     const savedState = (VC && VC.ViewerState) ? VC.ViewerState.load(stateKey, {}) : {};
 
     const bar = el('div', { className: 'v-toolbar' });
@@ -62,8 +62,8 @@
     const warnBanner = el('div', { className: 'aero-callout-blue', style: { display: 'none' } });
 
     async function askInput(title, msg, defVal) {
-      if (global.Click2ReadShell && typeof global.Click2ReadShell.promptDialog === 'function') {
-        return global.Click2ReadShell.promptDialog(title, msg, defVal || '');
+      if (global.FiderShell && typeof global.FiderShell.promptDialog === 'function') {
+        return global.FiderShell.promptDialog(title, msg, defVal || '');
       }
       return global.prompt(msg || title, defVal || '');
     }
@@ -694,7 +694,7 @@
     document.addEventListener('keydown', keyHandler);
 
     try {
-      if (!global.Click2ReadVendor || typeof global.Click2ReadVendor.loadPDFJS !== 'function') {
+      if (!global.FiderVendor || typeof global.FiderVendor.loadPDFJS !== 'function') {
         throw new Error('vendor-loader no disponible');
       }
       const loadBuf = typeof o.loadBuffer === 'function' ? o.loadBuffer : () => fetchFileBuffer(archivo, ctx);
@@ -704,12 +704,12 @@
       if (!o.loadBuffer && archivo.url && archivo.size >= 2 * 1024 * 1024) {
         const url = new URL(archivo.url, global.location.href);
         if (url.protocol === 'http:' && url.hostname === '127.0.0.1' &&
-            (url.origin === global.location.origin || url.origin === global.__CLICK2READ_ENGINE__?.baseURL)) {
+            (url.origin === global.location.origin || url.origin === global.__FIDER_ENGINE__?.baseURL)) {
           rangeUrl = url.href;
         }
       }
       const [pdfjsLib, buf] = await Promise.all([
-        global.Click2ReadVendor.loadPDFJS(),
+        global.FiderVendor.loadPDFJS(),
         rangeUrl ? null : loadBuf()
       ]);
       if (destroyed) return { irA() {}, cerrar() {} };

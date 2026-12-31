@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"click2read/internal/roomtunnel"
+	"fider/internal/roomtunnel"
 )
 
 type fakeTunnel struct {
@@ -33,14 +33,14 @@ func (f *fakeTunnel) Run(ctx context.Context, port int, events chan<- roomtunnel
 }
 
 func TestDefaultDaemonDoesNotExposeSharing(t *testing.T) {
-	t.Setenv("CLICK2READ_DIR", t.TempDir())
+	t.Setenv("FIDER_DIR", t.TempDir())
 	d, err := New(Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, route := range []string{"/share/list", "/share/create", "/share/tunnel/start", "/yjs/docs"} {
 		req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1"+route, nil)
-		req.Header.Set("X-Click2Read-Token", d.token)
+		req.Header.Set("X-Fider-Token", d.token)
 		res := httptest.NewRecorder()
 		d.api().ServeHTTP(res, req)
 		if res.Code != http.StatusNotFound {
@@ -51,7 +51,7 @@ func TestDefaultDaemonDoesNotExposeSharing(t *testing.T) {
 
 func startTestDaemon(t *testing.T, stateDir string) *Daemon {
 	t.Helper()
-	t.Setenv("CLICK2READ_DIR", stateDir)
+	t.Setenv("FIDER_DIR", stateDir)
 	d, err := New(Options{
 		EnableSharing: true,
 		TunnelFactory: func(mode string) (roomtunnel.Tunnel, error) {
@@ -69,7 +69,7 @@ func startTestDaemon(t *testing.T, stateDir string) *Daemon {
 		select {
 		case <-done:
 		case <-time.After(10 * time.Second):
-			t.Error("el demonio Click2Read no cerró en 10s")
+			t.Error("el demonio Fider no cerró en 10s")
 		}
 	})
 	deadline := time.Now().Add(5 * time.Second)
@@ -81,7 +81,7 @@ func startTestDaemon(t *testing.T, stateDir string) *Daemon {
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
-	t.Fatal("el demonio Click2Read no arrancó a tiempo")
+	t.Fatal("el demonio Fider no arrancó a tiempo")
 	return nil
 }
 
@@ -103,7 +103,7 @@ func doAPI(t *testing.T, d *Daemon, method, path string, body, out any) (int, []
 	if err != nil {
 		t.Fatal(err)
 	}
-	req.Header.Set("X-Click2Read-Token", info.Token)
+	req.Header.Set("X-Fider-Token", info.Token)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -144,7 +144,7 @@ func TestUnauthorizedAndVersion(t *testing.T) {
 	}
 	var ver map[string]any
 	st, raw := doAPI(t, d, http.MethodGet, "/version", nil, &ver)
-	if st != http.StatusOK || ver["product"] != "click2read" {
+	if st != http.StatusOK || ver["product"] != "fider" {
 		t.Fatalf("GET /version = %d: %s", st, string(raw))
 	}
 }

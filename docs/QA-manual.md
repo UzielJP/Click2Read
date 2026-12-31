@@ -1,4 +1,4 @@
-# Checklist de QA Manual — Click2Read (PC y Teléfono)
+# Checklist de QA Manual — Fider (PC y Teléfono)
 
 Este documento reúne **todo lo que no puede verificarse automáticamente en modo offline** (interacción visual real en escritorio, instaladores en SO limpios y pruebas en teléfonos físicos Android/iPhone). Cada prueba marca explícitamente cómo ejecutarla y qué resultado exige.
 
@@ -9,7 +9,7 @@ Este documento reúne **todo lo que no puede verificarse automáticamente en mod
 | Área | Ítem no verificado | Motivo | Cuándo se verifica |
 |---|---|---|---|
 | **UI de escritorio** | Lectores con documentos reales, escalas de pantalla, Narrador y operaciones de recuperación interrumpidas | La prueba automatizada del candidato cubre un conjunto acotado de archivos de ejemplo | Prueba manual en §2 |
-| **Instaladores 3 SO** | Instalación limpia y desinstalación en Windows (SmartScreen / `HKCU`), Linux y macOS (`Click2Read.app` / Gatekeeper) | Requiere máquinas limpias de cada SO | Prueba manual en §6 |
+| **Instaladores 3 SO** | Instalación limpia y desinstalación en Windows (SmartScreen / `HKCU`), Linux y macOS (`Fider.app` / Gatekeeper) | Requiere máquinas limpias de cada SO | Prueba manual en §6 |
 | **Android físico** | APK generado desde el AAB, motor nativo, permisos, TalkBack, carpetas con más de 1.000 fotos, rotación, Atrás y «Abrir con» con `content://` | Requiere SDK/NDK y dispositivos de prueba | Prueba manual en §7 y compilación Android en CI |
 | **Paquetes opcionales Paso 9** | Descarga de binarios upstream (`pdf.js` 4.8.69, `SheetJS` 0.20.3, `Tesseract.js` 5.1.1, `ffmpeg.wasm` 0.12.10), cálculo de SHA-256 reales y medición de RAM en Android físico | Trabajo en modo estrictamente offline sin descargas de internet | Al autorizar descarga offline siguiendo `docs/THIRD-PARTY-PACKS.md` §3 |
 | **iPhone físico (H8-03)** | Compilación Xcode, `Files` / Document Picker, `CFBundleDocumentTypes` y audio en segundo plano | Requiere macOS + Xcode + iPhone físico | Prueba manual en §8 |
@@ -18,7 +18,7 @@ Este documento reúne **todo lo que no puede verificarse automáticamente en mod
 
 ## 2. QA Manual en PC — Explorador, 21 Visores, Modos y Herramientas
 
-**Preparación:** ejecutar `dist/windows-amd64/click2read-ui.exe` (o `go run ./cmd/click2read-ui` desde `ui/`). Confirmar que:
+**Preparación:** ejecutar `dist/windows-amd64/fider-ui.exe` (o `go run ./cmd/fider-ui` desde `ui/`). Confirmar que:
 - [ ] No aparece ninguna ventana negra de consola al abrir la app.
 - [ ] El servidor local escucha solo en `127.0.0.1` (verificable con `netstat -ano` / `ss -tlnp`).
 
@@ -52,27 +52,27 @@ Probar abrir al menos un archivo real de cada grupo:
 - [ ] Recorrer Explorador, Lectura, Fotos, Audio y Video con teclado. Comprobar que el foco es visible y vuelve al control que abrió cada diálogo.
 - [ ] Probar tema Aero y Noche con zoom al 200 %. Los nombres largos conservan espacio y las acciones siguen accesibles.
 - [ ] Probar con Narrador una lista vacia, una busqueda sin coincidencias y una operacion de Papelera.
-## 4. QA Manual — "Abrir con Click2Read" (Paso 4B)
+## 4. QA Manual — "Abrir con Fider" (Paso 4B)
 
 - [ ] **Windows (instalador `HKCU` + desinstalador):**
-  - [ ] En el Paso 3 del instalador, desplegar *Opción «Abrir con Click2Read»* y confirmar que **todos los grupos vienen desactivados por defecto (No)**.
+  - [ ] En el Paso 3 del instalador, desplegar *Opción «Abrir con Fider»* y confirmar que **todos los grupos vienen desactivados por defecto (No)**.
   - [ ] Marcar solo 1 grupo (p. ej. *Imágenes*), instalar sin privilegios de administrador y comprobar en el Paso 5 que el botón **Abrir Configuración › Aplicaciones predeterminadas** abre `ms-settings:defaultapps`.
-  - [ ] Clic derecho en un `.png` → *Abrir con* → aparece Click2Read sin haberse vuelto predeterminado.
+  - [ ] Clic derecho en un `.png` → *Abrir con* → aparece Fider sin haberse vuelto predeterminado.
   - [ ] Al abrirlo, se carga directo en el visor en **modo solo lectura** con aviso y botón explícito *Habilitar edición…*; intentar escapar de la carpeta contenedora es rechazado (`403`).
   - [ ] Abrir un `.exe` con *Abrir con* → muestra solo metadatos (`FG-104`) y jamás lo ejecuta.
-  - [ ] Ejecutar `click2read-uninstall.exe` y verificar con `reg query HKCU\Software\Classes\Click2Read.File` y `reg query HKCU\Software\RegisteredApplications` que **no queda ninguna clave huérfana** y que `UserChoice` no fue modificada.
+  - [ ] Ejecutar `fider-uninstall.exe` y verificar con `reg query HKCU\Software\Classes\Fider.File` y `reg query HKCU\Software\RegisteredApplications` que **no queda ninguna clave huérfana** y que `UserChoice` no fue modificada.
 - [ ] **Linux:** instalar `.desktop`, comprobar `Exec="…" %F` y `MimeType=` de los 21 visores, y verificar que aparece en "Abrir con" del gestor de archivos sin cambiar la app predeterminada del usuario.
 - [ ] **macOS:** clic derecho → *Abrir con* muestra la app como opción secundaria (`LSHandlerRank=Alternate`) y soporta documentos en sitio (`LSSupportsOpeningDocumentsInPlace`).
-- [ ] **Instancia única PC:** con la app abierta, ejecutar `click2read-ui "ruta con espacios/foto.png"`: reutiliza la ventana existente mediante `127.0.0.1` + token sin abrir una segunda instancia.
-- [ ] **Android (`content://`):** abrir un `.png`, un `.pdf` y un archivo desconocido desde *Archivos* / *WhatsApp* eligiendo Click2Read; verificar que no solicita `MANAGE_EXTERNAL_STORAGE`, solicita permiso persistente cuando el proveedor lo ofrece y no expone el resto del almacenamiento.
+- [ ] **Instancia única PC:** con la app abierta, ejecutar `fider-ui "ruta con espacios/foto.png"`: reutiliza la ventana existente mediante `127.0.0.1` + token sin abrir una segunda instancia.
+- [ ] **Android (`content://`):** abrir un `.png`, un `.pdf` y un archivo desconocido desde *Archivos* / *WhatsApp* eligiendo Fider; verificar que no solicita `MANAGE_EXTERNAL_STORAGE`, solicita permiso persistente cuando el proveedor lo ofrece y no expone el resto del almacenamiento.
 
 ---
 
 ## 6. QA Manual — Instaladores Limpios (3 SO)
 
-- [ ] **Windows (`dist/Click2Read-setup-windows-amd64.exe`):** instalar en usuario estándar (sin admin), comprobar acceso directo, entrada en *Aplicaciones instaladas* (`HKCU`) y desinstalación limpia con `click2read-uninstall.exe`.
-- [ ] **Linux (`dist/Click2Read-setup-linux-amd64`):** instalar y lanzar desde menú/terminal.
-- [ ] **macOS (`dist/Click2Read-app_macos_arm64.tar.gz`):** abrir `Click2Read.app` y verificar funcionamiento.
+- [ ] **Windows (`dist/Fider-setup-windows-amd64.exe`):** instalar en usuario estándar (sin admin), comprobar acceso directo, entrada en *Aplicaciones instaladas* (`HKCU`) y desinstalación limpia con `fider-uninstall.exe`.
+- [ ] **Linux (`dist/Fider-setup-linux-amd64`):** instalar y lanzar desde menú/terminal.
+- [ ] **macOS (`dist/Fider-app_macos_arm64.tar.gz`):** abrir `Fider.app` y verificar funcionamiento.
 
 ### 6.1 Candidato para Microsoft Store
 
@@ -95,21 +95,21 @@ Probar abrir al menos un archivo real de cada grupo:
 
 ### 7.1 Verificaciones específicas en teléfono físico (Visor limpio, video rápido, botón Atrás, notificación opt-in y salida)
 - [ ] **Doble toque del botón Atrás:** entrar a subcarpeta → pestaña *Recientes* → tocar Atrás rápido dos veces y comprobar que vuelve paso a paso sin cerrar la app de golpe (`navStack` + antirrebote de 550 ms).
-- [ ] **Streaming y seek de video:** abrir un `.mp4`/`.webm`/`.mkv` pesado y saltar al medio/final; verificar arranque rápido y seek inmediato sobre el stack HTTP nativo de Chromium (`click2read_media_tok` + `Range 206`).
-- [ ] **Visor limpio estilo Fotos/Videos (`☰` + `⚙`):** abrir foto, video, PDF, EPUB y HTML aislado tanto desde el explorador como desde *"Abrir con Click2Read"* (`ViewerActivity`). Comprobar que no hay bordes ni barras sobre el archivo, que todas las herramientas están dentro del cajón `☰` y que `⚙` permite ocultar la barra superior (modo inmersivo) y cambiar fondo Automático/Oscuro/Claro.
+- [ ] **Streaming y seek de video:** abrir un `.mp4`/`.webm`/`.mkv` pesado y saltar al medio/final; verificar arranque rápido y seek inmediato sobre el stack HTTP nativo de Chromium (`fider_media_tok` + `Range 206`).
+- [ ] **Visor limpio estilo Fotos/Videos (`☰` + `⚙`):** abrir foto, video, PDF, EPUB y HTML aislado tanto desde el explorador como desde *"Abrir con Fider"* (`ViewerActivity`). Comprobar que no hay bordes ni barras sobre el archivo, que todas las herramientas están dentro del cajón `☰` y que `⚙` permite ocultar la barra superior (modo inmersivo) y cambiar fondo Automático/Oscuro/Claro.
 - [ ] **Popup de salida y Configuración:** al volver atrás desde la raíz, comprobar que aparece *"Estás saliendo de la app. ¿Deseás mantenerla abierta en segundo plano?"* con **Sí, mantener en segundo plano** / **No, cerrar** y casilla **Conservar decisión y no volver a preguntar**. Luego entrar a *Más › Configuración* y cambiar la preferencia (`Preguntar siempre` / `Mantener en segundo plano` / `Cerrar completamente`), tema (`Aero`/`Menta`/`Grafito`/`Noche`), densidad, extensiones y archivos ocultos.
 - [ ] **Anterior/Siguiente universal y «Visualizar todos los tipos»:** abrir un `.epub` en una carpeta con varios formatos; comprobar que por defecto las flechas `‹`/`›` saltan al siguiente `.epub`, y que al activar el switch **Visualizar todos los tipos** dentro de `☰` las flechas recorren imágenes, EPUB, Excel, Word, PDF, video y audio en orden.
 - [ ] **Pantalla completa nativa de `<video>`:** reproducir un video, tocar el botón fullscreen nativo del reproductor y girar el teléfono; comprobar que oculta barras del sistema, rota en horizontal y vuelve atrás con el botón físico sin cerrar el visor (`FullscreenWebChromeClient`).
 
 ### 7.2 Verificaciones de seguridad y UX de producción (`v1.5.0`)
 - [ ] **Enlaces externos aislados en Android:** abrir un enlace externo desde un documento desde la app y comprobar que se abre en el navegador del sistema (Chrome/default), nunca dentro de la WebView principal.
-- [ ] **Selector de archivos y descargas en Android:** probar `<input type="file">` en un visor/herramienta (`ACTION_OPEN_DOCUMENT`) y descargar un archivo desde el explorador confirmando que se guarda en `Descargas/Click2Read/` con toast.
+- [ ] **Selector de archivos y descargas en Android:** probar `<input type="file">` en un visor/herramienta (`ACTION_OPEN_DOCUMENT`) y descargar un archivo desde el explorador confirmando que se guarda en `Descargas/Fider/` con toast.
 - [ ] **Teclado y objetivos táctiles ≥ 44 px:** enfocar búsqueda/campos de texto y verificar que `.m-bottom-nav` se oculta automáticamente y reaparece al cerrar el teclado; comprobar breadcrumbs clicables y persistencia de *Recientes* al cerrar y reabrir.
 - [ ] **Documentos aislados en PC:** comprobar que las vistas previas de `.docx` no permiten ejecución de scripts (`<iframe sandbox="">`), que `.xhtml`/`.gpx`/`.xml` aplican `CSP: sandbox`.
 - [ ] **Cierre de modales con `Escape`:** abrir un visor (ej. PDF), abrir un diálogo encima y presionar `Escape`; comprobar que se cierra únicamente el diálogo superior y el visor permanece abierto.
 
 ### 7.3 Verificaciones táctiles y de lectores universales en teléfono físico
-- [ ] **Markdown y código:** abrir archivos `.md`, `.mdx`, `.zig`, `.tf`, `Dockerfile` y un archivo de texto UTF-8 con extensión desconocida desde el explorador y vía *"Abrir con Click2Read"* (`content://`); verificar renderizado limpio, ajuste de líneas y links seguros.
+- [ ] **Markdown y código:** abrir archivos `.md`, `.mdx`, `.zig`, `.tf`, `Dockerfile` y un archivo de texto UTF-8 con extensión desconocida desde el explorador y vía *"Abrir con Fider"* (`content://`); verificar renderizado limpio, ajuste de líneas y links seguros.
 - [ ] **Estética full-bleed en todos los lectores:** abrir PDF, DOCX, PPTX, XLSX, EPUB, CBZ, Markdown e Imagen y confirmar que no quedan barras fijadas en modo lectura (herramientas en `☰` y pastilla flotante de página).
 - [ ] **Pinch-to-zoom con 2 dedos y doble toque:** pellizcar para acercar/alejar y hacer doble toque en imagen, PDF, DOCX, PPTX, CBZ, XLSX y Markdown; verificar paneo suave con 1 dedo sin cambiar de página/archivo por accidente.
 - [ ] **Swipe con el dedo:** deslizar izquierda/derecha para pasar páginas/diapositivas en PDF (continuo y página única), PPTX, ODP, CBZ y EPUB, y para saltar al archivo siguiente/anterior en los bordes o en archivos de una sola página.

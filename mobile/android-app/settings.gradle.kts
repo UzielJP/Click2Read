@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Click2ReadAndroid"
+rootProject.name = "FiderAndroid"
 include(":app")

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"click2read/internal/scanner"
+	"fider/internal/scanner"
 )
 
 // JSONSchemaVersion es la versión del contrato JSON de la CLI (MC-1).

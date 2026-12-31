@@ -94,7 +94,7 @@ func OpenDesktopWindow(opts DesktopWindowOptions) (*DesktopWindow, error) {
 }
 
 // FocusDesktopWindow restaura y trae al frente la primera ventana visible cuyo título
-// contenga titleSubstring (sin distinguir mayúsculas), evitando duplicar instancias de Click2Read.
+// contenga titleSubstring (sin distinguir mayúsculas), evitando duplicar instancias de Fider.
 func FocusDesktopWindow(titleSubstring string) bool {
 	needle := strings.ToLower(strings.TrimSpace(titleSubstring))
 	if needle == "" {

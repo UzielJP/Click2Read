@@ -1,5 +1,5 @@
 /* Utilidades transversales de lectura (PC + Android), sin dependencias y cero innerHTML.
- * Expone window.Click2ReadViewerCommon (registrado en window.Click2Read.viewerCommon) y module.exports.
+ * Expone window.FiderViewerCommon (registrado en window.Fider.viewerCommon) y module.exports.
  * Incluye:
  * - ViewerState: estado persistente con LRU acotado en localStorage (máx. 200 documentos).
  * - computeSlideRenderPlan: cálculo puro de aspecto real, ajuste y resolución HiDPI acotada.
@@ -12,7 +12,7 @@
   'use strict';
 
   const MAX_STATE_ENTRIES = 200;
-  const DEFAULT_INDEX_KEY = (global.Click2ReadStorageKeys && global.Click2ReadStorageKeys.readerStateIndex) || 'click2read_reader_state_index_v1';
+  const DEFAULT_INDEX_KEY = (global.FiderStorageKeys && global.FiderStorageKeys.readerStateIndex) || 'fider_reader_state_index_v1';
 
   function getLocalStorage(customStorage) {
     if (customStorage) return customStorage;
@@ -376,7 +376,7 @@
     const o = opts || {};
     const title = o.title || 'Iniciar Office WASM (LibreOffice WebAssembly)';
     const ramMb = o.ramMb || 384;
-    const isAndroid = !!(o.isAndroid || (global.__CLICK2READ_ENGINE__ && global.__CLICK2READ_ENGINE__.platform === 'android'));
+    const isAndroid = !!(o.isAndroid || (global.__FIDER_ENGINE__ && global.__FIDER_ENGINE__.platform === 'android'));
     const message = o.message || (
       'Este motor opcional carga LibreOffice WebAssembly localmente y consume aproximadamente ' +
       ramMb + ' MiB de RAM' +
@@ -385,8 +385,8 @@
     );
     const confirmLabel = o.confirmLabel || 'Abrir Office WASM';
 
-    if (global.Click2ReadShell && typeof global.Click2ReadShell.confirmDialog === 'function') {
-      return global.Click2ReadShell.confirmDialog(title, message, confirmLabel, false);
+    if (global.FiderShell && typeof global.FiderShell.confirmDialog === 'function') {
+      return global.FiderShell.confirmDialog(title, message, confirmLabel, false);
     }
     if (typeof global.document === 'undefined' || !global.document.body) {
       if (typeof global.confirm === 'function') return Promise.resolve(!!global.confirm(title + '\n\n' + message));
@@ -657,7 +657,7 @@
       fsHandler = () => syncUI();
       doc.addEventListener('fullscreenchange', fsHandler);
 
-      const viewers = global.Click2ReadViewers;
+      const viewers = global.FiderViewers;
       if (viewers && typeof viewers.attachSwipe === 'function') {
         unbindSwipe = viewers.attachSwipe(overlay, () => {
           navigateTo(curIdx + 1);
@@ -996,10 +996,10 @@
     formatLanguageLabel
   };
 
-  if (global.Click2Read && typeof global.Click2Read.register === 'function') {
-    global.Click2Read.register('viewerCommon', api, ['Click2ReadViewerCommon']);
+  if (global.Fider && typeof global.Fider.register === 'function') {
+    global.Fider.register('viewerCommon', api, ['FiderViewerCommon']);
   } else {
-    global.Click2ReadViewerCommon = api;
+    global.FiderViewerCommon = api;
   }
 
   if (typeof module === 'object' && module.exports) {
