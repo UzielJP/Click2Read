@@ -173,7 +173,7 @@ function end(t){
     label('Files and Reader',0,72,52,ink,'center',690,400);
   });
   layer(X,902,1,0,v,()=>{
-    label('github.com/UzielJP/Click2Read',0,0,wide?43:39,ink,'center',765,600);
+    label('github.com/UzielJP/Fider',0,0,wide?43:39,ink,'center',765,600);
     label('Uziel Juarez Piñeiro',0,60,34,'#38736b','center',720,400);
   });
 }
