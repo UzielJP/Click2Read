@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Loopback 127.0.0.1 hacia el motor Go local y acceso invitado a salas HTTPS -->
+    <!-- Loopback 127.0.0.1 hacia el motor Go local para comunicar la interfaz con el motor local -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Solo para el explorador completo (con pantalla explicativa previa).

@@ -151,8 +151,18 @@
     return global.ePub;
   }
 
+  function requireFullViewer(name) {
+    if (global.document?.documentElement?.dataset?.fdroid === 'true') {
+      const message = global.FiderLanguage?.language === 'en'
+        ? 'This viewer is unavailable in the F-Droid build.'
+        : 'Este visor no está disponible en la edición de F-Droid.';
+      throw new Error(name + ' · ' + message);
+    }
+  }
+
   let archivePromise = null;
   async function loadLibArchive() {
+    requireFullViewer('libarchive');
     if (archivePromise) return archivePromise;
     archivePromise = (async () => {
       const modUrl = vendorBase() + 'libarchive.js';
@@ -208,6 +218,7 @@
   }
 
   async function loadHeic2Any() {
+    requireFullViewer('HEIC');
     if (typeof global.heic2any !== 'function') {
       await loadScriptOnce('heic2any.min.js');
     }
@@ -242,6 +253,7 @@
 
   let sqlPromise = null;
   async function loadSQLJS() {
+    requireFullViewer('SQLite');
     if (sqlPromise) return sqlPromise;
     sqlPromise = (async () => {
       if (typeof global.initSqlJs !== 'function') {

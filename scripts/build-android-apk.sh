@@ -14,6 +14,9 @@ if [[ ! "$version_name" =~ ^[A-Za-z0-9][A-Za-z0-9.+-]*$ ]]; then
 fi
 gradle_args=("--no-daemon" "-PfiderVersionName=$version_name" "-PfiderVersionCode=$version_code")
 case "$mode" in
+  --fdroid) gradle_task=assembleRelease; gradle_args+=("-PfiderFdroid=true") ;;
+  --engine-only) gradle_task="" ;;
+  --unsigned-apk) gradle_task=assembleRelease ;;
   --debug) gradle_task=assembleDebug ;;
   --bundle) gradle_task=bundleRelease ;;
   --signed-bundle)
@@ -24,10 +27,12 @@ case "$mode" in
     : "${FIDER_KEY_ALIAS:?Falta el alias de la clave de carga}"
     : "${FIDER_KEY_PASSWORD:?Falta la contraseña de la clave}"
     ;;
-  *) echo "Uso: $0 [--debug | --bundle | --signed-bundle]" >&2; exit 2 ;;
+  *) echo "Uso: $0 [--debug | --unsigned-apk | --fdroid | --engine-only | --bundle | --signed-bundle]" >&2; exit 2 ;;
 esac
 
-node mobile/scripts/sync-shared-web.js --check
+if [[ "$mode" != "--engine-only" ]]; then
+  node mobile/scripts/sync-shared-web.js --check
+fi
 
 SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 NDK_DIR="${ANDROID_NDK_HOME:-$SDK_DIR/ndk/28.2.13676358}"
@@ -44,7 +49,7 @@ fi
 engine="mobile/android-app/app/src/main/jniLibs/arm64-v8a/libfider.so"
 mkdir -p "$(dirname "$engine")"
 GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$CC_BIN" \
-  go build -trimpath -ldflags="-s -w -X fider/internal/cli.Version=$version_name -X fider/internal/daemon.Version=$version_name -extldflags=-Wl,-z,max-page-size=16384" \
+  go build -buildvcs=false -trimpath -ldflags="-s -w -X fider/internal/cli.Version=$version_name -X fider/internal/daemon.Version=$version_name -extldflags=-Wl,-z,max-page-size=16384" \
   -o "$engine" ./cmd/fider
 segments="$("$(dirname "$CC_BIN")/llvm-readelf" --program-headers --wide "$engine" | awk '$1 == "LOAD" {print $NF}')"
 if [ -z "$segments" ]; then
@@ -58,10 +63,17 @@ for alignment in $segments; do
   fi
 done
 
+if [[ "$mode" == "--engine-only" ]]; then exit 0; fi
+
 (cd mobile/android-app && gradle "$gradle_task" "${gradle_args[@]}")
 mkdir -p dist
 outputs="mobile/android-app/app/build/outputs"
-if [ "$mode" = "--debug" ]; then
+if [[ "$mode" == "--unsigned-apk" || "$mode" == "--fdroid" ]]; then
+  source_file="$outputs/apk/release/app-release-unsigned.apk"
+  output_name="Fider-android-arm64-release-unsigned.apk"
+  if [[ "$mode" == "--fdroid" ]]; then output_name="Fider-fdroid-unsigned.apk"; fi
+  prefix=""
+elif [ "$mode" = "--debug" ]; then
   source_file="$outputs/apk/debug/app-debug.apk"
   output_name="Fider-android-arm64-debug.apk"
   prefix=""
@@ -77,6 +89,13 @@ for entry in "lib/arm64-v8a/libfider.so" "assets/index.html" "assets/viewer.html
     exit 1
   fi
 done
+if [[ "$mode" == "--fdroid" ]]; then
+  if grep -Eq '^assets/shared/vendor/.*(\.wasm|heic2any\.min\.js|libarchive\.js|worker-bundle\.js|sql-wasm\.js)$' <<< "$contents"; then
+    echo "Se empaquetaron módulos excluidos de F-Droid." >&2
+    exit 1
+  fi
+  unzip -p "$source_file" assets/index.html | grep 'data-fdroid="true"' >/dev/null
+fi
 if [ "$mode" = "--signed-bundle" ]; then
   output_name="Fider-android-arm64-release.aab"
   grep -Eq '^META-INF/[^/]+\.(RSA|DSA|EC)$' <<< "$contents"

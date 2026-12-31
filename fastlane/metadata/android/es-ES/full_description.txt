@@ -1,0 +1,7 @@
+Explorá carpetas, filtrá por formato y abrí archivos desde una sola aplicación. Leé PDF, libros, cómics y documentos de oficina, mirá fotos y hacé cambios rápidos en código UTF-8.
+
+Elegí un archivo con el selector de Android o concedé acceso al almacenamiento para explorar las carpetas compartidas. El motor se comunica con la interfaz dentro del dispositivo. Sin cuentas ni telemetría.
+
+Para dispositivos ARM64 con Android 8 o posterior. Disponible en español e inglés.
+
+La edición de F-Droid excluye el visor SQLite, la lectura mediante libarchive (incluidos RAR y 7z) y el decodificador adicional de HEIC.

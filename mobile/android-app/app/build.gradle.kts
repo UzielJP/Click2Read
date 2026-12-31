@@ -10,6 +10,28 @@ val releaseVersionCode = providers.gradleProperty("fiderVersionCode").orElse("1"
 val signRelease = providers.gradleProperty("fiderSignRelease").orElse("false").get().toBooleanStrict()
 val engineFile = layout.projectDirectory.file("src/main/jniLibs/arm64-v8a/libfider.so")
 
+val fdroid = providers.gradleProperty("fiderFdroid").orNull == "true"
+val fdroidAssets = layout.buildDirectory.dir("generated/fdroidWeb")
+val prepareFdroidWeb by tasks.registering(Sync::class) {
+    from("../../www")
+    into(fdroidAssets)
+    exclude("shared/vendor/*.wasm", "shared/vendor/worker-bundle.js",
+        "shared/vendor/libarchive.js", "shared/vendor/sql-wasm.js", "shared/vendor/heic2any.min.js")
+    filesMatching(listOf("index.html", "viewer.html")) {
+        filter { line: String -> line.replace("<html ", "<html data-fdroid=\"true\" ") }
+    }
+    doLast {
+        val manifest = destinationDir.resolve("shared/vendor/MANIFEST.json")
+        val inventory = groovy.json.JsonSlurper().parse(manifest) as Map<*, *>
+        val files = (inventory["files"] as List<*>).filter {
+            manifest.parentFile.resolve((it as Map<*, *>)["file"].toString()).isFile
+        }
+        manifest.writeText(groovy.json.JsonOutput.toJson(mapOf(
+            "schemaVersion" to 1, "offlineOnly" to true, "files" to files
+        )))
+    }
+}
+
 fun requiredSigningValue(name: String): String =
     providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
         ?: error("Falta la variable de firma $name")
@@ -20,7 +42,7 @@ android {
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        applicationId = "app.click2read.android"
+        applicationId = "app.fider.android"
         minSdk = 26
         targetSdk = 36
         versionCode = releaseVersionCode
@@ -55,7 +77,7 @@ android {
     sourceSets {
         getByName("main") {
             // Reutiliza mobile/www (assets web offline) + packs/ sincronizados en build/ (una única fuente en repo).
-            assets.srcDirs("../../www", layout.buildDirectory.dir("generated/fiderPacksAssets"))
+            assets.srcDirs(if (fdroid) fdroidAssets else "../../www", layout.buildDirectory.dir("generated/fiderPacksAssets"))
         }
     }
 
@@ -93,6 +115,7 @@ val syncBundledPacksAssets by tasks.registering(Sync::class) {
 }
 
 tasks.named("preBuild") {
+    if (fdroid) dependsOn(prepareFdroidWeb)
     dependsOn(syncBundledPacksAssets)
     doFirst {
         check(engineFile.asFile.isFile && engineFile.asFile.length() > 0) {

@@ -199,6 +199,7 @@ class FiderEngineService : Service() {
                 }
             } catch (_: Exception) {}
         }
+        val bundled = assets.list("shared/vendor")?.toSet().orEmpty()
         val criticalFiles = listOf(
             "pdf.worker.min.js",
             "worker-bundle.js",
@@ -208,6 +209,7 @@ class FiderEngineService : Service() {
         )
         val buf = ByteArray(64 * 1024)
         for (name in criticalFiles) {
+            if (name !in bundled) continue
             val dest = File(vendorDir, name)
             val tmp = File(vendorDir, "$name.tmp")
             try {

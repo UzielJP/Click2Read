@@ -1,0 +1,1 @@
+Primera versión con el identificador app.fider.android. La beta anterior queda como una aplicación independiente.

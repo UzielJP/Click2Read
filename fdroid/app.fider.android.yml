@@ -1,0 +1,43 @@
+Categories:
+  - File Manager
+License: Apache-2.0
+AuthorName: Uziel Juarez Piñeiro
+WebSite: https://uzieljp.github.io/Fider/
+SourceCode: https://github.com/UzielJP/Fider
+IssueTracker: https://github.com/UzielJP/Fider/issues
+
+RepoType: git
+Repo: https://github.com/UzielJP/Fider.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: android-1.0.0
+    subdir: mobile/android-app/app
+    sudo:
+      - curl -fsSL https://go.dev/dl/go1.27.5.linux-amd64.tar.gz -o /tmp/fider-go.tar.gz
+      - echo '174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91  /tmp/fider-go.tar.gz' | sha256sum -c -
+      - tar -C /opt -xzf /tmp/fider-go.tar.gz
+    gradle:
+      - yes
+    rm:
+      - ui/app/frontend/vendor
+      - mobile/www/shared/vendor/libarchive.wasm
+      - mobile/www/shared/vendor/sql-wasm.wasm
+      - mobile/www/shared/vendor/heic2any.min.js
+      - mobile/www/shared/vendor/sql-wasm.js
+      - mobile/www/shared/vendor/libarchive.js
+      - mobile/www/shared/vendor/worker-bundle.js
+    gradleprops:
+      - fiderFdroid=true
+    build:
+      - export PATH=/opt/go/bin:$PATH
+      - export ANDROID_NDK_HOME=$$NDK$$
+      - export GOTOOLCHAIN=local GOPROXY=off FIDER_VERSION_NAME=$$VERSION$$
+      - bash ../../../scripts/build-android-apk.sh --engine-only
+    ndk: 28.2.13676358
+
+AutoUpdateMode: None
+UpdateCheckMode: None
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1

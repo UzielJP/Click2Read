@@ -102,6 +102,7 @@ jobs:
       - name: Build APK and AAB
         run: |
           bash scripts/build-android-apk.sh --debug
+          bash scripts/build-android-apk.sh --fdroid
           bash scripts/build-android-apk.sh --bundle
 
       - name: Upload Android build artifacts
@@ -112,6 +113,8 @@ jobs:
           path: |
             dist/Fider-android-arm64-debug.apk
             dist/android-checksums.txt
+            dist/Fider-fdroid-unsigned.apk
+            dist/Fider-fdroid-unsigned.apk.sha256
             dist/Fider-android-arm64-release-unsigned.aab
             dist/Fider-android-arm64-release-unsigned.aab.sha256
 

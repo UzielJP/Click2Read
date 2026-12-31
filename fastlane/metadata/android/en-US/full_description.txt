@@ -1,0 +1,7 @@
+Browse folders, filter by format and open files in a single app. Read PDFs, books, comics and office documents, view photos and make quick edits to UTF-8 source files.
+
+Choose one file with the Android picker or grant storage access to explore shared folders. The local engine communicates with the interface over loopback. No account or telemetry is required.
+
+For ARM64 devices running Android 8 or newer. The app is available in English and Spanish.
+
+The F-Droid edition omits the SQLite viewer, libarchive decoding (including RAR and 7z) and the extra HEIC decoder.
