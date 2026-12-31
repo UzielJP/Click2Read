@@ -1,0 +1,11 @@
+{
+  "name": "fider-launch-film",
+  "private": true,
+  "scripts": {
+    "feed": "node render.cjs es feed && node render.cjs en feed",
+    "wide": "node render.cjs es wide && node render.cjs en wide"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1"
+  }
+}
